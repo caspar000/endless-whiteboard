@@ -581,7 +581,241 @@ tracks:
         childRule: all
         children:
           - { id: bible-appendix-a, title: "MPC Bible Appendix A: Essential Shortcuts & Preferences", kind: study, medium: book }
-  - { id: writing, name: "Composition and arrangement", state: active, items: [] }
+  # Composition and arrangement. Lessons from Ableton's Learning Music and Making Music (the 25
+  # chapters it publishes online), Open Music Theory, Hooktheory I and II and Alan Belkin's site,
+  # titled as their contents pages title them on 2026-11-28. Perricone's and Belkin's books are one
+  # work each: their chapter lists could not be checked. The shipped pieces the goals count are
+  # here, each tagged to its goal and the skills it shows. Analyses and weekly tracks are numbered
+  # slots to rename as you fill them. Nine skills have no lesson, only their test.
+  - id: writing
+    name: "Composition and arrangement"
+    state: active
+    items:
+      - id: learn-drum-programming
+        title: "Drum programming"
+        kind: study
+        medium: course
+        tags: [drum-programming]
+        childRule: all
+        children:
+          - { id: lm-make-beats, title: "Learning Music: Beats", kind: study, medium: course, url: "https://learningmusic.ableton.com/make-beats/make-beats.html" }
+          - { id: omt-drumbeats, title: "Open Music Theory: Drumbeats", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/drumbeats/" }
+          - { id: mm-programming-beats-2-linear-drumming, title: "Making Music: Programming Beats 2: Linear Drumming", kind: study, medium: book, url: "https://makingmusic.ableton.com/programming-beats-2-linear-drumming" }
+      - id: learn-chord-progressions
+        title: "Writing chord progressions"
+        kind: study
+        medium: course
+        tags: [chord-progressions]
+        childRule: all
+        children:
+          - { id: lm-chords, title: "Learning Music: Chords", kind: study, medium: course, url: "https://learningmusic.ableton.com/chords/chords.html" }
+          - { id: ht1-1, title: "Hooktheory I, Chapter 1: Building Blocks", kind: study, medium: book, url: "https://www.hooktheory.com/books/one" }
+          - { id: ht1-2, title: "Hooktheory I, Chapter 2: Harmony I", kind: study, medium: book, url: "https://www.hooktheory.com/books/one" }
+          - { id: ht1-4, title: "Hooktheory I, Chapter 4: Harmony II", kind: study, medium: book, url: "https://www.hooktheory.com/books/one" }
+          - { id: ht1-5, title: "Hooktheory I, Chapter 5: Inversions", kind: study, medium: book, url: "https://www.hooktheory.com/books/one" }
+          - { id: omt-intro-to-pop-schemas, title: "Open Music Theory: Introduction to Harmonic Schemas in Pop Music", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-pop-schemas/" }
+          - { id: omt-4-chord-schemas, title: "Open Music Theory: Four-Chord Schemas", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/4-chord-schemas/" }
+          - { id: omt-classical-schemas, title: "Open Music Theory: Classical Schemas (in a Pop Context)", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/classical-schemas/" }
+          - { id: omt-puff-schemas, title: "Open Music Theory: Puff Schemas", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/puff-schemas/" }
+      - id: learn-basslines
+        title: "Bass lines"
+        kind: study
+        medium: course
+        tags: [basslines]
+        childRule: all
+        children:
+          - { id: lm-make-basslines, title: "Learning Music: Basslines", kind: study, medium: course, url: "https://learningmusic.ableton.com/make-basslines/make-basslines.html" }
+      - { id: ship-loop, title: "Finish a loop", kind: ship, medium: track, tags: [ks-loop, drum-programming, basslines, chord-progressions] }
+      - id: learn-melody
+        title: "Melody"
+        kind: study
+        medium: course
+        tags: [melody]
+        childRule: all
+        children:
+          - { id: lm-make-melodies, title: "Learning Music: Melodies", kind: study, medium: course, url: "https://learningmusic.ableton.com/make-melodies/make-melodies.html" }
+          - { id: ht1-3, title: "Hooktheory I, Chapter 3: Melody", kind: study, medium: book, url: "https://www.hooktheory.com/books/one" }
+          - { id: omt-melody-and-phrasing, title: "Open Music Theory: Melody and Phrasing", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/melody-and-phrasing/" }
+          - { id: mm-creating-melodies-1-contour, title: "Making Music: Creating Melodies 1: Contour", kind: study, medium: book, url: "https://makingmusic.ableton.com/creating-melodies-1-contour" }
+          - { id: mm-linear-rhythm-in-melodies, title: "Making Music: Linear Rhythm in Melodies", kind: study, medium: book, url: "https://makingmusic.ableton.com/linear-rhythm-in-melodies" }
+          - { id: perricone-melody-in-songwriting, title: "Jack Perricone: Melody in Songwriting", kind: study, medium: book, url: "https://www.halleonard.com/product/50449419/melody-in-songwriting" }
+      - id: learn-groove
+        title: "Groove, velocity and pocket"
+        kind: study
+        medium: course
+        tags: [groove]
+        childRule: all
+        children:
+          - { id: mm-humanizing-with-automation-envelopes, title: "Making Music: Humanizing With Automation Envelopes", kind: study, medium: book, url: "https://makingmusic.ableton.com/humanizing-with-automation-envelopes" }
+          - { id: mm-asynchronous-or-polyrhythmic-loops, title: "Making Music: Asynchronous or Polyrhythmic Loops", kind: study, medium: book, url: "https://makingmusic.ableton.com/asynchronous-or-polyrhythmic-loops" }
+      - id: learn-song-form
+        title: "Song forms and sections"
+        kind: study
+        medium: course
+        tags: [song-form]
+        childRule: all
+        children:
+          - { id: lm-song-structure, title: "Learning Music: Song structure", kind: study, medium: course, url: "https://learningmusic.ableton.com/song-structure/song-structure.html" }
+          - { id: omt-intro-to-form-in-popular-music, title: "Open Music Theory: Introduction to Form in Popular Music", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-form-in-popular-music/" }
+          - { id: omt-aaba-and-strophic-form, title: "Open Music Theory: AABA Form and Strophic Form", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/aaba-and-strophic-form/" }
+          - { id: omt-verse-chorus-form, title: "Open Music Theory: Verse-Chorus Form", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/verse-chorus-form/" }
+          - { id: mm-common-forms-1-elements-of-song-form, title: "Making Music: Common Forms 1: Elements of Song Form", kind: study, medium: book, url: "https://makingmusic.ableton.com/common-forms-1-elements-of-song-form" }
+      - id: learn-counter-melody
+        title: "Counter-melodies and layered parts"
+        kind: study
+        medium: course
+        tags: [counter-melody]
+        childRule: all
+        children:
+          - { id: omt-texture, title: "Open Music Theory: Texture", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/texture/" }
+          - { id: omt-texture-in-pop-music, title: "Open Music Theory: Texture in Pop Music", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/texture-in-pop-music/" }
+      - id: learn-motif-development
+        title: "Motif and phrase structure"
+        kind: study
+        medium: course
+        tags: [motif-development]
+        childRule: all
+        children:
+          - { id: omt-foundational-concepts, title: "Open Music Theory: Foundational Concepts for Phrase-Level Forms", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/foundational-concepts/" }
+          - { id: omt-phrase-archetypes-unique-forms, title: "Open Music Theory: The Phrase, Archetypes, and Unique Forms", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/phrase-archetypes-unique-forms/" }
+          - { id: omt-hybrid-phrase-level-forms, title: "Open Music Theory: Hybrid Phrase-Level Forms", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/hybrid-phrase-level-forms/" }
+          - { id: omt-expansion-and-contraction, title: "Open Music Theory: Expansion and Contraction at the Phrase Level", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/expansion-and-contraction/" }
+          - { id: mm-creating-variation-2-mutation-over-generations, title: "Making Music: Creating Variation 2: Mutation Over Generations", kind: study, medium: book, url: "https://makingmusic.ableton.com/creating-variation-2-mutation-over-generations" }
+          - { id: belkin-musical-composition, title: "Alan Belkin: Musical Composition: Craft and Art", kind: study, medium: book, url: "https://alanbelkinmusic.com/musical-composition-craft-and-art/" }
+      - id: learn-instrumentation
+        title: "Instrumentation and register"
+        kind: study
+        medium: course
+        tags: [instrumentation]
+        childRule: all
+        children:
+          - { id: mm-simple-sounds, title: "Making Music: Simple Sounds", kind: study, medium: book, url: "https://makingmusic.ableton.com/simple-sounds" }
+          - { id: mm-silence-and-noise, title: "Making Music: Silence and Noise", kind: study, medium: book, url: "https://makingmusic.ableton.com/silence-and-noise" }
+      - id: learn-loop-to-song
+        title: "From loop to full arrangement"
+        kind: study
+        medium: course
+        tags: [loop-to-song]
+        childRule: all
+        children:
+          - { id: mm-arranging-as-a-subtractive-process, title: "Making Music: Arranging as a Subtractive Process", kind: study, medium: book, url: "https://makingmusic.ableton.com/arranging-as-a-subtractive-process" }
+      - { id: ship-beat, title: "Finish a beat", kind: ship, medium: track, tags: [ks-beat, loop-to-song, groove] }
+      - id: learn-deconstruct-1
+        title: "Deconstruct a track"
+        kind: study
+        medium: course
+        tags: [deconstruct-1]
+        childRule: all
+        children:
+          - { id: mm-catalog-of-attributes, title: "Making Music: Catalog of Attributes", kind: study, medium: book, url: "https://makingmusic.ableton.com/catalog-of-attributes" }
+          - { id: mm-active-listening, title: "Making Music: Active Listening", kind: study, medium: book, url: "https://makingmusic.ableton.com/active-listening" }
+          - { id: analysis-1, title: "Track analysis 1", kind: practice, medium: analysis }
+      - id: learn-transitions
+        title: "Transitions, fills and ear candy"
+        kind: study
+        medium: course
+        tags: [transitions]
+        childRule: all
+        children:
+          - { id: mm-fuzzy-boundaries, title: "Making Music: Fuzzy Boundaries", kind: study, medium: book, url: "https://makingmusic.ableton.com/fuzzy-boundaries" }
+          - { id: mm-unique-events, title: "Making Music: Unique Events", kind: study, medium: book, url: "https://makingmusic.ableton.com/unique-events" }
+      - id: learn-energy
+        title: "Energy, tension and release"
+        kind: study
+        medium: course
+        tags: [energy]
+        childRule: all
+        children:
+          - { id: mm-dramatic-arc, title: "Making Music: Dramatic Arc", kind: study, medium: book, url: "https://makingmusic.ableton.com/dramatic-arc" }
+      - id: learn-finishing
+        title: "Finishing tracks"
+        kind: study
+        medium: course
+        tags: [finishing]
+        childRule: all
+        children:
+          - { id: mm-procrastination-and-timeboxing, title: "Making Music: Procrastination and Timeboxing", kind: study, medium: book, url: "https://makingmusic.ableton.com/procrastination-and-timeboxing" }
+          - { id: mm-thinking-like-an-amateur, title: "Making Music: Thinking Like an Amateur", kind: study, medium: book, url: "https://makingmusic.ableton.com/thinking-like-an-amateur" }
+          - { id: mm-on-work, title: "Making Music: On Work", kind: study, medium: book, url: "https://makingmusic.ableton.com/on-work" }
+          - { id: mm-deliberately-bad-listening, title: "Making Music: Deliberately Bad Listening", kind: study, medium: book, url: "https://makingmusic.ableton.com/deliberately-bad-listening" }
+          - { id: mm-diminishing-returns, title: "Making Music: Diminishing Returns", kind: study, medium: book, url: "https://makingmusic.ableton.com/diminishing-returns" }
+          - { id: week-1, title: "Finished track, week 1", kind: ship, medium: track }
+          - { id: week-2, title: "Finished track, week 2", kind: ship, medium: track }
+          - { id: week-3, title: "Finished track, week 3", kind: ship, medium: track }
+          - { id: week-4, title: "Finished track, week 4", kind: ship, medium: track }
+          - { id: week-5, title: "Finished track, week 5", kind: ship, medium: track }
+      - id: learn-colour-harmony
+        title: "Colour in your own harmony"
+        kind: study
+        medium: course
+        tags: [colour-harmony]
+        childRule: all
+        children:
+          - { id: ht2-1, title: "Hooktheory II, Chapter 1: Seventh Chords", kind: study, medium: book, url: "https://www.hooktheory.com/books/two" }
+          - { id: ht2-2, title: "Hooktheory II, Chapter 2: Secondary Chords", kind: study, medium: book, url: "https://www.hooktheory.com/books/two" }
+          - { id: ht2-3, title: "Hooktheory II, Chapter 3: Embellishments", kind: study, medium: book, url: "https://www.hooktheory.com/books/two" }
+          - { id: ht2-4, title: "Hooktheory II, Chapter 4: Creative Techniques", kind: study, medium: book, url: "https://www.hooktheory.com/books/two" }
+          - { id: ht2-5, title: "Hooktheory II, Chapter 5: Songs In Minor", kind: study, medium: book, url: "https://www.hooktheory.com/books/two" }
+          - { id: ht2-6, title: "Hooktheory II, Chapter 6: Modes and Modal Mixture", kind: study, medium: book, url: "https://www.hooktheory.com/books/two" }
+          - { id: mm-parallel-harmony, title: "Making Music: Parallel Harmony", kind: study, medium: book, url: "https://makingmusic.ableton.com/parallel-harmony" }
+          - { id: omt-pentatonic-harmony, title: "Open Music Theory: Pentatonic Harmony", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/pentatonic-harmony/" }
+          - { id: omt-fragile-absent-and-emergent-tonics, title: "Open Music Theory: Fragile, Absent, and Emergent Tonics", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/fragile-absent-and-emergent-tonics/" }
+      - id: learn-writing-to-brief
+        title: "Writing to a brief and a mood"
+        kind: study
+        medium: course
+        tags: [writing-to-brief]
+        childRule: all
+        children:
+          - { id: mm-arbitrary-constraints, title: "Making Music: Arbitrary Constraints", kind: study, medium: book, url: "https://makingmusic.ableton.com/arbitrary-constraints" }
+          - { id: mm-presets-as-starting-points, title: "Making Music: Presets as Starting Points", kind: study, medium: book, url: "https://makingmusic.ableton.com/presets-as-starting-points" }
+      - id: learn-deconstruct-5
+        title: "Deconstruct five tracks"
+        kind: study
+        medium: course
+        tags: [deconstruct-5]
+        childRule: all
+        children:
+          - { id: analysis-2, title: "Track analysis 2", kind: practice, medium: analysis }
+          - { id: analysis-3, title: "Track analysis 3", kind: practice, medium: analysis }
+          - { id: analysis-4, title: "Track analysis 4", kind: practice, medium: analysis }
+          - { id: analysis-5, title: "Track analysis 5", kind: practice, medium: analysis }
+      - { id: ship-track, title: "Finish a full track, mixed and mastered by you", kind: ship, medium: track, tags: [ks-track, transitions, energy, mix-full, master-full] }
+      - { id: ship-ep, title: "Finish an EP", kind: ship, medium: track, tags: [ks-ep, record-planning, finishing, master-sequencing] }
+      - id: learn-orchestration
+        title: "Orchestration"
+        kind: study
+        medium: course
+        tags: [orchestration]
+        childRule: all
+        children:
+          - { id: omt-core-principles-of-orchestration, title: "Open Music Theory: Core Principles of Orchestration", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/core-principles-of-orchestration/" }
+          - { id: omt-subtle-color-changes, title: "Open Music Theory: Subtle Color Changes", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/subtle-color-changes/" }
+          - { id: omt-transcription-from-piano, title: "Open Music Theory: Transcription from Piano", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/transcription-from-piano/" }
+          - { id: belkin-orchestration-introduction, title: "Alan Belkin, Orchestration: Introduction", kind: study, medium: book, url: "https://alanbelkinmusic.com/orchestration-introduction/" }
+          - { id: belkin-orchestration-preliminary-considerations, title: "Alan Belkin, Orchestration: Preliminary Considerations", kind: study, medium: book, url: "https://alanbelkinmusic.com/orchestration-preliminary-considerations/" }
+          - { id: belkin-orchestration-basic-notions-pt-1, title: "Alan Belkin, Orchestration: Basic Notions, Pt. 1", kind: study, medium: book, url: "https://alanbelkinmusic.com/orchestration-basic-notions-pt-1/" }
+          - { id: belkin-orchestration-basic-notions-pt-2, title: "Alan Belkin, Orchestration: Basic Notions, Pt. 2", kind: study, medium: book, url: "https://alanbelkinmusic.com/orchestration-basic-notions-pt-2/" }
+          - { id: belkin-orchestration-orchestral-accompaniment, title: "Alan Belkin, Orchestration: Orchestral Accompaniment", kind: study, medium: book, url: "https://alanbelkinmusic.com/orchestration-orchestral-accompaniment/" }
+          - { id: belkin-orchestration-summary-what-is-good-orchestration, title: "Alan Belkin, Orchestration: Summary: What is good orchestration?", kind: study, medium: book, url: "https://alanbelkinmusic.com/orchestration-summary-what-is-good-orchestration/" }
+      - id: learn-deconstruct-15
+        title: "Deconstruct fifteen tracks"
+        kind: study
+        medium: course
+        tags: [deconstruct-15]
+        childRule: all
+        children:
+          - { id: analysis-6, title: "Track analysis 6", kind: practice, medium: analysis }
+          - { id: analysis-7, title: "Track analysis 7", kind: practice, medium: analysis }
+          - { id: analysis-8, title: "Track analysis 8", kind: practice, medium: analysis }
+          - { id: analysis-9, title: "Track analysis 9", kind: practice, medium: analysis }
+          - { id: analysis-10, title: "Track analysis 10", kind: practice, medium: analysis }
+          - { id: analysis-11, title: "Track analysis 11", kind: practice, medium: analysis }
+          - { id: analysis-12, title: "Track analysis 12", kind: practice, medium: analysis }
+          - { id: analysis-13, title: "Track analysis 13", kind: practice, medium: analysis }
+          - { id: analysis-14, title: "Track analysis 14", kind: practice, medium: analysis }
+          - { id: analysis-15, title: "Track analysis 15", kind: practice, medium: analysis }
+      - { id: ship-album, title: "Finish a full album of your own", kind: ship, medium: track, tags: [ks-album] }
   - { id: sound, name: "Sound design and sampling", state: active, items: [] }
   - { id: mixing, name: "Mixing", state: active, items: [] }
   - { id: mastering, name: "Mastering", state: active, items: [] }

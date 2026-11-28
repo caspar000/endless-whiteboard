@@ -1,6 +1,6 @@
 # Music production syllabus: plan
 
-Agreed 2026-11-28 in three rounds of questions. Status: **phases 1 and 2 are built** (the skeleton, and the app changes it needed), and phase 3 has two branches, **theory and ear** and **MPC**. Six branches of lessons remain. The
+Agreed 2026-11-28 in three rounds of questions. Status: **phases 1 and 2 are built** (the skeleton, and the app changes it needed), and phase 3 has three branches: **theory and ear**, **MPC**, and **composition and arrangement**. Five branches of lessons remain. The
 file is `syllabi/music_production.yaml`.
 
 ## What it is
@@ -90,14 +90,17 @@ Stop and report after each.
    shipped pieces the keystones count.
    - Theory and ear (built): 33 entries, 117 lessons and drills.
    - MPC (built): 22 entries, 39 chapters of The MPC Bible 3.
-   - Then composition and arrangement, sound design and sampling, mixing, mastering, game audio,
-     and piano last.
+   - Composition and arrangement (built): 19 entries, 87 lessons, analyses and weekly tracks, and
+     the five shipped pieces of the production ladder.
+   - Then sound design and sampling, mixing, mastering, game audio, and piano last.
 
 ## Waiting on
 
 - Piano: the Piano With Jonny track lists after subscribing (a couple of months out), and what
   instrument the user plays on.
 - Sound design: which synth the drills use after Syntorial.
+- Composition: the contents pages of Perricone's *Melody in Songwriting* and Belkin's *Musical
+  Composition*, once the user has the books, to split each into chapters.
 - Game audio: GDScript or C#.
 
 ## Phases 1 and 2 as built
@@ -146,3 +149,21 @@ Stop and report after each.
   export and the rough mix.
 - Left out: D03 (the MPC2 migration guide) and appendices C and D. Stem separation, capturing a
   keyboard performance and the quick master have no chapter, only their test.
+
+### The composition and arrangement branch
+
+- **Sources**, each list read from the source's own pages on 2026-11-28: Ableton's Learning Music
+  (one work per chapter) and Making Music (the 25 chapters it publishes online, of the book's 74),
+  Open Music Theory's pop, form and orchestration chapters, Hooktheory I and II (chapter titles
+  from hooktheory.com/books), and the orchestration text on Alan Belkin's site. All 58 new links
+  answered.
+- **Perricone and Belkin are one work each.** Neither publisher's page gave a chapter list that could
+  be read, so their chapters are not split.
+- **Shipped pieces** stand alone in the track, kind Ship and medium `track`: a loop, a beat, a full
+  track, an EP, an album. Each is tagged to its keystone first and then to the skills it shows, which
+  is also how a skill gets the Ship its Bronze tier needs. "Finishing tracks" has five weekly tracks.
+- **Analyses** are 15 numbered slots of medium `analysis` under the three "Deconstruct a track"
+  nodes (1, 4 and 10), to be renamed as they are filled. A content test evaluates the tree: the five
+  production goals open once their skills are ticked and their piece shipped, and the ladder climbs.
+- **No lesson, only a test**: the two drum styles, the three writing styles, hooks, writing around a
+  sample, themes and variations, and planning a record.

@@ -412,4 +412,57 @@ describe('syllabi/music_production.yaml', () => {
 		// The one chapter on mixing and exporting also counts for the export and the rough mix.
 		expect(chapters.find((chapter) => chapter.itemId.endsWith('/bible-b13'))!.tags).toEqual(['production/mpc-export', 'production/mpc-rough-mix'])
 	})
+	it('teaches composition from checked sources, with the pieces its goals count and the analyses its ladder counts', () => {
+		const items = doc.tracks.find((track) => track.trackId === 'production/writing')!.items
+		const HOSTS = ['viva.pressbooks.pub', 'learningmusic.ableton.com', 'makingmusic.ableton.com', 'www.hooktheory.com', 'alanbelkinmusic.com', 'www.halleonard.com']
+		const entries = items.filter((item) => item.children.length)
+		for (const entry of entries) {
+			expect(entry.tags, entry.itemId).toHaveLength(1)
+			const node = byId.get(entry.tags[0]!)!
+			expect(branchOf(node.nodeId), entry.itemId).toBe('production/writing')
+			expect(entry.title).toBe(node.name)
+			expect(entry.itemId).toBe(node.nodeId.replace('production/', 'production/learn-'))
+			for (const work of entry.children) {
+				// A lesson links to its source; a piece of your own or an analysis has nowhere to link.
+				if (work.url) expect(HOSTS, work.itemId).toContain(new URL(work.url).host)
+				else expect(['track', 'analysis'], work.itemId).toContain(work.medium)
+			}
+		}
+		// A shipped piece stands alone in the track, tagged to its goal first and then the skills it shows.
+		const ships = items.filter((item) => !item.children.length)
+		expect(ships.map((ship) => [ship.kind, ship.medium, ship.tags[0]])).toEqual(['loop', 'beat', 'track', 'ep', 'album'].map((goal) => ['Ship', 'track', `production/ks-${goal}`]))
+		for (const ship of ships) expect(byId.get(ship.tags[0]!)!.kind, ship.itemId).toBe('keystone')
+		// Fifteen analyses, enough for the last step of the ladder, split over its three nodes.
+		const analyses = entries.flatMap((entry) => entry.children.filter((work) => work.medium === 'analysis').map(() => entry.tags[0]!.replace('production/deconstruct-', '')))
+		expect(analyses.filter((n) => n === '1')).toHaveLength(1)
+		expect(analyses.filter((n) => n === '5')).toHaveLength(4)
+		expect(analyses.filter((n) => n === '15')).toHaveLength(10)
+		const taught = new Set(entries.map((entry) => entry.tags[0]!))
+		const untaught = tree.nodes.filter((n) => n.kind === 'skill' && branchOf(n.nodeId) === 'production/writing' && !taught.has(n.nodeId)).map((n) => n.nodeId.replace('production/', ''))
+		expect(untaught).toEqual(['drums-boom-bap', 'drums-house', 'hooks', 'sample-writing', 'theme-variations', 'record-planning', 'style-hip-hop', 'style-electronic', 'style-jazz-soul'])
+	})
+	it('opens a goal once its skills are ticked and its piece is shipped, and the ladder as analyses are done', () => {
+		const all = doc.tracks.flatMap((track) => track.items).flatMap((entry) => [entry, ...entry.children.map((work) => ({ ...work, tags: [...entry.tags, ...work.tags] }))])
+		const evidenceOf = (pick: (item: DocItem) => boolean) =>
+			all.filter((item) => !item.children.length && pick(item)).map((item) => ({ id: item.itemId, title: item.title, doneAt: '2026-11-28', kind: item.kind, medium: item.medium, method: '', tags: item.tags }))
+		const nodes = (ticked: boolean) => tree.nodes.map((n) => ({ nodeId: n.nodeId, name: n.name, requires: n.requires, kind: n.kind, tickedAt: ticked && n.kind === 'skill' ? '2026-11-28' : '' }))
+		const stateOf = (status: ReturnType<typeof evaluateTree>, id: string) => status.get(`production/${id}`)!.state
+
+		// Every skill ticked and nothing shipped: the goals are in reach and none is met.
+		const skilled = evaluateTree(nodes(true), [])
+		expect(stateOf(skilled, 'ks-loop')).toBe('available')
+		expect(stateOf(skilled, 'ks-beat')).toBe('locked')
+
+		const shipped = evaluateTree(nodes(true), evidenceOf((item) => item.kind === 'Ship'))
+		for (const goal of ['loop', 'beat', 'track', 'ep', 'album']) expect(stateOf(shipped, `ks-${goal}`), goal).toBe('unlocked')
+		// The piano's and the game's pieces arrive with their branches.
+		expect(stateOf(shipped, 'ks-blues-solo')).toBe('available')
+
+		const analysed = (n: number) => evaluateTree(nodes(false), evidenceOf((item) => item.medium === 'analysis').slice(0, n))
+		expect(['deconstruct-1', 'deconstruct-5', 'deconstruct-15'].map((id) => stateOf(analysed(4), id))).toEqual(['unlocked', 'available', 'locked'])
+		expect(stateOf(analysed(15), 'deconstruct-15')).toBe('unlocked')
+		// Nothing ticked, nothing open but the root and the branches.
+		const cold = evaluateTree(nodes(false), [])
+		expect(tree.nodes.filter((n) => cold.get(n.nodeId)!.state === 'unlocked').map((n) => n.kind)).toEqual(['root', ...BRANCHES.map(() => 'pillar')])
+	})
 })

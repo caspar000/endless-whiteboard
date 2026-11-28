@@ -1,6 +1,6 @@
 # Music production syllabus: plan
 
-Agreed 2026-11-28 in three rounds of questions. Status: **phases 1 and 2 are built** (the skeleton, and the app changes it needed), and phase 3 has four branches: **theory and ear**, **MPC**, **composition and arrangement**, and **sound design and sampling**. Four branches of lessons remain. The
+Agreed 2026-11-28 in three rounds of questions. Status: **phases 1 and 2 are built** (the skeleton, and the app changes it needed), and phase 3 has six of its eight branches: **theory and ear**, **MPC**, **composition and arrangement**, **sound design and sampling**, **mixing** and **mastering**. Game audio and piano remain. The
 file is `syllabi/music_production.yaml`.
 
 ## What it is
@@ -70,7 +70,7 @@ the MPC, and making audio for games.
 | Composition and arrangement | Perricone, *Melody in Songwriting*; Belkin, *Musical Composition* | DeSantis, *Making Music* |
 | Sound design and sampling | Syntorial | Ableton's Learning Synths |
 | Mixing | Mike Senior, *Mixing Secrets for the Small Studio*, with its multitracks | Izhaki, *Mixing Audio* |
-| Mastering | Bob Katz, *Mastering Audio* | Owsinski, *The Mastering Engineer's Handbook* |
+| Mastering | Bob Katz, *Mastering Audio* | (Owsinski's handbook was planned and left out: no contents list could be read) |
 | Game audio | Phillips, *A Composer's Guide to Game Music*; Sweet, *Writing Interactive Music for Video Games* | FMOD's own courses |
 
 RSL's Music Production grades 1 to 8 decide what sits at which depth. One subscription at a time,
@@ -93,7 +93,9 @@ Stop and report after each.
    - Composition and arrangement (built): 19 entries, 87 lessons, analyses and weekly tracks, and
      the five shipped pieces of the production ladder.
    - Sound design and sampling (built): 15 entries, 52 lessons.
-   - Then mixing, mastering, game audio, and piano last.
+   - Mixing (built): 25 entries, 51 chapters, drills and practice mixes.
+   - Mastering (built): 10 entries, 24 chapters and practice masters.
+   - Then game audio, and piano last.
 
 ## Waiting on
 
@@ -183,3 +185,21 @@ Stop and report after each.
   track: B02 for layering drums, B06 for editing samples, C01 for key and tempo, C02 for flipping,
   C06 for wavetables. One tick fills both rings.
 - **No lesson, only a test**: bass sounds, texture, resampling and the sound library.
+
+### The mixing and mastering branches
+
+- **Chapter lists** came from the publishers' own listings on 2026-11-28: Taylor & Francis for
+  Senior's *Mixing Secrets* (second edition, 2018, 20 chapters) and Izhaki's *Mixing Audio* (third
+  edition), Routledge for Katz's *Mastering Audio* (third edition, 23 chapters). Senior's own site,
+  cambridge-mt.com, refuses automated requests.
+- **Senior's third edition (2025) exists and its contents could not be read.** The titles here are
+  the second edition's. If the user buys the third, its contents page replaces them.
+- Senior is the spine of mixing, one chapter per skill where it has one. Izhaki fills the tools Senior
+  has no chapter for: meters, faders, buses, groups, gates, limiters, the three sample mixes closest
+  to the user's genres.
+- **Practice mixes and masters** are three slots each, kind Ship, under "A full mix" and "A master,
+  start to finish". The mixes link to Senior's free multitrack library (cambridge-mt.com/ms/mtk, an
+  address taken from a search result, since the site answers 403 to a script).
+- Katz's chapters on recording, surround and his appendices are left out. Owsinski's handbook is
+  not in the track.
+- **No lesson, only a test**: hearing compression, mixing keys, synths and samples, mixing vocals.

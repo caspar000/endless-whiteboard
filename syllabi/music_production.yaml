@@ -983,8 +983,342 @@ tracks:
           - { id: creative-license-5, title: "McLeod and DiCola, Creative License: 5. The Sample Clearance System: How It Works (and How It Breaks Down)", kind: study, medium: book, url: "https://www.dukeupress.edu/creative-license" }
           - { id: creative-license-6, title: "McLeod and DiCola, Creative License: 6. Consequences for Creativity: An Assessment of the Sample Clearance System", kind: study, medium: book, url: "https://www.dukeupress.edu/creative-license" }
           - { id: creative-license-7, title: "McLeod and DiCola, Creative License: 7. Proposals for Reform", kind: study, medium: book, url: "https://www.dukeupress.edu/creative-license" }
-  - { id: mixing, name: "Mixing", state: active, items: [] }
-  - { id: mastering, name: "Mastering", state: active, items: [] }
+  # Mixing. Mike Senior's Mixing Secrets for the Small Studio is the spine, with Roey Izhaki's Mixing
+  # Audio for the tools. Chapter titles are from Taylor & Francis's listings on 2026-11-28: Senior's
+  # second edition (2018; a third came out in 2025 and its contents could not be read) and Izhaki's
+  # third. The practice mixes are slots for multitracks from Senior's free library. Hearing
+  # compression, mixing keys, synths and samples, and mixing vocals have only their test.
+  - id: mixing
+    name: "Mixing"
+    state: active
+    items:
+      - id: learn-mix-monitoring
+        title: "Monitoring and your room"
+        kind: study
+        medium: course
+        tags: [mix-monitoring]
+        childRule: all
+        children:
+          - { id: senior-1, title: "Mike Senior, Mixing Secrets: Chapter 1 Using Nearfield Monitors", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+          - { id: izhaki-8, title: "Roey Izhaki, Mixing Audio: 8. Monitors", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-ear-frequency
+        title: "Hearing frequency bands"
+        kind: study
+        medium: course
+        tags: [mix-ear-frequency]
+        childRule: all
+        children:
+          - { id: harman-how-to-listen, title: "Harman How to Listen", kind: practice, medium: exercise, url: "https://harmanhowtolisten.blogspot.com/" }
+      - id: learn-mix-references
+        title: "Reference tracks and level matching"
+        kind: study
+        medium: course
+        tags: [mix-references]
+        childRule: all
+        children:
+          - { id: senior-4, title: "Mike Senior, Mixing Secrets: Chapter 4 From Subjective Impressions To Objective Results", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+          - { id: izhaki-4, title: "Roey Izhaki, Mixing Audio: 4. Learning to mix", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-gain-staging
+        title: "Gain staging and metering"
+        kind: study
+        medium: course
+        tags: [mix-gain-staging]
+        childRule: all
+        children:
+          - { id: izhaki-15, title: "Roey Izhaki, Mixing Audio: 15. Meters", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+          - { id: izhaki-18, title: "Roey Izhaki, Mixing Audio: 18. Faders", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-prep
+        title: "Session preparation"
+        kind: study
+        medium: course
+        tags: [mix-prep]
+        childRule: all
+        children:
+          - { id: senior-5, title: "Mike Senior, Mixing Secrets: Chapter 5 Essential Groundwork", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+          - { id: izhaki-5, title: "Roey Izhaki, Mixing Audio: 5. The process", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-editing
+        title: "Timing and pitch correction"
+        kind: study
+        medium: course
+        tags: [mix-editing]
+        childRule: all
+        children:
+          - { id: senior-6, title: "Mike Senior, Mixing Secrets: Chapter 6 Timing and Tuning Adjustments", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+          - { id: senior-7, title: "Mike Senior, Mixing Secrets: Chapter 7 Comping and Arrangement", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+      - id: learn-mix-balance
+        title: "Static balance: levels and panning"
+        kind: study
+        medium: course
+        tags: [mix-balance]
+        childRule: all
+        children:
+          - { id: senior-8, title: "Mike Senior, Mixing Secrets: Chapter 8 Building the Raw Balance", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+          - { id: izhaki-19, title: "Roey Izhaki, Mixing Audio: 19. Pan pots", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-eq-carving
+        title: "EQ: cleaning and carving"
+        kind: study
+        medium: course
+        tags: [mix-eq-carving]
+        childRule: all
+        children:
+          - { id: senior-11, title: "Mike Senior, Mixing Secrets: Chapter 11 Equalizing for a Reason", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+      - id: learn-mix-eq-tone
+        title: "EQ: tone shaping"
+        kind: study
+        medium: course
+        tags: [mix-eq-tone]
+        childRule: all
+        children:
+          - { id: izhaki-27, title: "Roey Izhaki, Mixing Audio: 27. EQs", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-compression
+        title: "Compression"
+        kind: study
+        medium: course
+        tags: [mix-compression]
+        childRule: all
+        children:
+          - { id: senior-9, title: "Mike Senior, Mixing Secrets: Chapter 9 Compressing for a Reason", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+          - { id: izhaki-20, title: "Roey Izhaki, Mixing Audio: 20. Dynamic Range Processors", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+          - { id: izhaki-21, title: "Roey Izhaki, Mixing Audio: 21. Compressors", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-dynamics
+        title: "Gates, expanders and transient shaping"
+        kind: study
+        medium: course
+        tags: [mix-dynamics]
+        childRule: all
+        children:
+          - { id: senior-10, title: "Mike Senior, Mixing Secrets: Chapter 10 Beyond Compression", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+          - { id: izhaki-22, title: "Roey Izhaki, Mixing Audio: 22. Limiters", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+          - { id: izhaki-23, title: "Roey Izhaki, Mixing Audio: 23. Gates", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+          - { id: izhaki-24, title: "Roey Izhaki, Mixing Audio: 24. Expanders", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-dynamic-eq
+        title: "De-essing, multiband and dynamic EQ"
+        kind: study
+        medium: course
+        tags: [mix-dynamic-eq]
+        childRule: all
+        children:
+          - { id: senior-13, title: "Mike Senior, Mixing Secrets: Chapter 13 Frequency-Selective Dynamics", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+      - id: learn-mix-sidechain
+        title: "Side-chain techniques"
+        kind: study
+        medium: course
+        tags: [mix-sidechain]
+        childRule: all
+        children:
+          - { id: senior-14, title: "Mike Senior, Mixing Secrets: Chapter 14 The Power Of Side Chains", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+          - { id: izhaki-25, title: "Roey Izhaki, Mixing Audio: 25. Duckers", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-saturation
+        title: "Saturation and harmonics"
+        kind: study
+        medium: course
+        tags: [mix-saturation]
+        childRule: all
+        children:
+          - { id: senior-12, title: "Mike Senior, Mixing Secrets: Chapter 12 Beyond EQ", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+          - { id: izhaki-28, title: "Roey Izhaki, Mixing Audio: 28. Distortions", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-reverb
+        title: "Reverb"
+        kind: study
+        medium: course
+        tags: [mix-reverb]
+        childRule: all
+        children:
+          - { id: senior-16, title: "Mike Senior, Mixing Secrets: Chapter 16 Mixing with Reverb", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+          - { id: izhaki-32, title: "Roey Izhaki, Mixing Audio: 32. Reverb", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-delay
+        title: "Delay and modulation effects"
+        kind: study
+        medium: course
+        tags: [mix-delay]
+        childRule: all
+        children:
+          - { id: senior-17, title: "Mike Senior, Mixing Secrets: Chapter 17 Mixing with Delays", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+          - { id: izhaki-30, title: "Roey Izhaki, Mixing Audio: 30. Delays", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+          - { id: izhaki-31, title: "Roey Izhaki, Mixing Audio: 31. Delay-based effects", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-stereo
+        title: "Stereo image, depth and mono"
+        kind: study
+        medium: course
+        tags: [mix-stereo]
+        childRule: all
+        children:
+          - { id: senior-18, title: "Mike Senior, Mixing Secrets: Chapter 18 Stereo Enhancements", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+          - { id: izhaki-9, title: "Roey Izhaki, Mixing Audio: 9. Phase", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-low-end
+        title: "Low end: kick and bass"
+        kind: study
+        medium: course
+        tags: [mix-low-end]
+        childRule: all
+        children:
+          - { id: senior-3, title: "Mike Senior, Mixing Secrets: Chapter 3 Low-end Damage Limitation", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+      - id: learn-mix-buses
+        title: "Groups, buses and parallel processing"
+        kind: study
+        medium: course
+        tags: [mix-buses]
+        childRule: all
+        children:
+          - { id: izhaki-11, title: "Roey Izhaki, Mixing Audio: 11. Busses", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+          - { id: izhaki-12, title: "Roey Izhaki, Mixing Audio: 12. Processors & Effects", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+          - { id: izhaki-13, title: "Roey Izhaki, Mixing Audio: 13. Groups", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-bus
+        title: "Mix bus processing"
+        kind: study
+        medium: course
+        tags: [mix-bus]
+        childRule: all
+        children:
+          - { id: senior-19, title: "Mike Senior, Mixing Secrets: Chapter 19 Master-buss Processing, Automation, and Endgame", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+      - id: learn-mix-automation
+        title: "Automation"
+        kind: study
+        medium: course
+        tags: [mix-automation]
+        childRule: all
+        children:
+          - { id: senior-15, title: "Mike Senior, Mixing Secrets: Chapter 15 Toward Fluent Balancing", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+          - { id: izhaki-34, title: "Roey Izhaki, Mixing Audio: 34. Automation", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-drums
+        title: "Mixing drums and percussion"
+        kind: study
+        medium: course
+        tags: [mix-drums]
+        childRule: all
+        children:
+          - { id: izhaki-33, title: "Roey Izhaki, Mixing Audio: 33. Drum Triggering", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+      - id: learn-mix-translation
+        title: "Translation checks"
+        kind: study
+        medium: course
+        tags: [mix-translation]
+        childRule: all
+        children:
+          - { id: senior-2, title: "Mike Senior, Mixing Secrets: Chapter 2 Supplementary Monitoring", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+      - id: learn-mix-full
+        title: "A full mix, start to finish"
+        kind: study
+        medium: course
+        tags: [mix-full]
+        childRule: all
+        children:
+          - { id: senior-20, title: "Mike Senior, Mixing Secrets: Chapter 20 Conclusion", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781138556379" }
+          - { id: izhaki-36, title: "Roey Izhaki, Mixing Audio: 36. It’s Temps Pt. II (Hip Hop/Urban/Grime)", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+          - { id: izhaki-37, title: "Roey Izhaki, Mixing Audio: 37. Donna Pomini (Techno)", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+          - { id: izhaki-38, title: "Roey Izhaki, Mixing Audio: 38. The Hustle (DnB)", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+          - { id: practice-mix-1, title: "Practice mix 1", kind: ship, medium: track, url: "https://cambridge-mt.com/ms/mtk" }
+          - { id: practice-mix-2, title: "Practice mix 2", kind: ship, medium: track, url: "https://cambridge-mt.com/ms/mtk" }
+          - { id: practice-mix-3, title: "Practice mix 3", kind: ship, medium: track, url: "https://cambridge-mt.com/ms/mtk" }
+      - id: learn-mix-delivery
+        title: "Printing, stems and delivery"
+        kind: study
+        medium: course
+        tags: [mix-delivery]
+        childRule: all
+        children:
+          - { id: izhaki-a, title: "Roey Izhaki, Mixing Audio: Appendix A: The Science of Bouncing", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781315716947" }
+  # Mastering. Bob Katz's Mastering Audio, third edition, by chapter, as Routledge's page lists them
+  # on 2026-11-28. Left out: recording in the 21st century, surround mastering and the appendices.
+  # The practice masters are slots for your own mixes.
+  - id: mastering
+    name: "Mastering"
+    state: active
+    items:
+      - id: learn-master-prep
+        title: "Checking a mix before mastering"
+        kind: study
+        medium: course
+        tags: [master-prep]
+        childRule: all
+        children:
+          - { id: katz-1, title: "Bob Katz, Mastering Audio: Chapter 1 No mastering engineer is an island", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+          - { id: katz-2, title: "Bob Katz, Mastering Audio: Chapter 2 Connecting it together", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+          - { id: katz-3, title: "Bob Katz, Mastering Audio: Chapter 3 An Earientation session", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+          - { id: katz-6, title: "Bob Katz, Mastering Audio: Chapter 6 Monitor quality", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+          - { id: katz-15, title: "Bob Katz, Mastering Audio: Chapter 15 Monitor set up and calibration", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+      - id: learn-master-loudness
+        title: "Loudness, LUFS and true peak"
+        kind: study
+        medium: course
+        tags: [master-loudness]
+        childRule: all
+        children:
+          - { id: katz-5, title: "Bob Katz, Mastering Audio: Chapter 5 Decibels: Not for Dummies", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+      - id: learn-master-eq
+        title: "Mastering EQ"
+        kind: study
+        medium: course
+        tags: [master-eq]
+        childRule: all
+        children:
+          - { id: katz-8, title: "Bob Katz, Mastering Audio: Chapter 8 Equalization", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+      - id: learn-master-compression
+        title: "Mastering compression"
+        kind: study
+        medium: course
+        tags: [master-compression]
+        childRule: all
+        children:
+          - { id: katz-9, title: "Bob Katz, Mastering Audio: Chapter 9 Macrodynamics", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+          - { id: katz-10, title: "Bob Katz, Mastering Audio: Chapter 10 Downward Process", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+          - { id: katz-11, title: "Bob Katz, Mastering Audio: Chapter 11 The Lost process", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+      - id: learn-master-limiting
+        title: "Limiting and loudness"
+        kind: study
+        medium: course
+        tags: [master-limiting]
+        childRule: all
+        children:
+          - { id: katz-13, title: "Bob Katz, Mastering Audio: Chapter 13 Top processors", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+          - { id: katz-16, title: "Bob Katz, Mastering Audio: Chapter 16 Additional Mastering Techniques", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+      - id: learn-master-stereo
+        title: "Mid-side and stereo processing"
+        kind: study
+        medium: course
+        tags: [master-stereo]
+        childRule: all
+        children:
+          - { id: katz-18, title: "Bob Katz, Mastering Audio: Chapter 18 How to achieve depth and dimension in recording, mixing and mastering", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+      - id: learn-master-delivery
+        title: "Dither, sample rates and formats"
+        kind: study
+        medium: course
+        tags: [master-delivery]
+        childRule: all
+        children:
+          - { id: katz-4, title: "Bob Katz, Mastering Audio: Chapter 4 Word lengths and dither", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+          - { id: katz-17, title: "Bob Katz, Mastering Audio: Chapter 17 Analog and digital processing", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+          - { id: katz-20, title: "Bob Katz, Mastering Audio: Chapter 20 High sample rates", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+          - { id: katz-21, title: "Bob Katz, Mastering Audio: Chapter 21 Jitter", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+      - id: learn-master-sequencing
+        title: "Sequencing a record"
+        kind: study
+        medium: course
+        tags: [master-sequencing]
+        childRule: all
+        children:
+          - { id: katz-7, title: "Bob Katz, Mastering Audio: Chapter 7 Putting the album together", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+      - id: learn-master-qc
+        title: "Quality control"
+        kind: study
+        medium: course
+        tags: [master-qc]
+        childRule: all
+        children:
+          - { id: katz-12, title: "Bob Katz, Mastering Audio: Chapter 12 Noise reduction", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+          - { id: katz-22, title: "Bob Katz, Mastering Audio: Chapter 22 Technical tips and techniques", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+      - id: learn-master-full
+        title: "A master, start to finish"
+        kind: study
+        medium: course
+        tags: [master-full]
+        childRule: all
+        children:
+          - { id: katz-23, title: "Bob Katz, Mastering Audio: Chapter 23 Education Education Education", kind: study, medium: book, url: "https://www.routledge.com/Mastering-Audio-The-Art-and-the-Science/Katz/p/book/9780240818962" }
+          - { id: practice-master-1, title: "Practice master 1", kind: ship, medium: track }
+          - { id: practice-master-2, title: "Practice master 2", kind: ship, medium: track }
+          - { id: practice-master-3, title: "Practice master 3", kind: ship, medium: track }
   - { id: game-audio, name: "Game audio", state: active, items: [] }
 
 tree:

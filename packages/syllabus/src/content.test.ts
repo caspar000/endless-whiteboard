@@ -489,4 +489,35 @@ describe('syllabi/music_production.yaml', () => {
 		const unfed = tree.nodes.filter((n) => n.kind === 'skill' && branchOf(n.nodeId) === 'production/sound' && !fed.has(n.nodeId)).map((n) => n.nodeId.replace('production/', ''))
 		expect(unfed).toEqual(['synth-bass', 'sample-texture', 'resampling', 'sound-library'])
 	})
+	it('teaches mixing and mastering by the chapters of three books, with slots for practice mixes and masters', () => {
+		const HOSTS = ['www.taylorfrancis.com', 'www.routledge.com', 'harmanhowtolisten.blogspot.com', 'cambridge-mt.com']
+		for (const [branch, count, works] of [
+			['mixing', 25, 51],
+			['mastering', 10, 24],
+		] as const) {
+			const entries = doc.tracks.find((track) => track.trackId === `production/${branch}`)!.items
+			for (const entry of entries) {
+				expect(entry.tags, entry.itemId).toHaveLength(1)
+				const node = byId.get(entry.tags[0]!)!
+				expect(branchOf(node.nodeId), entry.itemId).toBe(`production/${branch}`)
+				expect(entry.title).toBe(node.name)
+				expect(entry.itemId).toBe(node.nodeId.replace('production/', 'production/learn-'))
+				for (const work of entry.children) {
+					if (work.url) expect(HOSTS, work.itemId).toContain(new URL(work.url).host)
+					else expect(work.medium, work.itemId).toBe('track')
+				}
+			}
+			expect(entries).toHaveLength(count)
+			expect(entries.reduce((n, entry) => n + entry.children.length, 0)).toBe(works)
+		}
+		const all = doc.tracks.flatMap((track) => track.items).flatMap((entry) => entry.children)
+		// Senior's twenty chapters and the twenty of Katz's twenty-three that are about stereo mastering, once each.
+		expect(all.filter((work) => work.title.startsWith('Mike Senior, Mixing Secrets: Chapter ')).map((work) => Number(/Chapter (\d+)/.exec(work.title)![1])).sort((x, y) => x - y)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1))
+		expect(all.filter((work) => work.title.startsWith('Bob Katz, Mastering Audio: Chapter ')).map((work) => Number(/Chapter (\d+)/.exec(work.title)![1])).sort((x, y) => x - y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 22, 23])
+		// A practice mix or master is a made thing: it is what gives these skills their shipped pieces.
+		expect(all.filter((work) => /^Practice (mix|master) \d$/.test(work.title)).map((work) => work.kind)).toEqual(Array.from({ length: 6 }, () => 'Ship'))
+		const taught = new Set(doc.tracks.flatMap((track) => track.items).flatMap((entry) => entry.tags))
+		const untaught = tree.nodes.filter((n) => n.kind === 'skill' && ['production/mixing', 'production/mastering'].includes(branchOf(n.nodeId)) && !taught.has(n.nodeId)).map((n) => n.nodeId.replace('production/', ''))
+		expect(untaught).toEqual(['mix-ear-compression', 'mix-instruments', 'mix-vocals'])
+	})
 })

@@ -1,4 +1,4 @@
-import { BookOpen, Clapperboard, Disc3, Drama, Dumbbell, FileText, Gamepad2, Landmark, MapPin, Mic, type LucideIcon } from 'lucide-react'
+import { AudioLines, BookOpen, Clapperboard, Disc3, Drama, Dumbbell, FileText, Gamepad2, GraduationCap, Landmark, MapPin, Mic, MonitorPlay, ScanSearch, type LucideIcon } from 'lucide-react'
 import { getItem, type ItemDef } from './syllabus'
 
 const ICONS: Record<string, LucideIcon> = {
@@ -11,6 +11,10 @@ const ICONS: Record<string, LucideIcon> = {
 	talk: Mic,
 	visit: MapPin,
 	artefact: Landmark,
+	course: GraduationCap,
+	video: MonitorPlay,
+	track: AudioLines,
+	analysis: ScanSearch,
 }
 
 /**

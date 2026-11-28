@@ -32,6 +32,10 @@ const MEDIUM_ICONS: Readonly<Record<string, string>> = {
 	exercise: 'barbell',
 	artefact: 'tools',
 	visit: 'map-pin',
+	course: 'school',
+	video: 'video',
+	track: 'music',
+	analysis: 'zoom-scan',
 }
 
 const asDoc = (def: TreeDef): DocTree => ({

@@ -383,7 +383,7 @@ tracks:
   # MPC. The chapters of The MPC Bible 3, revision 7 (MPC-Tutor), under the skill each one teaches,
   # titled as its contents page titles them. Left out: D03, the MPC2 migration guide, and the last
   # two appendices. Stem separation, capturing a keyboard performance and the quick master have no
-  # chapter, only their test.
+  # chapter, only their test. A chapter with tags of its own also counts for those skills.
   - id: mpc
     name: "MPC"
     state: active
@@ -435,7 +435,7 @@ tracks:
         childRule: all
         children:
           - { id: bible-b01, title: "MPC Bible B01: Building a Drum Kit", kind: study, medium: book }
-          - { id: bible-b02, title: "MPC Bible B02: Drum Kit Editing Part 1", kind: study, medium: book }
+          - { id: bible-b02, title: "MPC Bible B02: Drum Kit Editing Part 1", kind: study, medium: book, tags: [drum-layering] }
           - { id: bible-e02, title: "MPC Bible E02 Track & Sample EDIT FAQs", kind: study, medium: book }
       - id: learn-mpc-timing
         title: "Grid editing, swing and feel"
@@ -464,7 +464,7 @@ tracks:
         children:
           - { id: bible-appendix-b, title: "MPC Bible Appendix B: Audio Connection Guide", kind: study, medium: book }
           - { id: bible-b05, title: "MPC Bible B05: Sampling Techniques", kind: study, medium: book }
-          - { id: bible-b06, title: "MPC Bible B06: Sample Manipulation", kind: study, medium: book }
+          - { id: bible-b06, title: "MPC Bible B06: Sample Manipulation", kind: study, medium: book, tags: [sample-editing] }
       - id: learn-mpc-pad-performance
         title: "Note repeat, 16 levels and pad modes"
         kind: study
@@ -522,7 +522,7 @@ tracks:
         tags: [mpc-warp]
         childRule: all
         children:
-          - { id: bible-c01, title: "MPC Bible C01: Working With Loops", kind: study, medium: book }
+          - { id: bible-c01, title: "MPC Bible C01: Working With Loops", kind: study, medium: book, tags: [sample-key-tempo] }
       - id: learn-mpc-chopping
         title: "Chopping"
         kind: study
@@ -530,7 +530,7 @@ tracks:
         tags: [mpc-chopping]
         childRule: all
         children:
-          - { id: bible-c02, title: "MPC Bible C02: Chopping Techniques", kind: study, medium: book }
+          - { id: bible-c02, title: "MPC Bible C02: Chopping Techniques", kind: study, medium: book, tags: [sample-flipping] }
           - { id: bible-c08, title: "MPC Bible C08: Creating Drum Kits From Chops", kind: study, medium: book }
       - id: learn-mpc-midi
         title: "Hardware synths, MIDI and controllers"
@@ -555,7 +555,7 @@ tracks:
         tags: [mpc-synth-design]
         childRule: all
         children:
-          - { id: bible-c06, title: "MPC Bible C06: Sound Design With Synth Oscillators", kind: study, medium: book }
+          - { id: bible-c06, title: "MPC Bible C06: Sound Design With Synth Oscillators", kind: study, medium: book, tags: [synth-wavetable] }
       - id: learn-mpc-song-mode
         title: "Sequences and Song mode"
         kind: study
@@ -816,7 +816,173 @@ tracks:
           - { id: analysis-14, title: "Track analysis 14", kind: practice, medium: analysis }
           - { id: analysis-15, title: "Track analysis 15", kind: practice, medium: analysis }
       - { id: ship-album, title: "Finish a full album of your own", kind: ship, medium: track, tags: [ks-album] }
-  - { id: sound, name: "Sound design and sampling", state: active, items: [] }
+  # Sound design and sampling. The drills are done on the MPC's own synths: Jura and Mini D for
+  # subtractive work, OPx-4 for FM, the keygroup engine for wavetables. Lessons are Gordon Reid's
+  # Synth Secrets (Sound On Sound), Ableton's Learning Synths, Syntorial, Schloss's Making Beats and
+  # McLeod and DiCola's Creative License, titled as their own pages title them on 2026-11-28.
+  # Syntorial is one work: its lesson list is not public. Five MPC Bible chapters in the MPC track
+  # also count here. Bass sounds, texture, resampling and the sound library have only their test.
+  - id: sound
+    name: "Sound design and sampling"
+    state: active
+    items:
+      - id: learn-sound-basics
+        title: "Sound, frequency and harmonics"
+        kind: study
+        medium: course
+        tags: [sound-basics]
+        childRule: all
+        children:
+          - { id: learning-synths, title: "Ableton: Learning Synths", kind: study, medium: course, url: "https://learningsynths.ableton.com/" }
+          - { id: ss-whats-sound, title: "Synth Secrets: What's In A Sound?", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/whats-sound" }
+      - id: learn-synth-oscillators
+        title: "Oscillators and waveforms"
+        kind: study
+        medium: course
+        tags: [synth-oscillators]
+        childRule: all
+        children:
+          - { id: ss-modifiers-controllers, title: "Synth Secrets: Modifiers & Controllers", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/modifiers-controllers" }
+          - { id: ss-introduction-additive-synthesis, title: "Synth Secrets: An Introduction To Additive Synthesis", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/introduction-additive-synthesis" }
+      - id: learn-synth-filters
+        title: "Filters"
+        kind: study
+        medium: course
+        tags: [synth-filters]
+        childRule: all
+        children:
+          - { id: ss-filters-phase-relationships, title: "Synth Secrets: Of Filters & Phase Relationships", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/filters-phase-relationships" }
+          - { id: ss-further-filters, title: "Synth Secrets: Further With Filters", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/further-filters" }
+          - { id: ss-responses-resonance, title: "Synth Secrets: Of Responses & Resonance", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/responses-resonance" }
+      - id: learn-synth-envelopes
+        title: "Envelopes"
+        kind: study
+        medium: course
+        tags: [synth-envelopes]
+        childRule: all
+        children:
+          - { id: ss-envelopes-gates-triggers, title: "Synth Secrets: Envelopes, Gates & Triggers", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/envelopes-gates-triggers" }
+          - { id: ss-more-about-envelopes, title: "Synth Secrets: More About Envelopes", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/more-about-envelopes" }
+          - { id: ss-introduction-vcas, title: "Synth Secrets: An Introduction To VCAs", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/introduction-vcas" }
+      - id: learn-synth-modulation
+        title: "LFOs and modulation"
+        kind: study
+        medium: course
+        tags: [synth-modulation]
+        childRule: all
+        children:
+          - { id: ss-modulation, title: "Synth Secrets: Modulation", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/modulation" }
+          - { id: ss-amplitude-modulation, title: "Synth Secrets: Amplitude Modulation", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/amplitude-modulation" }
+          - { id: ss-sample-hold-sample-rate-converters-1, title: "Synth Secrets: From Sample & Hold To Sample-rate Converters (1)", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/sample-hold-sample-rate-converters-1" }
+          - { id: ss-priorities-triggers, title: "Synth Secrets: Priorities & Triggers", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/priorities-triggers" }
+      - id: learn-synth-unison
+        title: "Unison, detune, sub and noise"
+        kind: study
+        medium: course
+        tags: [synth-unison]
+        childRule: all
+        children:
+          - { id: ss-introducing-polyphony, title: "Synth Secrets: Introducing Polyphony", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/introducing-polyphony" }
+          - { id: ss-synthesizing-strings-pwm-string-sounds, title: "Synth Secrets: Synthesizing Strings: PWM & String Sounds", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/synthesizing-strings-pwm-string-sounds" }
+      - id: learn-synth-by-ear
+        title: "Recreating patches by ear"
+        kind: study
+        medium: course
+        tags: [synth-by-ear]
+        childRule: all
+        children:
+          - { id: syntorial, title: "Syntorial", kind: practice, medium: course, url: "https://www.syntorial.com/" }
+      - id: learn-synth-leads-pads
+        title: "Leads, keys and pads"
+        kind: study
+        medium: course
+        tags: [synth-leads-pads]
+        childRule: all
+        children:
+          - { id: ss-synthesizing-brass-instruments, title: "Synth Secrets: Synthesizing Brass Instruments", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/synthesizing-brass-instruments" }
+          - { id: ss-brass-synthesis-minimoog, title: "Synth Secrets: Brass Synthesis On A Minimoog", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/brass-synthesis-minimoog" }
+          - { id: ss-synthesizing-strings-string-machines, title: "Synth Secrets: Synthesizing Strings: String Machines", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/synthesizing-strings-string-machines" }
+          - { id: ss-synthesizing-simple-flutes, title: "Synth Secrets: Synthesizing Simple Flutes", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/synthesizing-simple-flutes" }
+      - id: learn-synth-fm
+        title: "FM synthesis"
+        kind: study
+        medium: course
+        tags: [synth-fm]
+        childRule: all
+        children:
+          - { id: ss-introduction-frequency-modulation, title: "Synth Secrets: An Introduction To Frequency Modulation", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/introduction-frequency-modulation" }
+          - { id: ss-more-frequency-modulation, title: "Synth Secrets: More On Frequency Modulation", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/more-frequency-modulation" }
+          - { id: ss-synthesizing-bells, title: "Synth Secrets: Synthesizing Bells", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/synthesizing-bells" }
+      - id: learn-synth-wavetable
+        title: "Wavetable synthesis"
+        kind: study
+        medium: course
+        tags: [synth-wavetable]
+        childRule: all
+        children:
+          - { id: ss-wavetable-synthesis-sos-podcast, title: "Synth Secrets: What Is Wavetable Synthesis | Podcast", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/wavetable-synthesis-sos-podcast" }
+      - id: learn-drum-synthesis
+        title: "Synthesising drums"
+        kind: study
+        medium: course
+        tags: [drum-synthesis]
+        childRule: all
+        children:
+          - { id: ss-physics-percussion, title: "Synth Secrets: The Physics Of Percussion", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/physics-percussion" }
+          - { id: ss-synthesizing-percussion, title: "Synth Secrets: Synthesizing Percussion", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/synthesizing-percussion" }
+          - { id: ss-synthesizing-drums-bass-drum, title: "Synth Secrets: Synthesizing Drums: The Bass Drum", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/synthesizing-drums-bass-drum" }
+          - { id: ss-practical-bass-drum-synthesis, title: "Synth Secrets: Practical Bass Drum Synthesis", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/practical-bass-drum-synthesis" }
+          - { id: ss-synthesizing-drums-snare-drum, title: "Synth Secrets: Synthesizing Drums: The Snare Drum", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/synthesizing-drums-snare-drum" }
+          - { id: ss-practical-snare-drum-synthesis, title: "Synth Secrets: Practical Snare Drum Synthesis", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/practical-snare-drum-synthesis" }
+          - { id: ss-analysing-metallic-percussion, title: "Synth Secrets: Analysing Metallic Percussion", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/analysing-metallic-percussion" }
+          - { id: ss-synthesizing-realistic-cymbals, title: "Synth Secrets: Synthesizing Realistic Cymbals", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/synthesizing-realistic-cymbals" }
+          - { id: ss-practical-cymbal-synthesis, title: "Synth Secrets: Practical Cymbal Synthesis", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/practical-cymbal-synthesis" }
+          - { id: ss-synthesizing-cowbells-claves, title: "Synth Secrets: Synthesizing Cowbells & Claves", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/synthesizing-cowbells-claves" }
+      - id: learn-fx-design
+        title: "Effects as instruments"
+        kind: study
+        medium: course
+        tags: [fx-design]
+        childRule: all
+        children:
+          - { id: ss-analogue-digital-effects, title: "Synth Secrets: From Analogue To Digital Effects", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/analogue-digital-effects" }
+          - { id: ss-creative-synthesis-delays, title: "Synth Secrets: Creative Synthesis With Delays", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/creative-synthesis-delays" }
+          - { id: ss-more-creative-synthesis-delays, title: "Synth Secrets: More Creative Synthesis With Delays", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/more-creative-synthesis-delays" }
+          - { id: ss-springs-plates-buckets-physical-modelling, title: "Synth Secrets: From Springs, Plates & Buckets To Physical Modelling", kind: study, medium: book, url: "https://www.soundonsound.com/techniques/springs-plates-buckets-physical-modelling" }
+      - id: learn-sample-digging
+        title: "Finding source material"
+        kind: study
+        medium: course
+        tags: [sample-digging]
+        childRule: all
+        children:
+          - { id: making-beats-history, title: "Joseph Schloss, Making Beats: \"It's about playing records\": History", kind: study, medium: book, url: "https://www.weslpress.org/9780819574817/making-beats/" }
+          - { id: making-beats-purism, title: "Joseph Schloss, Making Beats: \"It just doesn't sound authentic\": Live Instrumentation vs. Hip-Hop Purism", kind: study, medium: book, url: "https://www.weslpress.org/9780819574817/making-beats/" }
+          - { id: making-beats-digging, title: "Joseph Schloss, Making Beats: Materials and Inspiration: Digging in the Crates", kind: study, medium: book, url: "https://www.weslpress.org/9780819574817/making-beats/" }
+          - { id: making-beats-ethics, title: "Joseph Schloss, Making Beats: Sampling Ethics", kind: study, medium: book, url: "https://www.weslpress.org/9780819574817/making-beats/" }
+      - id: learn-sample-flipping
+        title: "Flipping samples"
+        kind: study
+        medium: course
+        tags: [sample-flipping]
+        childRule: all
+        children:
+          - { id: making-beats-style, title: "Joseph Schloss, Making Beats: Elements of Style: Aesthetics of Hip-Hop Composition", kind: study, medium: book, url: "https://www.weslpress.org/9780819574817/making-beats/" }
+          - { id: making-beats-outer-circle, title: "Joseph Schloss, Making Beats: The Outer Circle: From Samplers to Ears", kind: study, medium: book, url: "https://www.weslpress.org/9780819574817/making-beats/" }
+      - id: learn-sample-clearance
+        title: "Sample clearance"
+        kind: study
+        medium: course
+        tags: [sample-clearance]
+        childRule: all
+        children:
+          - { id: creative-license-1, title: "McLeod and DiCola, Creative License: 1. The Golden Age of Sampling", kind: study, medium: book, url: "https://www.dukeupress.edu/creative-license" }
+          - { id: creative-license-2, title: "McLeod and DiCola, Creative License: 2. A Legal and Cultural History of Sound Collage", kind: study, medium: book, url: "https://www.dukeupress.edu/creative-license" }
+          - { id: creative-license-3, title: "McLeod and DiCola, Creative License: 3. The Competing Interests in Sample Licensing", kind: study, medium: book, url: "https://www.dukeupress.edu/creative-license" }
+          - { id: creative-license-4, title: "McLeod and DiCola, Creative License: 4. Sampling Lawsuits: Hip-Hop Goes to Court", kind: study, medium: book, url: "https://www.dukeupress.edu/creative-license" }
+          - { id: creative-license-5, title: "McLeod and DiCola, Creative License: 5. The Sample Clearance System: How It Works (and How It Breaks Down)", kind: study, medium: book, url: "https://www.dukeupress.edu/creative-license" }
+          - { id: creative-license-6, title: "McLeod and DiCola, Creative License: 6. Consequences for Creativity: An Assessment of the Sample Clearance System", kind: study, medium: book, url: "https://www.dukeupress.edu/creative-license" }
+          - { id: creative-license-7, title: "McLeod and DiCola, Creative License: 7. Proposals for Reform", kind: study, medium: book, url: "https://www.dukeupress.edu/creative-license" }
   - { id: mixing, name: "Mixing", state: active, items: [] }
   - { id: mastering, name: "Mastering", state: active, items: [] }
   - { id: game-audio, name: "Game audio", state: active, items: [] }

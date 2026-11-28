@@ -1,6 +1,6 @@
 # Music production syllabus: plan
 
-Agreed 2026-11-28 in three rounds of questions. Status: **phases 1 and 2 are built** (the skeleton, and the app changes it needed), and phase 3 has three branches: **theory and ear**, **MPC**, and **composition and arrangement**. Five branches of lessons remain. The
+Agreed 2026-11-28 in three rounds of questions. Status: **phases 1 and 2 are built** (the skeleton, and the app changes it needed), and phase 3 has four branches: **theory and ear**, **MPC**, **composition and arrangement**, and **sound design and sampling**. Four branches of lessons remain. The
 file is `syllabi/music_production.yaml`.
 
 ## What it is
@@ -92,13 +92,14 @@ Stop and report after each.
    - MPC (built): 22 entries, 39 chapters of The MPC Bible 3.
    - Composition and arrangement (built): 19 entries, 87 lessons, analyses and weekly tracks, and
      the five shipped pieces of the production ladder.
-   - Then sound design and sampling, mixing, mastering, game audio, and piano last.
+   - Sound design and sampling (built): 15 entries, 52 lessons.
+   - Then mixing, mastering, game audio, and piano last.
 
 ## Waiting on
 
 - Piano: the Piano With Jonny track lists after subscribing (a couple of months out), and what
   instrument the user plays on.
-- Sound design: which synth the drills use after Syntorial.
+- Sound design: Syntorial's lesson list, once the user owns it, to split its one work into groups.
 - Composition: the contents pages of Perricone's *Melody in Songwriting* and Belkin's *Musical
   Composition*, once the user has the books, to split each into chapters.
 - Game audio: GDScript or C#.
@@ -167,3 +168,18 @@ Stop and report after each.
   production goals open once their skills are ticked and their piece shipped, and the ladder climbs.
 - **No lesson, only a test**: the two drum styles, the three writing styles, hooks, writing around a
   sample, themes and variations, and planning a record.
+
+### The sound design and sampling branch
+
+- **The drills are done on the MPC's own synths** (the user's call, 2026-11-28): Jura and Mini D for
+  subtractive work, OPx-4 for FM, the keygroup engine for wavetables. No synth in Reaper.
+- **Sources**, each list read from the source's own pages: Gordon Reid's Synth Secrets on Sound On
+  Sound (38 of its 63 parts), Ableton's Learning Synths, Syntorial, Schloss's *Making Beats* (six
+  chapters, from Wesleyan's page) and McLeod and DiCola's *Creative License* (seven chapters, from
+  Duke's page). All 41 new links answered.
+- **Syntorial is one work.** It has 190 lessons and no public list of them. Learning Synths is one
+  work too: it is a single page.
+- **Five MPC Bible chapters count here as well**, by a tag of their own on the chapter in the MPC
+  track: B02 for layering drums, B06 for editing samples, C01 for key and tempo, C02 for flipping,
+  C06 for wavetables. One tick fills both rings.
+- **No lesson, only a test**: bass sounds, texture, resampling and the sound library.

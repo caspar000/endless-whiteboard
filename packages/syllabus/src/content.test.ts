@@ -465,4 +465,28 @@ describe('syllabi/music_production.yaml', () => {
 		const cold = evaluateTree(nodes(false), [])
 		expect(tree.nodes.filter((n) => cold.get(n.nodeId)!.state === 'unlocked').map((n) => n.kind)).toEqual(['root', ...BRANCHES.map(() => 'pillar')])
 	})
+	it('teaches sound design from checked sources, and counts five MPC chapters for the sampling skills they teach', () => {
+		const entries = doc.tracks.find((track) => track.trackId === 'production/sound')!.items
+		const HOSTS = ['www.soundonsound.com', 'learningsynths.ableton.com', 'www.syntorial.com', 'www.weslpress.org', 'www.dukeupress.edu']
+		for (const entry of entries) {
+			expect(entry.tags, entry.itemId).toHaveLength(1)
+			const node = byId.get(entry.tags[0]!)!
+			expect(branchOf(node.nodeId), entry.itemId).toBe('production/sound')
+			expect(entry.title).toBe(node.name)
+			expect(entry.itemId).toBe(node.nodeId.replace('production/', 'production/learn-'))
+			expect(entry.children.length, entry.itemId).toBeGreaterThan(0)
+			for (const work of entry.children) expect(HOSTS, work.itemId).toContain(new URL(work.url).host)
+		}
+		expect(entries).toHaveLength(15)
+		expect(entries.reduce((n, entry) => n + entry.children.length, 0)).toBe(52)
+		// A chapter of the MPC Bible that teaches a sound skill counts there too, ticked once.
+		const lent = doc.tracks
+			.find((track) => track.trackId === 'production/mpc')!
+			.items.flatMap((entry) => entry.children)
+			.flatMap((chapter) => chapter.tags.filter((tag) => branchOf(tag) === 'production/sound').map((tag) => `${chapter.itemId.split('/').pop()} → ${tag.replace('production/', '')}`))
+		expect(lent.sort()).toEqual(['bible-b02 → drum-layering', 'bible-b06 → sample-editing', 'bible-c01 → sample-key-tempo', 'bible-c02 → sample-flipping', 'bible-c06 → synth-wavetable'])
+		const fed = new Set([...entries.map((entry) => entry.tags[0]!), ...lent.map((line) => `production/${line.split(' → ')[1]}`)])
+		const unfed = tree.nodes.filter((n) => n.kind === 'skill' && branchOf(n.nodeId) === 'production/sound' && !fed.has(n.nodeId)).map((n) => n.nodeId.replace('production/', ''))
+		expect(unfed).toEqual(['synth-bass', 'sample-texture', 'resampling', 'sound-library'])
+	})
 })

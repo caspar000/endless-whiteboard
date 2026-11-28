@@ -5,9 +5,12 @@
 #
 # How to read a node:
 # - A skill unlocks on a test you tick by hand (right-click › Mark as done). `manual` is the test.
-# - The first node under `node:` is in the skill's own branch. Any other may be a lock from another
-#   branch, and those are kept few: only where the later skill cannot be done without the earlier one.
-# - A keystone is a goal. It asks for skills from several branches and one shipped piece with a write-up.
+# - `node` is the one node a skill grows from, in its own branch. The tree is drawn by these.
+# - `needs` lists the other nodes it waits for. They lock it the same way and draw no line, so the
+#   tree stays a tree. Locks from another branch are kept few: only where the later skill cannot be
+#   done without the earlier one.
+# - A keystone is a goal. It needs skills from several branches and one shipped piece, ticked.
+# - The "Deconstruct a track" nodes count items of medium `analysis` from anywhere in the tree.
 # - Style nodes and other side nodes are marked "side": nothing requires them.
 #
 # Import it by dropping the file on a board, or with "Import syllabus YAML from the clipboard".
@@ -102,6 +105,7 @@ tree:
       icon: letter-v
       requires:
         - node: [triads]
+        - needs: [minor-scales]
         - manual: "Write the seven chords of any major or minor key with their Roman numerals in 30 seconds."
     - id: cadences
       name: "Function and cadences"
@@ -120,18 +124,21 @@ tree:
       icon: file-music
       requires:
         - node: [seventh-chords]
+        - needs: [reading-staff]
         - manual: "Read any chord symbol on a lead sheet, slash chords and alterations included, and spell it within 5 seconds, 20 in a row."
     - id: voice-leading
       name: "Voice leading"
       icon: arrows-split-2
       requires:
         - node: [seventh-chords]
+        - needs: [diatonic-harmony]
         - manual: "Write ii-V-I-VI in four parts in 3 keys where no upper voice moves more than a third."
     - id: blues-harmony
       name: "The 12-bar blues"
       icon: number-12-small
       requires:
         - node: [seventh-chords]
+        - needs: [pentatonic-blues]
         - manual: "Write a basic 12-bar blues and a jazz blues from memory in 3 keys."
     - id: modes
       name: "Modes of the major scale"
@@ -144,18 +151,21 @@ tree:
       icon: arrow-forward-up
       requires:
         - node: [cadences]
+        - needs: [seventh-chords]
         - manual: "Mark every secondary dominant in the chord charts of 3 songs, and write a progression of your own that uses two."
     - id: modulation
       name: "Modulation"
       icon: arrows-exchange
       requires:
         - node: [secondary-dominants]
+        - needs: [circle-of-fifths]
         - manual: "Write three modulations to three different keys: one by pivot chord, one direct and one by common tone."
     - id: modal-interchange
       name: "Borrowed chords and modal interchange"
       icon: replace
       requires:
         - node: [modes]
+        - needs: [cadences]
         - manual: "Name the parallel mode each borrowed chord comes from in 3 songs, and write a progression that uses iv, bVI and bVII."
     - id: extensions
       name: "Extensions and altered chords"
@@ -168,24 +178,28 @@ tree:
       icon: route
       requires:
         - node: [seventh-chords]
+        - needs: [diatonic-harmony]
         - manual: "Write ii-V-I in all 12 major keys and all 12 minor keys from memory in 5 minutes."
     - id: chord-scales
       name: "Chord-scale relationships"
       icon: link
       requires:
-        - node: [modes, extensions]
+        - node: [modes]
+        - needs: [extensions]
         - manual: "Name a scale that fits every chord of a 32-bar standard you have not seen, in under 2 minutes."
     - id: substitutions
       name: "Tritone substitution and passing chords"
       icon: switch-horizontal
       requires:
         - node: [ii-v-i]
+        - needs: [extensions, secondary-dominants]
         - manual: "Rewrite ii-V-I in 6 keys with a tritone substitute, and add a diminished passing chord between I and ii."
     - id: reharmonisation
       name: "Reharmonisation"
       icon: refresh
       requires:
-        - node: [substitutions, modal-interchange]
+        - node: [substitutions]
+        - needs: [modal-interchange]
         - manual: "Reharmonise one 8-bar melody three ways: diatonic substitutes, secondary dominants with tritone substitutes, and borrowed chords."
     - id: ear-pitch
       name: "Matching pitch and singing a scale"
@@ -198,24 +212,28 @@ tree:
       icon: ear
       requires:
         - node: [ear-pitch]
+        - needs: [intervals]
         - manual: "Identify intervals up to an octave, rising, falling and played together, 45 of 50."
     - id: ear-degrees
       name: "Hearing scale degrees"
       icon: ear
       requires:
         - node: [ear-pitch]
+        - needs: [major-scales]
         - manual: "Name the scale degree of a note played after a cadence, in major and in minor keys, 45 of 50."
     - id: ear-chords
       name: "Hearing chord qualities"
       icon: ear
       requires:
         - node: [ear-intervals]
+        - needs: [seventh-chords]
         - manual: "Identify the four triads and the five seventh chords by ear, 45 of 50."
     - id: ear-progressions
       name: "Hearing progressions"
       icon: ear
       requires:
         - node: [ear-chords]
+        - needs: [ear-degrees, diatonic-harmony]
         - manual: "Write the Roman numerals of 10 four-chord progressions you have not heard before, 8 right."
     - id: ear-rhythm
       name: "Rhythm dictation"
@@ -227,19 +245,22 @@ tree:
       name: "Transcribing melodies"
       icon: ear
       requires:
-        - node: [ear-degrees, ear-rhythm]
+        - node: [ear-degrees]
+        - needs: [ear-rhythm]
         - manual: "Transcribe an 8-bar melody from each of 5 songs you have never played, each checked against the recording."
     - id: ear-songs
       name: "Transcribing a whole song"
       icon: ear
       requires:
-        - node: [ear-progressions, ear-melody]
+        - node: [ear-progressions]
+        - needs: [ear-melody, lead-sheets]
         - manual: "Write a lead sheet by ear for 3 songs: melody, chords and form."
     - id: ear-jazz
       name: "Hearing extended harmony"
       icon: ear
       requires:
         - node: [ear-progressions]
+        - needs: [substitutions]
         - manual: "Pick out ii-V-I, tritone substitutes and borrowed chords in 10 recorded passages, 8 right."
 
     # ── Piano ─────────────────────────────────────────────────────────────────────────────────────
@@ -253,7 +274,8 @@ tree:
       name: "Major scales, hands together"
       icon: stairs-up
       requires:
-        - node: [piano-setup, major-scales]
+        - node: [piano-setup]
+        - needs: [major-scales]
         - manual: "Play all 12 major scales, 2 octaves, hands together, in eighth notes at 80 bpm."
     - id: piano-triads
       name: "Triads under the hands"
@@ -283,7 +305,8 @@ tree:
       name: "Playing from a lead sheet"
       icon: file-music
       requires:
-        - node: [piano-progressions, lead-sheets]
+        - node: [piano-progressions]
+        - needs: [lead-sheets, piano-independence]
         - manual: "Play melody with left-hand chords from a lead sheet you have not seen, at tempo, after 15 minutes with it."
     - id: piano-minor-arpeggios
       name: "Minor scales and arpeggios"
@@ -301,13 +324,15 @@ tree:
       name: "Seventh chords and shells"
       icon: number-7-small
       requires:
-        - node: [piano-triads, seventh-chords]
+        - node: [piano-triads]
+        - needs: [seventh-chords]
         - manual: "Play 1-3-7 and 1-7-3 shells for all five seventh chords around the circle of fifths at 60 bpm."
     - id: piano-blues
       name: "Playing the blues"
       icon: music-heart
       requires:
         - node: [piano-sevenths]
+        - needs: [piano-independence]
         - manual: "Play a 12-bar blues in C, F and G with a left-hand shuffle and right-hand chords at 100 bpm."
     - id: piano-blues-improv
       name: "Blues improvisation"
@@ -331,7 +356,8 @@ tree:
       name: "Rootless voicings"
       icon: layout-distribute-horizontal
       requires:
-        - node: [piano-ii-v-i, extensions]
+        - node: [piano-ii-v-i]
+        - needs: [extensions]
         - manual: "Play A and B rootless voicings through ii-V-I in all 12 keys, left hand alone, at 100 bpm."
     - id: piano-two-hand
       name: "Two-hand voicings"
@@ -349,7 +375,8 @@ tree:
       name: "Playing standards"
       icon: playlist
       requires:
-        - node: [piano-lead-sheets, piano-ii-v-i]
+        - node: [piano-lead-sheets]
+        - needs: [piano-ii-v-i, piano-swing]
         - manual: "Play the melody and comp the changes of 5 standards from memory."
     - id: piano-vocabulary
       name: "Jazz vocabulary"
@@ -362,12 +389,14 @@ tree:
       icon: stairs
       requires:
         - node: [piano-ii-v-i]
+        - needs: [piano-minor-arpeggios]
         - manual: "Play the fitting scale over each chord of ii-V-I in all 12 keys in eighth notes at 120 bpm, starting from any chord tone."
     - id: piano-improv-changes
       name: "Improvising over changes"
       icon: sparkles
       requires:
-        - node: [piano-vocabulary, piano-improv-scales, piano-standards]
+        - node: [piano-vocabulary]
+        - needs: [piano-improv-scales, piano-standards]
         - manual: "Record 2 improvised choruses over each of 3 standards at 120 bpm or faster, where every chord change can be heard in the line."
     - id: piano-solo-transcription
       name: "Learning solos by ear"
@@ -379,7 +408,8 @@ tree:
       name: "Solo piano arrangement"
       icon: user
       requires:
-        - node: [piano-two-hand, piano-standards]
+        - node: [piano-two-hand]
+        - needs: [piano-standards, piano-touch]
         - manual: "Arrange and record a ballad for solo piano: a free intro, the melody with inner voices, and one improvised chorus."
     # side
     - id: piano-neo-soul
@@ -473,6 +503,7 @@ tree:
       icon: piano
       requires:
         - node: [mpc-plugins]
+        - needs: [mpc-timing]
         - manual: "Record a 16-bar two-hand part with no quantising, then fix only the wrong notes and the worst timing in the editor."
     - id: mpc-audio-tracks
       name: "Audio tracks"
@@ -509,30 +540,35 @@ tree:
       icon: chart-line
       requires:
         - node: [mpc-effects]
+        - needs: [mpc-sequencing]
         - manual: "Record and then edit a filter sweep and a send level, and assign four knobs to parameters you ride while playing."
     - id: mpc-rough-mix
       name: "A rough mix on the box"
       icon: adjustments
       requires:
-        - node: [mpc-mixer, mix-balance]
+        - node: [mpc-mixer]
+        - needs: [mix-balance]
         - manual: "Balance, pan, EQ and compress a finished beat on the MPC so it holds up next to a reference at matched loudness."
     - id: mpc-quick-master
       name: "A quick master on the box"
       icon: disc
       requires:
-        - node: [mpc-rough-mix, master-limiting]
+        - node: [mpc-rough-mix]
+        - needs: [master-limiting]
         - manual: "Master a mixdown on the MPC's master channel to your loudness target with the true peak at or below -1 dB."
     - id: mpc-export
       name: "Mixdown and stem export"
       icon: file-export
       requires:
         - node: [mpc-arrangement]
+        - needs: [mpc-mixer]
         - manual: "Export a stereo mixdown and one stem per track that all line up from bar 1 in a DAW, at the sample rate and bit depth you chose."
     - id: mpc-template
       name: "Templates and a fast start"
       icon: bolt
       requires:
         - node: [mpc-arrangement]
+        - needs: [mpc-effects]
         - manual: "Go from power-on to a recorded 8-bar idea with drums, bass and chords in 10 minutes, using your own template."
 
     # ── Composition and arrangement ───────────────────────────────────────────────────────────────
@@ -566,13 +602,15 @@ tree:
       name: "Writing chord progressions"
       icon: layout-columns
       requires:
-        - node: [writing, diatonic-harmony]
+        - node: [writing]
+        - needs: [diatonic-harmony]
         - manual: "Write 10 progressions of 4 to 8 bars in 5 keys, each with its Roman numerals and smooth voicings."
     - id: basslines
       name: "Bass lines"
       icon: wave-sine
       requires:
         - node: [chord-progressions]
+        - needs: [drum-programming]
         - manual: "Write five 8-bar bass lines that lock to a kick pattern: root and fifth, walking, syncopated, gliding and pedal."
     - id: melody
       name: "Melody"
@@ -603,6 +641,7 @@ tree:
       icon: layers-intersect
       requires:
         - node: [melody]
+        - needs: [basslines]
         - manual: "Add a counter-melody and an inner part to 3 of your loops, where muting any one part leaves a gap you can hear."
     - id: instrumentation
       name: "Instrumentation and register"
@@ -614,7 +653,8 @@ tree:
       name: "From loop to full arrangement"
       icon: arrows-maximize
       requires:
-        - node: [song-form, counter-melody]
+        - node: [song-form]
+        - needs: [counter-melody]
         - manual: "Turn 3 of your 8-bar loops into arrangements of 2.5 to 4 minutes, each with an intro, a development, a breakdown and an ending."
     - id: transitions
       name: "Transitions, fills and ear candy"
@@ -632,13 +672,15 @@ tree:
       name: "Colour in your own harmony"
       icon: palette
       requires:
-        - node: [chord-progressions, modal-interchange]
+        - node: [chord-progressions]
+        - needs: [modal-interchange]
         - manual: "Write 6 progressions that each use one device: a borrowed chord, a secondary dominant, an extension, a pedal, a line cliche, a modulation."
     - id: sample-writing
       name: "Writing around a sample"
       icon: disc
       requires:
-        - node: [basslines, sample-key-tempo]
+        - node: [basslines]
+        - needs: [sample-key-tempo]
         - manual: "Build 5 beats around one sample each, with bass and drums in the sample's key and tempo and one part that changes its harmony."
     - id: finishing
       name: "Finishing tracks"
@@ -657,6 +699,7 @@ tree:
       icon: versions
       requires:
         - node: [motif-development]
+        - needs: [writing-to-brief]
         - manual: "Write one theme and 4 variations of it for 4 different moods, each still recognisable as the theme."
     - id: record-planning
       name: "Planning a record"
@@ -684,6 +727,7 @@ tree:
       icon: heart
       requires:
         - node: [colour-harmony]
+        - needs: [loop-to-song]
         - manual: "Rebuild the harmony of one jazz or soul-based reference, then write a 16-bar original with 7th and 9th chords that sits beside it."
     # side
     - id: orchestration
@@ -698,21 +742,21 @@ tree:
       icon: zoom-scan
       requires:
         - node: [writing]
-        - count: { min: 1, method: deconstruction }
+        - count: { min: 1, medium: analysis }
     - id: deconstruct-5
       name: "Deconstruct five tracks"
       kind: method
       icon: zoom-scan
       requires:
         - node: [deconstruct-1]
-        - count: { min: 5, method: deconstruction }
+        - count: { min: 5, medium: analysis }
     - id: deconstruct-15
       name: "Deconstruct fifteen tracks"
       kind: method
       icon: zoom-scan
       requires:
         - node: [deconstruct-5]
-        - count: { min: 15, method: deconstruction }
+        - count: { min: 15, medium: analysis }
 
     # ── Sound design and sampling ─────────────────────────────────────────────────────────────────
     - id: sound-basics
@@ -755,7 +799,8 @@ tree:
       name: "Recreating patches by ear"
       icon: ear
       requires:
-        - node: [synth-modulation, synth-unison]
+        - node: [synth-modulation]
+        - needs: [synth-unison]
         - manual: "Recreate 10 synth sounds from records or presets by ear, each within 10 minutes."
     - id: synth-bass
       name: "Bass sounds"
@@ -768,6 +813,7 @@ tree:
       icon: keyboard
       requires:
         - node: [synth-modulation]
+        - needs: [synth-unison]
         - manual: "Design 2 leads, 2 keys and 2 pads from an empty patch and save them in a bank of your own."
     - id: synth-fm
       name: "FM synthesis"
@@ -786,6 +832,7 @@ tree:
       icon: circle-dot
       requires:
         - node: [synth-envelopes]
+        - needs: [synth-unison]
         - manual: "Synthesise a kick, a snare, a clap, a closed hat and an open hat from oscillators and noise, and use all five in a beat."
     - id: fx-design
       name: "Effects as instruments"
@@ -809,13 +856,15 @@ tree:
       name: "Finding key and tempo"
       icon: key
       requires:
-        - node: [sample-editing, minor-scales]
+        - node: [sample-editing]
+        - needs: [minor-scales]
         - manual: "Find the key and tempo of 20 samples by ear and by tapping, each within 1 bpm and in the right key when checked."
     - id: sample-flipping
       name: "Flipping samples"
       icon: flip-horizontal
       requires:
         - node: [sample-key-tempo]
+        - needs: [sample-digging]
         - manual: "Flip one 4-bar sample 5 ways: reordered chops, pitched, filtered down to a bass, reversed and stretched."
     - id: sample-texture
       name: "Texture: saturation, bit depth, tape and vinyl"
@@ -840,12 +889,14 @@ tree:
       icon: recycle
       requires:
         - node: [sample-flipping]
+        - needs: [synth-by-ear]
         - manual: "Make 10 new instruments by bouncing, pitching, reversing, layering and re-chopping your own sounds, and build a kit from them."
     - id: sound-library
       name: "A sound library of your own"
       icon: books
       requires:
-        - node: [resampling, synth-leads-pads, drum-layering]
+        - node: [resampling]
+        - needs: [synth-leads-pads, drum-layering]
         - manual: "Hold a tagged library of 100 sounds you made: 30 drums, 30 instruments, 20 textures and 20 one-shots."
 
     # ── Mixing ────────────────────────────────────────────────────────────────────────────────────
@@ -889,13 +940,15 @@ tree:
       name: "Static balance: levels and panning"
       icon: adjustments-horizontal
       requires:
-        - node: [mix-prep, mix-references]
+        - node: [mix-prep]
+        - needs: [mix-references]
         - manual: "Balance a multitrack of 20 or more tracks with faders and pans alone in 20 minutes, so that it holds up in mono and next to a reference."
     - id: mix-eq-carving
       name: "EQ: cleaning and carving"
       icon: filter
       requires:
         - node: [mix-balance]
+        - needs: [mix-ear-frequency]
         - manual: "Clear the masking between a kick and a bass and between two mid-range parts with filters and cuts alone, checked at matched level."
     - id: mix-eq-tone
       name: "EQ: tone shaping"
@@ -926,6 +979,7 @@ tree:
       icon: chart-candle
       requires:
         - node: [mix-dynamics]
+        - needs: [mix-eq-carving]
         - manual: "Tame a harsh sibilant, a boomy note and a resonance that comes and goes, each with a band that works only when the problem sounds."
     - id: mix-sidechain
       name: "Side-chain techniques"
@@ -962,6 +1016,7 @@ tree:
       icon: wave-sine
       requires:
         - node: [mix-sidechain]
+        - needs: [mix-eq-carving]
         - manual: "On 3 mixes, give kick and bass a region each on the analyser and match a reference's level below 100 Hz to within 2 dB."
     - id: mix-buses
       name: "Groups, buses and parallel processing"
@@ -974,6 +1029,7 @@ tree:
       icon: stack-2
       requires:
         - node: [mix-buses]
+        - needs: [mix-eq-tone]
         - manual: "Mix into 1 to 2 dB of bus compression and a gentle EQ set at the start, and pick it over bypass at matched level 5 times of 5."
     - id: mix-automation
       name: "Automation"
@@ -986,12 +1042,14 @@ tree:
       icon: circle-dot
       requires:
         - node: [mix-dynamics]
+        - needs: [mix-eq-carving, mix-reverb]
         - manual: "Mix the drums of 3 multitracks, one programmed, one sampled and one played, each punchy next to its reference at matched level."
     - id: mix-instruments
       name: "Mixing keys, synths and samples"
       icon: keyboard
       requires:
         - node: [mix-eq-tone]
+        - needs: [mix-stereo]
         - manual: "Fit a piano, a pad, a lead synth and a sampled loop into 3 mixes so that each is heard on a small speaker."
     # side
     - id: mix-vocals
@@ -999,6 +1057,7 @@ tree:
       icon: microphone-2
       requires:
         - node: [mix-dynamic-eq]
+        - needs: [mix-delay]
         - manual: "Mix the lead vocal of 3 multitracks so that every word is heard and its level stays within 2 dB through the song."
     - id: mix-translation
       name: "Translation checks"
@@ -1010,7 +1069,8 @@ tree:
       name: "A full mix, start to finish"
       icon: trophy
       requires:
-        - node: [mix-bus, mix-automation, mix-low-end, mix-translation]
+        - node: [mix-bus]
+        - needs: [mix-automation, mix-low-end, mix-translation, mix-drums, mix-instruments, mix-delay]
         - manual: "Mix 3 practice multitracks in 3 genres from raw files to a printed mix, each compared in writing with its reference."
     - id: mix-delivery
       name: "Printing, stems and delivery"
@@ -1036,13 +1096,15 @@ tree:
       name: "Mastering EQ"
       icon: chart-histogram
       requires:
-        - node: [master-loudness, mix-eq-tone]
+        - node: [master-loudness]
+        - needs: [mix-eq-tone]
         - manual: "Correct a mix's tone against 3 references with moves of 2 dB or less, checked at matched level."
     - id: master-compression
       name: "Mastering compression"
       icon: arrows-minimize
       requires:
-        - node: [master-eq, mix-compression]
+        - node: [master-eq]
+        - needs: [mix-compression]
         - manual: "Add 1 to 2 dB of compression to 3 mixes and say, at matched level, whether each is better with it or without."
     - id: master-limiting
       name: "Limiting and loudness"
@@ -1078,7 +1140,8 @@ tree:
       name: "A master, start to finish"
       icon: trophy
       requires:
-        - node: [master-qc, master-stereo]
+        - node: [master-qc]
+        - needs: [master-stereo]
         - manual: "Master 3 of your own mixes, each within 1 LU of its reference and through quality control."
 
     # ── Game audio ────────────────────────────────────────────────────────────────────────────────
@@ -1110,7 +1173,8 @@ tree:
       name: "Vertical layering"
       icon: stack-3
       requires:
-        - node: [game-loops, instrumentation]
+        - node: [game-loops]
+        - needs: [instrumentation]
         - manual: "Compose a cue of 4 layers that sounds complete with any number of them playing, rising in intensity."
     - id: game-transitions
       name: "Transitions and branching"
@@ -1134,7 +1198,8 @@ tree:
       name: "Adaptive music in FMOD"
       icon: timeline-event
       requires:
-        - node: [fmod-parameters, game-vertical]
+        - node: [fmod-parameters]
+        - needs: [game-vertical, game-horizontal]
         - manual: "Build one horizontal cue and one vertical cue in FMOD with transitions that wait for the bar and layers driven by a parameter."
     - id: fmod-spatial
       name: "3D sound and reverb zones"
@@ -1152,13 +1217,15 @@ tree:
       name: "Designing sound effects"
       icon: sparkles
       requires:
-        - node: [game-listening, sample-editing]
+        - node: [game-listening]
+        - needs: [sample-editing]
         - manual: "Design 20 effects of 3 or more layers each: 5 interface, 5 footsteps or impacts, 5 tools or weapons, 5 magic or science fiction."
     - id: sfx-variation
       name: "Variation and randomising"
       icon: arrows-shuffle
       requires:
         - node: [sfx-design]
+        - needs: [fmod-parameters]
         - manual: "Make 5 repeating sounds that play 20 times in a row with no repeat you can pick out."
     - id: ambience
       name: "Ambiences and soundscapes"
@@ -1171,12 +1238,14 @@ tree:
       icon: list-check
       requires:
         - node: [game-music-design]
+        - needs: [sfx-design]
         - manual: "Write the asset list for your game: every event with its trigger, its variations and its priority."
     - id: game-mix
       name: "The game mix"
       icon: adjustments-horizontal
       requires:
-        - node: [fmod-godot, fmod-spatial, mix-balance]
+        - node: [fmod-godot]
+        - needs: [fmod-spatial, mix-balance]
         - manual: "Mix a playable scene with a bus tree, music that ducks under effects, snapshots for pause and danger, and a loudness target held over 5 minutes of play."
     - id: game-performance
       name: "Memory, formats and performance"
@@ -1191,28 +1260,32 @@ tree:
       kind: keystone
       icon: repeat
       requires:
-        - node: [basslines, drum-programming, mpc-sequencing]
+        - node: [basslines]
+        - needs: [drum-programming, mpc-sequencing]
         - count: { min: 1, kind: ship }
     - id: ks-beat
       name: "A finished beat"
       kind: keystone
       icon: player-play
       requires:
-        - node: [ks-loop, loop-to-song, mpc-arrangement]
+        - node: [ks-loop]
+        - needs: [loop-to-song, mpc-arrangement]
         - count: { min: 1, kind: ship }
     - id: ks-track
       name: "A full track, mixed and mastered by you"
       kind: keystone
       icon: music-check
       requires:
-        - node: [ks-beat, mix-full, master-full]
+        - node: [ks-beat]
+        - needs: [mix-full, master-full, transitions, energy]
         - count: { min: 1, kind: ship }
     - id: ks-ep
       name: "An EP"
       kind: keystone
       icon: disc
       requires:
-        - node: [ks-track, record-planning, master-sequencing]
+        - node: [ks-track]
+        - needs: [record-planning, master-sequencing]
         - count: { min: 1, kind: ship }
     - id: ks-album
       name: "A full album of your own"
@@ -1233,26 +1306,30 @@ tree:
       kind: keystone
       icon: sparkles
       requires:
-        - node: [ks-blues-solo, piano-improv-changes]
+        - node: [ks-blues-solo]
+        - needs: [piano-improv-changes]
         - count: { min: 1, kind: ship }
     - id: ks-piano-song
       name: "A piano song, written, played and produced by you"
       kind: keystone
       icon: piano
       requires:
-        - node: [ks-track, piano-touch, mpc-keys-capture]
+        - node: [ks-track]
+        - needs: [piano-touch, mpc-keys-capture, piano-lead-sheets]
         - count: { min: 1, kind: ship }
     - id: ks-game-cue
       name: "An adaptive cue running in your game"
       kind: keystone
       icon: device-gamepad-2
       requires:
-        - node: [fmod-music, fmod-godot, game-transitions]
+        - node: [fmod-music]
+        - needs: [fmod-godot, game-transitions]
         - count: { min: 1, kind: ship }
     - id: ks-game-score
       name: "The full audio of your game"
       kind: keystone
       icon: trophy
       requires:
-        - node: [ks-game-cue, game-mix, ambience, theme-variations]
+        - node: [ks-game-cue]
+        - needs: [game-mix, ambience, theme-variations, sfx-variation, game-asset-list]
         - count: { min: 1, kind: ship }

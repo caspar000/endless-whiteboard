@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { conditionFraction, evaluateTree, parseRequirements, type TreeNode } from './requirements'
+import { conditionFraction, evaluateTree, parseRequirements, qualifyConditions, type TreeNode } from './requirements'
+import { prerequisitesOf } from './tree/prerequisites'
 import { registerTreeSource } from './sources'
 
 /** A kind of requirement as a source would add one: met when the node has at least `min` pieces of evidence. */
@@ -54,6 +55,24 @@ describe('requirements', () => {
 		const ticked = tree.map((n) => (n.nodeId === 'tragedy' ? { ...n, tickedAt: '2026-10-25' } : n))
 		const status = evaluateTree(ticked, [piece('a', ['drama']), piece('b', ['drama'])])
 		expect(status.get('tragedy')).toMatchObject({ state: 'unlocked', conditions: [{ met: true }, { label: 'Saw one', met: true }] })
+	})
+
+	it('locks on a node it needs as on one it grows from, and draws no line to it', () => {
+		const nodes: TreeNode[] = [
+			{ nodeId: 'root', name: 'Root', requires: '' },
+			{ nodeId: 'ear', name: 'Ear', requires: '- node: [root]\n- manual: Sing it' },
+			{ nodeId: 'solo', name: 'Solo', requires: '- node: [root]\n- needs: [ear]\n- manual: Play it' },
+		]
+		expect(evaluateTree(nodes, []).get('solo')).toMatchObject({ state: 'locked', conditions: [{ met: true }, { label: 'Unlock Ear', met: false, prerequisite: true }, { met: false }] })
+		const heard = nodes.map((n) => (n.nodeId === 'ear' ? { ...n, tickedAt: '2026-11-28' } : n))
+		expect(evaluateTree(heard, []).get('solo')!.state).toBe('available')
+		// The tree's shape is what a node grows from, nothing else.
+		expect(prerequisitesOf(nodes[2]!.requires)).toEqual(['root'])
+		expect(parseRequirements('- needs: ear')).toEqual({ ok: true, conditions: [{ key: 'needs', value: ['ear'] }] })
+		expect(qualifyConditions('- node: [root]\n- needs: [ear, other/far]', { goal: (id) => `g/${id}`, tree: (id) => (id.includes('/') ? id : `t/${id}`) })).toEqual({
+			ok: true,
+			conditions: [{ node: ['t/root'] }, { needs: ['t/ear', 'other/far'] }],
+		})
 	})
 
 	it('keeps cycles and unknown prerequisites locked instead of looping', () => {

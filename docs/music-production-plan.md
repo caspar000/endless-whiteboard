@@ -1,6 +1,6 @@
 # Music production syllabus: plan
 
-Agreed 2026-11-28 in three rounds of questions. Status: **phase 1 (the skeleton) is built**. The
+Agreed 2026-11-28 in three rounds of questions. Status: **phases 1 and 2 are built** (the skeleton, and the app changes it needed). Phase 3, the lessons, is next. The
 file is `syllabi/music_production.yaml`.
 
 ## What it is
@@ -29,18 +29,24 @@ the MPC, and making audio for games.
 - A skill node unlocks on one test ticked by hand (`manual`). Tests are measurable where they can
   be: a tempo, a score, a time limit. A branch's lessons fill the node's ring and gate nothing.
 - One item is one sitting: a chapter, a video lesson or a drill.
-- The goals are keystones. Each asks for nodes from several branches and one shipped piece with a
-  write-up (`count: { min: 1, kind: ship }`). The ladders:
+- The goals are keystones. Each asks for nodes from several branches and one shipped piece, ticked
+  (`count: { min: 1, kind: ship }`). The ladders:
   - a loop, a beat, a full track mixed and mastered, an EP, an album
   - a 12-bar blues solo, a solo over a standard
   - a piano song written, played and produced
   - an adaptive cue running in the game, the game's full audio
 - A new goal later is one more keystone. Branches are skills and do not move.
-- A method ladder, "Deconstruct a track", at 1, 5 and 15 analyses (`method: deconstruction`).
+- A ladder, "Deconstruct a track", at 1, 5 and 15 analyses: items of medium `analysis`, counted
+  across the whole tree.
+- A tick is evidence. Nothing asks for a write-up: the app stopped filing them (DARK-14) before this
+  plan, which the first rounds of questions got wrong. So Bronze, Silver and Gold on a node count
+  every lesson and drill ticked under it, each tier still needing one more shipped piece.
 - Style nodes (boom bap, house, hip hop, electronic, jazz and soul, neo-soul piano) and other side
   nodes (orchestration, mixing vocals) hang off the core. Nothing requires them.
-- Locks across branches are few (15 in the skeleton) and exist only where the later skill cannot be
+- Locks across branches are few (15 between skills) and exist only where the later skill cannot be
   done without the earlier one.
+- Every node grows from one node (`node:`), so the tree view draws a tree. Every other lock is a
+  `needs:`, which locks the same way and draws no line.
 
 **Scope**
 
@@ -75,11 +81,11 @@ filled. No titles or links are made up.
 
 Stop and report after each.
 
-1. **Skeleton** (built). The tree only: 207 nodes with prerequisites and tests, and content tests in
-   `packages/syllabus/src/content.test.ts`.
-2. **App.** Three media with icons (`video`, `course`, `track`) and two write-up templates: a track
-   analysis sheet, whose method is `deconstruction`, and a finished-track postmortem. Both reach Help
-   and the README (`.claude/skills/extension-surfaces/SKILL.md`).
+1. **Skeleton** (built, b6b1c73). The tree only: 207 nodes with their locks and tests, and content
+   tests in `packages/syllabus/src/content.test.ts`.
+2. **App** (built). `needs:`, a lock that draws no line (`packages/skill-tree/src/requirements.ts`),
+   and four media with icons: `course`, `video`, `track`, `analysis`. The two write-up templates
+   first planned here were dropped, because nothing files a write-up any more.
 3. **Lessons, one branch per phase.** Theory and ear, MPC, composition and arrangement, sound design
    and sampling, mixing, mastering, game audio, then piano. Each adds a track, its items tagged to
    nodes, and the shipped pieces the keystones count.
@@ -92,16 +98,15 @@ Stop and report after each.
 - Sound design: which synth the drills use after Syntorial.
 - Game audio: GDScript or C#.
 
-## Phase 1 as built
+## Phases 1 and 2 as built
 
-- 207 nodes: the root, 8 branch pillars, 183 skills, 3 method nodes and 10 keystones. Skills per
-  branch: theory and ear 35, mixing 28, composition 25, piano 24, MPC 24, sound 22, game audio 17,
-  mastering 10.
-- In the file, the first node a skill lists under `node:` is in its own branch. The content tests
-  use that to tell a skill's branch and to count the locks across branches.
+- 207 nodes: the root, 8 branch pillars, 183 skills, 3 "Deconstruct a track" nodes and 10 keystones.
+  Skills per branch: theory and ear 35, mixing 28, composition 25, piano 24, MPC 24, sound 22, game
+  audio 17, mastering 10.
+- 206 lines, one into every node, and 103 `needs` locks, 15 of them between skills of different
+  branches. The content tests hold both: one `node` each, no more than 16 such locks, and no lock
+  that could never open.
 - A keystone's `count` cannot be met yet. The shipped pieces it counts arrive with the branch tracks.
-- **The tree view draws best with one parent per node.** A first draft had 323 arrows on 207 nodes
-  and drew as a tangle. The file now has 256: one parent each, 15 locks across branches, and the
-  keystones' and a few capstones' extra prerequisites. Those 50 extra arrows still cross the board.
-  With one parent each (206 arrows) the tree draws cleanly. Open question for the user: keep the 50,
-  drop them, or teach the app a prerequisite that gates without drawing an arrow.
+- Why `needs` exists: imported into a built app, the first draft's 323 arrows drew as a tangle, and
+  256 still crossed the board. With one line per node the maze draws it cleanly. See
+  `docs/skill-tree-plan.md`, "Locks that draw no line".

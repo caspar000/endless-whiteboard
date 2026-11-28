@@ -17,6 +17,12 @@ export const MEDIA = [
 	'exercise',
 	'artefact',
 	'visit',
+	// What a course of study is made of: the course, a lesson on video, a piece of music you made, and
+	// someone else's piece taken apart.
+	'course',
+	'video',
+	'track',
+	'analysis',
 ] as const
 export type Medium = (typeof MEDIA)[number]
 
@@ -38,7 +44,8 @@ const book: Template = {
 `,
 }
 
-const TEMPLATES: Record<Medium, Template> = {
+/** The media from before ticking stopped filing a write-up (DARK-14); a newer medium has none. */
+const TEMPLATES: Partial<Record<Medium, Template>> = {
 	book,
 	work: book,
 	play: {

@@ -5,6 +5,22 @@ on a running board: layout, trees in the vault, views across boards, pillars and
 Step 6b (lit edges, the pulse, hover history) and Phase B remain. The "as built" notes below say
 where the build diverged from the plan and why.
 
+## Locks that draw no line (2026-11-28)
+
+Asked for with the music production tree (`docs/music-production-plan.md`): 207 nodes whose goals
+and capstones wait for nodes in other branches. Drawn as prerequisites, those 50 locks were 50
+arrows across the board, and the maze only draws a tree cleanly.
+
+A node's requirements now know `needs: [ids]` beside `node: [ids]`. Both lock the node until the
+named nodes are unlocked, and both show as "Unlock …" in its requirement list. Only `node` is what
+the node grows from: `nodesOf`, and so `prerequisitesOf`, the tree graph, the layout, the arrows and
+the rings' shares, read `node` alone. A file keeps one `node` per node and puts every other lock in
+`needs`.
+
+The syllabus also has four more media, each with an icon: `course`, `video`, `track` (a piece of
+music you made) and `analysis` (someone else's piece taken apart). They have no write-up template:
+nothing files a write-up since DARK-14.
+
 ## Trees are made, not imported (2026-10-26)
 
 Asked for after trying the lists: importing a syllabus still put its tree in the vault, and the

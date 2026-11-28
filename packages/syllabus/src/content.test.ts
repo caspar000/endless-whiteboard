@@ -284,7 +284,7 @@ describe('syllabi/music_production.yaml', () => {
 		return parsed.ok ? parsed.conditions : []
 	}
 	const BRANCHES = ['theory', 'piano', 'mpc', 'writing', 'sound', 'mixing', 'mastering', 'game-audio'].map((id) => `production/${id}`)
-	/** A node's branch: the pillar its first prerequisite leads back to, which the file keeps in the node's own branch. */
+	/** A node's branch: the pillar the node it grows from leads back to. */
 	const branchOf = (id: string): string => {
 		for (let at = id, guard = 0; guard < 64; guard++) {
 			if (BRANCHES.includes(at)) return at
@@ -294,6 +294,8 @@ describe('syllabi/music_production.yaml', () => {
 		}
 		return ''
 	}
+	/** The nodes a node waits for without growing from them: locks the tree draws no line for. */
+	const needsOf = (requires: string) => conditions(requires).flatMap((c) => (c.key === 'needs' ? (c.value as string[]) : []))
 	const SIDE = ['piano-neo-soul', 'drums-boom-bap', 'drums-house', 'style-hip-hop', 'style-electronic', 'style-jazz-soul', 'orchestration', 'mix-vocals'].map((id) => `production/${id}`)
 
 	it('has one root and eight branches standing open under it', () => {
@@ -307,13 +309,16 @@ describe('syllabi/music_production.yaml', () => {
 		expect(byId.size).toBe(tree.nodes.length)
 		for (const node of tree.nodes) {
 			expect(parseRequirements(node.requires).ok, node.nodeId).toBe(true)
-			for (const pre of prerequisitesOf(node.requires)) expect(byId.has(pre), `${node.nodeId} → ${pre}`).toBe(true)
+			for (const pre of [...prerequisitesOf(node.requires), ...needsOf(node.requires)]) expect(byId.has(pre), `${node.nodeId} → ${pre}`).toBe(true)
+			// One line into every node, so the tree view draws a tree.
+			if (node.kind !== 'root') expect(prerequisitesOf(node.requires), node.nodeId).toHaveLength(1)
 		}
 		const reached = new Set(['production/root'])
 		for (let grew = true; grew; ) {
 			grew = false
 			for (const node of tree.nodes) {
-				const pre = prerequisitesOf(node.requires)
+				// Every lock counts here, drawn or not: a node that needs one of its own descendants could never open.
+				const pre = [...prerequisitesOf(node.requires), ...needsOf(node.requires)]
 				if (!reached.has(node.nodeId) && pre.length && pre.every((p) => reached.has(p))) {
 					reached.add(node.nodeId)
 					grew = true
@@ -325,30 +330,31 @@ describe('syllabi/music_production.yaml', () => {
 
 	it('unlocks a skill on one test ticked by hand, a goal on a shipped piece, and the method ladder on analyses', () => {
 		for (const node of tree.nodes) {
-			const own = conditions(node.requires).filter((c) => c.key !== 'node')
+			const own = conditions(node.requires).filter((c) => c.key !== 'node' && c.key !== 'needs')
 			if (node.kind === 'skill') {
 				expect(own.map((c) => c.key), node.nodeId).toEqual(['manual'])
 				expect((own[0]!.value as string).length, node.nodeId).toBeGreaterThan(20)
 			} else if (node.kind === 'keystone') {
 				expect(own, node.nodeId).toEqual([{ key: 'count', value: { min: 1, kind: 'ship' } }])
 			} else if (node.kind === 'method') {
-				expect(own.map((c) => (c.value as { method?: string }).method), node.nodeId).toEqual(['deconstruction'])
+				// Counted across the whole tree, as a method node's evidence is.
+				expect(own.map((c) => (c.value as { medium?: string }).medium), node.nodeId).toEqual(['analysis'])
 			}
 		}
 		expect(tree.nodes.filter((n) => n.kind === 'keystone')).toHaveLength(10)
-		expect(tree.nodes.filter((n) => n.kind === 'method').map((n) => (conditions(n.requires)[1]!.value as { min: number }).min)).toEqual([1, 5, 15])
+		expect(tree.nodes.filter((n) => n.kind === 'method').map((n) => (conditions(n.requires).find((c) => c.key === 'count')!.value as { min: number }).min)).toEqual([1, 5, 15])
 	})
 
 	it('puts every node in a branch, and requires no style or side node', () => {
 		for (const node of tree.nodes) if (node.kind !== 'root') expect(branchOf(node.nodeId), node.nodeId).not.toBe('')
 		for (const id of SIDE) expect(byId.has(id), id).toBe(true)
-		for (const node of tree.nodes) for (const pre of prerequisitesOf(node.requires)) expect(SIDE.includes(pre), `${node.nodeId} → ${pre}`).toBe(false)
+		for (const node of tree.nodes) for (const pre of [...prerequisitesOf(node.requires), ...needsOf(node.requires)]) expect(SIDE.includes(pre), `${node.nodeId} → ${pre}`).toBe(false)
 	})
 
 	it('locks a skill behind another branch in few places, the goals aside', () => {
 		const locks = tree.nodes
 			.filter((n) => n.kind === 'skill')
-			.flatMap((n) => prerequisitesOf(n.requires).filter((pre) => branchOf(pre) !== branchOf(n.nodeId)).map((pre) => `${n.nodeId} → ${pre}`))
+			.flatMap((n) => needsOf(n.requires).filter((pre) => branchOf(pre) !== branchOf(n.nodeId)).map((pre) => `${n.nodeId} → ${pre}`))
 		expect(locks.length).toBeLessThanOrEqual(16)
 		// The quick jobs on the MPC wait for the skill, not the tool.
 		expect(locks).toContain('production/mpc-rough-mix → production/mix-balance')

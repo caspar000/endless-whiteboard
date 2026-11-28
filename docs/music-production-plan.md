@@ -1,6 +1,6 @@
 # Music production syllabus: plan
 
-Agreed 2026-11-28 in three rounds of questions. Status: **phases 1 and 2 are built** (the skeleton, and the app changes it needed). Phase 3, the lessons, is next. The
+Agreed 2026-11-28 in three rounds of questions. Status: **phases 1 and 2 are built** (the skeleton, and the app changes it needed), and phase 3 has its first branch, **theory and ear**. Seven branches of lessons remain. The
 file is `syllabi/music_production.yaml`.
 
 ## What it is
@@ -86,9 +86,11 @@ Stop and report after each.
 2. **App** (built). `needs:`, a lock that draws no line (`packages/skill-tree/src/requirements.ts`),
    and four media with icons: `course`, `video`, `track`, `analysis`. The two write-up templates
    first planned here were dropped, because nothing files a write-up any more.
-3. **Lessons, one branch per phase.** Theory and ear, MPC, composition and arrangement, sound design
-   and sampling, mixing, mastering, game audio, then piano. Each adds a track, its items tagged to
-   nodes, and the shipped pieces the keystones count.
+3. **Lessons, one branch per phase.** Each fills a track with items tagged to nodes, and adds the
+   shipped pieces the keystones count.
+   - Theory and ear (built): 33 entries, 117 lessons and drills.
+   - Then MPC, composition and arrangement, sound design and sampling, mixing, mastering, game
+     audio, and piano last.
 
 ## Waiting on
 
@@ -110,3 +112,21 @@ Stop and report after each.
 - Why `needs` exists: imported into a built app, the first draft's 323 arrows drew as a tangle, and
   256 still crossed the board. With one line per node the maze draws it cleanly. See
   `docs/skill-tree-plan.md`, "Locks that draw no line".
+
+## Phase 3 as built: how a branch's lessons are written
+
+- **All eight tracks are in the file already**, seven of them empty. A tree made from a file with
+  one track takes that track's name (`treeNames.ts`), so "Music production" would have become
+  "Theory and ear". Made from eight, it keeps its own name.
+- **One entry per skill, named for it** (as /mu/core's entries are named for their genres), tagged
+  to that one node, `childRule: all`. Its works are the skill's lessons and drills in the order to
+  work through them. Entry ids are `learn-<node>`.
+- **A work is one sitting, titled as its source titles it**, with the source's name in front and a
+  link. Chapters are `book`, web lessons `course`, drills `exercise` and kind Practice.
+- **Sources for theory and ear**, each list read from the source's own contents page on 2026-11-28:
+  Open Music Theory (viva.pressbooks.pub/openmusictheory), musictheory.net's lessons and exercises,
+  ToneDear, teoria and Functional Ear Trainer. All 115 links answered that day.
+- **Thin spots.** "Transcribing a whole song" and "Hearing extended harmony" have no lesson, only
+  their test. Eight skills have a single lesson, reharmonisation among them. Hooktheory was left for
+  the composition branch, where its chapters fit.
+- Importing the file puts a list card per track on the board, the seven empty ones included.

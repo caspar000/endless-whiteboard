@@ -1,7 +1,8 @@
 # Music production: one skill tree for writing, producing, mixing and mastering music, playing the
 # piano, working the MPC, and making audio for games. Plan and decisions: docs/music-production-plan.md.
 #
-# This is the skeleton: the tree only. Each branch's lessons arrive later as a track of its own.
+# Each branch has a track of its own. Theory and ear has its lessons; the other tracks are empty
+# until theirs are written.
 #
 # How to read a node:
 # - A skill unlocks on a test you tick by hand (right-click › Mark as done). `manual` is the test.
@@ -16,6 +17,375 @@
 # Import it by dropping the file on a board, or with "Import syllabus YAML from the clipboard".
 goal: production
 name: Music production
+
+tracks:
+  # One track per branch, so Up Next offers one step in each. A track with no items is a branch
+  # whose lessons are not written yet.
+  #
+  # Theory and ear. One entry per skill, named for it, holding that skill's lessons and drills in
+  # the order to work through them. Every title is the source's own, checked against its contents
+  # page on 2026-11-28: Open Music Theory (viva.pressbooks.pub/openmusictheory), musictheory.net,
+  # ToneDear, teoria and Functional Ear Trainer. Reharmonisation has one chapter; "Transcribing a
+  # whole song" and "Hearing extended harmony" have no lesson, only their test.
+  - id: theory
+    name: "Theory and ear"
+    state: active
+    items:
+      - id: learn-notes-keyboard
+        title: "Notes on the keyboard"
+        kind: study
+        medium: course
+        tags: [notes-keyboard]
+        childRule: all
+        children:
+          - { id: omt-the-keyboard-and-grand-staff, title: "Open Music Theory: The Keyboard and the Grand Staff", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/the-keyboard-and-grand-staff/" }
+          - { id: omt-half-and-whole-steps, title: "Open Music Theory: Half Steps, Whole Steps, and Accidentals", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/half-and-whole-steps/" }
+          - { id: mtn-20, title: "musictheory.net: Steps and Accidentals", kind: study, medium: course, url: "https://www.musictheory.net/lessons/20" }
+          - { id: mtn-keyboard, title: "musictheory.net: Keyboard Note Identification", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/keyboard" }
+          - { id: mtn-keyboard-reverse, title: "musictheory.net: Keyboard Reverse Identification", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/keyboard-reverse" }
+      - id: learn-rhythm-basics
+        title: "Pulse, metre and note values"
+        kind: study
+        medium: course
+        tags: [rhythm-basics]
+        childRule: all
+        children:
+          - { id: omt-notating-rhythm, title: "Open Music Theory: Notating Rhythm", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/notating-rhythm/" }
+          - { id: omt-simple-meter-and-time-signatures, title: "Open Music Theory: Simple Meter and Time Signatures", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/simple-meter-and-time-signatures/" }
+          - { id: mtn-11, title: "musictheory.net: Note Duration", kind: study, medium: course, url: "https://www.musictheory.net/lessons/11" }
+          - { id: mtn-12, title: "musictheory.net: Measures and Time Signature", kind: study, medium: course, url: "https://www.musictheory.net/lessons/12" }
+          - { id: mtn-13, title: "musictheory.net: Rest Duration", kind: study, medium: course, url: "https://www.musictheory.net/lessons/13" }
+          - { id: mtn-14, title: "musictheory.net: Dots and Ties", kind: study, medium: course, url: "https://www.musictheory.net/lessons/14" }
+          - { id: omt-examples-for-sight-counting-and-sight-singing, title: "Open Music Theory: Examples for Sight-counting and Sight-singing: Level 1", kind: practice, medium: exercise, url: "https://viva.pressbooks.pub/openmusictheory/chapter/examples-for-sight-counting-and-sight-singing/" }
+      - id: learn-reading-staff
+        title: "Reading the grand staff"
+        kind: study
+        medium: course
+        tags: [reading-staff]
+        childRule: all
+        children:
+          - { id: omt-introduction-to-western-musical-notation, title: "Open Music Theory: Introduction to Western Musical Notation", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/introduction-to-western-musical-notation/" }
+          - { id: omt-notation-of-notes-clefs-and-ledger-lines, title: "Open Music Theory: Notation of Notes, Clefs, and Ledger Lines", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/notation-of-notes-clefs-and-ledger-lines/" }
+          - { id: omt-clefs, title: "Open Music Theory: Reading Clefs", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/clefs/" }
+          - { id: omt-aspn, title: "Open Music Theory: American Standard Pitch Notation (ASPN)", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/aspn/" }
+          - { id: omt-other-aspects-of-notation, title: "Open Music Theory: Other Aspects of Notation", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/other-aspects-of-notation/" }
+          - { id: mtn-10, title: "musictheory.net: The Staff, Clefs, and Ledger Lines", kind: study, medium: course, url: "https://www.musictheory.net/lessons/10" }
+          - { id: mtn-note, title: "musictheory.net: Note Identification", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/note" }
+          - { id: mtn-note-construction, title: "musictheory.net: Note Construction", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/note-construction" }
+          - { id: teoria-gs, title: "teoria: Grand Staff Reading", kind: practice, medium: exercise, url: "https://www.teoria.com/en/exercises/gs.php" }
+      - id: learn-major-scales
+        title: "Major scales and key signatures"
+        kind: study
+        medium: course
+        tags: [major-scales]
+        childRule: all
+        children:
+          - { id: omt-major-scales, title: "Open Music Theory: Major Scales, Scale Degrees, and Key Signatures", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/major-scales/" }
+          - { id: mtn-21, title: "musictheory.net: The Major Scale", kind: study, medium: course, url: "https://www.musictheory.net/lessons/21" }
+          - { id: mtn-23, title: "musictheory.net: Scale Degrees", kind: study, medium: course, url: "https://www.musictheory.net/lessons/23" }
+          - { id: mtn-24, title: "musictheory.net: Key Signatures", kind: study, medium: course, url: "https://www.musictheory.net/lessons/24" }
+          - { id: mtn-scale-construction, title: "musictheory.net: Scale Construction", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/scale-construction" }
+          - { id: mtn-keysig, title: "musictheory.net: Key Signature Identification", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/keysig" }
+      - id: learn-ear-pitch
+        title: "Matching pitch and singing a scale"
+        kind: study
+        medium: course
+        tags: [ear-pitch]
+        childRule: all
+        children:
+          - { id: omt-the-basics-of-sight-singing-and-dictation, title: "Open Music Theory: The Basics of Sight-Singing and Dictation", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/the-basics-of-sight-singing-and-dictation/" }
+          - { id: mtn-ear-keyboard, title: "musictheory.net: Keyboard Ear Training", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/ear-keyboard" }
+          - { id: mtn-ear-note, title: "musictheory.net: Note Ear Training", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/ear-note" }
+      - id: learn-intervals
+        title: "Intervals"
+        kind: study
+        medium: course
+        tags: [intervals]
+        childRule: all
+        children:
+          - { id: omt-intervals, title: "Open Music Theory: Intervals", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/intervals/" }
+          - { id: mtn-30, title: "musictheory.net: Generic Intervals", kind: study, medium: course, url: "https://www.musictheory.net/lessons/30" }
+          - { id: mtn-31, title: "musictheory.net: Specific Intervals", kind: study, medium: course, url: "https://www.musictheory.net/lessons/31" }
+          - { id: mtn-32, title: "musictheory.net: Writing Intervals", kind: study, medium: course, url: "https://www.musictheory.net/lessons/32" }
+          - { id: mtn-33, title: "musictheory.net: Interval Inversion", kind: study, medium: course, url: "https://www.musictheory.net/lessons/33" }
+          - { id: mtn-interval, title: "musictheory.net: Interval Identification", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/interval" }
+          - { id: mtn-interval-construction, title: "musictheory.net: Interval Construction", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/interval-construction" }
+          - { id: mtn-keyboard-interval, title: "musictheory.net: Keyboard Interval Identification", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/keyboard-interval" }
+      - id: learn-ear-intervals
+        title: "Hearing intervals"
+        kind: study
+        medium: course
+        tags: [ear-intervals]
+        childRule: all
+        children:
+          - { id: mtn-ear-interval, title: "musictheory.net: Interval Ear Training", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/ear-interval" }
+          - { id: tonedear-intervals, title: "ToneDear: Intervals", kind: practice, medium: exercise, url: "https://tonedear.com/ear-training/intervals" }
+          - { id: tonedear-intervals-in-solfege-context, title: "ToneDear: Intervals in Context", kind: practice, medium: exercise, url: "https://tonedear.com/ear-training/intervals-in-solfege-context" }
+      - id: learn-minor-scales
+        title: "Minor scales"
+        kind: study
+        medium: course
+        tags: [minor-scales]
+        childRule: all
+        children:
+          - { id: omt-minor-scales, title: "Open Music Theory: Minor Scales, Scale Degrees, and Key Signatures", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/minor-scales/" }
+          - { id: mtn-22, title: "musictheory.net: The Minor Scales", kind: study, medium: course, url: "https://www.musictheory.net/lessons/22" }
+          - { id: mtn-50, title: "musictheory.net: Composing with Minor Scales", kind: study, medium: course, url: "https://www.musictheory.net/lessons/50" }
+          - { id: mtn-scale, title: "musictheory.net: Scale Identification", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/scale" }
+          - { id: mtn-keyboard-scale, title: "musictheory.net: Keyboard Scale Identification", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/keyboard-scale" }
+      - id: learn-syncopation-swing
+        title: "Syncopation, triplets and swing"
+        kind: study
+        medium: course
+        tags: [syncopation-swing]
+        childRule: all
+        children:
+          - { id: omt-other-rhythmic-essentials, title: "Open Music Theory: Other Rhythmic Essentials", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/other-rhythmic-essentials/" }
+          - { id: omt-rhythm-and-meter-in-pop-music, title: "Open Music Theory: Rhythm and Meter in Pop Music", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/rhythm-and-meter-in-pop-music/" }
+          - { id: omt-swing-rhythms, title: "Open Music Theory: Swing Rhythms", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/swing-rhythms/" }
+          - { id: omt-examples-for-sight-counting-and-sight-singing-level-2, title: "Open Music Theory: Examples for Sight-counting and Sight-singing: Level 2", kind: practice, medium: exercise, url: "https://viva.pressbooks.pub/openmusictheory/chapter/examples-for-sight-counting-and-sight-singing-level-2/" }
+      - id: learn-ear-rhythm
+        title: "Rhythm dictation"
+        kind: study
+        medium: course
+        tags: [ear-rhythm]
+        childRule: all
+        children:
+          - { id: teoria-rdp, title: "teoria: Rhythmic Dictation using Patterns", kind: practice, medium: exercise, url: "https://www.teoria.com/en/exercises/rdp.php" }
+      - id: learn-circle-of-fifths
+        title: "Circle of fifths"
+        kind: study
+        medium: course
+        tags: [circle-of-fifths]
+        childRule: all
+        children:
+          - { id: mtn-25, title: "musictheory.net: Key Signature Calculation", kind: study, medium: course, url: "https://www.musictheory.net/lessons/25" }
+          - { id: mtn-keysig-construction, title: "musictheory.net: Key Signature Construction", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/keysig-construction" }
+      - id: learn-ear-degrees
+        title: "Hearing scale degrees"
+        kind: study
+        medium: course
+        tags: [ear-degrees]
+        childRule: all
+        children:
+          - { id: tonedear-functional-solfege-scale-degrees, title: "ToneDear: Scale Degrees", kind: practice, medium: exercise, url: "https://tonedear.com/ear-training/functional-solfege-scale-degrees" }
+          - { id: functional-ear-trainer, title: "Functional Ear Trainer", kind: practice, medium: exercise, url: "https://www.miles.be/software/functional-ear-trainer-v2" }
+      - id: learn-triads
+        title: "Triads and inversions"
+        kind: study
+        medium: course
+        tags: [triads]
+        childRule: all
+        children:
+          - { id: omt-triads, title: "Open Music Theory: Triads", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/triads/" }
+          - { id: omt-inversion, title: "Open Music Theory: Inversion", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/inversion/" }
+          - { id: mtn-40, title: "musictheory.net: Introduction to Chords", kind: study, medium: course, url: "https://www.musictheory.net/lessons/40" }
+          - { id: mtn-42, title: "musictheory.net: Triad Inversion", kind: study, medium: course, url: "https://www.musictheory.net/lessons/42" }
+          - { id: mtn-chord, title: "musictheory.net: Chord Identification", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/chord" }
+          - { id: mtn-chord-construction, title: "musictheory.net: Chord Construction", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/chord-construction" }
+          - { id: mtn-keyboard-chord, title: "musictheory.net: Keyboard Chord Identification", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/keyboard-chord" }
+      - id: learn-diatonic-harmony
+        title: "Diatonic chords and Roman numerals"
+        kind: study
+        medium: course
+        tags: [diatonic-harmony]
+        childRule: all
+        children:
+          - { id: omt-roman-numerals, title: "Open Music Theory: Roman Numerals", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/roman-numerals/" }
+          - { id: mtn-43, title: "musictheory.net: Diatonic Triads", kind: study, medium: course, url: "https://www.musictheory.net/lessons/43" }
+          - { id: mtn-44, title: "musictheory.net: Roman Numeral Analysis: Triads", kind: study, medium: course, url: "https://www.musictheory.net/lessons/44" }
+          - { id: teoria-ha, title: "teoria: Harmonic Analysis", kind: practice, medium: exercise, url: "https://www.teoria.com/en/exercises/ha.php" }
+      - id: learn-cadences
+        title: "Function and cadences"
+        kind: study
+        medium: course
+        tags: [cadences]
+        childRule: all
+        children:
+          - { id: omt-intro-to-harmony, title: "Open Music Theory: Introduction to Harmony, Cadences, and Phrase Endings", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-harmony/" }
+          - { id: omt-strengthening-endings-with-v7, title: "Open Music Theory: Strengthening Endings with V⁷", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/strengthening-endings-with-v7/" }
+          - { id: omt-strong-predominants, title: "Open Music Theory: Strengthening Endings with Strong Predominants", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/strong-predominants/" }
+          - { id: omt-performing-harmonic-analysis-using-the-phrase-model, title: "Open Music Theory: Performing Harmonic Analysis Using the Phrase Model", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/performing-harmonic-analysis-using-the-phrase-model/" }
+          - { id: mtn-55, title: "musictheory.net: Phrases and Cadences", kind: study, medium: course, url: "https://www.musictheory.net/lessons/55" }
+          - { id: mtn-56, title: "musictheory.net: Circle Progressions", kind: study, medium: course, url: "https://www.musictheory.net/lessons/56" }
+          - { id: mtn-57, title: "musictheory.net: Common Chord Progressions", kind: study, medium: course, url: "https://www.musictheory.net/lessons/57" }
+          - { id: mtn-52, title: "musictheory.net: Analysis: O Canada", kind: study, medium: course, url: "https://www.musictheory.net/lessons/52" }
+          - { id: mtn-62, title: "musictheory.net: Analysis: Auld Lang Syne", kind: study, medium: course, url: "https://www.musictheory.net/lessons/62" }
+      - id: learn-seventh-chords
+        title: "Seventh chords"
+        kind: study
+        medium: course
+        tags: [seventh-chords]
+        childRule: all
+        children:
+          - { id: omt-seventh-chords, title: "Open Music Theory: Seventh Chords", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/seventh-chords/" }
+          - { id: mtn-45, title: "musictheory.net: Seventh Chords", kind: study, medium: course, url: "https://www.musictheory.net/lessons/45" }
+          - { id: mtn-48, title: "musictheory.net: More Seventh Chords", kind: study, medium: course, url: "https://www.musictheory.net/lessons/48" }
+          - { id: mtn-47, title: "musictheory.net: Seventh Chord Inversion", kind: study, medium: course, url: "https://www.musictheory.net/lessons/47" }
+          - { id: mtn-chord-seventh-chords, title: "musictheory.net: Chord Identification (seventh chords)", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/chord" }
+          - { id: mtn-chord-construction-seventh-chords, title: "musictheory.net: Chord Construction (seventh chords)", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/chord-construction" }
+      - id: learn-ear-chords
+        title: "Hearing chord qualities"
+        kind: study
+        medium: course
+        tags: [ear-chords]
+        childRule: all
+        children:
+          - { id: mtn-ear-chord, title: "musictheory.net: Chord Ear Training", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/ear-chord" }
+          - { id: tonedear-chord-identification, title: "ToneDear: Chords", kind: practice, medium: exercise, url: "https://tonedear.com/ear-training/chord-identification" }
+      - id: learn-lead-sheets
+        title: "Lead sheets and chord symbols"
+        kind: study
+        medium: course
+        tags: [lead-sheets]
+        childRule: all
+        children:
+          - { id: omt-chord-symbols, title: "Open Music Theory: Chord Symbols", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/chord-symbols/" }
+      - id: learn-odd-metres
+        title: "Compound and odd metres"
+        kind: study
+        medium: course
+        tags: [odd-metres]
+        childRule: all
+        children:
+          - { id: omt-compound-meters-and-time-signatures, title: "Open Music Theory: Compound Meter and Time Signatures", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/compound-meters-and-time-signatures/" }
+          - { id: mtn-15, title: "musictheory.net: Simple and Compound Meter", kind: study, medium: course, url: "https://www.musictheory.net/lessons/15" }
+          - { id: mtn-16, title: "musictheory.net: Odd Meter", kind: study, medium: course, url: "https://www.musictheory.net/lessons/16" }
+      - id: learn-pentatonic-blues
+        title: "Pentatonic and blues scales"
+        kind: study
+        medium: course
+        tags: [pentatonic-blues]
+        childRule: all
+        children:
+          - { id: omt-collections, title: "Open Music Theory: Collections", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/collections/" }
+          - { id: omt-blues-melodies-and-the-blues-scale, title: "Open Music Theory: Blues Melodies and the Blues Scale", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/blues-melodies-and-the-blues-scale/" }
+      - id: learn-blues-harmony
+        title: "The 12-bar blues"
+        kind: study
+        medium: course
+        tags: [blues-harmony]
+        childRule: all
+        children:
+          - { id: omt-blues-harmony, title: "Open Music Theory: Blues Harmony", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/blues-harmony/" }
+          - { id: omt-blues-based-schemas, title: "Open Music Theory: Blues-Based Schemas", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/blues-based-schemas/" }
+      - id: learn-voice-leading
+        title: "Voice leading"
+        kind: study
+        medium: course
+        tags: [voice-leading]
+        childRule: all
+        children:
+          - { id: omt-chords-in-satb-style, title: "Open Music Theory: Chords in SATB style", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/chords-in-satb-style/" }
+          - { id: mtn-51, title: "musictheory.net: Voicing Chords", kind: study, medium: course, url: "https://www.musictheory.net/lessons/51" }
+          - { id: omt-embellishing-tones, title: "Open Music Theory: Embellishing Tones", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/embellishing-tones/" }
+          - { id: mtn-53, title: "musictheory.net: Nonharmonic Tones", kind: study, medium: course, url: "https://www.musictheory.net/lessons/53" }
+          - { id: omt-jazz-voicings, title: "Open Music Theory: Jazz Voicings", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/jazz-voicings/" }
+      - id: learn-ear-progressions
+        title: "Hearing progressions"
+        kind: study
+        medium: course
+        tags: [ear-progressions]
+        childRule: all
+        children:
+          - { id: tonedear-chord-progressions, title: "ToneDear: Chord Progressions", kind: practice, medium: exercise, url: "https://tonedear.com/ear-training/chord-progressions" }
+          - { id: teoria-hpp, title: "teoria: Harmonic Progressions using Patterns", kind: practice, medium: exercise, url: "https://www.teoria.com/en/exercises/hpp.php" }
+      - id: learn-ear-melody
+        title: "Transcribing melodies"
+        kind: study
+        medium: course
+        tags: [ear-melody]
+        childRule: all
+        children:
+          - { id: tonedear-melodic-dictation-practice, title: "ToneDear: Melodic Dictation", kind: practice, medium: exercise, url: "https://tonedear.com/ear-training/melodic-dictation-practice" }
+      - id: learn-modes
+        title: "Modes of the major scale"
+        kind: study
+        medium: course
+        tags: [modes]
+        childRule: all
+        children:
+          - { id: omt-intro-to-diatonic-modes-and-the-chromatic-scale, title: "Open Music Theory: Introduction to Diatonic Modes and the Chromatic Scale", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-diatonic-modes-and-the-chromatic-scale/" }
+          - { id: omt-diatonic-modes, title: "Open Music Theory: Diatonic Modes", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/diatonic-modes/" }
+          - { id: omt-modal-schemas, title: "Open Music Theory: Modal Schemas", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/modal-schemas/" }
+          - { id: mtn-ear-scale, title: "musictheory.net: Scale Ear Training", kind: practice, medium: exercise, url: "https://www.musictheory.net/exercises/ear-scale" }
+          - { id: tonedear-scale-identification, title: "ToneDear: Scales", kind: practice, medium: exercise, url: "https://tonedear.com/ear-training/scale-identification" }
+      - id: learn-secondary-dominants
+        title: "Secondary dominants"
+        kind: study
+        medium: course
+        tags: [secondary-dominants]
+        childRule: all
+        children:
+          - { id: omt-tonicization, title: "Open Music Theory: Tonicization", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/tonicization/" }
+      - id: learn-modulation
+        title: "Modulation"
+        kind: study
+        medium: course
+        tags: [modulation]
+        childRule: all
+        children:
+          - { id: omt-extended-tonicization-and-modulation-to-closely-related-keys, title: "Open Music Theory: Extended Tonicization and Modulation to Closely Related Keys", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/extended-tonicization-and-modulation-to-closely-related-keys/" }
+          - { id: omt-reinterpreting-augmented-sixth-chords, title: "Open Music Theory: Chromatic Modulation", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/reinterpreting-augmented-sixth-chords/" }
+      - id: learn-modal-interchange
+        title: "Borrowed chords and modal interchange"
+        kind: study
+        medium: course
+        tags: [modal-interchange]
+        childRule: all
+        children:
+          - { id: omt-modal-mixture, title: "Open Music Theory: Modal Mixture", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/modal-mixture/" }
+          - { id: omt-mediants, title: "Open Music Theory: Mediants", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/mediants/" }
+      - id: learn-extensions
+        title: "Extensions and altered chords"
+        kind: study
+        medium: course
+        tags: [extensions]
+        childRule: all
+        children:
+          - { id: omt-altered-and-extended-dominant-chords, title: "Open Music Theory: Altered and Extended Chords", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/altered-and-extended-dominant-chords/" }
+      - id: learn-ii-v-i
+        title: "The ii-V-I in every key"
+        kind: study
+        medium: course
+        tags: [ii-v-i]
+        childRule: all
+        children:
+          - { id: omt-predominant-seventh-chords, title: "Open Music Theory: Predominant Seventh Chords", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/predominant-seventh-chords/" }
+          - { id: mtn-46, title: "musictheory.net: Diatonic Seventh Chords", kind: study, medium: course, url: "https://www.musictheory.net/lessons/46" }
+          - { id: mtn-49, title: "musictheory.net: Roman Numeral Analysis: Seventh Chords", kind: study, medium: course, url: "https://www.musictheory.net/lessons/49" }
+          - { id: omt-ii-v-i, title: "Open Music Theory: ii–V–I", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/ii-v-i/" }
+      - id: learn-chord-scales
+        title: "Chord-scale relationships"
+        kind: study
+        medium: course
+        tags: [chord-scales]
+        childRule: all
+        children:
+          - { id: omt-chord-scale-theory, title: "Open Music Theory: Chord-Scale Theory", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/chord-scale-theory/" }
+      - id: learn-substitutions
+        title: "Tritone substitution and passing chords"
+        kind: study
+        medium: course
+        tags: [substitutions]
+        childRule: all
+        children:
+          - { id: omt-substitutions, title: "Open Music Theory: Substitutions", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/substitutions/" }
+      - id: learn-reharmonisation
+        title: "Reharmonisation"
+        kind: study
+        medium: course
+        tags: [reharmonisation]
+        childRule: all
+        children:
+          - { id: omt-jazz-embellishing-chords, title: "Open Music Theory: Embellishing Chords", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/jazz-embellishing-chords/" }
+  - { id: piano, name: "Piano", state: active, items: [] }
+  - { id: mpc, name: "MPC", state: active, items: [] }
+  - { id: writing, name: "Composition and arrangement", state: active, items: [] }
+  - { id: sound, name: "Sound design and sampling", state: active, items: [] }
+  - { id: mixing, name: "Mixing", state: active, items: [] }
+  - { id: mastering, name: "Mastering", state: active, items: [] }
+  - { id: game-audio, name: "Game audio", state: active, items: [] }
 
 tree:
   id: production

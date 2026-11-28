@@ -360,4 +360,35 @@ describe('syllabi/music_production.yaml', () => {
 		expect(locks).toContain('production/mpc-rough-mix → production/mix-balance')
 		expect(locks).toContain('production/mpc-quick-master → production/master-limiting')
 	})
+	it('has a track for every branch, in their order, each feeding the one tree', () => {
+		expect(doc.tracks.map((track) => track.trackId)).toEqual(BRANCHES)
+		expect(doc.tracks.map((track) => track.state)).toEqual(BRANCHES.map(() => 'active'))
+		const all = doc.tracks.flatMap((track) => track.items).flatMap((entry) => [entry, ...entry.children])
+		expect(new Set(all.map((item) => item.itemId)).size).toBe(all.length)
+		for (const item of all) for (const tag of item.tags) expect(byId.has(tag), `${item.itemId} → ${tag}`).toBe(true)
+	})
+
+	it('gives a theory skill one entry named for it, its lessons and drills each a link to their source', () => {
+		const entries = doc.tracks.find((track) => track.trackId === 'production/theory')!.items
+		const HOSTS = ['viva.pressbooks.pub', 'www.musictheory.net', 'tonedear.com', 'www.teoria.com', 'www.miles.be']
+		for (const entry of entries) {
+			expect(entry.tags, entry.itemId).toHaveLength(1)
+			const node = byId.get(entry.tags[0]!)!
+			expect(branchOf(node.nodeId), entry.itemId).toBe('production/theory')
+			expect(entry.title).toBe(node.name)
+			expect(entry.itemId).toBe(node.nodeId.replace('production/', 'production/learn-'))
+			expect(entry.childRule).toBe('all')
+			expect(entry.children.length, entry.itemId).toBeGreaterThan(0)
+			for (const work of entry.children) {
+				expect(['Study', 'Practice'], work.itemId).toContain(work.kind)
+				expect(HOSTS, work.itemId).toContain(new URL(work.url).host)
+			}
+		}
+		// Every theory skill but the two that are practised by doing their own test.
+		const taught = new Set(entries.map((entry) => entry.tags[0]!))
+		const untaught = tree.nodes.filter((n) => n.kind === 'skill' && branchOf(n.nodeId) === 'production/theory' && !taught.has(n.nodeId)).map((n) => n.nodeId)
+		expect(untaught).toEqual(['production/ear-songs', 'production/ear-jazz'])
+		expect(entries).toHaveLength(33)
+		expect(entries.reduce((n, entry) => n + entry.children.length, 0)).toBe(117)
+	})
 })

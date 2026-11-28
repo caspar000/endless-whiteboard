@@ -1,6 +1,6 @@
 # Music production syllabus: plan
 
-Agreed 2026-11-28 in three rounds of questions. Status: **phases 1 and 2 are built** (the skeleton, and the app changes it needed), and phase 3 has its first branch, **theory and ear**. Seven branches of lessons remain. The
+Agreed 2026-11-28 in three rounds of questions. Status: **phases 1 and 2 are built** (the skeleton, and the app changes it needed), and phase 3 has two branches, **theory and ear** and **MPC**. Six branches of lessons remain. The
 file is `syllabi/music_production.yaml`.
 
 ## What it is
@@ -89,12 +89,12 @@ Stop and report after each.
 3. **Lessons, one branch per phase.** Each fills a track with items tagged to nodes, and adds the
    shipped pieces the keystones count.
    - Theory and ear (built): 33 entries, 117 lessons and drills.
-   - Then MPC, composition and arrangement, sound design and sampling, mixing, mastering, game
-     audio, and piano last.
+   - MPC (built): 22 entries, 39 chapters of The MPC Bible 3.
+   - Then composition and arrangement, sound design and sampling, mixing, mastering, game audio,
+     and piano last.
 
 ## Waiting on
 
-- MPC: the contents pages of MPC Bible 3 revision 7, pasted by the user.
 - Piano: the Piano With Jonny track lists after subscribing (a couple of months out), and what
   instrument the user plays on.
 - Sound design: which synth the drills use after Syntorial.
@@ -102,10 +102,10 @@ Stop and report after each.
 
 ## Phases 1 and 2 as built
 
-- 207 nodes: the root, 8 branch pillars, 183 skills, 3 "Deconstruct a track" nodes and 10 keystones.
-  Skills per branch: theory and ear 35, mixing 28, composition 25, piano 24, MPC 24, sound 22, game
-  audio 17, mastering 10.
-- 206 lines, one into every node, and 103 `needs` locks, 15 of them between skills of different
+- 207 nodes at first, 210 since the MPC branch was reshaped: the root, 8 branch pillars, 186 skills,
+  3 "Deconstruct a track" nodes and 10 keystones. Skills per branch: theory and ear 35, mixing 28,
+  MPC 27, composition 25, piano 24, sound 22, game audio 17, mastering 10.
+- One line into every node, and about 100 `needs` locks, 15 of them between skills of different
   branches. The content tests hold both: one `node` each, no more than 16 such locks, and no lock
   that could never open.
 - A keystone's `count` cannot be met yet. The shipped pieces it counts arrive with the branch tracks.
@@ -130,3 +130,19 @@ Stop and report after each.
   their test. Eight skills have a single lesson, reharmonisation among them. Hooktheory was left for
   the composition branch, where its chapters fit.
 - Importing the file puts a list card per track on the board, the seven empty ones included.
+
+### The MPC branch
+
+- The contents came from the EPUB's `OPS/epb.ncx` in the user's copy (the machine has no PDF tools):
+  42 chapters, 000, A01 to A05, B01 to B13, C01 to C10, D01 to D05, E01 to E04 and four appendices.
+- **The nodes were reshaped to follow the book**, since it is the branch's spine. "Sequences and
+  variations" became "Sequences and Song mode" (C10) under "Building a song in the Arranger" (B11,
+  B12), automation joined "Effects, sends and automation" (B10), and four nodes are new: drum kit
+  sound design (B04, C09), autosampling (C04), synths from single-cycle waves (C06) and the Clip
+  Matrix (D01, D02).
+- A work is a chapter, titled as the book titles it with "MPC Bible" in front. No links: the book is
+  a file the user owns. A chapter is longer than one sitting, but its sections would be 470 items.
+- B13, the one chapter on mixing and exporting, is filed under the mixer and also tagged to the
+  export and the rough mix.
+- Left out: D03 (the MPC2 migration guide) and appendices C and D. Stem separation, capturing a
+  keyboard performance and the quick master have no chapter, only their test.

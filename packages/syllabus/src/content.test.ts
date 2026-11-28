@@ -391,4 +391,25 @@ describe('syllabi/music_production.yaml', () => {
 		expect(entries).toHaveLength(33)
 		expect(entries.reduce((n, entry) => n + entry.children.length, 0)).toBe(117)
 	})
+	it("files the MPC Bible's chapters once each under the MPC skill they teach, titled as the book titles them", () => {
+		const entries = doc.tracks.find((track) => track.trackId === 'production/mpc')!.items
+		for (const entry of entries) {
+			expect(entry.tags, entry.itemId).toHaveLength(1)
+			const node = byId.get(entry.tags[0]!)!
+			expect(branchOf(node.nodeId), entry.itemId).toBe('production/mpc')
+			expect(entry.title).toBe(node.name)
+			expect(entry.itemId).toBe(node.nodeId.replace('production/', 'production/learn-'))
+			expect(entry.childRule).toBe('all')
+		}
+		const chapters = entries.flatMap((entry) => entry.children)
+		for (const chapter of chapters) expect(chapter.title, chapter.itemId).toMatch(/^MPC Bible (000|[A-E]\d\d:?|Appendix [AB]:) \S/)
+		const codes = chapters.map((chapter) => /^MPC Bible (000|[A-E]\d\d|Appendix [AB])/.exec(chapter.title)![1]!)
+		// Five A, thirteen B, ten C, four of the five D (not D03, the MPC2 migration guide), four E, two appendices.
+		expect([...codes].sort()).toEqual(
+			['000', ...[1, 2, 3, 4, 5].map((n) => `A0${n}`), 'Appendix A', 'Appendix B', ...Array.from({ length: 13 }, (_, i) => `B${String(i + 1).padStart(2, '0')}`), ...Array.from({ length: 10 }, (_, i) => `C${String(i + 1).padStart(2, '0')}`), 'D01', 'D02', 'D04', 'D05', 'E01', 'E02', 'E03', 'E04'].sort()
+		)
+		expect(chapters.find((chapter) => chapter.itemId.endsWith('/bible-b13'))!.title).toBe('MPC Bible B13: Mixing & Exporting')
+		// The one chapter on mixing and exporting also counts for the export and the rough mix.
+		expect(chapters.find((chapter) => chapter.itemId.endsWith('/bible-b13'))!.tags).toEqual(['production/mpc-export', 'production/mpc-rough-mix'])
+	})
 })

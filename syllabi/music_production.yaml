@@ -380,7 +380,207 @@ tracks:
         children:
           - { id: omt-jazz-embellishing-chords, title: "Open Music Theory: Embellishing Chords", kind: study, medium: book, url: "https://viva.pressbooks.pub/openmusictheory/chapter/jazz-embellishing-chords/" }
   - { id: piano, name: "Piano", state: active, items: [] }
-  - { id: mpc, name: "MPC", state: active, items: [] }
+  # MPC. The chapters of The MPC Bible 3, revision 7 (MPC-Tutor), under the skill each one teaches,
+  # titled as its contents page titles them. Left out: D03, the MPC2 migration guide, and the last
+  # two appendices. Stem separation, capturing a keyboard performance and the quick master have no
+  # chapter, only their test.
+  - id: mpc
+    name: "MPC"
+    state: active
+    items:
+      - id: learn-mpc-projects
+        title: "Projects, files and storage"
+        kind: study
+        medium: course
+        tags: [mpc-projects]
+        childRule: all
+        children:
+          - { id: bible-000, title: "MPC Bible 000 How To Use This Course", kind: study, medium: book }
+          - { id: bible-a01, title: "MPC Bible A01: First Steps: Hooking Up & Housekeeping", kind: study, medium: book }
+          - { id: bible-a03, title: "MPC Bible A03: Core MPC Terminology", kind: study, medium: book }
+          - { id: bible-e03, title: "MPC Bible E03 File Management FAQs", kind: study, medium: book }
+          - { id: bible-e04, title: "MPC Bible E04 Hardware & System FAQs", kind: study, medium: book }
+      - id: learn-mpc-library
+        title: "Organising your sounds"
+        kind: study
+        medium: course
+        tags: [mpc-library]
+        childRule: all
+        children:
+          - { id: bible-a02, title: "MPC Bible A02: Transferring Content To Your MPC", kind: study, medium: book }
+          - { id: bible-d05, title: "MPC Bible D05 Making Browser Previews", kind: study, medium: book }
+      - id: learn-mpc-sequencing
+        title: "Recording sequences"
+        kind: study
+        medium: course
+        tags: [mpc-sequencing]
+        childRule: all
+        children:
+          - { id: bible-a04, title: "MPC Bible A04: Recording a Drum Break", kind: study, medium: book }
+          - { id: bible-e01, title: "MPC Bible E01 Project & Sequencing FAQs", kind: study, medium: book }
+      - id: learn-mpc-plugins
+        title: "Plugin instruments"
+        kind: study
+        medium: course
+        tags: [mpc-plugins]
+        childRule: all
+        children:
+          - { id: bible-a05, title: "MPC Bible A05: Adding Instrument Tracks", kind: study, medium: book }
+          - { id: bible-c07, title: "MPC Bible C07: Building Song Layers", kind: study, medium: book }
+      - id: learn-mpc-kits
+        title: "Building drum kits"
+        kind: study
+        medium: course
+        tags: [mpc-kits]
+        childRule: all
+        children:
+          - { id: bible-b01, title: "MPC Bible B01: Building a Drum Kit", kind: study, medium: book }
+          - { id: bible-b02, title: "MPC Bible B02: Drum Kit Editing Part 1", kind: study, medium: book }
+          - { id: bible-e02, title: "MPC Bible E02 Track & Sample EDIT FAQs", kind: study, medium: book }
+      - id: learn-mpc-timing
+        title: "Grid editing, swing and feel"
+        kind: study
+        medium: course
+        tags: [mpc-timing]
+        childRule: all
+        children:
+          - { id: bible-b03, title: "MPC Bible B03: Sequencing With GRID View", kind: study, medium: book }
+          - { id: bible-d04, title: "MPC Bible D04 Working With Time Signatures", kind: study, medium: book }
+      - id: learn-mpc-kit-design
+        title: "Drum kit sound design"
+        kind: study
+        medium: course
+        tags: [mpc-kit-design]
+        childRule: all
+        children:
+          - { id: bible-b04, title: "MPC Bible B04: Drum Kit Editing Part 2", kind: study, medium: book }
+          - { id: bible-c09, title: "MPC Bible C09: Advanced Drum Kit Sound Design", kind: study, medium: book }
+      - id: learn-mpc-sampling
+        title: "Sampling and resampling"
+        kind: study
+        medium: course
+        tags: [mpc-sampling]
+        childRule: all
+        children:
+          - { id: bible-appendix-b, title: "MPC Bible Appendix B: Audio Connection Guide", kind: study, medium: book }
+          - { id: bible-b05, title: "MPC Bible B05: Sampling Techniques", kind: study, medium: book }
+          - { id: bible-b06, title: "MPC Bible B06: Sample Manipulation", kind: study, medium: book }
+      - id: learn-mpc-pad-performance
+        title: "Note repeat, 16 levels and pad modes"
+        kind: study
+        medium: course
+        tags: [mpc-pad-performance]
+        childRule: all
+        children:
+          - { id: bible-b07, title: "MPC Bible B07: Crafting The Initial Theme", kind: study, medium: book }
+      - id: learn-mpc-keygroups
+        title: "Keygroup instruments"
+        kind: study
+        medium: course
+        tags: [mpc-keygroups]
+        childRule: all
+        children:
+          - { id: bible-b08, title: "MPC Bible B08: Building a Simple Keygroup Instrument", kind: study, medium: book }
+          - { id: bible-c05, title: "MPC Bible C05: Multisampling 'Non MIDI' Instruments", kind: study, medium: book }
+      - id: learn-mpc-audio-tracks
+        title: "Audio tracks"
+        kind: study
+        medium: course
+        tags: [mpc-audio-tracks]
+        childRule: all
+        children:
+          - { id: bible-b09, title: "MPC Bible B09: Using Audio Tracks", kind: study, medium: book }
+      - id: learn-mpc-effects
+        title: "Effects, sends and automation"
+        kind: study
+        medium: course
+        tags: [mpc-effects]
+        childRule: all
+        children:
+          - { id: bible-b10, title: "MPC Bible B10: Creative FX & Automation", kind: study, medium: book }
+      - id: learn-mpc-arrangement
+        title: "Building a song in the Arranger"
+        kind: study
+        medium: course
+        tags: [mpc-arrangement]
+        childRule: all
+        children:
+          - { id: bible-b11, title: "MPC Bible B11: Song Building with the Arranger", kind: study, medium: book }
+          - { id: bible-b12, title: "MPC Bible B12: Instrumental Arrangement Techniques", kind: study, medium: book }
+      - id: learn-mpc-mixer
+        title: "Mixer, submixes and routing"
+        kind: study
+        medium: course
+        tags: [mpc-mixer]
+        childRule: all
+        children:
+          - { id: bible-b13, title: "MPC Bible B13: Mixing & Exporting", kind: study, medium: book, tags: [mpc-export, mpc-rough-mix] }
+      - id: learn-mpc-warp
+        title: "Loops, warp and time-stretch"
+        kind: study
+        medium: course
+        tags: [mpc-warp]
+        childRule: all
+        children:
+          - { id: bible-c01, title: "MPC Bible C01: Working With Loops", kind: study, medium: book }
+      - id: learn-mpc-chopping
+        title: "Chopping"
+        kind: study
+        medium: course
+        tags: [mpc-chopping]
+        childRule: all
+        children:
+          - { id: bible-c02, title: "MPC Bible C02: Chopping Techniques", kind: study, medium: book }
+          - { id: bible-c08, title: "MPC Bible C08: Creating Drum Kits From Chops", kind: study, medium: book }
+      - id: learn-mpc-midi
+        title: "Hardware synths, MIDI and controllers"
+        kind: study
+        medium: course
+        tags: [mpc-midi]
+        childRule: all
+        children:
+          - { id: bible-c03, title: "MPC Bible C03: Working With Hardware Synths", kind: study, medium: book }
+      - id: learn-mpc-autosampling
+        title: "Autosampling"
+        kind: study
+        medium: course
+        tags: [mpc-autosampling]
+        childRule: all
+        children:
+          - { id: bible-c04, title: "MPC Bible C04: Autosampling", kind: study, medium: book }
+      - id: learn-mpc-synth-design
+        title: "Synths from single-cycle waves"
+        kind: study
+        medium: course
+        tags: [mpc-synth-design]
+        childRule: all
+        children:
+          - { id: bible-c06, title: "MPC Bible C06: Sound Design With Synth Oscillators", kind: study, medium: book }
+      - id: learn-mpc-song-mode
+        title: "Sequences and Song mode"
+        kind: study
+        medium: course
+        tags: [mpc-song-mode]
+        childRule: all
+        children:
+          - { id: bible-c10, title: "MPC Bible C10: Song Mode Workflow", kind: study, medium: book }
+      - id: learn-mpc-clips
+        title: "The Clip Matrix"
+        kind: study
+        medium: course
+        tags: [mpc-clips]
+        childRule: all
+        children:
+          - { id: bible-d01, title: "MPC Bible D01 Clips Demystified Part 1", kind: study, medium: book }
+          - { id: bible-d02, title: "MPC Bible D02 Clips Demystified Part 2", kind: study, medium: book }
+      - id: learn-mpc-template
+        title: "Templates, shortcuts and a fast start"
+        kind: study
+        medium: course
+        tags: [mpc-template]
+        childRule: all
+        children:
+          - { id: bible-appendix-a, title: "MPC Bible Appendix A: Essential Shortcuts & Preferences", kind: study, medium: book }
   - { id: writing, name: "Composition and arrangement", state: active, items: [] }
   - { id: sound, name: "Sound design and sampling", state: active, items: [] }
   - { id: mixing, name: "Mixing", state: active, items: [] }
@@ -790,6 +990,7 @@ tree:
         - manual: "Play 5 neo-soul progressions with 9ths, 11ths, grace notes and passing chords in 3 keys each at 80 bpm."
 
     # ── MPC ───────────────────────────────────────────────────────────────────────────────────────
+    # The nodes follow the chapters of The MPC Bible 3 (revision 7), which the MPC track works through.
     - id: mpc-projects
       name: "Projects, files and storage"
       icon: folder
@@ -801,49 +1002,55 @@ tree:
       icon: folders
       requires:
         - node: [mpc-projects]
-        - manual: "Find any of 10 named sounds from your own library on the MPC within 30 seconds each."
+        - manual: "Find any of 10 named sounds from your own library in the browser within 30 seconds each, and install one expansion from a computer."
     - id: mpc-kits
       name: "Building drum kits"
       icon: grid-4x4
       requires:
         - node: [mpc-projects]
-        - manual: "Build a 16-pad kit from loose samples in 15 minutes, with tuning, envelopes, mute groups and levels set, and save it for reuse."
+        - manual: "Build a 16-pad kit from loose samples in 15 minutes, with tuning, layers, amp envelopes, hi-hat muting and pad levels set, and save it for reuse."
+    - id: mpc-kit-design
+      name: "Drum kit sound design"
+      icon: adjustments-alt
+      requires:
+        - node: [mpc-kits]
+        - manual: "Build a kit with velocity layers, round robins, random pitch and pad effects, where no two hits of the snare sound the same."
     - id: mpc-sequencing
-      name: "Recording and editing sequences"
+      name: "Recording sequences"
       icon: player-record
       requires:
         - node: [mpc-kits]
-        - manual: "Record a 4-bar drum pattern live, then fix it in the editor by moving, nudging, deleting and changing velocity and length, without redoing the take."
+        - manual: "Record a 4-bar drum pattern live with a count-in, overdub a second part, and erase the mistakes without stopping playback."
     - id: mpc-timing
-      name: "Timing correct, swing and feel"
+      name: "Grid editing, swing and feel"
       icon: clock
       requires:
         - node: [mpc-sequencing]
-        - manual: "Make one pattern three ways: fully quantised, swung, and unquantised with hits nudged by hand, and say which notes moved in each."
+        - manual: "Fix a recorded pattern in the grid by moving, nudging, deleting and changing velocity, then make it three ways: fully quantised, swung, and humanised."
     - id: mpc-pad-performance
       name: "Note repeat, 16 levels and pad modes"
       icon: hand-click
       requires:
         - node: [mpc-sequencing]
-        - manual: "Record a hi-hat roll with note repeat, a bass line with 16 levels and a chord part with a pad chord mode, each in one pass."
+        - manual: "Record a hi-hat roll with note repeat, a melodic line with 16 levels and a chord part with pad perform, each in one pass, and add probability to one of them."
     - id: mpc-sampling
       name: "Sampling and resampling"
       icon: microphone
       requires:
         - node: [mpc-projects]
-        - manual: "Sample an outside source at a healthy level, then resample one of your own patterns with its effects onto a new pad, with no clipping in either."
+        - manual: "Sample an outside source at a healthy level, top and tail it, then resample one of your own patterns with its effects onto a new pad, with no clipping in either."
     - id: mpc-chopping
-      name: "Trimming and chopping"
+      name: "Chopping"
       icon: cut
       requires:
         - node: [mpc-sampling]
-        - manual: "Chop a drum break and a melodic loop by hand, by threshold and by equal regions, put the slices on pads and play a new pattern from each."
+        - manual: "Chop a drum break and a melodic loop by hand, by threshold and by regions, convert the slices to a kit and play a new pattern from each."
     - id: mpc-warp
-      name: "Warp, time-stretch and pitch"
+      name: "Loops, warp and time-stretch"
       icon: arrows-horizontal
       requires:
-        - node: [mpc-chopping]
-        - manual: "Fit a 92 bpm loop into an 86 bpm project once by warping and once by repitching, and describe what each did to the sound."
+        - node: [mpc-sampling]
+        - manual: "Fit a 92 bpm loop into an 86 bpm project once by warping, once by time-stretching and once by tuning, and say what each did to the sound."
     - id: mpc-stems
       name: "Stem separation"
       icon: versions
@@ -855,63 +1062,74 @@ tree:
       icon: keyboard
       requires:
         - node: [mpc-sampling]
-        - manual: "Build a sampled instrument across the keys with velocity layers, loop points and an envelope, and play it in every octave without clicks."
+        - manual: "Build a sampled instrument across the keys with the right root keys, velocity layers and an envelope, and play it in every octave without clicks."
+    - id: mpc-autosampling
+      name: "Autosampling"
+      icon: robot
+      requires:
+        - node: [mpc-keygroups]
+        - manual: "Autosample an instrument over 4 octaves with 2 velocity layers, give it sustain loops, and save it as a keygroup instrument that plays without clicks."
+    - id: mpc-synth-design
+      name: "Synths from single-cycle waves"
+      icon: wave-square
+      requires:
+        - node: [mpc-keygroups]
+        - manual: "Build a playable synth from single-cycle waveforms with a wavetable layer and three routes in the mod matrix."
     - id: mpc-plugins
       name: "Plugin instruments"
       icon: plug
       requires:
         - node: [mpc-sequencing]
-        - manual: "Record a bass line, chords and a lead on three plugin tracks, and save one preset you edited yourself."
+        - manual: "Record a bass line, chords and a lead on three plugin tracks, and save one preset you edited yourself as a favourite."
     - id: mpc-midi
-      name: "MIDI, controllers and sync"
+      name: "Hardware synths, MIDI and controllers"
       icon: plug-connected
       requires:
         - node: [mpc-plugins]
-        - manual: "Record from an external keyboard, and run one outside device or a computer in time with the MPC's clock for a full song."
+        - manual: "Sequence one outside synth or device over MIDI, record its audio back into the MPC, and play the MPC from an external keyboard."
     - id: mpc-keys-capture
       name: "Capturing a keyboard performance"
       icon: piano
       requires:
         - node: [mpc-plugins]
         - needs: [mpc-timing]
-        - manual: "Record a 16-bar two-hand part with no quantising, then fix only the wrong notes and the worst timing in the editor."
+        - manual: "Record a 16-bar two-hand part with no quantising, then fix only the wrong notes and the worst timing in the grid."
     - id: mpc-audio-tracks
       name: "Audio tracks"
-      icon: wave-square
+      icon: wave-sine
       requires:
         - node: [mpc-sampling]
-        - manual: "Record three takes of a part to an audio track, cut the best bits into one take, and keep it in time with the sequence."
-    - id: mpc-variations
-      name: "Sequences and variations"
-      icon: copy
-      requires:
-        - node: [mpc-sequencing]
-        - manual: "Turn one sequence into six: intro, verse, hook, break, fill and outro, by copying, muting and erasing."
+        - manual: "Record or load a part onto an audio track, cut and move its regions, and warp it to the project's tempo."
     - id: mpc-arrangement
-      name: "Song mode and arrangement"
+      name: "Building a song in the Arranger"
       icon: timeline
       requires:
-        - node: [mpc-variations]
-        - manual: "Chain sequences into a 3-minute arrangement and turn it into one long timeline you can still edit."
+        - node: [mpc-sequencing]
+        - manual: "Turn one 8-bar idea into a 3-minute arrangement in the Arranger with duplicate, track mutes, locate points and erase."
+    - id: mpc-song-mode
+      name: "Sequences and Song mode"
+      icon: player-track-next
+      requires:
+        - node: [mpc-arrangement]
+        - manual: "Build six sequences, try their order with next sequence, chain them in Song mode and convert the song to an arrangement you can edit."
+    - id: mpc-clips
+      name: "The Clip Matrix"
+      icon: layout-grid
+      requires:
+        - node: [mpc-arrangement]
+        - manual: "Build a matrix of clips over 4 tracks, launch rows from the pads, and record the performance to the Arranger."
     - id: mpc-effects
-      name: "Insert effects and sends"
+      name: "Effects, sends and automation"
       icon: wand
       requires:
         - node: [mpc-kits]
-        - manual: "Put an effect chain on a pad, on a track and on the master, and send three tracks to one shared reverb."
+        - manual: "Put an effect chain on a pad, a track and the master, send three tracks to one return, then record and edit a filter sweep and a pan move."
     - id: mpc-mixer
       name: "Mixer, submixes and routing"
       icon: adjustments-horizontal
       requires:
         - node: [mpc-effects]
-        - manual: "Route the drums to a submix, set levels and pans for every track, and leave 6 dB of headroom on the master."
-    - id: mpc-automation
-      name: "Automation and Q-Links"
-      icon: chart-line
-      requires:
-        - node: [mpc-effects]
-        - needs: [mpc-sequencing]
-        - manual: "Record and then edit a filter sweep and a send level, and assign four knobs to parameters you ride while playing."
+        - manual: "Route the drums to a submix, set levels and pans for every track in the track mixer, and leave 6 dB of headroom on the master."
     - id: mpc-rough-mix
       name: "A rough mix on the box"
       icon: adjustments
@@ -932,14 +1150,14 @@ tree:
       requires:
         - node: [mpc-arrangement]
         - needs: [mpc-mixer]
-        - manual: "Export a stereo mixdown and one stem per track that all line up from bar 1 in a DAW, at the sample rate and bit depth you chose."
+        - manual: "Export a stereo mixdown and one stem per track, returns and submixes included, that all line up from bar 1 in a DAW at the sample rate and bit depth you chose."
     - id: mpc-template
-      name: "Templates and a fast start"
+      name: "Templates, shortcuts and a fast start"
       icon: bolt
       requires:
         - node: [mpc-arrangement]
         - needs: [mpc-effects]
-        - manual: "Go from power-on to a recorded 8-bar idea with drums, bass and chords in 10 minutes, using your own template."
+        - manual: "Go from power-on to a recorded 8-bar idea with drums, bass and chords in 10 minutes, using your own template and the button shortcuts."
 
     # ── Composition and arrangement ───────────────────────────────────────────────────────────────
     - id: drum-programming

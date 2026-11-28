@@ -1,0 +1,107 @@
+# Music production syllabus: plan
+
+Agreed 2026-11-28 in three rounds of questions. Status: **phase 1 (the skeleton) is built**. The
+file is `syllabi/music_production.yaml`.
+
+## What it is
+
+The other syllabi (/mu/core, film) are about wide completion: tick many works, light many genres.
+This one is a skill tree in the strict sense. A node means "I can do this", and it unlocks on a test.
+
+It covers composing, arranging, producing, mixing and mastering music, playing the piano, working
+the MPC, and making audio for games.
+
+## Decisions
+
+**Shape**
+
+- One file, goal id `production`, one tree "Music production" with the root "Make music". No mount:
+  the tree is hung under a pillar in Settings. Nothing in it requires /mu/core.
+- Eight branches, each a `pillar` under the root: theory and ear, piano, MPC, composition and
+  arrangement, sound design and sampling, mixing, mastering, game audio.
+- No Reaper branch. Mixing and mastering name no tool, and neither do their tests. The MPC is the
+  only tool with a branch, because it has to be learned in depth.
+- Each branch gets a track of its own, all active at import, so Up Next offers one step per branch.
+- As many nodes as the material needs. Every branch starts from zero. What is already known gets ticked.
+
+**Unlocking**
+
+- A skill node unlocks on one test ticked by hand (`manual`). Tests are measurable where they can
+  be: a tempo, a score, a time limit. A branch's lessons fill the node's ring and gate nothing.
+- One item is one sitting: a chapter, a video lesson or a drill.
+- The goals are keystones. Each asks for nodes from several branches and one shipped piece with a
+  write-up (`count: { min: 1, kind: ship }`). The ladders:
+  - a loop, a beat, a full track mixed and mastered, an EP, an album
+  - a 12-bar blues solo, a solo over a standard
+  - a piano song written, played and produced
+  - an adaptive cue running in the game, the game's full audio
+- A new goal later is one more keystone. Branches are skills and do not move.
+- A method ladder, "Deconstruct a track", at 1, 5 and 15 analyses (`method: deconstruction`).
+- Style nodes (boom bap, house, hip hop, electronic, jazz and soul, neo-soul piano) and other side
+  nodes (orchestration, mixing vocals) hang off the core. Nothing requires them.
+- Locks across branches are few (15 in the skeleton) and exist only where the later skill cannot be
+  done without the earlier one.
+
+**Scope**
+
+- Theory goes up to jazz harmony: extensions, substitutions, modes, reharmonisation. Reading goes up
+  to lead sheets and simple two-hand scores. No orchestral writing beyond one side node.
+- Out: performing live, recording through microphones. Releasing music may become a branch later.
+- Game audio is taught on FMOD Studio, with Godot as one integration node
+  (`utopia-rise/fmod-gdextension`), so the skills carry to another engine.
+- No nodes for the MPC XL, which runs the same firmware family as the Live 2. A small MPC Sample
+  branch is added when the device is bought.
+- Practice tracking (sessions, streaks) is a separate extension, designed after this syllabus. Nothing
+  for it here. Drills are plain items ticked once.
+
+## Resources
+
+| Branch | Spine | Supporting |
+|---|---|---|
+| Theory and ear | Open Music Theory | musictheory.net, Hooktheory I and II |
+| Piano | Piano With Jonny, Levels 1 to 6 | Then its Levels 7 to 9 or Open Studio, decided at Level 6 |
+| MPC | MPC Bible 3, revision 7 | Akai's user guide |
+| Composition and arrangement | Perricone, *Melody in Songwriting*; Belkin, *Musical Composition* | DeSantis, *Making Music* |
+| Sound design and sampling | Syntorial | Ableton's Learning Synths |
+| Mixing | Mike Senior, *Mixing Secrets for the Small Studio*, with its multitracks | Izhaki, *Mixing Audio* |
+| Mastering | Bob Katz, *Mastering Audio* | Owsinski, *The Mastering Engineer's Handbook* |
+| Game audio | Phillips, *A Composer's Guide to Game Music*; Sweet, *Writing Interactive Music for Video Games* | FMOD's own courses |
+
+RSL's Music Production grades 1 to 8 decide what sits at which depth. One subscription at a time,
+plus one-time purchases and books. Every lesson list is checked against its source when a branch is
+filled. No titles or links are made up.
+
+## Phases
+
+Stop and report after each.
+
+1. **Skeleton** (built). The tree only: 207 nodes with prerequisites and tests, and content tests in
+   `packages/syllabus/src/content.test.ts`.
+2. **App.** Three media with icons (`video`, `course`, `track`) and two write-up templates: a track
+   analysis sheet, whose method is `deconstruction`, and a finished-track postmortem. Both reach Help
+   and the README (`.claude/skills/extension-surfaces/SKILL.md`).
+3. **Lessons, one branch per phase.** Theory and ear, MPC, composition and arrangement, sound design
+   and sampling, mixing, mastering, game audio, then piano. Each adds a track, its items tagged to
+   nodes, and the shipped pieces the keystones count.
+
+## Waiting on
+
+- MPC: the contents pages of MPC Bible 3 revision 7, pasted by the user.
+- Piano: the Piano With Jonny track lists after subscribing (a couple of months out), and what
+  instrument the user plays on.
+- Sound design: which synth the drills use after Syntorial.
+- Game audio: GDScript or C#.
+
+## Phase 1 as built
+
+- 207 nodes: the root, 8 branch pillars, 183 skills, 3 method nodes and 10 keystones. Skills per
+  branch: theory and ear 35, mixing 28, composition 25, piano 24, MPC 24, sound 22, game audio 17,
+  mastering 10.
+- In the file, the first node a skill lists under `node:` is in its own branch. The content tests
+  use that to tell a skill's branch and to count the locks across branches.
+- A keystone's `count` cannot be met yet. The shipped pieces it counts arrive with the branch tracks.
+- **The tree view draws best with one parent per node.** A first draft had 323 arrows on 207 nodes
+  and drew as a tangle. The file now has 256: one parent each, 15 locks across branches, and the
+  keystones' and a few capstones' extra prerequisites. Those 50 extra arrows still cross the board.
+  With one parent each (206 arrows) the tree draws cleanly. Open question for the user: keep the 50,
+  drop them, or teach the app a prerequisite that gates without drawing an arrow.

@@ -8,21 +8,22 @@ export type { ConditionStatus } from './sources'
  * nodes"). Pure: the tree's nodes and the evidence in, a status out.
  *
  * ```yaml
- * - node: [adler/root]   # these nodes are unlocked
+ * - node: [adler/root]   # these nodes are unlocked: it grows from them, and a line is drawn from each
+ * - needs: [adler/homer] # these nodes are unlocked too, with no line: a lock from across the tree
  * - manual: Read it      # ticked by hand (right-click › Mark as done)
  * - item: adler/homer    # any other key is a kind a source registers (sources.ts)
  * ```
  */
 export interface Condition {
 	key: string
-	/** `node`'s is the list of node ids; any other kind's is what its `parse` returned. */
+	/** `node`'s and `needs`'s is the list of node ids; any other kind's is what its `parse` returned. */
 	value: unknown
 }
 
 export type ParseResult = { ok: true; conditions: Condition[] } | { ok: false; error: string }
 
 /** The kinds every tree has, without a source. */
-const BUILT_IN = ['node', 'manual']
+const BUILT_IN = ['node', 'needs', 'manual']
 
 /**
  * Parsed requirements by their text. Every node on a board evaluates its whole tree whenever the
@@ -73,9 +74,9 @@ function parseCondition(entry: unknown): Condition | string {
 	if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return `expected one of ${knownKeys()}`
 	const [key, value] = Object.entries(entry as Record<string, unknown>)[0] ?? []
 	if (!key) return `expected one of ${knownKeys()}`
-	if (key === 'node') {
+	if (key === 'node' || key === 'needs') {
 		const ids = Array.isArray(value) ? value : [value]
-		if (!ids.every((id) => typeof id === 'string' && id)) return 'node takes node ids'
+		if (!ids.every((id) => typeof id === 'string' && id)) return `${key} takes node ids`
 		return { key, value: ids as string[] }
 	}
 	if (key === 'manual') return { key, value: typeof value === 'string' ? value : '' }
@@ -85,8 +86,15 @@ function parseCondition(entry: unknown): Condition | string {
 	return parsed.ok ? { key, value: parsed.value } : parsed.error
 }
 
-/** The node ids a `node` condition names; none for any other. */
+/**
+ * The node ids a `node` condition names; none for any other. These are what a node grows from: the
+ * tree is drawn and laid out by them. A `needs` condition locks the same way and is left out here,
+ * so a lock from another branch costs no line across the board.
+ */
 export const nodesOf = (c: Condition): string[] => (c.key === 'node' ? (c.value as string[]) : [])
+
+/** The node ids a condition waits for to be unlocked, drawn (`node`) or not (`needs`). */
+const locksOf = (c: Condition): string[] => (c.key === 'node' || c.key === 'needs' ? (c.value as string[]) : [])
 
 /** Whether a node's requirements ask for a hand tick. */
 export function asksForTick(requires: string): boolean {
@@ -107,7 +115,7 @@ export function qualifyConditions(
 	return {
 		ok: true,
 		conditions: parsed.conditions.map((c) => {
-			if (c.key === 'node') return { node: nodesOf(c).map(ids.tree) }
+			if (c.key === 'node' || c.key === 'needs') return { [c.key]: locksOf(c).map(ids.tree) }
 			const kind = requirementKind(c.key)
 			return { [c.key]: kind?.qualify ? kind.qualify(c.value, ids) : c.value }
 		}),
@@ -195,8 +203,8 @@ export function evaluateTree(
 		let prerequisitesMet = true
 		let consumed = 0
 		for (const condition of conditions) {
-			if (condition.key === 'node') {
-				const ids = nodesOf(condition)
+			if (condition.key === 'node' || condition.key === 'needs') {
+				const ids = locksOf(condition)
 				const have = ids.filter((id) => evaluate(id).state === 'unlocked').length
 				const met = have === ids.length
 				if (!met) prerequisitesMet = false

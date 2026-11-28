@@ -7,8 +7,9 @@ export function SkillTrees({ go }: SectionProps) {
 				<p>
 					A <strong>skill tree</strong> is a constellation of <strong>skill nodes</strong>. Each node says
 					what it requires, in a few lines of YAML in its editor: other nodes unlocked first (
-					<code>- node: [adler/root]</code>), or a tick by hand (<code>- manual: Read it</code>; right-click
-					the node › Mark as done). Other extensions teach a node more: the{' '}
+					<code>- node: [adler/root]</code>, each drawn as a line into the node), nodes it also waits for
+					with no line drawn (<code>- needs: [adler/homer]</code>, for a lock from across the tree), or a
+					tick by hand (<code>- manual: Read it</code>; right-click the node › Mark as done). Other extensions teach a node more: the{' '}
 					<Jump to="syllabus" go={go}>
 						syllabus
 					</Jump> adds items done and works ticked.

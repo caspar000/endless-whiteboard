@@ -168,8 +168,8 @@ export const syllabusOperations: readonly RegisteredOperation[] = [
 		description: [
 			'Puts a syllabus written in the skill-tree YAML format on the open board, as a draft the user confirms or discards.',
 			'Top-level keys: goal (short id), name, tracks (each: id, name, state, defaultTags, items), tree (id, name, layout sectors|lineage|free, sectors, rings, nodes).',
-			'An item: id, title, kind (Study|Practice|Ship), medium (book, work, play, film, game, album, talk, exercise, artefact, visit), tags (node ids), core, childRule (core|all|a number), children.',
-			'A node: id, name, kind (root|skill|method|keystone), icon (a Tabler icon name), sector, ring, requires (a list of { node: [ids] }, { item: id }, { count: { min, kind, medium, method } }).',
+			'An item: id, title, kind (Study|Practice|Ship), medium (book, work, play, film, game, album, talk, exercise, artefact, visit, course, video, track, analysis), tags (node ids), core, childRule (core|all|a number), children.',
+			'A node: id, name, kind (root|skill|method|keystone|pillar), icon (a Tabler icon name), sector, ring, requires (a list of { node: [ids] } for the nodes it grows from, { needs: [ids] } for nodes it also waits for with no line drawn, { manual: text } for a tick by hand, { item: id }, { done: id }, { count: { min, kind, medium, method } }).',
 			'Ids are short and get the goal as a prefix; an id containing "/" is used as it is. Items whose id is already on the board are updated in place.',
 			'Returns what was created and updated, or the problems that stopped the import.',
 		].join(' '),

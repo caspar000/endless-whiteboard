@@ -1,6 +1,6 @@
 # Music production syllabus: plan
 
-Agreed 2026-11-28 in three rounds of questions. Status: **phases 1 and 2 are built** (the skeleton, and the app changes it needed), and phase 3 has six of its eight branches: **theory and ear**, **MPC**, **composition and arrangement**, **sound design and sampling**, **mixing** and **mastering**. Game audio and piano remain. The
+Agreed 2026-11-28 in three rounds of questions. Status: **phases 1 and 2 are built** (the skeleton, and the app changes it needed), and phase 3 has seven of its eight branches. **Only piano remains**, and it waits for the user's Piano With Jonny subscription. The
 file is `syllabi/music_production.yaml`.
 
 ## What it is
@@ -95,7 +95,8 @@ Stop and report after each.
    - Sound design and sampling (built): 15 entries, 52 lessons.
    - Mixing (built): 25 entries, 51 chapters, drills and practice mixes.
    - Mastering (built): 10 entries, 24 chapters and practice masters.
-   - Then game audio, and piano last.
+   - Game audio (built): 16 entries, 46 lessons, and the two shipped pieces of the game goals.
+   - Piano: last, when the user has subscribed and pasted the track lists.
 
 ## Waiting on
 
@@ -104,7 +105,6 @@ Stop and report after each.
 - Sound design: Syntorial's lesson list, once the user owns it, to split its one work into groups.
 - Composition: the contents pages of Perricone's *Melody in Songwriting* and Belkin's *Musical
   Composition*, once the user has the books, to split each into chapters.
-- Game audio: GDScript or C#.
 
 ## Phases 1 and 2 as built
 
@@ -203,3 +203,29 @@ Stop and report after each.
 - Katz's chapters on recording, surround and his appendices are left out. Owsinski's handbook is
   not in the track.
 - **No lesson, only a test**: hearing compression, mixing keys, synths and samples, mixing vocals.
+
+### The game audio branch
+
+- **GDScript** (the user's answer, 2026-11-29), so `utopia-rise/fmod-gdextension` is used as it is,
+  with no C# wrapper. "FMOD in Godot" works through its user guide in the guide's own order.
+- **Chapter lists**: Michael Sweet's *Writing Interactive Music for Video Games* from InformIT's page
+  (16 of its 30 chapters: the scoring techniques and the implementation ones, not the business
+  part), Zdanowicz and Bambrick's *The Game Audio Strategy Guide* from Taylor & Francis (9 of 12).
+- **FMOD's own site is a single-page app**: every address answers 200, so a link there proves
+  nothing. The manual pages used are the ones a search listed by title and address for version
+  2.03. "Learn FMOD" is one work, its video series.
+- **Phillips's *A Composer's Guide to Game Music* is one work.** MIT Press refuses automated requests
+  and no other page lists its 14 chapters. It links to its Wikipedia article.
+- The two game goals have their shipped pieces. With the production ladder's five, a content test
+  opens all seven once their skills are ticked.
+- Ambiences have no lesson of their own: FMOD's instrument reference, filed under variation, is
+  tagged to them too.
+
+## What is left
+
+- **Piano**: 24 nodes with tests and no lessons, and its two goals without their shipped pieces.
+- **Whole books to split** when the user pastes their contents: Perricone, Belkin, Phillips, and
+  Syntorial's lesson list. Senior's third edition if the user buys it.
+- **Skills with only a test**: 2 in theory, 3 on the MPC, 9 in composition, 4 in sound design, 3 in
+  mixing. Most are styles or practised by doing the test.
+- **Practice tracking**: its own extension, to be designed with the user.

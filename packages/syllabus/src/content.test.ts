@@ -454,8 +454,8 @@ describe('syllabi/music_production.yaml', () => {
 		expect(stateOf(skilled, 'ks-beat')).toBe('locked')
 
 		const shipped = evaluateTree(nodes(true), evidenceOf((item) => item.kind === 'Ship'))
-		for (const goal of ['loop', 'beat', 'track', 'ep', 'album']) expect(stateOf(shipped, `ks-${goal}`), goal).toBe('unlocked')
-		// The piano's and the game's pieces arrive with their branches.
+		for (const goal of ['loop', 'beat', 'track', 'ep', 'album', 'game-cue', 'game-score']) expect(stateOf(shipped, `ks-${goal}`), goal).toBe('unlocked')
+		// The piano's pieces arrive with its branch.
 		expect(stateOf(shipped, 'ks-blues-solo')).toBe('available')
 
 		const analysed = (n: number) => evaluateTree(nodes(false), evidenceOf((item) => item.medium === 'analysis').slice(0, n))
@@ -519,5 +519,38 @@ describe('syllabi/music_production.yaml', () => {
 		const taught = new Set(doc.tracks.flatMap((track) => track.items).flatMap((entry) => entry.tags))
 		const untaught = tree.nodes.filter((n) => n.kind === 'skill' && ['production/mixing', 'production/mastering'].includes(branchOf(n.nodeId)) && !taught.has(n.nodeId)).map((n) => n.nodeId.replace('production/', ''))
 		expect(untaught).toEqual(['mix-ear-compression', 'mix-instruments', 'mix-vocals'])
+	})
+	it('teaches game audio on FMOD and Godot, with the two pieces its goals count', () => {
+		const items = doc.tracks.find((track) => track.trackId === 'production/game-audio')!.items
+		const HOSTS = ['www.informit.com', 'www.taylorfrancis.com', 'www.fmod.com', 'fmod-gdextension.readthedocs.io', 'en.wikipedia.org']
+		const entries = items.filter((item) => item.children.length)
+		for (const entry of entries) {
+			expect(entry.tags, entry.itemId).toHaveLength(1)
+			const node = byId.get(entry.tags[0]!)!
+			expect(branchOf(node.nodeId), entry.itemId).toBe('production/game-audio')
+			expect(entry.title).toBe(node.name)
+			expect(entry.itemId).toBe(node.nodeId.replace('production/', 'production/learn-'))
+			for (const work of entry.children) expect(HOSTS, work.itemId).toContain(new URL(work.url).host)
+		}
+		expect(entries).toHaveLength(16)
+		expect(entries.reduce((n, entry) => n + entry.children.length, 0)).toBe(46)
+		// The integration's guide, in its own order, is what "FMOD in Godot" works through.
+		expect(entries.find((entry) => entry.itemId === 'production/learn-fmod-godot')!.children.map((work) => work.title.replace('fmod-gdextension: ', ''))).toEqual([
+			'Setup guide',
+			'Initialization',
+			'Using FMOD plugin',
+			'Loading banks',
+			'Playing events',
+			'Playing sounds',
+			'Other FmodServer api examples',
+		])
+		const ships = items.filter((item) => !item.children.length)
+		expect(ships.map((ship) => [ship.kind, ship.medium, ship.tags[0]])).toEqual([
+			['Ship', 'track', 'production/ks-game-cue'],
+			['Ship', 'track', 'production/ks-game-score'],
+		])
+		// Ambiences are fed by the instrument reference, filed under variation.
+		const fed = new Set(entries.flatMap((entry) => [...entry.tags, ...entry.children.flatMap((work) => work.tags)]))
+		expect(tree.nodes.filter((n) => n.kind === 'skill' && branchOf(n.nodeId) === 'production/game-audio' && !fed.has(n.nodeId))).toEqual([])
 	})
 })

@@ -1319,7 +1319,176 @@ tracks:
           - { id: practice-master-1, title: "Practice master 1", kind: ship, medium: track }
           - { id: practice-master-2, title: "Practice master 2", kind: ship, medium: track }
           - { id: practice-master-3, title: "Practice master 3", kind: ship, medium: track }
-  - { id: game-audio, name: "Game audio", state: active, items: [] }
+  # Game audio. Michael Sweet's Writing Interactive Music for Video Games (chapters from InformIT's
+  # listing) and Zdanowicz and Bambrick's The Game Audio Strategy Guide (Taylor & Francis's listing)
+  # for composing and design, the FMOD Studio manual and Learn FMOD for the tool, and the docs of
+  # fmod-gdextension, the FMOD integration for Godot that GDScript can call. Checked 2026-11-29.
+  # Phillips's A Composer's Guide to Game Music is one work: no chapter list could be read.
+  # Ambiences have no lesson of their own, only the instrument reference and their test.
+  - id: game-audio
+    name: "Game audio"
+    state: active
+    items:
+      - id: learn-game-listening
+        title: "How games use sound"
+        kind: study
+        medium: course
+        tags: [game-listening]
+        childRule: all
+        children:
+          - { id: gasg-2, title: "Zdanowicz and Bambrick, The Game Audio Strategy Guide: 2. The Basics of Nonlinear Sound Design", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781351016438" }
+          - { id: sweet-1, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 1: The Language of Music Storytelling in Games", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+          - { id: sweet-5, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 5: Video Game Composition over the Past 40 Years", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+      - id: learn-game-music-design
+        title: "Designing a game's music"
+        kind: study
+        medium: course
+        tags: [game-music-design]
+        childRule: all
+        children:
+          - { id: gasg-5, title: "Zdanowicz and Bambrick, The Game Audio Strategy Guide: 5. The Basics of Nonlinear Music", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781351016438" }
+          - { id: gasg-6, title: "Zdanowicz and Bambrick, The Game Audio Strategy Guide: 6. Composing Music", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781351016438" }
+          - { id: sweet-2, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 2: Breaking Down the Language of Interactive Music", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+          - { id: sweet-3, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 3: Spotting the Game", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+          - { id: phillips-composers-guide, title: "Winifred Phillips: A Composer's Guide to Game Music", kind: study, medium: book, url: "https://en.wikipedia.org/wiki/A_Composer%27s_Guide_to_Game_Music" }
+      - id: learn-game-loops
+        title: "Seamless loops and stingers"
+        kind: study
+        medium: course
+        tags: [game-loops]
+        childRule: all
+        children:
+          - { id: sweet-7, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 7: Composing and Editing Music Loops", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+      - id: learn-game-horizontal
+        title: "Horizontal re-sequencing"
+        kind: study
+        medium: course
+        tags: [game-horizontal]
+        childRule: all
+        children:
+          - { id: sweet-8, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 8: Horizontal Resequencing", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+      - id: learn-game-vertical
+        title: "Vertical layering"
+        kind: study
+        medium: course
+        tags: [game-vertical]
+        childRule: all
+        children:
+          - { id: sweet-9, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 9: Vertical Remixing", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+          - { id: gasg-7, title: "Zdanowicz and Bambrick, The Game Audio Strategy Guide: 7. Arranging and Orchestration for Games", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781351016438" }
+      - id: learn-game-transitions
+        title: "Transitions and branching"
+        kind: study
+        medium: course
+        tags: [game-transitions]
+        childRule: all
+        children:
+          - { id: sweet-10, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 10: Writing Transitions and Stingers", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+          - { id: sweet-14, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 14: Real-Time Tempo Variation and Synchronization", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+          - { id: sweet-15, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 15: Advanced Dynamic Music Manipulation Techniques", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+      - id: learn-fmod-events
+        title: "FMOD Studio: events, banks and the mixer"
+        kind: study
+        medium: course
+        tags: [fmod-events]
+        childRule: all
+        children:
+          - { id: fmod-learn, title: "Learn FMOD", kind: study, medium: video, url: "https://www.fmod.com/learn" }
+          - { id: fmod-quick-start-tutorial, title: "FMOD Studio manual: Quick Start Tutorial", kind: study, medium: course, url: "https://www.fmod.com/docs/2.03/studio/quick-start-tutorial.html" }
+          - { id: fmod-fmod-studio-concepts, title: "FMOD Studio manual: FMOD Studio Concepts", kind: study, medium: course, url: "https://www.fmod.com/docs/2.03/studio/fmod-studio-concepts.html" }
+          - { id: fmod-authoring-events, title: "FMOD Studio manual: Authoring Events", kind: study, medium: course, url: "https://www.fmod.com/docs/2.03/studio/authoring-events.html" }
+          - { id: fmod-working-with-instruments, title: "FMOD Studio manual: Working with Instruments", kind: study, medium: course, url: "https://www.fmod.com/docs/2.03/studio/working-with-instruments.html" }
+          - { id: fmod-getting-events-into-your-game, title: "FMOD Studio manual: Getting Events into Your Game", kind: study, medium: course, url: "https://www.fmod.com/docs/2.03/studio/getting-events-into-your-game.html" }
+      - id: learn-fmod-parameters
+        title: "FMOD parameters and automation"
+        kind: study
+        medium: course
+        tags: [fmod-parameters]
+        childRule: all
+        children:
+          - { id: fmod-parameters, title: "FMOD Studio manual: Parameters", kind: study, medium: course, url: "https://www.fmod.com/docs/2.03/studio/parameters.html" }
+          - { id: fmod-advanced-topics, title: "FMOD Studio manual: Advanced Topics", kind: study, medium: course, url: "https://www.fmod.com/docs/2.03/studio/advanced-topics.html" }
+      - id: learn-fmod-godot
+        title: "FMOD in Godot"
+        kind: study
+        medium: course
+        tags: [fmod-godot]
+        childRule: all
+        children:
+          - { id: gdext-user-guide-1-install, title: "fmod-gdextension: Setup guide", kind: study, medium: course, url: "https://fmod-gdextension.readthedocs.io/en/latest/user-guide/1-install/" }
+          - { id: gdext-user-guide-2-initialization, title: "fmod-gdextension: Initialization", kind: study, medium: course, url: "https://fmod-gdextension.readthedocs.io/en/latest/user-guide/2-initialization/" }
+          - { id: gdext-user-guide-3-using-fmod-plugin, title: "fmod-gdextension: Using FMOD plugin", kind: study, medium: course, url: "https://fmod-gdextension.readthedocs.io/en/latest/user-guide/3-using-fmod-plugin/" }
+          - { id: gdext-user-guide-4-loading-banks, title: "fmod-gdextension: Loading banks", kind: study, medium: course, url: "https://fmod-gdextension.readthedocs.io/en/latest/user-guide/4-loading-banks/" }
+          - { id: gdext-user-guide-5-playing-events, title: "fmod-gdextension: Playing events", kind: study, medium: course, url: "https://fmod-gdextension.readthedocs.io/en/latest/user-guide/5-playing-events/" }
+          - { id: gdext-user-guide-7-playing-sounds, title: "fmod-gdextension: Playing sounds", kind: study, medium: course, url: "https://fmod-gdextension.readthedocs.io/en/latest/user-guide/7-playing-sounds/" }
+          - { id: gdext-user-guide-8-other-low-level-examples, title: "fmod-gdextension: Other FmodServer api examples", kind: study, medium: course, url: "https://fmod-gdextension.readthedocs.io/en/latest/user-guide/8-other-low-level-examples/" }
+      - id: learn-fmod-music
+        title: "Adaptive music in FMOD"
+        kind: study
+        medium: course
+        tags: [fmod-music]
+        childRule: all
+        children:
+          - { id: sweet-18, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 18: Using Middleware to Create Advanced Compositions", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+          - { id: gasg-9, title: "Zdanowicz and Bambrick, The Game Audio Strategy Guide: 9. Music Implementation", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781351016438" }
+      - { id: ship-game-cue, title: "Ship an adaptive cue running in your game", kind: ship, medium: track, tags: [ks-game-cue, fmod-music, fmod-godot, game-transitions] }
+      - id: learn-sfx-design
+        title: "Designing sound effects"
+        kind: study
+        medium: course
+        tags: [sfx-design]
+        childRule: all
+        children:
+          - { id: gasg-3, title: "Zdanowicz and Bambrick, The Game Audio Strategy Guide: 3. Designing Sound", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781351016438" }
+      - id: learn-sfx-variation
+        title: "Variation and randomising"
+        kind: study
+        medium: course
+        tags: [sfx-variation]
+        childRule: all
+        children:
+          - { id: fmod-instrument-reference, title: "FMOD Studio manual: Instrument Reference", kind: study, medium: course, url: "https://www.fmod.com/docs/2.03/studio/instrument-reference.html", tags: [ambience] }
+      - id: learn-fmod-spatial
+        title: "3D sound and reverb zones"
+        kind: study
+        medium: course
+        tags: [fmod-spatial]
+        childRule: all
+        children:
+          - { id: gdext-user-guide-6-listeners, title: "fmod-gdextension: Listeners", kind: study, medium: course, url: "https://fmod-gdextension.readthedocs.io/en/latest/user-guide/6-listeners/" }
+          - { id: gdext-settings-3-spatialization, title: "fmod-gdextension: Spatialization", kind: study, medium: course, url: "https://fmod-gdextension.readthedocs.io/en/latest/settings/3-spatialization/" }
+      - id: learn-game-asset-list
+        title: "The audio asset list"
+        kind: study
+        medium: course
+        tags: [game-asset-list]
+        childRule: all
+        children:
+          - { id: gasg-1, title: "Zdanowicz and Bambrick, The Game Audio Strategy Guide: 1. Getting Started", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781351016438" }
+          - { id: sweet-4, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 4: Working with a Game Development Team", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+          - { id: sweet-24, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 24: Large-Scale Music Development", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+      - id: learn-game-mix
+        title: "The game mix"
+        kind: study
+        medium: course
+        tags: [game-mix]
+        childRule: all
+        children:
+          - { id: fmod-mixing, title: "FMOD Studio manual: Mixing", kind: study, medium: course, url: "https://www.fmod.com/docs/2.03/studio/mixing.html" }
+          - { id: gdext-settings-2-mixer, title: "fmod-gdextension: Mixer", kind: study, medium: course, url: "https://fmod-gdextension.readthedocs.io/en/latest/settings/2-mixer/" }
+          - { id: gasg-8, title: "Zdanowicz and Bambrick, The Game Audio Strategy Guide: 8. Audio Implementation", kind: study, medium: book, url: "https://www.taylorfrancis.com/books/9781351016438" }
+          - { id: sweet-22, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 22: Mixing and Exporting Audio Files to the Game Engine", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+      - id: learn-game-performance
+        title: "Memory, formats and performance"
+        kind: study
+        medium: course
+        tags: [game-performance]
+        childRule: all
+        children:
+          - { id: gdext-user-guide-10-output-and-latency, title: "fmod-gdextension: Output, latency and sync modes", kind: study, medium: course, url: "https://fmod-gdextension.readthedocs.io/en/latest/user-guide/10-output-and-latency/" }
+          - { id: gdext-settings-1-general, title: "fmod-gdextension: General", kind: study, medium: course, url: "https://fmod-gdextension.readthedocs.io/en/latest/settings/1-general/" }
+          - { id: sweet-23, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 23: Implementation and Programming", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
+      - { id: ship-game-score, title: "Ship the full audio of your game", kind: ship, medium: track, tags: [ks-game-score, game-mix, sfx-variation, ambience] }
 
 tree:
   id: production

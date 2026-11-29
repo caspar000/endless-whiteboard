@@ -19,7 +19,7 @@ goal: production
 name: Music production
 
 tracks:
-  # One track per branch, so Up Next offers one step in each. A track with no items is a branch
+  # One track per branch, and one for the finger drumming path, so Up Next offers one step in each. A track with no items is a branch
   # whose lessons are not written yet.
   #
   # Theory and ear. One entry per skill, named for it, holding that skill's lessons and drills in
@@ -1489,6 +1489,151 @@ tracks:
           - { id: gdext-settings-1-general, title: "fmod-gdextension: General", kind: study, medium: course, url: "https://fmod-gdextension.readthedocs.io/en/latest/settings/1-general/" }
           - { id: sweet-23, title: "Michael Sweet, Writing Interactive Music for Video Games: Chapter 23: Implementation and Programming", kind: study, medium: book, url: "https://www.informit.com/store/writing-interactive-music-for-video-games-a-composers-9780321961587" }
       - { id: ship-game-score, title: "Ship the full audio of your game", kind: ship, medium: track, tags: [ks-game-score, game-mix, sfx-variation, ambience] }
+  # Finger drumming. The courses of The Quest for Groove (questforgroove.com, Robert Mathijs), one
+  # work per course section, titled as each course page titles them on 2026-11-29. The Beginner
+  # Course is free and three others start free; the rest needs its subscription. Its device guides
+  # do not cover a standalone MPC, so the kit is laid out by hand from its "Pad layout" lesson.
+  - id: finger-drumming
+    name: "Finger drumming"
+    state: active
+    items:
+      - id: learn-fd-setup
+        title: "Finger drumming: layout and first beats"
+        kind: practice
+        medium: course
+        tags: [fd-setup]
+        childRule: all
+        children:
+          - { id: beginnercourse-basic-setup, title: "The Quest for Groove, Beginner Course: Basic setup", kind: study, medium: video, url: "https://questforgroove.com/course/beginnercourse/" }
+          - { id: beginnercourse-exceptional-situations, title: "The Quest for Groove, Beginner Course: Exceptional situations...", kind: study, medium: video, url: "https://questforgroove.com/course/beginnercourse/" }
+          - { id: beginnercourse-get-ready-to-play, title: "The Quest for Groove, Beginner Course: Get ready to play", kind: study, medium: video, url: "https://questforgroove.com/course/beginnercourse/" }
+          - { id: beginnercourse-let-s-play, title: "The Quest for Groove, Beginner Course: Let's play!", kind: practice, medium: video, url: "https://questforgroove.com/course/beginnercourse/" }
+          - { id: beginnercourse-stuff-you-want-to-know, title: "The Quest for Groove, Beginner Course: Stuff you want to know", kind: study, medium: video, url: "https://questforgroove.com/course/beginnercourse/" }
+      - id: learn-fd-foundation
+        title: "Beats with both hands"
+        kind: practice
+        medium: course
+        tags: [fd-foundation]
+        childRule: all
+        children:
+          - { id: grooving-improving-section-1, title: "The Quest for Groove, Grooving & Improving: Section 1", kind: practice, medium: video, url: "https://questforgroove.com/course/grooving-improving/" }
+          - { id: grooving-improving-section-2, title: "The Quest for Groove, Grooving & Improving: Section 2", kind: practice, medium: video, url: "https://questforgroove.com/course/grooving-improving/" }
+          - { id: grooving-improving-section-3, title: "The Quest for Groove, Grooving & Improving: Section 3", kind: practice, medium: video, url: "https://questforgroove.com/course/grooving-improving/" }
+          - { id: grooving-improving-section-4, title: "The Quest for Groove, Grooving & Improving: Section 4", kind: practice, medium: video, url: "https://questforgroove.com/course/grooving-improving/" }
+          - { id: grooving-improving-section-5, title: "The Quest for Groove, Grooving & Improving: Section 5", kind: practice, medium: video, url: "https://questforgroove.com/course/grooving-improving/" }
+          - { id: grooving-improving-section-6, title: "The Quest for Groove, Grooving & Improving: Section 6", kind: practice, medium: video, url: "https://questforgroove.com/course/grooving-improving/" }
+      - id: learn-fd-strength
+        title: "Speed, double taps and hand independence"
+        kind: practice
+        medium: course
+        tags: [fd-strength]
+        childRule: all
+        children:
+          - { id: lets-hit-the-gym-workout-a, title: "The Quest for Groove, Let's hit the gym: Workout A", kind: practice, medium: video, url: "https://questforgroove.com/course/lets-hit-the-gym/" }
+          - { id: lets-hit-the-gym-workout-b, title: "The Quest for Groove, Let's hit the gym: Workout B", kind: practice, medium: video, url: "https://questforgroove.com/course/lets-hit-the-gym/" }
+          - { id: lets-hit-the-gym-workout-c, title: "The Quest for Groove, Let's hit the gym: Workout C", kind: practice, medium: video, url: "https://questforgroove.com/course/lets-hit-the-gym/" }
+          - { id: lets-hit-the-gym-final-challenges, title: "The Quest for Groove, Let's hit the gym: Final Challenges", kind: practice, medium: video, url: "https://questforgroove.com/course/lets-hit-the-gym/" }
+      - id: learn-fd-songs
+        title: "Real drum parts by hand"
+        kind: practice
+        medium: course
+        tags: [fd-songs]
+        childRule: all
+        children:
+          - { id: easy-awesome-real-bob-marley-the-wailers-stir-it-up, title: "The Quest for Groove, Easy, Awesome & Real: Bob Marley & The Wailers - Stir It Up", kind: practice, medium: video, url: "https://questforgroove.com/course/easy-awesome-real/" }
+          - { id: easy-awesome-real-the-beatles-in-my-life, title: "The Quest for Groove, Easy, Awesome & Real: The Beatles - In My Life", kind: practice, medium: video, url: "https://questforgroove.com/course/easy-awesome-real/" }
+          - { id: easy-awesome-real-pharrell-williams-happy, title: "The Quest for Groove, Easy, Awesome & Real: Pharrell Williams - Happy", kind: practice, medium: video, url: "https://questforgroove.com/course/easy-awesome-real/" }
+          - { id: easy-awesome-real-d-angelo-untitled-how-does-it-feel, title: "The Quest for Groove, Easy, Awesome & Real: D'Angelo - Untitled (How Does It Feel)", kind: practice, medium: video, url: "https://questforgroove.com/course/easy-awesome-real/" }
+          - { id: easy-awesome-real-ramones-blitzkrieg-bop, title: "The Quest for Groove, Easy, Awesome & Real: Ramones - Blitzkrieg Bop", kind: practice, medium: video, url: "https://questforgroove.com/course/easy-awesome-real/" }
+          - { id: easy-awesome-real-al-green-let-s-stay-together, title: "The Quest for Groove, Easy, Awesome & Real: Al Green - Let's Stay Together", kind: practice, medium: video, url: "https://questforgroove.com/course/easy-awesome-real/" }
+          - { id: easy-awesome-real-bruno-mars-24k-magic, title: "The Quest for Groove, Easy, Awesome & Real: Bruno Mars - 24k Magic", kind: practice, medium: video, url: "https://questforgroove.com/course/easy-awesome-real/" }
+          - { id: easy-awesome-real-meghan-trainor-all-about-that-bass, title: "The Quest for Groove, Easy, Awesome & Real: Meghan Trainor - All About That Bass", kind: practice, medium: video, url: "https://questforgroove.com/course/easy-awesome-real/" }
+          - { id: easy-awesome-real-billy-joel-movin-out, title: "The Quest for Groove, Easy, Awesome & Real: Billy Joel - Movin' Out", kind: practice, medium: video, url: "https://questforgroove.com/course/easy-awesome-real/" }
+          - { id: easy-awesome-real-lenny-kravitz-let-love-rule, title: "The Quest for Groove, Easy, Awesome & Real: Lenny Kravitz - Let Love Rule", kind: practice, medium: video, url: "https://questforgroove.com/course/easy-awesome-real/" }
+          - { id: playalong-library-easy, title: "The Quest for Groove, Playalong Library: Easy", kind: practice, medium: video, url: "https://questforgroove.com/course/playalong-library/" }
+          - { id: playalong-library-medium, title: "The Quest for Groove, Playalong Library: Medium", kind: practice, medium: video, url: "https://questforgroove.com/course/playalong-library/" }
+          - { id: playalong-library-hard, title: "The Quest for Groove, Playalong Library: Hard", kind: practice, medium: video, url: "https://questforgroove.com/course/playalong-library/" }
+      - id: learn-fd-breaks
+        title: "Classic breakbeats by hand"
+        kind: practice
+        medium: course
+        tags: [fd-breaks]
+        childRule: all
+        children:
+          - { id: famous-breakbeats-introduction-preparations, title: "The Quest for Groove, 6 Famous Breakbeats: Introduction / Preparations", kind: study, medium: video, url: "https://questforgroove.com/course/famous-breakbeats/" }
+          - { id: famous-breakbeats-1-school-boy-crush, title: "The Quest for Groove, 6 Famous Breakbeats: 1: School Boy Crush", kind: practice, medium: video, url: "https://questforgroove.com/course/famous-breakbeats/" }
+          - { id: famous-breakbeats-2-funky-president, title: "The Quest for Groove, 6 Famous Breakbeats: 2: Funky President", kind: practice, medium: video, url: "https://questforgroove.com/course/famous-breakbeats/" }
+          - { id: famous-breakbeats-3-amen-brother, title: "The Quest for Groove, 6 Famous Breakbeats: 3: Amen, Brother", kind: practice, medium: video, url: "https://questforgroove.com/course/famous-breakbeats/" }
+          - { id: famous-breakbeats-4-you-know-i-m-no-good, title: "The Quest for Groove, 6 Famous Breakbeats: 4: You Know I'm No Good", kind: practice, medium: video, url: "https://questforgroove.com/course/famous-breakbeats/" }
+          - { id: famous-breakbeats-5-chinese-chicken, title: "The Quest for Groove, 6 Famous Breakbeats: 5: Chinese Chicken", kind: practice, medium: video, url: "https://questforgroove.com/course/famous-breakbeats/" }
+          - { id: famous-breakbeats-6-cissy-strut, title: "The Quest for Groove, 6 Famous Breakbeats: 6: Cissy Strut", kind: practice, medium: video, url: "https://questforgroove.com/course/famous-breakbeats/" }
+      - id: learn-fd-fills
+        title: "Fills by hand"
+        kind: practice
+        medium: course
+        tags: [fd-fills]
+        childRule: all
+        children:
+          - { id: building-fills-pattern-1, title: "The Quest for Groove, Building Fills: Pattern 1", kind: practice, medium: video, url: "https://questforgroove.com/course/building-fills/" }
+          - { id: building-fills-pattern-2, title: "The Quest for Groove, Building Fills: Pattern 2", kind: practice, medium: video, url: "https://questforgroove.com/course/building-fills/" }
+          - { id: building-fills-pattern-3, title: "The Quest for Groove, Building Fills: Pattern 3", kind: practice, medium: video, url: "https://questforgroove.com/course/building-fills/" }
+          - { id: building-fills-fill-ideas, title: "The Quest for Groove, Building Fills: Fill ideas", kind: practice, medium: video, url: "https://questforgroove.com/course/building-fills/" }
+      - id: learn-fd-independence
+        title: "Independence between the hands"
+        kind: practice
+        medium: course
+        tags: [fd-independence]
+        childRule: all
+        children:
+          - { id: bossa-nova-the-first-half, title: "The Quest for Groove, Bossa Nova & Independence: The first half", kind: practice, medium: video, url: "https://questforgroove.com/course/bossa-nova/" }
+          - { id: bossa-nova-the-second-half, title: "The Quest for Groove, Bossa Nova & Independence: The second half", kind: practice, medium: video, url: "https://questforgroove.com/course/bossa-nova/" }
+      - id: learn-fd-timing
+        title: "Timing and groove by hand"
+        kind: practice
+        medium: course
+        tags: [fd-timing]
+        childRule: all
+        children:
+          - { id: time-and-time-again-groovy-lessons, title: "The Quest for Groove, Time & Time Again: Groovy lessons", kind: practice, medium: video, url: "https://questforgroove.com/course/time-and-time-again/" }
+          - { id: time-and-time-again-a-few-more-things, title: "The Quest for Groove, Time & Time Again: A few more things", kind: practice, medium: video, url: "https://questforgroove.com/course/time-and-time-again/" }
+      - { id: ship-hand-played-beat, title: "Finish a beat with its drums played by hand, with no quantising", kind: ship, medium: track, tags: [fd-timing, fd-fills, fd-foundation] }
+      - id: learn-fd-full-song
+        title: "A full drum part from memory"
+        kind: practice
+        medium: course
+        tags: [fd-full-song]
+        childRule: all
+        children:
+          - { id: funky-song-the-basics, title: "The Quest for Groove, A funky song from A to Z: The Basics", kind: practice, medium: video, url: "https://questforgroove.com/course/funky-song/" }
+          - { id: funky-song-groove-refinement, title: "The Quest for Groove, A funky song from A to Z: Groove Refinement", kind: practice, medium: video, url: "https://questforgroove.com/course/funky-song/" }
+          - { id: funky-song-the-bridge, title: "The Quest for Groove, A funky song from A to Z: The Bridge", kind: practice, medium: video, url: "https://questforgroove.com/course/funky-song/" }
+          - { id: funky-song-the-buildup, title: "The Quest for Groove, A funky song from A to Z: The Buildup", kind: practice, medium: video, url: "https://questforgroove.com/course/funky-song/" }
+          - { id: funky-song-the-ending, title: "The Quest for Groove, A funky song from A to Z: The Ending", kind: practice, medium: video, url: "https://questforgroove.com/course/funky-song/" }
+      - id: learn-fd-two-hands
+        title: "Beats that share the hi-hat between the hands"
+        kind: practice
+        medium: course
+        tags: [fd-two-hands]
+        childRule: all
+        children:
+          - { id: next-level-beats-beat-1, title: "The Quest for Groove, Next Level Beats: Beat 1", kind: practice, medium: video, url: "https://questforgroove.com/course/next-level-beats/" }
+          - { id: next-level-beats-beat-2, title: "The Quest for Groove, Next Level Beats: Beat 2", kind: practice, medium: video, url: "https://questforgroove.com/course/next-level-beats/" }
+          - { id: next-level-beats-beat-3, title: "The Quest for Groove, Next Level Beats: Beat 3", kind: practice, medium: video, url: "https://questforgroove.com/course/next-level-beats/" }
+          - { id: next-level-beats-beat-4, title: "The Quest for Groove, Next Level Beats: Beat 4", kind: practice, medium: video, url: "https://questforgroove.com/course/next-level-beats/" }
+          - { id: next-level-beats-beat-5, title: "The Quest for Groove, Next Level Beats: Beat 5", kind: practice, medium: video, url: "https://questforgroove.com/course/next-level-beats/" }
+          - { id: next-level-beats-beat-6, title: "The Quest for Groove, Next Level Beats: Beat 6", kind: practice, medium: video, url: "https://questforgroove.com/course/next-level-beats/" }
+          - { id: next-level-beats-beat-7, title: "The Quest for Groove, Next Level Beats: Beat 7", kind: practice, medium: video, url: "https://questforgroove.com/course/next-level-beats/" }
+          - { id: next-level-beats-beat-8, title: "The Quest for Groove, Next Level Beats: Beat 8", kind: practice, medium: video, url: "https://questforgroove.com/course/next-level-beats/" }
+          - { id: next-level-beats-bonus-beat-9, title: "The Quest for Groove, Next Level Beats: (Bonus) Beat 9", kind: practice, medium: video, url: "https://questforgroove.com/course/next-level-beats/" }
+          - { id: next-level-beats-bonus-beat-10, title: "The Quest for Groove, Next Level Beats: (Bonus) Beat 10", kind: practice, medium: video, url: "https://questforgroove.com/course/next-level-beats/" }
+      - id: learn-fd-moeller
+        title: "Moeller technique on pads"
+        kind: practice
+        medium: course
+        tags: [fd-moeller]
+        childRule: all
+        children:
+          - { id: master-moeller-technique-lessons, title: "The Quest for Groove, Master Moeller Technique: Lessons", kind: practice, medium: video, url: "https://questforgroove.com/course/master-moeller-technique/" }
 
 tree:
   id: production
@@ -2061,6 +2206,76 @@ tree:
         - node: [mpc-arrangement]
         - needs: [mpc-effects]
         - manual: "Go from power-on to a recorded 8-bar idea with drums, bass and chords in 10 minutes, using your own template and the button shortcuts."
+
+    # Finger drumming: a path under the MPC that nothing else requires. It grows from "Building drum
+    # kits" and follows the core curriculum of The Quest for Groove, course by course.
+    - id: fd-setup
+      name: "Finger drumming: layout and first beats"
+      icon: hand-finger
+      requires:
+        - node: [mpc-kits]
+        - manual: "Lay out a kit on the pads for two hands, and play a basic beat, 3 variations of it and a fill for 16 bars at 90 bpm without stopping."
+    - id: fd-foundation
+      name: "Beats with both hands"
+      icon: hand-two-fingers
+      requires:
+        - node: [fd-setup]
+        - manual: "Play 6 different beats with both hands, each for 32 bars along with a record at the record's tempo."
+    - id: fd-strength
+      name: "Speed, double taps and hand independence"
+      icon: barbell
+      requires:
+        - node: [fd-foundation]
+        - manual: "Hold sixteenth-note hi-hats under a kick and snare pattern for 2 minutes at 100 bpm, once with alternating hands and once with double taps."
+    - id: fd-songs
+      name: "Real drum parts by hand"
+      icon: playlist
+      requires:
+        - node: [fd-foundation]
+        - manual: "Play the real drum part of 5 songs from start to finish along with the records."
+    - id: fd-breaks
+      name: "Classic breakbeats by hand"
+      icon: vinyl
+      requires:
+        - node: [fd-foundation]
+        - manual: "Play 3 classic breakbeats along with the original records for 16 bars each, ghost notes included."
+    - id: fd-fills
+      name: "Fills by hand"
+      icon: arrow-bounce
+      requires:
+        - node: [fd-strength]
+        - manual: "Play 8 bars of groove and then a one-bar fill, eight times with eight different fills, at 95 bpm, landing on the one every time."
+    - id: fd-independence
+      name: "Independence between the hands"
+      icon: arrows-split-2
+      requires:
+        - node: [fd-strength]
+        - manual: "Play a bossa nova pattern with both hands for 32 bars at 120 bpm along with music."
+    - id: fd-timing
+      name: "Timing and groove by hand"
+      icon: metronome
+      requires:
+        - node: [fd-fills]
+        - needs: [mpc-timing]
+        - manual: "Record 16 bars to a click with no quantising, and find every snare within 20 milliseconds of the grid in the editor."
+    - id: fd-full-song
+      name: "A full drum part from memory"
+      icon: music
+      requires:
+        - node: [fd-timing]
+        - manual: "Play a full drum part of 3 minutes or more from memory along with its track, in one take."
+    - id: fd-two-hands
+      name: "Beats that share the hi-hat between the hands"
+      icon: hand-move
+      requires:
+        - node: [fd-full-song]
+        - manual: "Play 8 beats in which both hands share the hi-hat line, each for 16 bars at 90 bpm."
+    - id: fd-moeller
+      name: "Moeller technique on pads"
+      icon: hand-stop
+      requires:
+        - node: [fd-two-hands]
+        - manual: "Play accented sixteenth notes with one hand for 2 minutes at 100 bpm with the whip motion, the hand staying loose."
 
     # ── Composition and arrangement ───────────────────────────────────────────────────────────────
     - id: drum-programming

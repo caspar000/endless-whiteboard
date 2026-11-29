@@ -229,3 +229,25 @@ Stop and report after each.
 - **Skills with only a test**: 2 in theory, 3 on the MPC, 9 in composition, 4 in sound design, 3 in
   mixing. Most are styles or practised by doing the test.
 - **Practice tracking**: its own extension, to be designed with the user.
+
+### The finger drumming path (2026-11-29)
+
+Asked for after the first import: "a path for finger drumming".
+
+- **A path, not a ninth branch.** Eleven nodes (`fd-…`) under the MPC, growing from "Building drum
+  kits". Nothing outside the path requires any of it. The tree has 221 nodes.
+- **Its own track**, "Finger drumming", the ninth, so Up Next offers a drumming step beside the MPC
+  Bible's chapters instead of one order for both.
+- **The source is The Quest for Groove** (questforgroove.com, Robert Mathijs), the one course found
+  that is built for pads. Its core curriculum is twelve courses. Each course is a node, and each
+  section of a course is a work, 59 in all, titled as the course pages title them. "Real drum parts
+  by hand" takes two courses: ten songs and the playalong library.
+- **Cost.** The Beginner Course is free and three others start free. The rest needs a subscription,
+  which counts against "one subscription at a time" until Piano With Jonny starts.
+- **MPC caveat.** The course's device guides cover an Akai MPD and not a standalone MPC, and it
+  teaches on Addictive Drums 2. The kit is laid out on the MPC by hand from its "Pad layout" lesson.
+- One shipped piece, a beat with its drums played by hand and unquantised, tagged to three of the
+  path's skills.
+- **Importing over an earlier import** was checked in a built app: the released file imported, its
+  tree made and shown, then this file imported over it. The tree went from 210 to 221 nodes in
+  place and the ninth list arrived. Items keep their ticks (`syllabusMerge.ts`).

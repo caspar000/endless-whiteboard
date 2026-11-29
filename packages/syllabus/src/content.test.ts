@@ -360,9 +360,9 @@ describe('syllabi/music_production.yaml', () => {
 		expect(locks).toContain('production/mpc-rough-mix → production/mix-balance')
 		expect(locks).toContain('production/mpc-quick-master → production/master-limiting')
 	})
-	it('has a track for every branch, in their order, each feeding the one tree', () => {
-		expect(doc.tracks.map((track) => track.trackId)).toEqual(BRANCHES)
-		expect(doc.tracks.map((track) => track.state)).toEqual(BRANCHES.map(() => 'active'))
+	it('has a track for every branch, in their order, and one for the finger drumming path, each feeding the one tree', () => {
+		expect(doc.tracks.map((track) => track.trackId)).toEqual([...BRANCHES, 'production/finger-drumming'])
+		expect(doc.tracks.map((track) => track.state)).toEqual(doc.tracks.map(() => 'active'))
 		const all = doc.tracks.flatMap((track) => track.items).flatMap((entry) => [entry, ...entry.children])
 		expect(new Set(all.map((item) => item.itemId)).size).toBe(all.length)
 		for (const item of all) for (const tag of item.tags) expect(byId.has(tag), `${item.itemId} → ${tag}`).toBe(true)
@@ -552,5 +552,30 @@ describe('syllabi/music_production.yaml', () => {
 		// Ambiences are fed by the instrument reference, filed under variation.
 		const fed = new Set(entries.flatMap((entry) => [...entry.tags, ...entry.children.flatMap((work) => work.tags)]))
 		expect(tree.nodes.filter((n) => n.kind === 'skill' && branchOf(n.nodeId) === 'production/game-audio' && !fed.has(n.nodeId))).toEqual([])
+	})
+	it('grows a finger drumming path from the MPC that nothing outside it requires, taught by one course', () => {
+		const path = tree.nodes.filter((n) => n.nodeId.startsWith('production/fd-'))
+		expect(path).toHaveLength(11)
+		const inPath = new Set(path.map((n) => n.nodeId))
+		// It starts at "Building drum kits", and every later step grows from a step of the path.
+		expect(prerequisitesOf(path[0]!.requires)).toEqual(['production/mpc-kits'])
+		for (const node of path.slice(1)) expect(inPath.has(prerequisitesOf(node.requires)[0]!), node.nodeId).toBe(true)
+		for (const node of tree.nodes) {
+			if (inPath.has(node.nodeId)) continue
+			for (const pre of [...prerequisitesOf(node.requires), ...needsOf(node.requires)]) expect(inPath.has(pre), `${node.nodeId} → ${pre}`).toBe(false)
+		}
+		const items = doc.tracks.find((track) => track.trackId === 'production/finger-drumming')!.items
+		const entries = items.filter((item) => item.children.length)
+		expect(entries.map((entry) => entry.tags[0])).toEqual(path.map((n) => n.nodeId))
+		for (const entry of entries) {
+			expect(entry.title).toBe(byId.get(entry.tags[0]!)!.name)
+			for (const work of entry.children) {
+				expect(work.title, work.itemId).toMatch(/^The Quest for Groove, [^:]+: \S/)
+				expect(new URL(work.url).host, work.itemId).toBe('questforgroove.com')
+			}
+		}
+		expect(entries.reduce((n, entry) => n + entry.children.length, 0)).toBe(59)
+		// One made thing, so the path's skills can earn a tier.
+		expect(items.filter((item) => !item.children.length).map((item) => [item.kind, item.tags])).toEqual([['Ship', ['production/fd-timing', 'production/fd-fills', 'production/fd-foundation']]])
 	})
 })

@@ -5,6 +5,18 @@ on a running board: layout, trees in the vault, views across boards, pillars and
 Step 6b (lit edges, the pulse, hover history) and Phase B remain. The "as built" notes below say
 where the build diverged from the plan and why.
 
+## Entries inside a list's sections (2026-11-29)
+
+Asked for with the music production syllabus, which became one list: a track whose entries are its
+branches, each holding the entries of its skills, each of those holding its lessons.
+
+The tree view drew an entry only from the top of its list (`viewContents`, `views.ts`), so those
+skills' entries, one level down, were not drawn at all. An entry is now the outermost item tagged
+to a node the view reaches. An item inside one that only groups it, tagged to nothing in reach, is
+an entry; the group is not drawn. A work with a tag of its own stays a work of its entry, as before.
+Nothing else read the top of the list: progress, evidence, Up Next, the list's search and its
+"next:" line all walk the outline by its parents.
+
 ## Locks that draw no line (2026-11-28)
 
 Asked for with the music production tree (`docs/music-production-plan.md`): 207 nodes whose goals

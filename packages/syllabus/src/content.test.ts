@@ -296,6 +296,15 @@ describe('syllabi/music_production.yaml', () => {
 	}
 	/** The nodes a node waits for without growing from them: locks the tree draws no line for. */
 	const needsOf = (requires: string) => conditions(requires).flatMap((c) => (c.key === 'needs' ? (c.value as string[]) : []))
+	/** The one list's entries, a branch each, and what a branch holds: its skills' entries and its shipped pieces. */
+	const branches = doc.tracks[0]!.items
+	const inBranch = (id: string) => branches.find((entry) => entry.itemId === `production/${id}`)!.children
+	/** Every item under these, each carrying the tags of the entries it sits in, as the app reads them. */
+	const flat = (items: readonly DocItem[], inherited: readonly string[] = []): DocItem[] =>
+		items.flatMap((item) => {
+			const tags = [...inherited, ...item.tags]
+			return [{ ...item, tags }, ...flat(item.children, tags)]
+		})
 	const SIDE = ['piano-neo-soul', 'drums-boom-bap', 'drums-house', 'style-hip-hop', 'style-electronic', 'style-jazz-soul', 'orchestration', 'mix-vocals'].map((id) => `production/${id}`)
 
 	it('has one root and eight branches standing open under it', () => {
@@ -360,23 +369,30 @@ describe('syllabi/music_production.yaml', () => {
 		expect(locks).toContain('production/mpc-rough-mix → production/mix-balance')
 		expect(locks).toContain('production/mpc-quick-master → production/master-limiting')
 	})
-	it('has a track for every branch, in their order, and one for the finger drumming path, each feeding the one tree', () => {
-		expect(doc.tracks.map((track) => track.trackId)).toEqual([...BRANCHES, 'production/finger-drumming'])
-		expect(doc.tracks.map((track) => track.state)).toEqual(doc.tracks.map(() => 'active'))
-		const all = doc.tracks.flatMap((track) => track.items).flatMap((entry) => [entry, ...entry.children])
+	it('is one list, with an entry for every branch that has lessons and one for the finger drumming path', () => {
+		// One track, named as the tree is: a tree made from a file with one track takes that track's name.
+		expect(doc.tracks.map((track) => [track.trackId, track.name, track.state])).toEqual([['production/production', tree.name, 'active']])
+		// Piano's lessons are not written, and an entry with nothing in it would be a box to tick.
+		expect(branches.map((entry) => entry.itemId)).toEqual([...BRANCHES.filter((id) => id !== 'production/piano'), 'production/finger-drumming'])
+		for (const entry of branches) {
+			expect(entry.title, entry.itemId).toBe(byId.get(entry.itemId)?.name ?? 'Finger drumming')
+			expect([entry.tags, entry.childRule], entry.itemId).toEqual([[], 'all'])
+			expect(entry.children.length, entry.itemId).toBeGreaterThan(0)
+		}
+		const all = flat(branches)
 		expect(new Set(all.map((item) => item.itemId)).size).toBe(all.length)
 		for (const item of all) for (const tag of item.tags) expect(byId.has(tag), `${item.itemId} → ${tag}`).toBe(true)
 	})
 
 	it('gives a theory skill one entry named for it, its lessons and drills each a link to their source', () => {
-		const entries = doc.tracks.find((track) => track.trackId === 'production/theory')!.items
+		const entries = inBranch('theory')
 		const HOSTS = ['viva.pressbooks.pub', 'www.musictheory.net', 'tonedear.com', 'www.teoria.com', 'www.miles.be']
 		for (const entry of entries) {
 			expect(entry.tags, entry.itemId).toHaveLength(1)
 			const node = byId.get(entry.tags[0]!)!
 			expect(branchOf(node.nodeId), entry.itemId).toBe('production/theory')
 			expect(entry.title).toBe(node.name)
-			expect(entry.itemId).toBe(node.nodeId.replace('production/', 'production/learn-'))
+			expect(entry.itemId.split('/').pop()).toBe(node.nodeId.replace('production/', 'learn-'))
 			expect(entry.childRule).toBe('all')
 			expect(entry.children.length, entry.itemId).toBeGreaterThan(0)
 			for (const work of entry.children) {
@@ -392,13 +408,13 @@ describe('syllabi/music_production.yaml', () => {
 		expect(entries.reduce((n, entry) => n + entry.children.length, 0)).toBe(117)
 	})
 	it("files the MPC Bible's chapters once each under the MPC skill they teach, titled as the book titles them", () => {
-		const entries = doc.tracks.find((track) => track.trackId === 'production/mpc')!.items
+		const entries = inBranch('mpc')
 		for (const entry of entries) {
 			expect(entry.tags, entry.itemId).toHaveLength(1)
 			const node = byId.get(entry.tags[0]!)!
 			expect(branchOf(node.nodeId), entry.itemId).toBe('production/mpc')
 			expect(entry.title).toBe(node.name)
-			expect(entry.itemId).toBe(node.nodeId.replace('production/', 'production/learn-'))
+			expect(entry.itemId.split('/').pop()).toBe(node.nodeId.replace('production/', 'learn-'))
 			expect(entry.childRule).toBe('all')
 		}
 		const chapters = entries.flatMap((entry) => entry.children)
@@ -413,7 +429,7 @@ describe('syllabi/music_production.yaml', () => {
 		expect(chapters.find((chapter) => chapter.itemId.endsWith('/bible-b13'))!.tags).toEqual(['production/mpc-export', 'production/mpc-rough-mix'])
 	})
 	it('teaches composition from checked sources, with the pieces its goals count and the analyses its ladder counts', () => {
-		const items = doc.tracks.find((track) => track.trackId === 'production/writing')!.items
+		const items = inBranch('writing')
 		const HOSTS = ['viva.pressbooks.pub', 'learningmusic.ableton.com', 'makingmusic.ableton.com', 'www.hooktheory.com', 'alanbelkinmusic.com', 'www.halleonard.com']
 		const entries = items.filter((item) => item.children.length)
 		for (const entry of entries) {
@@ -421,7 +437,7 @@ describe('syllabi/music_production.yaml', () => {
 			const node = byId.get(entry.tags[0]!)!
 			expect(branchOf(node.nodeId), entry.itemId).toBe('production/writing')
 			expect(entry.title).toBe(node.name)
-			expect(entry.itemId).toBe(node.nodeId.replace('production/', 'production/learn-'))
+			expect(entry.itemId.split('/').pop()).toBe(node.nodeId.replace('production/', 'learn-'))
 			for (const work of entry.children) {
 				// A lesson links to its source; a piece of your own or an analysis has nowhere to link.
 				if (work.url) expect(HOSTS, work.itemId).toContain(new URL(work.url).host)
@@ -442,7 +458,7 @@ describe('syllabi/music_production.yaml', () => {
 		expect(untaught).toEqual(['drums-boom-bap', 'drums-house', 'hooks', 'sample-writing', 'theme-variations', 'record-planning', 'style-hip-hop', 'style-electronic', 'style-jazz-soul'])
 	})
 	it('opens a goal once its skills are ticked and its piece is shipped, and the ladder as analyses are done', () => {
-		const all = doc.tracks.flatMap((track) => track.items).flatMap((entry) => [entry, ...entry.children.map((work) => ({ ...work, tags: [...entry.tags, ...work.tags] }))])
+		const all = flat(branches)
 		const evidenceOf = (pick: (item: DocItem) => boolean) =>
 			all.filter((item) => !item.children.length && pick(item)).map((item) => ({ id: item.itemId, title: item.title, doneAt: '2026-11-28', kind: item.kind, medium: item.medium, method: '', tags: item.tags }))
 		const nodes = (ticked: boolean) => tree.nodes.map((n) => ({ nodeId: n.nodeId, name: n.name, requires: n.requires, kind: n.kind, tickedAt: ticked && n.kind === 'skill' ? '2026-11-28' : '' }))
@@ -466,23 +482,21 @@ describe('syllabi/music_production.yaml', () => {
 		expect(tree.nodes.filter((n) => cold.get(n.nodeId)!.state === 'unlocked').map((n) => n.kind)).toEqual(['root', ...BRANCHES.map(() => 'pillar')])
 	})
 	it('teaches sound design from checked sources, and counts five MPC chapters for the sampling skills they teach', () => {
-		const entries = doc.tracks.find((track) => track.trackId === 'production/sound')!.items
+		const entries = inBranch('sound')
 		const HOSTS = ['www.soundonsound.com', 'learningsynths.ableton.com', 'www.syntorial.com', 'www.weslpress.org', 'www.dukeupress.edu']
 		for (const entry of entries) {
 			expect(entry.tags, entry.itemId).toHaveLength(1)
 			const node = byId.get(entry.tags[0]!)!
 			expect(branchOf(node.nodeId), entry.itemId).toBe('production/sound')
 			expect(entry.title).toBe(node.name)
-			expect(entry.itemId).toBe(node.nodeId.replace('production/', 'production/learn-'))
+			expect(entry.itemId.split('/').pop()).toBe(node.nodeId.replace('production/', 'learn-'))
 			expect(entry.children.length, entry.itemId).toBeGreaterThan(0)
 			for (const work of entry.children) expect(HOSTS, work.itemId).toContain(new URL(work.url).host)
 		}
 		expect(entries).toHaveLength(15)
 		expect(entries.reduce((n, entry) => n + entry.children.length, 0)).toBe(52)
 		// A chapter of the MPC Bible that teaches a sound skill counts there too, ticked once.
-		const lent = doc.tracks
-			.find((track) => track.trackId === 'production/mpc')!
-			.items.flatMap((entry) => entry.children)
+		const lent = inBranch('mpc').flatMap((entry) => entry.children)
 			.flatMap((chapter) => chapter.tags.filter((tag) => branchOf(tag) === 'production/sound').map((tag) => `${chapter.itemId.split('/').pop()} → ${tag.replace('production/', '')}`))
 		expect(lent.sort()).toEqual(['bible-b02 → drum-layering', 'bible-b06 → sample-editing', 'bible-c01 → sample-key-tempo', 'bible-c02 → sample-flipping', 'bible-c06 → synth-wavetable'])
 		const fed = new Set([...entries.map((entry) => entry.tags[0]!), ...lent.map((line) => `production/${line.split(' → ')[1]}`)])
@@ -495,13 +509,13 @@ describe('syllabi/music_production.yaml', () => {
 			['mixing', 25, 51],
 			['mastering', 10, 24],
 		] as const) {
-			const entries = doc.tracks.find((track) => track.trackId === `production/${branch}`)!.items
+			const entries = inBranch(branch)
 			for (const entry of entries) {
 				expect(entry.tags, entry.itemId).toHaveLength(1)
 				const node = byId.get(entry.tags[0]!)!
 				expect(branchOf(node.nodeId), entry.itemId).toBe(`production/${branch}`)
 				expect(entry.title).toBe(node.name)
-				expect(entry.itemId).toBe(node.nodeId.replace('production/', 'production/learn-'))
+				expect(entry.itemId.split('/').pop()).toBe(node.nodeId.replace('production/', 'learn-'))
 				for (const work of entry.children) {
 					if (work.url) expect(HOSTS, work.itemId).toContain(new URL(work.url).host)
 					else expect(work.medium, work.itemId).toBe('track')
@@ -510,18 +524,18 @@ describe('syllabi/music_production.yaml', () => {
 			expect(entries).toHaveLength(count)
 			expect(entries.reduce((n, entry) => n + entry.children.length, 0)).toBe(works)
 		}
-		const all = doc.tracks.flatMap((track) => track.items).flatMap((entry) => entry.children)
+		const all = branches.flatMap((entry) => entry.children).flatMap((entry) => entry.children)
 		// Senior's twenty chapters and the twenty of Katz's twenty-three that are about stereo mastering, once each.
 		expect(all.filter((work) => work.title.startsWith('Mike Senior, Mixing Secrets: Chapter ')).map((work) => Number(/Chapter (\d+)/.exec(work.title)![1])).sort((x, y) => x - y)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1))
 		expect(all.filter((work) => work.title.startsWith('Bob Katz, Mastering Audio: Chapter ')).map((work) => Number(/Chapter (\d+)/.exec(work.title)![1])).sort((x, y) => x - y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 22, 23])
 		// A practice mix or master is a made thing: it is what gives these skills their shipped pieces.
 		expect(all.filter((work) => /^Practice (mix|master) \d$/.test(work.title)).map((work) => work.kind)).toEqual(Array.from({ length: 6 }, () => 'Ship'))
-		const taught = new Set(doc.tracks.flatMap((track) => track.items).flatMap((entry) => entry.tags))
+		const taught = new Set(branches.flatMap((entry) => entry.children).flatMap((entry) => entry.tags))
 		const untaught = tree.nodes.filter((n) => n.kind === 'skill' && ['production/mixing', 'production/mastering'].includes(branchOf(n.nodeId)) && !taught.has(n.nodeId)).map((n) => n.nodeId.replace('production/', ''))
 		expect(untaught).toEqual(['mix-ear-compression', 'mix-instruments', 'mix-vocals'])
 	})
 	it('teaches game audio on FMOD and Godot, with the two pieces its goals count', () => {
-		const items = doc.tracks.find((track) => track.trackId === 'production/game-audio')!.items
+		const items = inBranch('game-audio')
 		const HOSTS = ['www.informit.com', 'www.taylorfrancis.com', 'www.fmod.com', 'fmod-gdextension.readthedocs.io', 'en.wikipedia.org']
 		const entries = items.filter((item) => item.children.length)
 		for (const entry of entries) {
@@ -529,13 +543,13 @@ describe('syllabi/music_production.yaml', () => {
 			const node = byId.get(entry.tags[0]!)!
 			expect(branchOf(node.nodeId), entry.itemId).toBe('production/game-audio')
 			expect(entry.title).toBe(node.name)
-			expect(entry.itemId).toBe(node.nodeId.replace('production/', 'production/learn-'))
+			expect(entry.itemId.split('/').pop()).toBe(node.nodeId.replace('production/', 'learn-'))
 			for (const work of entry.children) expect(HOSTS, work.itemId).toContain(new URL(work.url).host)
 		}
 		expect(entries).toHaveLength(16)
 		expect(entries.reduce((n, entry) => n + entry.children.length, 0)).toBe(46)
 		// The integration's guide, in its own order, is what "FMOD in Godot" works through.
-		expect(entries.find((entry) => entry.itemId === 'production/learn-fmod-godot')!.children.map((work) => work.title.replace('fmod-gdextension: ', ''))).toEqual([
+		expect(entries.find((entry) => entry.itemId === 'production/game-audio/learn-fmod-godot')!.children.map((work) => work.title.replace('fmod-gdextension: ', ''))).toEqual([
 			'Setup guide',
 			'Initialization',
 			'Using FMOD plugin',
@@ -564,7 +578,7 @@ describe('syllabi/music_production.yaml', () => {
 			if (inPath.has(node.nodeId)) continue
 			for (const pre of [...prerequisitesOf(node.requires), ...needsOf(node.requires)]) expect(inPath.has(pre), `${node.nodeId} → ${pre}`).toBe(false)
 		}
-		const items = doc.tracks.find((track) => track.trackId === 'production/finger-drumming')!.items
+		const items = inBranch('finger-drumming')
 		const entries = items.filter((item) => item.children.length)
 		expect(entries.map((entry) => entry.tags[0])).toEqual(path.map((n) => n.nodeId))
 		for (const entry of entries) {

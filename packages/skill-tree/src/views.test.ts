@@ -109,6 +109,20 @@ describe('viewContents', () => {
 		expect(v.tooMany).toBe(0)
 	})
 
+	it('takes an entry from inside an item that only groups it, and leaves the group out', () => {
+		const items = {
+			...ITEMS,
+			'a/poets': { itemId: 'a/poets', parent: '', children: ['a/poets/dante'], tags: [] },
+			'a/poets/dante': { itemId: 'a/poets/dante', parent: 'a/poets', children: ['a/poets/dante/inferno'], tags: ['adler/epic'] },
+			// A work with a tag of its own stays a work of its entry.
+			'a/poets/dante/inferno': { itemId: 'a/poets/dante/inferno', parent: 'a/poets/dante', children: [], tags: ['adler/root'] },
+		}
+		const v = viewContents(graph, items, { treeId: 'adler', root: '', mode: 'all' })
+		expect(v.items.has('a/poets')).toBe(false)
+		expect(v.items.get('a/poets/dante')).toEqual({ parent: 'adler/epic', variant: 'entry' })
+		expect(v.items.get('a/poets/dante/inferno')).toEqual({ parent: 'a/poets/dante', variant: 'work' })
+	})
+
 	it('shows only the skill nodes of a tree with more entries and works than a board can draw', () => {
 		const many = (n: number) => {
 			const works = Array.from({ length: n - 1 }, (_, i) => `big/${i}`)

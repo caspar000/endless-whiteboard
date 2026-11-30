@@ -21,8 +21,11 @@ export function Daily(_props: SectionProps) {
 					the Library on the left holds them, grouped by what they are for: drag one onto a free cell, or
 					press <em>Add</em> to put it in the first gap. A widget already on the page says <em>On page</em>;
 					press that to select it, and Add still puts another on the page. Drag a widget by its grip to move it, and drag its bottom edge (or use the Inspector) to
-					change its height. Select one to change it in the Inspector on the right; its arrows under{' '}
-					<em>Move</em> move it a cell at a time. <strong>Print</strong> prints the page on one A5 sheet.
+					change its height. Select one to change it in the Inspector on the right, drawn as the Library is:{' '}
+					<em>Contents</em> holds its template and tasks, <em>Layout</em> a map of the page with its height
+					and arrows that move it a cell at a time, and <em>Look</em> its name, icon grid and heading.{' '}
+					<em>Remove from layout</em> stays at the bottom, and asks first. <strong>Print</strong> prints the
+					page on one A5 sheet.
 				</p>
 				<p>
 					On a narrower window the page has one panel beside it, and a switch over it picks the Library or
@@ -58,7 +61,7 @@ export function Daily(_props: SectionProps) {
 				</p>
 				<p>
 					A block’s icons sit on a grid that fills the room its checklist leaves, and grow or shrink with
-					the block. Set its rows and columns in the Inspector (2 × 4, 1 × 4, 2 × 2), or leave them on Auto
+					the block. Set its rows and columns on the Inspector’s <em>Look</em> tab (2 × 4, 1 × 4, 2 × 2), or leave them on Auto
 					for the largest tiles that fit. Turn off <em>Show the heading</em> to fit a row of icons into a
 					single row of the page.
 				</p>
@@ -72,7 +75,8 @@ export function Daily(_props: SectionProps) {
 				<p>
 					The <strong>areas</strong> you rotate through (Music, Game dev, Art…) and the{' '}
 					<strong>cycles</strong> made of them (W1: Music &amp; Game dev) are your own: change them in the
-					Inspector’s page settings, with no widget selected. Pick each week’s cycle by hand from the week
+					Inspector’s page settings, with no widget selected: <em>Areas</em> holds the areas and the kinds of
+					fast, <em>Week</em> the cycles, and <em>Numbers</em> the numbers you track. Pick each week’s cycle by hand from the week
 					strip; it never moves on by itself. A week’s days take its areas in turn, unless its evenings
 					were planned in the review, and the page header changes one day’s focus.{' '}
 					<strong>Focus of the day</strong> shows that area’s tasks, the ones every day of it has and the

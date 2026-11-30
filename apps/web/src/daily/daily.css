@@ -494,7 +494,7 @@
 .lb-daily-lib__rail {
 	position: relative;
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
 	margin: 0 12px;
 	border-bottom: 1px solid var(--lb-border);
 }
@@ -535,7 +535,7 @@
 	position: absolute;
 	left: 0;
 	bottom: -1px;
-	width: calc(100% / 3);
+	width: calc(100% / var(--n, 3));
 	height: 2px;
 	pointer-events: none;
 	transform: translateX(calc(var(--i, 0) * 100%));
@@ -1453,18 +1453,416 @@
 	border-color: var(--lb-text-faint);
 }
 
-/* --------------------------------------------------------------------------- inspector */
-
-.lb-daily-inspector__what {
+/*
+ * The Inspector (DARK-21), drawn with the Library's parts above: the widget it shows, the Library's
+ * rail with Contents, Layout and Look, and Remove in a footer that stays at the bottom.
+ */
+.lb-daily-insp__where {
+	color: var(--lb-text-dim);
+}
+.lb-daily-inspector .lb-daily-lib__head > .lb-daily-lib__add {
+	margin: -6px -8px -6px 0;
+}
+.lb-daily-insp__ident {
 	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	margin: 0;
+	align-items: center;
+	gap: 12px;
+	margin: 0 12px 6px;
 	padding: 10px 12px;
+	border: 1px solid var(--lb-border);
+	border-radius: 14px;
+	background: var(--lb-surface);
+}
+.lb-daily-insp__identname {
+	min-width: 0;
+	overflow: hidden;
+	font-weight: 600;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.lb-daily-insp__place {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+.lb-daily-insp__place svg {
+	color: var(--lb-money);
+}
+.lb-daily-insp__scroll {
+	padding: 16px 14px 20px;
+}
+.lb-daily-insp__scroll > :last-child {
+	margin-bottom: 0;
+}
+.lb-daily-insp__scroll .lb-daily-lib__dashed {
+	margin-top: 0;
+}
+.lb-daily-insp__hint {
+	display: block;
+	color: var(--lb-text-dim);
+	line-height: 1.5;
+}
+.lb-daily-insp__explain {
+	margin: 0 0 16px;
+}
+.lb-daily-insp__wide {
+	flex: none;
+	width: 100%;
+}
+.lb-daily-insp__sechead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+/* The template card: what the block follows, a choice of the others, and what that means. */
+.lb-daily-insp__card {
+	border: 1px solid var(--lb-border);
+	border-radius: 14px;
+	background: var(--lb-surface);
+}
+.lb-daily-insp__tplbtn {
+	width: 100%;
+	padding: 12px 14px;
+	border-radius: 14px 14px 0 0;
+}
+.lb-daily-insp__chevdown {
+	margin-left: auto;
+}
+.lb-daily-insp__tplbtn:hover .lb-daily-insp__chevdown {
+	transform: none;
+}
+.lb-daily-insp__tplbtn[aria-expanded='true'] .lb-daily-insp__chevdown {
+	transform: rotate(180deg);
+}
+.lb-daily-insp__choices {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 2px;
+	padding: 4px;
+	border-top: 1px solid var(--lb-border);
+}
+.lb-daily-insp__choice {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	padding: 7px 10px;
+	border: 0;
+	border-radius: 10px;
+	background: none;
+	text-align: left;
+	cursor: pointer;
+	transition: background var(--lib-fast);
+}
+.lb-daily-insp__choice:hover {
+	background: var(--lb-surface-2);
+}
+.lb-daily-insp__choice[aria-pressed='true'] {
+	background: var(--lb-accent-tint);
+}
+.lb-daily-insp__choice svg {
+	flex: none;
+	color: var(--lb-accent);
+}
+.lb-daily-insp__status {
+	display: grid;
+	gap: 4px;
+	padding: 12px 14px;
+	border-top: 1px solid var(--lb-border);
+}
+.lb-daily-insp__line {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	color: var(--lb-text-dim);
+	font-size: 12px;
+	line-height: 1.5;
+}
+.lb-daily-insp__line svg {
+	flex: none;
+	margin-top: 2px;
+	color: var(--lb-accent);
+}
+.lb-daily-insp__line[data-tone='changed'] svg {
+	color: var(--lb-star);
+}
+.lb-daily-insp__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	margin-left: 14px;
+}
+
+/* Layout: a map of the page's grid, the height and a pad of arrows. */
+.lb-daily-insp__map {
+	display: grid;
+	gap: 3px;
+	height: 252px;
+	padding: 6px;
+	border: 1px solid var(--lb-border);
+	border-radius: 14px;
+	background-color: var(--lb-bg);
+	background-image: radial-gradient(var(--lb-border-strong) 1px, transparent 1.5px);
+	background-size: 12px 12px;
+}
+.lb-daily-insp__mw {
+	display: flex;
+	align-items: flex-start;
+	gap: 4px;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	padding: 3px 6px;
+	border: 1px solid var(--lb-border);
+	border-radius: 6px;
+	background: var(--lb-surface);
+	color: var(--lb-text-faint);
+	font-size: 9.5px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	line-height: 1.4;
+	text-transform: uppercase;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.lb-daily-insp__mw > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.lb-daily-insp__mw.is-selected {
+	border-color: var(--lb-accent);
+	background: color-mix(in srgb, var(--lb-accent) 14%, var(--lb-surface));
+	color: var(--lb-text);
+	box-shadow: 0 0 0 1px var(--lb-accent);
+}
+.lb-daily-insp__mw.is-selected svg {
+	flex: none;
+	margin-top: 1px;
+	color: var(--lb-accent);
+}
+.lb-daily-insp__controls {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 16px;
+}
+.lb-daily-insp__ctl {
+	display: grid;
+	justify-items: start;
+	gap: 8px;
+}
+.lb-daily-insp__stepper {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 3px;
 	border: 1px solid var(--lb-border);
 	border-radius: 12px;
 	background: var(--lb-surface);
 }
+.lb-daily-insp__stepper output {
+	min-width: 58px;
+	font-weight: 550;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+.lb-daily-insp__ib {
+	display: inline-grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 1px solid var(--lb-border);
+	border-radius: 9px;
+	background: var(--lb-surface);
+	color: var(--lb-text-dim);
+	cursor: pointer;
+	transition:
+		background var(--lib-fast),
+		color var(--lib-fast);
+}
+.lb-daily-insp__stepper .lb-daily-insp__ib {
+	border-color: transparent;
+	background: none;
+}
+.lb-daily-insp__ib:hover:not(:disabled) {
+	background: var(--lb-surface-hover);
+	color: var(--lb-text);
+}
+.lb-daily-insp__ib:disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+.lb-daily-insp__pad {
+	display: grid;
+	grid-template-columns: repeat(3, 32px);
+	grid-auto-rows: 32px;
+	gap: 4px;
+}
+.lb-daily-insp__paddot {
+	display: grid;
+	place-items: center;
+	color: var(--lb-text-faint);
+}
+
+/* Look: the name, the icon grid over its print preview, the heading. */
+.lb-daily-insp__gridsel {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--lb-text-faint);
+}
+
+/* A setting switched on or off. */
+.lb-daily-insp__srow {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.lb-daily-insp__srow label {
+	cursor: pointer;
+}
+.lb-daily-insp__switch {
+	position: relative;
+	flex: none;
+	width: 36px;
+	height: 20px;
+	margin: 0;
+	border-radius: 999px;
+	background: var(--lb-surface-2);
+	box-shadow: inset 0 0 0 1px var(--lb-border-strong);
+	appearance: none;
+	cursor: pointer;
+	transition: background var(--lib-fast);
+}
+.lb-daily-insp__switch::before {
+	content: '';
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: var(--lb-text-dim);
+	transition:
+		transform var(--lib-fast) var(--lib-ease-out),
+		background var(--lib-fast);
+}
+.lb-daily-insp__switch:checked {
+	background: var(--lb-accent);
+	box-shadow: none;
+}
+.lb-daily-insp__switch:checked::before {
+	transform: translateX(16px);
+	background: var(--lb-on-accent);
+}
+
+/* Chips without a tile: numbers, and the areas a week cycle takes. */
+.lb-daily-insp__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.lb-daily-insp__chip {
+	flex: none;
+	max-width: 100%;
+	padding: 5px 10px;
+}
+.lb-daily-insp__dot {
+	flex: none;
+	width: 10px;
+	height: 10px;
+	border-radius: 3px;
+}
+
+/* Page settings: rows in a box, as the Library's print order. */
+.lb-daily-insp__box {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 2px;
+	padding: 4px;
+	border: 1px solid var(--lb-border);
+	border-radius: 10px;
+	background: var(--lb-surface);
+}
+.lb-daily-insp__row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	padding: 2px 2px 2px 8px;
+	border-radius: 8px;
+	transition: background var(--lib-fast);
+}
+.lb-daily-insp__row:focus-within {
+	background: var(--lb-surface-2);
+}
+.lb-daily-insp__color {
+	flex: none;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	cursor: pointer;
+}
+.lb-daily-insp__color::-webkit-color-swatch-wrapper {
+	padding: 0;
+}
+.lb-daily-insp__color::-webkit-color-swatch {
+	border: 0;
+	border-radius: 6px;
+}
+.lb-daily-insp__color::-moz-color-swatch {
+	border: 0;
+	border-radius: 6px;
+}
+.lb-daily-insp__unit {
+	flex: none;
+	width: 60px;
+	padding: 4px 8px;
+}
+.lb-daily-insp__total {
+	flex: none;
+	width: auto;
+	padding: 4px 6px;
+}
+.lb-daily-insp__cycle {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+	padding: 4px 4px 10px;
+	border: 1px solid var(--lb-border);
+	border-radius: 12px;
+	background: var(--lb-surface);
+}
+.lb-daily-insp__cycle > .lb-daily-insp__chips {
+	padding: 0 6px;
+}
+
+/* Remove, at the bottom whichever tab is open. */
+.lb-daily-insp__foot {
+	flex: none;
+	padding: 12px;
+	border-top: 1px solid var(--lb-border);
+}
+.lb-daily-insp__remove {
+	justify-content: center;
+	width: 100%;
+	padding: 9px 12px;
+}
+.lb-daily-insp__confirm {
+	display: grid;
+	gap: 10px;
+}
+
+/* ------------------------------------------------------------------- the forms' parts */
+
 .lb-daily-field {
 	display: flex;
 	flex-direction: column;
@@ -1532,16 +1930,6 @@
 	background: none;
 	cursor: pointer;
 }
-.lb-daily-stepper {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-}
-.lb-daily-stepper .lb-daily-iconbtn {
-	width: 28px;
-	height: 28px;
-	border: 1px solid var(--lb-border);
-}
 .lb-daily-textlist,
 .lb-daily-tracks {
 	display: flex;
@@ -1552,11 +1940,6 @@
 	display: flex;
 	align-items: center;
 	gap: 4px;
-}
-.lb-daily-textlist__name {
-	flex: 1;
-	min-width: 0;
-	font-size: 12px;
 }
 .lb-daily-track {
 	display: flex;
@@ -1576,20 +1959,6 @@
 }
 .lb-daily-toggle input {
 	accent-color: var(--lb-accent);
-}
-.lb-daily-danger {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: 6px;
-	margin-top: 4px;
-	padding: 8px;
-	border: 1px solid var(--lb-danger-line);
-	border-radius: 10px;
-	background: var(--lb-danger-tint);
-	color: var(--lb-danger);
-	font: inherit;
-	cursor: pointer;
 }
 
 /*
@@ -1948,11 +2317,6 @@
 	background: var(--lb-bg-raised);
 	color: var(--lb-text);
 	cursor: pointer;
-}
-.lb-daily-tile--small {
-	width: 26px;
-	height: 26px;
-	border-radius: 6px;
 }
 .lb-daily-tile__icon {
 	display: grid;

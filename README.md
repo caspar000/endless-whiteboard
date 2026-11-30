@@ -144,7 +144,9 @@ choosing the page from the route (`#/journal`, `#/journal/<day>`, `#/journal/wee
 `#/journal/week/<day>`; the `#/daily…` links from before still open). The **daily page** (DARK-17) is
 a page a day: an A5 sheet built from widgets on a 2 × 12 grid (the date and week cycle, blocks of icon
 tasks to cross out, the day's tasks, the focus of the day, physical numbers, fasting and food photos, a
-daily pick, notes), with the week across the top. The Library and Inspector edit the layout; Done leaves
+daily pick, notes), with the week across the top. The Library and Inspector edit the layout, and share
+their parts: the Inspector (DARK-21) uses the Library's `Rail` of tabs (Contents, Layout, Look, or with
+nothing selected Areas, Week, Numbers), its cards, rows and fields, and its `lb-daily-lib__*` styles; Done leaves
 the page alone to fill in or print. The **weekly review** (`WeekReview.tsx`) is a column read top to
 bottom, not a sheet: what the daily pages recorded, what you write, then next week's plan, and Finish
 sets `WeekPlan.reviewed`, which `WeekList.tsx` lists the weeks by. Its parts are the widgets in

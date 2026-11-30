@@ -16,8 +16,9 @@ export function Daily(_props: SectionProps) {
 				</p>
 				<p>
 					The page is built from widgets, as a dashboard is. After <strong>Edit layout</strong>,
-					the Library on the left holds them: drag one onto a free cell, or press + to put it in the first
-					gap. Drag a widget by its grip to move it, and drag its bottom edge (or use the Inspector) to
+					the Library on the left holds them, grouped by what they are for: drag one onto a free cell, or
+					press <em>Add</em> to put it in the first gap. A widget already on the page says <em>On page</em>;
+					press it to select that one. Drag a widget by its grip to move it, and drag its bottom edge (or use the Inspector) to
 					change its height. Select one to change it in the Inspector on the right; its arrows under{' '}
 					<em>Move</em> move it a cell at a time. <strong>Print</strong> prints the page on one A5 sheet.
 				</p>
@@ -40,15 +41,17 @@ export function Daily(_props: SectionProps) {
 			<Section title="Blocks, icon tasks and templates">
 				<p>
 					An <strong>icon task</strong> is a recurring task drawn as a tile you cross out: brushing teeth,
-					a shower, an album. Make them in the Library’s <em>Icon tasks</em> tab and give each an icon: the picker’s{' '}
+					a shower, an album. Make them in the Library’s <em>Icon tasks</em> section, where pressing one opens it to rename it,
+					give it an icon or see the templates it is in. In the icon picker, the{' '}
 					<em>Activities</em> tab holds sport pictograms (swimming, kendo, weightlifting) and <em>Everyday</em>{' '}
 					things done around the day (a toothbrush, laundry, the bins). A{' '}
 					<strong>block template</strong> (MORNING, HABITS, EVENING) is a set of icon tasks with a checklist
 					under them, either one optional, made once and put on any page. A block follows its template until
 					you change its tasks on a page in the Inspector: from then on they are that block’s own, and{' '}
-					<em>Reset to template</em> undoes it. To change a template itself, open it in the Library’s{' '}
-					<em>Block templates</em> tab (or press <em>Edit template</em> in the Inspector): the change
-					reaches every block that follows it at once. Deleting a template leaves its blocks as they were,
+					<em>Reset to template</em> undoes it. To change a template itself, press it in the Library’s{' '}
+					<em>Templates</em> section (or press <em>Edit template</em> in the Inspector): its editor shows the
+					block as it prints, switches its icon tasks on and off, orders them and holds its checklist, and the
+					change reaches every block that follows it at once. The arrow at the top goes back to the list. Deleting a template leaves its blocks as they were,
 					and <em>Save as template</em> makes one from a block’s own tasks.
 				</p>
 				<p>

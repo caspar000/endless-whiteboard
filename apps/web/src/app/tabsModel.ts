@@ -1,11 +1,11 @@
-import type { Route } from './useHashRoute'
+import type { JournalPage, Route } from './useHashRoute'
 
 /**
  * The tab strip's tabs as plain data and pure transitions, without React or the router.
  *
- * A tab holds the route it shows: a board, the daily page (with the day it was on), or the home screen,
+ * A tab holds the route it shows: a board, the journal (with the page it was on), or the home screen,
  * which is what a New tab shows until a board is picked in it. A board is open in at most one tab, since
- * there is one editor per board, and so is the daily page. `activeId` is the tab on screen, or `null` on
+ * there is one editor per board, and so is the journal. `activeId` is the tab on screen, or `null` on
  * a page outside the strip: the pinned All Boards, Settings or Help.
  *
  * A split shows several tabs at once, as oritask's do (after Zen): its first tab in the left column,
@@ -15,7 +15,7 @@ import type { Route } from './useHashRoute'
 export type TabRoute =
 	| { view: 'list' }
 	| { view: 'board'; boardId: string }
-	| { view: 'daily'; day?: string; review?: boolean }
+	| { view: 'daily'; day?: string; page?: JournalPage }
 
 export interface Tab {
 	id: string
@@ -48,13 +48,13 @@ export function newTabId(): string {
 export function tabRouteOf(route: Route): TabRoute | null {
 	if (route.view === 'board') return { view: 'board', boardId: route.boardId }
 	if (route.view === 'daily') {
-		const { day, review } = route
-		return { view: 'daily', ...(day && { day }), ...(review && { review }) }
+		const { day, page } = route
+		return { view: 'daily', ...(day && { day }), ...(page && { page }) }
 	}
 	return null
 }
 
-/** Whether two routes are the same page for a tab: the same board, or both the daily page. */
+/** Whether two routes are the same page for a tab: the same board, or both the journal. */
 const samePage = (a: TabRoute, b: TabRoute) =>
 	a.view === 'board' ? b.view === 'board' && a.boardId === b.boardId : a.view === 'daily' && b.view === 'daily'
 
@@ -75,14 +75,16 @@ export function visibleTabs(state: TabsState): Tab[] {
 	return ids.flatMap((id) => state.tabs.find((tab) => tab.id === id) ?? [])
 }
 
-const isTabRoute = (value: unknown): value is TabRoute => {
-	const route = value as Partial<{ view: string; boardId: unknown; day: unknown; review: unknown }> | null
-	if (route?.view === 'list') return true
-	if (route?.view === 'board') return typeof route.boardId === 'string'
-	if (route?.view === 'daily') {
-		return (route.day === undefined || typeof route.day === 'string') && (route.review === undefined || route.review === true)
-	}
-	return false
+/** A saved tab's route, or `null` for one that doesn't read. A tab saved on the old review opens its week's. */
+const readTabRoute = (value: unknown): TabRoute | null => {
+	const route = value as Partial<{ view: string; boardId: unknown; day: unknown; page: unknown; review: unknown }> | null
+	if (route?.view === 'list') return { view: 'list' }
+	if (route?.view === 'board') return typeof route.boardId === 'string' ? { view: 'board', boardId: route.boardId } : null
+	if (route?.view !== 'daily') return null
+	const day = typeof route.day === 'string' ? route.day : undefined
+	if (route.page === 'weeks') return { view: 'daily', page: 'weeks' }
+	if (!day) return { view: 'daily' }
+	return route.page === 'week' || route.review === true ? { view: 'daily', day, page: 'week' } : { view: 'daily', day }
 }
 
 const clampSize = (size: number) => Math.min(100 - MIN_SPLIT_SIZE, Math.max(MIN_SPLIT_SIZE, size))
@@ -107,9 +109,10 @@ export function parseTabs(raw: string | null): TabsState {
 		}
 		const state = saved as Partial<TabsState> | null
 		if (!Array.isArray(state?.tabs)) return EMPTY_TABS
-		const tabs = state.tabs
-			.filter((tab): tab is Tab => typeof (tab as Partial<Tab> | null)?.id === 'string' && isTabRoute((tab as Tab).route))
-			.map(({ id, route }) => ({ id, route }))
+		const tabs = state.tabs.flatMap((tab: Partial<Tab> | null): Tab[] => {
+			const route = readTabRoute(tab?.route)
+			return typeof tab?.id === 'string' && route ? [{ id: tab.id, route }] : []
+		})
 		const splits = (Array.isArray(state.splits) ? state.splits : []).map((split) => ({
 			tabs: Array.isArray(split?.tabs) ? split.tabs.filter((id): id is string => typeof id === 'string') : [],
 			size: clampSize(Number(split?.size) || 50),
@@ -122,7 +125,7 @@ export function parseTabs(raw: string | null): TabsState {
 }
 
 /**
- * What every saved state must be: one tab per board and per daily page, each tab in one split at most,
+ * What every saved state must be: one tab per board and one for the journal, each tab in one split at most,
  * splits of two or more tabs that are open, and each split's tabs together in the row, in its order.
  */
 function tidy(state: TabsState): TabsState {

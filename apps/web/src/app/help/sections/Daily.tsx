@@ -1,7 +1,7 @@
 import { Section, type SectionProps } from '../kit'
 
 /**
- * The daily page (DARK-17), from the user's side. No demo: it is a screen of its own, one click away in
+ * The journal (the daily page, DARK-17, and the weekly review), from the user's side. No demo: it is a screen of its own, one click away in
  * the sidebar. Command names are the palette titles in `appCommands.ts`; change them together.
  */
 export function Daily(_props: SectionProps) {
@@ -9,8 +9,10 @@ export function Daily(_props: SectionProps) {
 		<>
 			<Section title="A page a day">
 				<p>
-					<strong>Daily</strong> in the sidebar (or ⌘K → <em>Open today’s daily page</em>) opens today’s
-					page in a tab of its own, beside the boards': an A5 sheet with the week running across the top. The arrows and <strong>Today</strong>{' '}
+					<strong>Journal</strong> in the sidebar (or ⌘K → <em>Open today’s daily page</em>) opens today’s
+					page in a tab of its own, beside the boards': an A5 sheet with the week running across the top.
+					<strong> Day</strong> and <strong>Week</strong> at the start of the top bar switch between
+					the daily page and the weekly reviews. The arrows and <strong>Today</strong>{' '}
 					move between days, and each day in the week strip shows its focus and how much of it is done.
 					Every day has its own page, kept in your vault, so it follows you to every device.
 				</p>
@@ -100,13 +102,32 @@ export function Daily(_props: SectionProps) {
 
 			<Section title="The weekly review">
 				<p>
-					On the review day (Sunday unless you change it), the week strip’s last cell opens the{' '}
-					<strong>weekly review</strong>, an A4 page built from widgets the same way (⌘K →{' '}
-					<em>Open the weekly review</em>). It plans first: next week’s cycle, and what each evening goes to
-					(click an evening to change it). Then it gathers the week from the daily pages: a habit grid
-					whose rows you choose, each with a target and a total, the week’s numbers against the week
-					before, how the evenings were shared between areas, your log lists, creative progress per area,
-					your own reflection questions and the week’s picks with their impressions.
+					<strong>Week</strong>, in the switch at the start of the journal’s top bar, lists every week
+					newest first (⌘K → <em>Open all weekly reviews</em>): its cycle, how much of its habits was
+					done, the first thing you wrote about it, and whether it was reviewed. A week opens its{' '}
+					<strong>review</strong> (⌘K → <em>Open this week’s review</em>, or <em>Weekly review</em> on
+					the daily page). The review day, Sunday unless you change it, is when it is due, and has a
+					star in the week strip.
+				</p>
+				<p>
+					The review is read from top to bottom, in three steps. <strong>Look back</strong> is filled
+					in from the daily pages: headline numbers against the week before, the seven days with their
+					focus and daily pick (a day opens its page), a grid of the habits and numbers you choose with
+					each row’s total and its last four weeks, and the week’s tasks to tick off.{' '}
+					<strong>Reflect</strong> is what you write: your own questions, creative progress per area,
+					and your log lists. The answer to the last question comes back at the top of the next week’s
+					review with <em>Did it</em>, <em>Partly</em> and <em>No</em>, and an area’s goal left empty
+					shows what you wrote as its next a week before. <strong>Plan next week</strong> sets its cycle
+					and what each evening goes to (click an evening to change it), warns when an area has been
+					squeezed out of the evenings, lists what the week leaves behind to keep or drop (its own tasks
+					not done, and day tasks carried for a week or more), and takes next week’s tasks.{' '}
+					<strong>Finish review</strong> marks the week as reviewed in the list; it can still be changed,
+					and <em>Reopen</em> takes the mark off.
+				</p>
+				<p>
+					<strong>Settings</strong> on the review chooses which parts it has and what each shows: the
+					rows of the numbers and of the grid, the questions, the areas, the log lists and the review
+					day. A part switched off keeps its settings. They are every week’s at once.
 				</p>
 			</Section>
 		</>

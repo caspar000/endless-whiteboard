@@ -1,13 +1,13 @@
 /**
- * The daily page (DARK-17): an A5 page a day, built like a dashboard from widgets on a grid, and a
- * weekly review on the review day, built the same way from the week's pages.
+ * The journal: the daily page (DARK-17), an A5 page a day built like a dashboard from widgets on a
+ * grid, and a weekly review written from the week's pages.
  *
  * Three things are kept, all in the vault (`store.ts`):
  *
  * - **The setup**, one record: the areas you rotate through, the week cycles made of them, the
  *   numbers you track, the fasting kinds, the icon tasks and the block templates made of them, the
- *   lists the review logs into, and the layouts of the daily page and of the review. Nothing in it
- *   is fixed by the code: `defaultSetup` is only where a vault starts.
+ *   lists the review logs into, the layouts of the daily page and the settings of the review's parts.
+ *   Nothing in it is fixed by the code: `defaultSetup` is only where a vault starts.
  * - **A page per day**, keyed by its date: what was ticked, the day's own tasks, numbers, fasting,
  *   food photos, the daily pick and notes.
  * - **A plan per week**, keyed by its Monday: the cycle chosen for it, its evenings, its weekly tasks,
@@ -275,6 +275,8 @@ export interface WidgetConfig {
 	weeks?: number
 	/** Whether the next week planner shows a note under each evening ("Kendo"). */
 	notes?: boolean
+	/** A part of the review switched off, its settings kept for when it is switched on again. */
+	hidden?: boolean
 }
 
 /** A widget on a page: where it sits on the grid and what it shows. */
@@ -310,8 +312,12 @@ export interface DailySetup {
 	templates: BlockTemplate[]
 	logLists: LogList[]
 	layouts: DailyLayout[]
+	/**
+	 * The weekly review's parts and their settings, one widget of a type each (`reviewConfig`). The
+	 * review was a sheet of widgets once, and the places they had on it are still stored and unused.
+	 */
 	review: Widget[]
-	/** The day the review takes the place of the daily page: 0 Monday … 6 Sunday. */
+	/** The day the week's review is due: 0 Monday … 6 Sunday. */
 	reviewDay: number
 	/** Tasks left unticked show on the next page. */
 	carryTasks: boolean
@@ -319,8 +325,6 @@ export interface DailySetup {
 
 /** The daily page: an A5 sheet, two columns of twelve rows. */
 export const DAILY_GRID = { cols: 2, rows: 12 } as const
-/** The review: an A4 sheet on its side, three columns of twelve rows. */
-export const REVIEW_GRID = { cols: 3, rows: 12 } as const
 
 /* ------------------------------------------------------------------------------------ day pages */
 
@@ -409,8 +413,10 @@ export interface WeekPlan {
 	logs: Record<string, LogRow[]>
 	creative: Record<string, CreativeNote>
 	reflection: Record<string, string>
-	/** The rotation check's answers. */
+	/** The review's one-click answers: `followed`, whether last week's change was made. */
 	answers: Record<string, string>
+	/** The day the review was finished. Without one the week is not reviewed. */
+	reviewed?: Day
 }
 
 export function newWeek(week: Day): WeekPlan {
@@ -498,6 +504,7 @@ function readConfig(r: Record<string, unknown>): WidgetConfig {
 	const weeks = num(r.weeks)
 	if (weeks) out.weeks = Math.max(1, Math.min(12, Math.round(weeks)))
 	if (typeof r.notes === 'boolean') out.notes = r.notes
+	if (r.hidden === true) out.hidden = true
 	return out
 }
 
@@ -660,6 +667,7 @@ export function readWeek(r: Record<string, unknown>): WeekPlan | null {
 		}),
 		reflection: record(r.reflection, (v) => (typeof v === 'string' ? v : null)),
 		answers: record(r.answers, (v) => (typeof v === 'string' ? v : null)),
+		...(isDay(r.reviewed) ? { reviewed: r.reviewed } : {}),
 	}
 }
 
@@ -991,6 +999,118 @@ export function squeezed(areas: readonly Area[], counts: ReadonlyMap<string, num
 	if (!total) return []
 	const mean = total / areas.length
 	return areas.filter((a) => (counts.get(a.id) ?? 0) < mean / 2)
+}
+
+/** A row's name from what it counts, when it has no label of its own. */
+export function rowName(setup: DailySetup, row: TrackRow): string {
+	switch (row.ref.kind) {
+		case 'tick': {
+			const id = row.ref.id
+			return setup.iconTasks.find((t) => t.id === id)?.name ?? checklistItems(setup).find((i) => i.id === id)?.text ?? 'A task that is gone'
+		}
+		case 'metric': {
+			const id = row.ref.id
+			return setup.metrics.find((m) => m.id === id)?.name ?? 'A number that is gone'
+		}
+		case 'fasting':
+			return 'Fasted'
+		case 'pick':
+			return 'Daily pick'
+	}
+}
+
+/** A row's total for each of `n` weeks, the last of them `week`: what its trend is drawn from. */
+export function trackTrend(setup: DailySetup, row: TrackRow, pages: Readonly<Record<string, DayPage>>, week: Day, n: number): (number | null)[] {
+	return Array.from({ length: n }, (_, i) => {
+		const days = daysOfWeek(addDays(week, -7 * (n - 1 - i)))
+		return trackTotal(setup, row, days.map((d) => trackCell(row, pages[d]))).value
+	})
+}
+
+/**
+ * How much of a week's habits was done, 0 to 1: the ticks of the rows that count ticks against their
+ * targets, a row done past its target counting as its target. `null` with no such row.
+ */
+export function habitRate(rows: readonly TrackRow[], pages: readonly (DayPage | undefined)[]): number | null {
+	let done = 0
+	let out = 0
+	for (const row of rows) {
+		if (row.ref.kind === 'metric') continue
+		const target = row.target ?? 7
+		done += Math.min(target, pages.filter((p) => { const c = trackCell(row, p); return c.kind === 'tick' && c.done }).length)
+		out += target
+	}
+	return out ? done / out : null
+}
+
+/* ------------------------------------------------------------------------------------- the review */
+
+/** The settings of one part of the review, or `undefined` when the review doesn't have that part or it is off. */
+export function reviewConfig(setup: DailySetup, type: ReviewWidgetType): WidgetConfig | undefined {
+	const config = setup.review.find((w) => w.type === type)?.config
+	return config?.hidden ? undefined : config
+}
+
+/** The setup with a part of the review changed, the part added when the review didn't have it. */
+export function withReviewConfig(setup: DailySetup, type: ReviewWidgetType, change: Partial<WidgetConfig>): DailySetup {
+	const has = setup.review.some((w) => w.type === type)
+	const review = has
+		? setup.review.map((w) => (w.type === type ? { ...w, config: { ...w.config, ...change } } : w))
+		: [...setup.review, { id: newId('wd'), type, col: 0, row: 0, ...WIDGET_SIZE[type], config: change }]
+	return { ...setup, review }
+}
+
+/** Where a week's review stands: finished, still this week's to write, or a past week's never finished. */
+export type ReviewState = 'done' | 'open' | 'missed'
+
+export function reviewState(plan: WeekPlan | undefined, week: Day, now: Day): ReviewState {
+	if (plan?.reviewed) return 'done'
+	return week >= weekOf(now) ? 'open' : 'missed'
+}
+
+/**
+ * The weeks the journal lists, newest first: from this one back to the first with a page or a plan.
+ * A plan made ahead for a week still to come doesn't add that week.
+ */
+export function journalWeeks(pages: Readonly<Record<string, DayPage>>, plans: Readonly<Record<string, WeekPlan>>, now: Day): Day[] {
+	const current = weekOf(now)
+	let first = current
+	for (const day of Object.keys(pages)) if (weekOf(day) < first) first = weekOf(day)
+	for (const week of Object.keys(plans)) if (week < first) first = week
+	const out: Day[] = []
+	for (let week = current; week >= first; week = addDays(week, -7)) out.push(week)
+	return out
+}
+
+/** A task still being carried from page to page, and the page it is stored on. */
+export interface StaleTask {
+	listId: string
+	/** The newest page that stores the list: where dropping the task takes it from. */
+	date: Day
+	task: Task
+	/** How many days ago it was first written. */
+	days: number
+}
+
+/**
+ * The tasks carried for `days` days or more: for each tasks list, what its newest stored page left
+ * unticked, as `pageFor` would carry it to today.
+ */
+export function staleTasks(pages: Readonly<Record<string, DayPage>>, now: Day, days: number): StaleTask[] {
+	const newest = new Map<string, Day>()
+	for (const date of Object.keys(pages).sort()) {
+		if (date > now) break
+		for (const listId of Object.keys(pages[date]!.lists)) newest.set(listId, date)
+	}
+	const out: StaleTask[] = []
+	for (const [listId, date] of newest) {
+		for (const task of pages[date]!.lists[listId]!) {
+			if (task.done || !task.text.trim()) continue
+			const age = Math.round((toDate(now).getTime() - toDate(task.from ?? date).getTime()) / 86_400_000)
+			if (age >= days) out.push({ listId, date, task, days: age })
+		}
+	}
+	return out
 }
 
 /* ---------------------------------------------------------------------------------- the day's pick */

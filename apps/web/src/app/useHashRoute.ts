@@ -28,10 +28,15 @@ export type Route =
 	| { view: 'help'; section?: string }
 	| { view: 'board'; boardId: string; seedDemo?: boolean }
 	/**
-	 * The daily page (DARK-17): `#/daily` is today, `#/daily/2026-11-24` a day, and
-	 * `#/daily/2026-11-29/review` the weekly review of that day's week. A link to a day is worth sending.
+	 * The journal: `#/journal` is today's daily page (DARK-17) and `#/journal/2026-11-24` a day's,
+	 * `#/journal/weeks` the list of weekly reviews and `#/journal/week/2026-11-23` the review of that
+	 * day's week. A link to a day is worth sending. The view keeps the name it had when the daily page
+	 * was all there was.
 	 */
-	| { view: 'daily'; day?: string; review?: boolean }
+	| { view: 'daily'; day?: string; page?: JournalPage }
+
+/** A journal page that isn't a day's: the list of weeks, or one week's review. */
+export type JournalPage = 'weeks' | 'week'
 
 function parseHash(hash: string): Route {
 	if (hash === '#/settings') return { view: 'settings' }
@@ -49,9 +54,13 @@ function parseHash(hash: string): Route {
 	// knowing what the sections are, and an unknown one simply falls back to the overview.
 	const help = /^#\/help\/([a-z-]+)$/.exec(hash)
 	if (help) return { view: 'help', section: help[1]! }
-	if (hash === '#/daily') return { view: 'daily' }
+	if (hash === '#/journal' || hash === '#/daily') return { view: 'daily' }
+	if (hash === '#/journal/weeks') return { view: 'daily', page: 'weeks' }
+	const journal = /^#\/journal\/(week\/)?(\d{4}-\d{2}-\d{2})$/.exec(hash)
+	if (journal) return journal[1] ? { view: 'daily', day: journal[2]!, page: 'week' } : { view: 'daily', day: journal[2]! }
+	// Links from when the journal was the daily page alone, which an installed app's shortcut still is.
 	const daily = /^#\/daily\/(\d{4}-\d{2}-\d{2})(\/review)?$/.exec(hash)
-	if (daily) return daily[2] ? { view: 'daily', day: daily[1]!, review: true } : { view: 'daily', day: daily[1]! }
+	if (daily) return daily[2] ? { view: 'daily', day: daily[1]!, page: 'week' } : { view: 'daily', day: daily[1]! }
 	const match = /^#\/board\/([^?]+)(\?.*)?$/.exec(hash)
 	if (!match) return { view: 'list' }
 	const boardId = decodeURIComponent(match[1]!)
@@ -68,7 +77,11 @@ function toHash(route: Route): string {
 			: `#/settings/${route.tab}`
 	}
 	if (route.view === 'help') return route.section ? `#/help/${route.section}` : '#/help'
-	if (route.view === 'daily') return route.day ? `#/daily/${route.day}${route.review ? '/review' : ''}` : '#/daily'
+	if (route.view === 'daily') {
+		if (route.page === 'weeks') return '#/journal/weeks'
+		if (!route.day) return '#/journal'
+		return route.page === 'week' ? `#/journal/week/${route.day}` : `#/journal/${route.day}`
+	}
 	const suffix = route.seedDemo ? '?demo=1' : ''
 	return `#/board/${encodeURIComponent(route.boardId)}${suffix}`
 }

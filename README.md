@@ -138,14 +138,24 @@ neighbours in reading order. A frame counts as one slide. <kbd>Esc</kbd> or a cl
 the camera back. Holding Space still pans. A node type sets how far it zooms with
 `NodeDefinition.quickLook` (see `apps/web/src/canvas/quickLook.ts`).
 
-**Daily** (DARK-17, `src/daily/`) — a page a day, beside the boards rather than on one: an A5 sheet
-built from widgets on a 2 × 12 grid (the date and week cycle, blocks of icon tasks to cross out, the
-day's tasks, the focus of the day, physical numbers, fasting and food photos, a daily pick, notes),
-with the week across the top and, on the review day, an A4 weekly review built the same way from the
-week's pages. The Library and Inspector edit the layout; Done leaves the page alone to fill in or print.
+**Journal** (`src/daily/`, the view is still `daily`) — beside the boards rather than on one, with a
+Day / Week switch (`journalNav.tsx`) at the start of each page's top bar and `JournalScreen.tsx`
+choosing the page from the route (`#/journal`, `#/journal/<day>`, `#/journal/weeks`,
+`#/journal/week/<day>`; the `#/daily…` links from before still open). The **daily page** (DARK-17) is
+a page a day: an A5 sheet built from widgets on a 2 × 12 grid (the date and week cycle, blocks of icon
+tasks to cross out, the day's tasks, the focus of the day, physical numbers, fasting and food photos, a
+daily pick, notes), with the week across the top. The Library and Inspector edit the layout; Done leaves
+the page alone to fill in or print. The **weekly review** (`WeekReview.tsx`) is a column read top to
+bottom, not a sheet: what the daily pages recorded, what you write, then next week's plan, and Finish
+sets `WeekPlan.reviewed`, which `WeekList.tsx` lists the weeks by. Its parts are the widgets in
+`setup.review`, one of a type, read with `reviewConfig` and changed in `ReviewSettings.tsx`
+(`withReviewConfig`); a part switched off is `hidden` and keeps its settings, and the grid places those
+widgets had when the review was a sheet are stored and unused. Each review reads the one before it: the
+last question's answer comes back with whether it was done (`answers.followed`), and an area's empty
+goal shows last week's next.
 Nothing about it is fixed in the code: the areas, the week cycles (chosen by hand each week), the numbers,
-the kinds of fast, the icon tasks, the block templates, the log lists and both layouts are one `dailySetup`
-record, and `defaultSetup` is only where a vault starts. Changes made on a page wait in a draft
+the kinds of fast, the icon tasks, the block templates, the log lists, the daily layouts and the review's
+parts are one `dailySetup` record, and `defaultSetup` is only where a vault starts. Changes made on a page wait in a draft
 (`layoutDraft`, in memory) until Save asks, as a calendar does about a repeating event, whether they are
 for *only this page* (a layout kept for that day alone, `withPageLayout`) or *this and all future pages*
 (`withLayoutFrom`, which also carries the changes into layouts saved for later days, field by field,
@@ -218,7 +228,7 @@ apps/web/                 the app (Vite + React 19 + TS strict, PWA)
   src/app/CommandPalette.tsx  ⌘K, as a view over the command registry
   src/boards/             board index, delete sequencing, first-run demo
   src/canvas/             <Board> wrapper, dotted paper, toolbar, selection toolbar, debug badge
-  src/daily/              the daily page and the weekly review: model.ts is the data and its rules, the rest the screen
+  src/daily/              the journal (daily page, weekly reviews): model.ts is the data and its rules, the rest the screens
   src/canvas/insertNode.ts  placing a node, + the "Add <node>" commands generated from the registry
   src/extensions.ts       the composition root — which extensions this build ships, and their toggles
   src/platform/           PlatformAdapter (the entire future Tauri port surface)

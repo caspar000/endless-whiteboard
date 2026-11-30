@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { CatalogueIcon } from '../app/boardLook/iconBridge'
 import { ImageLightbox } from '../app/ImageLightbox'
 import { createAssetBridge } from '../persistence/assetStore'
+import { usePlatform } from '../platform/PlatformContext'
 import { fetchServerAsset } from '../server/serverVault'
 import { useDaily } from './context'
 import {
@@ -549,7 +550,8 @@ function FoodPhoto({ hash, at, onRemove }: { hash: string; at: string; onRemove:
 
 /** A cover: an address, or a picture in the asset store. */
 export function Cover({ src, alt }: { src: string; alt: string }) {
-	const { blobs } = useDaily()
+	// From the platform, not the daily page: the weekly review draws covers too.
+	const { blobs } = usePlatform()
 	const [url, setUrl] = useState<string | null>(src.startsWith('asset:') ? null : src || null)
 	useEffect(() => {
 		if (!src.startsWith('asset:')) {

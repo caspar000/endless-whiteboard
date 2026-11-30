@@ -177,7 +177,8 @@ type ItemLike = { itemId: string; parent: string; children: readonly string[]; t
  *   Above MAX_SHOWN_ITEMS of those, the overview instead, with `tooMany` saying how many there were.
  *
  * An entry hangs from the first of its tags that the view reaches; an entry tagged to nothing in
- * reach is not in this tree.
+ * reach is not in this tree. An entry is the outermost item tagged in reach: one at the top of its
+ * list, or one inside items that only group it (a list's sections), which are not drawn.
  */
 export function viewContents(
 	graph: TreeGraph,
@@ -192,11 +193,18 @@ export function viewContents(
 		const item = graph.nodes.get(id)?.def.item
 		if (item && items[item] && !standsFor.has(item)) standsFor.set(item, id)
 	}
+	/** Whether an item above this one is drawn, with this one among its works. */
+	const drawnAbove = (item: ItemLike): boolean => {
+		for (let at = items[item.parent], guard = 0; at && guard < 16; at = items[at.parent], guard++) {
+			if (standsFor.has(at.itemId) || at.tags.some((t) => reach.has(t))) return true
+		}
+		return false
+	}
 	const attached = new Map<string, string[]>()
 	for (const item of Object.values(items)) {
-		if (item.parent || standsFor.has(item.itemId)) continue
+		if (standsFor.has(item.itemId)) continue
 		const node = item.tags.find((t) => reach.has(t))
-		if (!node) continue
+		if (!node || drawnAbove(item)) continue
 		attached.set(node, [...(attached.get(node) ?? []), item.itemId])
 	}
 	const shown = new Map<string, { parent: string; variant: 'entry' | 'work' }>()

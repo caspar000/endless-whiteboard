@@ -21,7 +21,8 @@ the MPC, and making audio for games.
   arrangement, sound design and sampling, mixing, mastering, game audio.
 - No Reaper branch. Mixing and mastering name no tool, and neither do their tests. The MPC is the
   only tool with a branch, because it has to be learned in depth.
-- Each branch gets a track of its own, all active at import, so Up Next offers one step per branch.
+- One list for the whole syllabus, with an entry per branch (since 2026-11-29; see "One list" at the
+  end). It began as a track per branch, which put nine lists on the board.
 - As many nodes as the material needs. Every branch starts from zero. What is already known gets ticked.
 
 **Unlocking**
@@ -121,9 +122,9 @@ Stop and report after each.
 
 ## Phase 3 as built: how a branch's lessons are written
 
-- **All eight tracks are in the file already**, seven of them empty. A tree made from a file with
-  one track takes that track's name (`treeNames.ts`), so "Music production" would have become
-  "Theory and ear". Made from eight, it keeps its own name.
+- **One track, named as the tree is.** A tree made from a file with one track takes that track's
+  name (`treeNames.ts`), so the track is "Music production" too. Each branch is an entry of it that
+  holds the entries below. (Until 2026-11-29 each branch was a track.)
 - **One entry per skill, named for it** (as /mu/core's entries are named for their genres), tagged
   to that one node, `childRule: all`. Its works are the skill's lessons and drills in the order to
   work through them. Entry ids are `learn-<node>`.
@@ -135,7 +136,7 @@ Stop and report after each.
 - **Thin spots.** "Transcribing a whole song" and "Hearing extended harmony" have no lesson, only
   their test. Eight skills have a single lesson, reharmonisation among them. Hooktheory was left for
   the composition branch, where its chapters fit.
-- Importing the file puts a list card per track on the board, the seven empty ones included.
+- Importing the file puts one list card on the board.
 
 ### The MPC branch
 
@@ -236,8 +237,8 @@ Asked for after the first import: "a path for finger drumming".
 
 - **A path, not a ninth branch.** Eleven nodes (`fd-…`) under the MPC, growing from "Building drum
   kits". Nothing outside the path requires any of it. The tree has 221 nodes.
-- **Its own track**, "Finger drumming", the ninth, so Up Next offers a drumming step beside the MPC
-  Bible's chapters instead of one order for both.
+- **Its own entry in the list**, "Finger drumming", beside the MPC's, so its next lesson shows apart
+  from the MPC Bible's chapters.
 - **The source is The Quest for Groove** (questforgroove.com, Robert Mathijs), the one course found
   that is built for pads. Its core curriculum is twelve courses. Each course is a node, and each
   section of a course is a work, 59 in all, titled as the course pages title them. "Real drum parts
@@ -251,3 +252,25 @@ Asked for after the first import: "a path for finger drumming".
 - **Importing over an earlier import** was checked in a built app: the released file imported, its
   tree made and shown, then this file imported over it. The tree went from 210 to 221 nodes in
   place and the ninth list arrived. Items keep their ticks (`syllabusMerge.ts`).
+
+### One list (2026-11-29)
+
+The user wanted one list and one tree with branches from the start. The grilling's "a track per
+branch" answer was a misreading on both sides, and nine list cards on the board showed it.
+
+- **One track**, "Music production", named as the tree is. Its eight entries are the branches that
+  have lessons, in the tree's order, with finger drumming last. Each holds what its track held: one
+  entry per skill, and that skill's lessons under it. Piano gets its entry when its lessons are
+  written, since an entry with nothing in it would be a box to tick.
+- **A folded branch shows its next lesson** ("next: …"), so the one list still says where each
+  branch stands. Up Next has one step, the first unticked lesson in list order.
+- **Item ids changed**: a lesson's id now runs through its branch
+  (`production/theory/learn-notes-keyboard/…`). Ticks made on the nine-track file do not carry over.
+  The user had ticked nothing.
+- **The tree view needed a change** to draw entries that sit inside a section of a list
+  (`docs/skill-tree-plan.md`, "Entries inside a list's sections"). Without it the tree showed 221
+  nodes and no lessons.
+- **Moving from the nine lists** is by hand: Settings › Syllabus, remove each of the nine (the old
+  tree goes with the last), delete their nine cards from the board, then import this file and make
+  the tree from "Music production". Checked in a built app, both that way and on a clean vault:
+  one list card, 221 nodes, 634 entries and works drawn.

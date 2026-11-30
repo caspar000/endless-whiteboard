@@ -201,7 +201,8 @@ export default function DailyScreen({ day: routeDay, review, boards, onNavigate:
 		const base = ownDraft?.base ?? saved
 		layoutDraft.set(sameWidgets(next, base) ? null : { day, base, widgets: next })
 	}
-	const addWidget = (payload: DragPayload & { kind: 'new' }, cell?: { col: number; row: number }) => {
+	/** Puts a new widget on the page: true once it is there, false when there was no room for it. */
+	const addWidget = (payload: DragPayload & { kind: 'new' }, cell?: { col: number; row: number }): boolean => {
 		const size = WIDGET_SIZE[payload.type]
 		const fitSize = { w: Math.min(size.w, grid.cols), h: size.h }
 		const place = cell ? placeAt(widgets, cell, fitSize, grid) : (() => {
@@ -210,7 +211,7 @@ export default function DailyScreen({ day: routeDay, review, boards, onNavigate:
 		})()
 		if (!place) {
 			setNotice(cell ? 'That cell is taken: drop it on a free one.' : 'No room left on the page: remove or shrink a widget first.')
-			return
+			return false
 		}
 		const id = newId('wd')
 		const templateId = payload.templateId
@@ -224,6 +225,7 @@ export default function DailyScreen({ day: routeDay, review, boards, onNavigate:
 		const widget: Widget = { id, type: payload.type, ...place, ...(payload.type === 'block' && !templateId ? { title: 'NEW BLOCK' } : {}), config }
 		setWidgets([...widgets, widget])
 		select(id)
+		return true
 	}
 	const moveWidget = (id: string, cell: { col: number; row: number }) => {
 		const widget = widgets.find((w) => w.id === id)

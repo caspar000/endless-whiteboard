@@ -1,0 +1,75 @@
+import { DAILY_WIDGETS, REVIEW_WIDGETS, templateUse, type BlockTemplate, type DailySetup, type Widget, type WidgetType } from './model'
+
+/** The Library's plain parts, apart from its React so they can be tested. */
+
+/** A group's colour: the app's tokens for blue, green, red and yellow. */
+export type Tone = 'blue' | 'green' | 'red' | 'yellow'
+
+export interface WidgetGroup {
+	name: string
+	tone: Tone
+	types: readonly WidgetType[]
+}
+
+/** The widgets by what they are for, in the order the Library lists them. */
+export const WIDGET_GROUPS: Record<'daily' | 'review', readonly WidgetGroup[]> = {
+	daily: [
+		{ name: 'Plan the day', tone: 'blue', types: ['header', 'focus', 'reviewLink'] },
+		{ name: 'Do', tone: 'green', types: ['block', 'tasks', 'physical'] },
+		{ name: 'Write & draw', tone: 'yellow', types: ['notes', 'pick'] },
+	],
+	review: [
+		{ name: 'Plan ahead', tone: 'blue', types: ['nextWeek', 'weeklyTasks'] },
+		{ name: 'Look back', tone: 'green', types: ['rotation', 'logs', 'habits', 'numbers'] },
+		{ name: 'Reflect', tone: 'yellow', types: ['creative', 'reflection', 'picks'] },
+	],
+}
+
+/** Every widget a page can hold, so a group that leaves one out is caught by the tests. */
+export const PAGE_WIDGETS: Record<'daily' | 'review', readonly WidgetType[]> = { daily: DAILY_WIDGETS, review: REVIEW_WIDGETS }
+
+/** Physical is drawn in red, as the page draws it; the rest of a group takes the group's colour. */
+export function toneOf(group: WidgetGroup, type: WidgetType): Tone {
+	return type === 'physical' ? 'red' : group.tone
+}
+
+/**
+ * Most widgets usually come once on a page, so the Library says when one is there already. A block, a
+ * task list, a note and a pick are made to repeat, so it says nothing for those.
+ */
+export function repeats(type: WidgetType): boolean {
+	return type === 'block' || type === 'tasks' || type === 'notes' || type === 'pick'
+}
+
+export interface Badge {
+	text: string
+	tone: 'on' | 'used' | 'none'
+}
+
+/** Where a template is used: on this page, in other layouts, or not yet. */
+export function templateBadge(setup: DailySetup, widgets: readonly Widget[], templateId: string): Badge {
+	if (widgets.some((w) => w.config.templateId === templateId && !w.config.contents)) return { text: 'On this page', tone: 'on' }
+	const used = templateUse(setup, templateId)
+	if (used) return { text: `In ${used} layout${used === 1 ? '' : 's'}`, tone: 'used' }
+	return { text: 'Not used yet', tone: 'none' }
+}
+
+/** `2 icon tasks · 1 checklist item`, or `Empty block`. */
+export function templateSummary(template: BlockTemplate): string {
+	const parts = [
+		template.iconTaskIds.length ? `${template.iconTaskIds.length} icon task${template.iconTaskIds.length === 1 ? '' : 's'}` : '',
+		template.items.length ? `${template.items.length} checklist item${template.items.length === 1 ? '' : 's'}` : '',
+	].filter(Boolean)
+	return parts.join(' · ') || 'Empty block'
+}
+
+/** The templates an icon task is in. */
+export function templatesWith(setup: DailySetup, iconTaskId: string): BlockTemplate[] {
+	return setup.templates.filter((t) => t.iconTaskIds.includes(iconTaskId))
+}
+
+/** An icon task switched on (put last in the print order) or off. Ids of deleted tasks are dropped. */
+export function toggleIconTask(setup: DailySetup, iconTaskIds: readonly string[], id: string): string[] {
+	const known = iconTaskIds.filter((x) => setup.iconTasks.some((t) => t.id === x))
+	return known.includes(id) ? known.filter((x) => x !== id) : [...known, id]
+}

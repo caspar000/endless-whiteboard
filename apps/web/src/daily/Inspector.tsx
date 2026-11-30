@@ -6,25 +6,22 @@ import { ContentsEditor, Field, Reorder, TextList, Toggle, move } from './fields
 import { sentence } from './Library'
 import {
 	GRID_MAX,
-	WEEKDAYS,
 	checklistItems,
 	longDay,
 	newId,
+	rowName,
 	templateOf,
 	templateUse,
 	type DailySetup,
-	type LogColumn,
 	type TrackRef,
 	type TrackRow,
 	type Widget,
 } from './model'
-import { rowName } from './reviewWidgets'
 import { updateSetup } from './store'
 import { useDaily } from './context'
 import { PickSearch, WIDGET_NAMES, widgetTitle } from './widgets'
 
 export function Inspector({
-	mode,
 	setup,
 	widget,
 	focus,
@@ -36,7 +33,6 @@ export function Inspector({
 	onClose,
 	onEditTemplate,
 }: {
-	mode: 'daily' | 'review'
 	setup: DailySetup
 	widget: Widget | null
 	/** The day's focus, for a focus widget's tasks. */
@@ -143,31 +139,9 @@ export function Inspector({
 				{widget.type === 'tasks' && (
 					<Toggle label="Carry unticked tasks to the next page" checked={setup.carryTasks} onChange={(carryTasks) => updateSetup((s) => ({ ...s, carryTasks }))} />
 				)}
-				{(widget.type === 'habits' || widget.type === 'numbers') && <TrackSection setup={setup} rows={widget.config.rows ?? []} onRows={(rows) => set({ rows })} />}
-				{widget.type === 'creative' && (
-					<Field label="Areas">
-						<Picks options={setup.areas.map((a) => ({ id: a.id, label: a.name }))} selected={widget.config.areaIds ?? setup.areas.map((a) => a.id)} onChange={(areaIds) => set({ areaIds })} />
-					</Field>
-				)}
-				{widget.type === 'logs' && (
-					<Field label="Lists">
-						<Picks options={setup.logLists.map((l) => ({ id: l.id, label: l.name }))} selected={widget.config.listIds ?? setup.logLists.map((l) => l.id)} onChange={(listIds) => set({ listIds })} />
-					</Field>
-				)}
-				{widget.type === 'reflection' && (
-					<Field label="Questions">
-						<TextList items={widget.config.prompts ?? []} placeholder="A question for the week" onChange={(prompts) => set({ prompts })} />
-					</Field>
-				)}
-				{widget.type === 'rotation' && (
-					<Field label="Weeks to look back over">
-						<input className="lb-daily-input lb-daily-input--number" type="number" min={1} max={12} value={widget.config.weeks ?? 4} onChange={(e) => set({ weeks: Math.max(1, Math.min(12, Number(e.target.value) || 4)) })} />
-					</Field>
-				)}
-				{widget.type === 'nextWeek' && <Toggle label="A note under each evening" checked={widget.config.notes !== false} onChange={(notes) => set({ notes })} />}
 
 				<button type="button" className="lb-daily-danger" onClick={() => onRemove(widget.id)}>
-					<X size={14} aria-hidden="true" /> Remove from {mode === 'daily' ? 'layout' : 'review'}
+					<X size={14} aria-hidden="true" /> Remove from layout
 				</button>
 			</div>
 		</aside>
@@ -175,7 +149,7 @@ export function Inspector({
 }
 
 /** Several of a list, as chips that switch on and off. */
-function Picks({ options, selected, onChange }: { options: { id: string; label: string }[]; selected: readonly string[]; onChange: (ids: string[]) => void }) {
+export function Picks({ options, selected, onChange }: { options: { id: string; label: string }[]; selected: readonly string[]; onChange: (ids: string[]) => void }) {
 	return (
 		<div className="lb-daily-chips">
 			{options.map((o) => (
@@ -449,11 +423,11 @@ const itemTemplateName = (setup: DailySetup, id: string) => {
 
 const refValue = (ref: TrackRef) => (ref.kind === 'tick' || ref.kind === 'metric' ? `${ref.kind}:${ref.id}` : ref.kind)
 
-function TrackSection({ setup, rows, onRows }: { setup: DailySetup; rows: readonly TrackRow[]; onRows: (rows: TrackRow[]) => void }) {
+export function TrackSection({ setup, label, rows, onRows }: { setup: DailySetup; label: string; rows: readonly TrackRow[]; onRows: (rows: TrackRow[]) => void }) {
 	const options = refOptions(setup)
 	const update = (id: string, change: Partial<TrackRow>) => onRows(rows.map((r) => (r.id === id ? { ...r, ...change } : r)))
 	return (
-		<Field label={`Rows · ${rows.length}`}>
+		<Field label={`${label} · ${rows.length}`}>
 			<div className="lb-daily-tracks">
 				{rows.map((row, i) => (
 					<div key={row.id} className="lb-daily-track">
@@ -592,38 +566,6 @@ function PageSettings({ setup }: { setup: DailySetup }) {
 				/>
 			</Field>
 
-			<Field label="Log lists for the review">
-				<div className="lb-daily-textlist">
-					{setup.logLists.map((l) => (
-						<div key={l.id} className="lb-daily-track">
-							<div className="lb-daily-textlist__row">
-								<input className="lb-daily-input" value={l.name} aria-label="List name" onChange={(e) => set({ logLists: setup.logLists.map((x) => (x.id === l.id ? { ...x, name: e.target.value } : x)) })} />
-								<button type="button" className="lb-daily-iconbtn" aria-label={`Delete ${l.name}`} onClick={() => set({ logLists: setup.logLists.filter((x) => x.id !== l.id) })}>
-									<X size={12} aria-hidden="true" />
-								</button>
-							</div>
-							<Picks
-								options={(['rating', 'pages', 'done'] as LogColumn[]).map((c) => ({ id: c, label: c[0]!.toUpperCase() + c.slice(1) }))}
-								selected={l.columns}
-								onChange={(columns) => set({ logLists: setup.logLists.map((x) => (x.id === l.id ? { ...x, columns: columns as LogColumn[] } : x)) })}
-							/>
-						</div>
-					))}
-					<button type="button" className="lb-daily-dashed" onClick={() => set({ logLists: [...setup.logLists, { id: newId('l'), name: 'New list', columns: ['rating'] }] })}>
-						<Plus size={13} aria-hidden="true" /> Add list
-					</button>
-				</div>
-			</Field>
-
-			<Field label="Review day">
-				<select className="lb-daily-select" value={setup.reviewDay} onChange={(e) => set({ reviewDay: Number(e.target.value) })}>
-					{WEEKDAYS.map((d, i) => (
-						<option key={d} value={i}>
-							{d}
-						</option>
-					))}
-				</select>
-			</Field>
 			<Toggle label="Carry unticked tasks to the next page" checked={setup.carryTasks} onChange={(carryTasks) => set({ carryTasks })} />
 		</>
 	)

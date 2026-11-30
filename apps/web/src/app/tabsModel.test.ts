@@ -52,6 +52,11 @@ describe('parseTabs', () => {
 		expect(state.activeId).toBeNull()
 	})
 
+	it('opens a tab saved on the old weekly review on its week', () => {
+		const raw = JSON.stringify({ tabs: [{ id: 'd', route: { view: 'daily', day: '2026-11-29', review: true } }], activeId: 'd' })
+		expect(parseTabs(raw).tabs[0]!.route).toEqual({ view: 'daily', day: '2026-11-29', page: 'week' })
+	})
+
 	it('falls back to no tabs', () => {
 		expect(parseTabs('not json')).toEqual(EMPTY_TABS)
 		expect(parseTabs(null)).toEqual(EMPTY_TABS)
@@ -94,11 +99,11 @@ describe('followRoute', () => {
 		expect(followRoute(three, { view: 'settings' }).activeId).toBeNull()
 	})
 
-	it('remembers the day the daily page was on', () => {
+	it('remembers the page the journal was on', () => {
 		const daily = followRoute(three, { view: 'daily', day: '2026-11-24' })
-		const again = followRoute(daily, { view: 'daily', day: '2026-11-25', review: true })
+		const again = followRoute(daily, { view: 'daily', day: '2026-11-25', page: 'week' })
 		expect(again.tabs).toHaveLength(4)
-		expect(again.tabs.at(-1)!.route).toEqual({ view: 'daily', day: '2026-11-25', review: true })
+		expect(again.tabs.at(-1)!.route).toEqual({ view: 'daily', day: '2026-11-25', page: 'week' })
 	})
 })
 

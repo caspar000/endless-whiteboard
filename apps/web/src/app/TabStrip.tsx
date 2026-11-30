@@ -100,7 +100,7 @@ function useTabDrag(onMove: (id: string, index: number) => void) {
 
 /** What a tab's label says. */
 function tabName(tab: Tab, board: BoardMeta | null | undefined) {
-	return board ? board.name : tab.route.view === 'daily' ? 'Daily' : 'New tab'
+	return board ? board.name : tab.route.view === 'daily' ? 'Journal' : 'New tab'
 }
 
 /** A tab's icon: its board's colour square, or the daily page's or a New tab's glyph. */

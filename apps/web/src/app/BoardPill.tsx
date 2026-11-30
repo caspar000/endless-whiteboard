@@ -85,7 +85,7 @@ export function BoardPill({
 			>
 				{active && <BoardBadge board={active} className="lb-pill__badge" />}
 				{daily && <CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" />}
-				<span className="lb-pill__name">{active?.name ?? (daily ? 'Daily' : home ? 'All Boards' : 'Boards')}</span>
+				<span className="lb-pill__name">{active?.name ?? (daily ? 'Journal' : home ? 'All Boards' : 'Boards')}</span>
 				<ChevronDown size={16} strokeWidth={2} aria-hidden="true" />
 			</button>
 
@@ -102,9 +102,9 @@ export function BoardPill({
 									aria-current={daily ? 'page' : undefined}
 									onClick={pick(onDaily)}
 								>
-									Daily
+									Journal
 								</button>
-								<button type="button" className="lb-icon-btn lb-pill__close" aria-label="Close Daily" onClick={() => onClose(DAILY_TAB)}>
+								<button type="button" className="lb-icon-btn lb-pill__close" aria-label="Close Journal" onClick={() => onClose(DAILY_TAB)}>
 									<X size={16} strokeWidth={1.75} aria-hidden="true" />
 								</button>
 							</div>

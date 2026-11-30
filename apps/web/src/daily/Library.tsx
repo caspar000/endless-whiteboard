@@ -32,7 +32,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { CatalogueIcon, InlineIconPicker } from '../app/boardLook/iconBridge'
 import { move } from './fields'
-import { WIDGET_GROUPS, repeats, templateBadge, templateSummary, templatesWith, toggleIconTask, toneOf, type Badge, type Tone } from './libraryParts'
+import { WIDGET_GROUPS, previewColumns, repeats, templateBadge, templateSummary, templatesWith, toggleIconTask, toneOf, type Badge, type Tone } from './libraryParts'
 import { newId, withoutTemplate, type BlockContents, type BlockTemplate, type DailySetup, type IconTask, type TaskText, type Widget, type WidgetType } from './model'
 import { updateSetup } from './store'
 import { WIDGET_NAMES } from './widgets'
@@ -571,10 +571,23 @@ export function Sec({ title, count, children }: { title: string; count?: ReactNo
 
 /**
  * The block as it prints: ink on paper, one column wide. A block in the Inspector passes its own icon
- * columns and whether its heading shows.
+ * grid, rows and columns as the page lays them out, and whether its heading shows.
  */
-export function PrintPreview({ setup, name, contents, cols, heading = true }: { setup: DailySetup; name: string; contents: BlockContents; cols?: number; heading?: boolean }) {
+export function PrintPreview({
+	setup,
+	name,
+	contents,
+	grid = {},
+	heading = true,
+}: {
+	setup: DailySetup
+	name: string
+	contents: BlockContents
+	grid?: { rows?: number; cols?: number }
+	heading?: boolean
+}) {
 	const tasks = contents.iconTaskIds.flatMap((id) => setup.iconTasks.find((t) => t.id === id) ?? [])
+	const cols = previewColumns(tasks.length, grid)
 	return (
 		<div className="lb-daily-lib__print" aria-label="Print preview">
 			{heading && <span className="lb-daily-lib__ptitle">{name.trim() || 'Untitled template'}</span>}

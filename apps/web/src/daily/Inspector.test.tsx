@@ -115,6 +115,19 @@ describe('the Inspector with a widget selected', () => {
 		expect(shown?.config.hideTitle).toBe(true)
 	})
 
+	it('previews the icon grid as the page lays it out, from the rows alone too', () => {
+		render(<Harness start={block()} />)
+		const n = current.templates[0]!.iconTaskIds.length
+		fireEvent.click(screen.getByRole('tab', { name: 'Look' }))
+		const tiles = () => panel().getByLabelText('Print preview').querySelector<HTMLElement>('.lb-daily-lib__ptiles')!
+		expect(tiles().style.gridTemplateColumns).toBe('')
+		fireEvent.change(panel().getByRole('combobox', { name: 'Rows' }), { target: { value: '2' } })
+		expect(shown?.config.iconRows).toBe(2)
+		expect(tiles().style.gridTemplateColumns).toBe(`repeat(${Math.ceil(n / 2)}, minmax(0, 1fr))`)
+		fireEvent.change(panel().getByRole('combobox', { name: 'Columns' }), { target: { value: '1' } })
+		expect(tiles().style.gridTemplateColumns).toBe('repeat(1, minmax(0, 1fr))')
+	})
+
 	it('asks before it removes, from the footer', () => {
 		const onRemove = vi.fn()
 		render(<Harness start={block()} onRemove={onRemove} />)

@@ -649,7 +649,7 @@ function LookSection({ setup, widget, onChange, set }: { setup: DailySetup; widg
 							{side(widget.config.iconCols, 'column', (iconCols) => set({ iconCols }))}
 						</div>
 						<p className="lb-daily-lib__hint lb-daily-insp__hint">The icons grow or shrink to fill the grid. The checklist takes the room under it.</p>
-						<PrintPreview setup={setup} name={title} contents={widget.config.contents ?? template ?? { iconTaskIds: [], items: [] }} cols={widget.config.iconCols} heading={!widget.config.hideTitle} />
+						<PrintPreview setup={setup} name={title} contents={widget.config.contents ?? template ?? { iconTaskIds: [], items: [] }} grid={{ rows: widget.config.iconRows, cols: widget.config.iconCols }} heading={!widget.config.hideTitle} />
 					</section>
 					<section className="lb-daily-lib__sec" aria-label="Heading">
 						<SwitchRow label="Show the heading" desc="Prints the name above the icons." checked={!widget.config.hideTitle} onChange={(shown) => set({ hideTitle: !shown })} />

@@ -1,4 +1,4 @@
-import { DAILY_WIDGETS, REVIEW_WIDGETS, templateUse, type BlockContents, type BlockTemplate, type DailySetup, type Widget, type WidgetType } from './model'
+import { DAILY_WIDGETS, REVIEW_WIDGETS, fitTiles, templateUse, type BlockContents, type BlockTemplate, type DailySetup, type Widget, type WidgetType } from './model'
 
 /** The Library's plain parts, apart from its React so they can be tested. */
 
@@ -37,6 +37,16 @@ export function toneOf(group: WidgetGroup, type: WidgetType): Tone {
 export function widgetTone(type: WidgetType): Tone {
 	for (const group of [...WIDGET_GROUPS.daily, ...WIDGET_GROUPS.review]) if (group.types.includes(type)) return toneOf(group, type)
 	return 'blue'
+}
+
+/**
+ * How many columns a print preview draws `n` tiles in, as the page does (`fitTiles`): set by hand, or
+ * worked out from the rows. With both on Auto the page picks the arrangement that fills the block's own
+ * box, which a preview doesn't have, so it says nothing and the preview fills its own width.
+ */
+export function previewColumns(n: number, grid: { rows?: number; cols?: number }): number | undefined {
+	if (!n || (!grid.rows && !grid.cols)) return undefined
+	return fitTiles(n, { width: 1, height: 1 }, grid, { gap: 0, min: 0, max: 1 }).cols
 }
 
 /** Where a widget sits, as people count: `Col 1 · Row 3–4`. */

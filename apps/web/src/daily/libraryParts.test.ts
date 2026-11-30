@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PAGE_WIDGETS, WIDGET_GROUPS, placeOf, templateBadge, templateSummary, templatesWith, toggleIconTask, widgetTone } from './libraryParts'
+import { PAGE_WIDGETS, WIDGET_GROUPS, placeOf, previewColumns, templateBadge, templateSummary, templatesWith, toggleIconTask, widgetTone } from './libraryParts'
 import { defaultSetup, type DailySetup, type Widget } from './model'
 
 const setup = (): DailySetup => defaultSetup('2026-11-30')
@@ -50,6 +50,21 @@ describe('widgetTone', () => {
 		expect(widgetTone('physical')).toBe('red')
 		expect(widgetTone('pick')).toBe('yellow')
 		expect(widgetTone('habits')).toBe('green')
+	})
+})
+
+describe('previewColumns', () => {
+	it('lays the tiles out as the page does: columns by hand, or worked out from the rows', () => {
+		expect(previewColumns(6, { rows: 1 })).toBe(6)
+		expect(previewColumns(6, { rows: 2 })).toBe(3)
+		expect(previewColumns(5, { rows: 2 })).toBe(3)
+		expect(previewColumns(6, { cols: 4 })).toBe(4)
+		expect(previewColumns(6, { rows: 3, cols: 2 })).toBe(2)
+	})
+
+	it('says nothing with both on Auto, or with no tiles', () => {
+		expect(previewColumns(6, {})).toBeUndefined()
+		expect(previewColumns(0, { rows: 2 })).toBeUndefined()
 	})
 })
 

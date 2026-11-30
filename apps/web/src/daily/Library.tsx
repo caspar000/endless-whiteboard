@@ -356,21 +356,18 @@ function WidgetList({
 							const name = widgetName(type)
 							const placed = repeats(type) ? undefined : widgets.find((w) => w.type === type)
 							const Icon = ICONS[type]
-							// Review widgets are one of each: one on the page is selected rather than added again.
-							const only = mode === 'review' && !!placed
+							// One already on the page is selected rather than added again. On the daily page a
+							// second can still be dragged on; the review holds one of each.
 							return (
-								<li key={type} className="lb-daily-lib__wrow" {...dragProps({ kind: 'new', type }, !only)}>
+								<li key={type} className="lb-daily-lib__wrow" {...dragProps({ kind: 'new', type }, !(mode === 'review' && placed))}>
 									<Square tone={toneOf(group, type)}>
 										<Icon size={17} strokeWidth={1.75} aria-hidden="true" />
 									</Square>
 									<span className="lb-daily-lib__text">
-										<span className="lb-daily-lib__name">
-											{name}
-											{placed && !only && <OnPage name={name} onSelect={() => onSelect(placed.id)} />}
-										</span>
+										<span className="lb-daily-lib__name">{name}</span>
 										<span className="lb-daily-lib__desc">{DESCRIPTIONS[type]}</span>
 									</span>
-									{only ? <OnPage name={name} onSelect={() => onSelect(placed.id)} /> : <AddButton aria-label={`Add ${name}`} onAdd={() => onAdd({ kind: 'new', type })} />}
+									{placed ? <OnPage name={name} onSelect={() => onSelect(placed.id)} /> : <AddButton aria-label={`Add ${name}`} onAdd={() => onAdd({ kind: 'new', type })} />}
 								</li>
 							)
 						})}
@@ -473,7 +470,7 @@ function TemplateList({
 								<span className="lb-daily-lib__meta">{templateSummary(t)}</span>
 							</button>
 							<AddButton
-								aria-label={`Add a ${name} block to the page`}
+								aria-label={`Add a block of ${name} to the page`}
 								disabled={mode === 'review'}
 								title={mode === 'review' ? 'Blocks go on the daily page' : undefined}
 								onAdd={() => onAdd({ kind: 'new', type: 'block', templateId: t.id })}

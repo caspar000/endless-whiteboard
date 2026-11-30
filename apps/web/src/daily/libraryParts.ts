@@ -34,11 +34,11 @@ export function toneOf(group: WidgetGroup, type: WidgetType): Tone {
 }
 
 /**
- * Daily widgets usually come once on a page: the Library says when one is there already. A block, a
- * note and a pick are made to repeat, so it says nothing for those.
+ * Most widgets come once on a page: one already there is selected from the Library rather than added
+ * again. A block, a task list, a note and a pick are made to repeat, so the Library always adds those.
  */
 export function repeats(type: WidgetType): boolean {
-	return type === 'block' || type === 'notes' || type === 'pick'
+	return type === 'block' || type === 'tasks' || type === 'notes' || type === 'pick'
 }
 
 export interface Badge {

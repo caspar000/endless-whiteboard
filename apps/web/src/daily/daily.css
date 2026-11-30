@@ -417,6 +417,8 @@
  * second that slides over it, with a way back.
  */
 .lb-daily-lib {
+	/* Its width is the page's column for it: 300px, less on a smaller window or beside the review. */
+	container-type: inline-size;
 	--lib-fast: 160ms;
 	--lib-in: 280ms;
 	--lib-out: 190ms;
@@ -600,6 +602,7 @@
 }
 .lb-daily-lib__rows {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 2px;
 }
 .lb-daily-lib__wrow,
@@ -732,9 +735,20 @@
 	color: var(--lb-text);
 }
 
+/* A narrow Library gives the widget's words the room its coloured square took. */
+@container (max-width: 270px) {
+	.lb-daily-lib__sq {
+		display: none;
+	}
+	.lb-daily-lib__wrow {
+		gap: 8px;
+	}
+}
+
 /* Templates, as cards that show their tiles. */
 .lb-daily-lib__cards {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 8px;
 }
 .lb-daily-lib__card {
@@ -991,6 +1005,7 @@
 
 .lb-daily-lib__l2head {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 6px;
 	margin-bottom: 22px;
 }
@@ -1048,6 +1063,8 @@
 
 .lb-daily-lib__sec {
 	display: grid;
+	/* A track that can shrink, so a field's own width never pushes the section wider than the panel. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: 10px;
 	margin-bottom: 24px;
 }
@@ -1211,6 +1228,7 @@
 }
 .lb-daily-lib__order {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 2px;
 	padding: 4px;
 	border: 1px solid var(--lb-border);
@@ -1264,6 +1282,7 @@
 /* The checklist under the tiles. */
 .lb-daily-lib__checks {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 4px;
 }
 .lb-daily-lib__crow {
@@ -1281,6 +1300,7 @@
 }
 .lb-daily-lib__cinput {
 	flex: 1;
+	width: 0;
 	min-width: 0;
 	padding: 6px 0;
 	border: 0;
@@ -1298,6 +1318,7 @@
 }
 .lb-daily-lib__field {
 	flex: 1;
+	width: 0;
 	min-width: 0;
 	padding: 7px 10px;
 	border: 1px solid var(--lb-border);
@@ -1341,6 +1362,7 @@
 /* A delete, set apart at the end. */
 .lb-daily-lib__danger {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 10px;
 	margin-top: 8px;
 	padding: 14px;
@@ -1412,6 +1434,7 @@
 }
 .lb-daily-lib__uses {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 6px;
 }
 .lb-daily-lib__use {

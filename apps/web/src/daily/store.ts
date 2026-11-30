@@ -4,7 +4,9 @@ import { vaultCache, type VaultStore } from '../app/vaultCache'
 import {
 	defaultSetup,
 	editBase,
+	newMonth,
 	newWeek,
+	readMonth,
 	readPage,
 	readSetup,
 	readWeek,
@@ -12,6 +14,8 @@ import {
 	type DailySetup,
 	type Day,
 	type DayPage,
+	type MonthPlan,
+	type PageKind,
 	type WeekPlan,
 	type Widget,
 } from './model'
@@ -44,11 +48,14 @@ export function updateSetup(change: (setup: DailySetup) => DailySetup): void {
 }
 
 /**
- * A day's layout as it is being edited, not saved until it is said whether the change is that page's
- * alone or the days' after it too. Kept here rather than in the screen, so leaving the daily page and
+ * A page's layout as it is being edited, not saved until it is said whether the change is that page's
+ * alone or the pages' after it too. Kept here rather than in the screen, so leaving the journal and
  * coming back doesn't lose it; never stored, so a reload does.
  */
 export interface LayoutDraft {
+	/** Which page it is of: a day's, a week's review or a month's. */
+	kind: PageKind
+	/** The page's own day: a day, a week's Monday or a month's first day. */
 	day: Day
 	/** The layout the day had when the editing began: what "all future pages" takes the changes from. */
 	base: Widget[]
@@ -59,6 +66,7 @@ export const layoutDraft = atom<LayoutDraft | null>('lifeboard:daily-layout-draf
 
 export const dailyPages = keyedStore<DayPage>('lifeboard:daily-pages', readPage, (p) => p.date)
 export const dailyWeeks = keyedStore<WeekPlan>('lifeboard:daily-weeks', readWeek, (w) => w.week)
+export const dailyMonths = keyedStore<MonthPlan>('lifeboard:daily-months', readMonth, (m) => m.month)
 
 /**
  * Changes a day's page: the stored one as it is now, with what the page shows and hasn't stored yet
@@ -70,6 +78,10 @@ export function updatePage(date: Day, change: (page: DayPage) => DayPage, shown?
 
 export function updateWeek(week: Day, change: (plan: WeekPlan) => WeekPlan): void {
 	dailyWeeks.put(week, change(dailyWeeks.one(week) ?? newWeek(week)))
+}
+
+export function updateMonth(month: Day, change: (plan: MonthPlan) => MonthPlan): void {
+	dailyMonths.put(month, change(dailyMonths.one(month) ?? newMonth(month)))
 }
 
 const VAULT = vaultCache('daily', [
@@ -84,6 +96,7 @@ const VAULT = vaultCache('daily', [
 	},
 	{ key: 'dailyPages', cacheKey: 'lifeboard:dailyPages', get: dailyPages.get, replace: dailyPages.replace, listen: dailyPages.setPersistence },
 	{ key: 'dailyWeeks', cacheKey: 'lifeboard:dailyWeeks', get: dailyWeeks.get, replace: dailyWeeks.replace, listen: dailyWeeks.setPersistence },
+	{ key: 'dailyMonths', cacheKey: 'lifeboard:dailyMonths', get: dailyMonths.get, replace: dailyMonths.replace, listen: dailyMonths.setPersistence },
 ] as VaultStore[])
 
 export const loadDaily = VAULT.load

@@ -2,9 +2,7 @@ import type { JournalPage } from '../app/useHashRoute'
 import type { BoardMeta } from '../boards/boardIndex'
 import { DailyScreen } from './DailyScreen'
 import type { JournalTarget } from './journalNav'
-import { isDay, today } from './model'
-import { WeekList } from './WeekList'
-import { WeekReview } from './WeekReview'
+import { MonthList, WeekList } from './WeekList'
 
 export interface JournalScreenProps {
 	day: string | undefined
@@ -14,9 +12,9 @@ export interface JournalScreenProps {
 	onOpenBoard: (board: BoardMeta) => void
 }
 
-/** The journal: a day's page, the list of weekly reviews, or one week's review. */
+/** The journal: a day's page, a list of the weekly or the monthly reviews, or one week's or month's review. */
 export default function JournalScreen({ day, page, boards, onNavigate, onOpenBoard }: JournalScreenProps) {
 	if (page === 'weeks') return <WeekList onNavigate={onNavigate} />
-	if (page === 'week') return <WeekReview day={day && isDay(day) ? day : today()} onNavigate={onNavigate} />
-	return <DailyScreen day={day} boards={boards} onNavigate={onNavigate} onOpenBoard={onOpenBoard} />
+	if (page === 'months') return <MonthList onNavigate={onNavigate} />
+	return <DailyScreen day={day} kind={page === 'week' ? 'review' : page === 'month' ? 'month' : 'daily'} boards={boards} onNavigate={onNavigate} onOpenBoard={onOpenBoard} />
 }

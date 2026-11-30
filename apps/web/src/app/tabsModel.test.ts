@@ -57,6 +57,13 @@ describe('parseTabs', () => {
 		expect(parseTabs(raw).tabs[0]!.route).toEqual({ view: 'daily', day: '2026-11-29', page: 'week' })
 	})
 
+	it('keeps a tab on a month’s review or on the list of months', () => {
+		// The journal has one tab, so each is read on its own.
+		const read = (route: object) => parseTabs(JSON.stringify({ tabs: [{ id: 'j', route }], activeId: 'j' })).tabs[0]!.route
+		expect(read({ view: 'daily', day: '2026-12-01', page: 'month' })).toEqual({ view: 'daily', day: '2026-12-01', page: 'month' })
+		expect(read({ view: 'daily', page: 'months' })).toEqual({ view: 'daily', page: 'months' })
+	})
+
 	it('falls back to no tabs', () => {
 		expect(parseTabs('not json')).toEqual(EMPTY_TABS)
 		expect(parseTabs(null)).toEqual(EMPTY_TABS)

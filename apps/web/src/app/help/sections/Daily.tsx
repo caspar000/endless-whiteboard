@@ -1,7 +1,7 @@
 import { Section, type SectionProps } from '../kit'
 
 /**
- * The journal (the daily page, DARK-17, and the weekly review), from the user's side. No demo: it is a screen of its own, one click away in
+ * The journal (the daily page, DARK-17, and the weekly and monthly reviews), from the user's side. No demo: it is a screen of its own, one click away in
  * the sidebar. Command names are the palette titles in `appCommands.ts`; change them together.
  */
 export function Daily(_props: SectionProps) {
@@ -11,8 +11,8 @@ export function Daily(_props: SectionProps) {
 				<p>
 					<strong>Journal</strong> in the sidebar (or ⌘K → <em>Open today’s daily page</em>) opens today’s
 					page in a tab of its own, beside the boards': an A5 sheet with the week running across the top.
-					<strong> Day</strong> and <strong>Week</strong> at the start of the top bar switch between
-					the daily page and the weekly reviews. The arrows and <strong>Today</strong>{' '}
+					<strong> Day</strong>, <strong>Week</strong> and <strong>Month</strong> at the start of the top
+					bar switch between the daily page, the weekly reviews and the monthly ones. The arrows and <strong>Today</strong>{' '}
 					move between days, and each day in the week strip shows its focus and how much of it is done.
 					Every day has its own page, kept in your vault, so it follows you to every device.
 				</p>
@@ -21,8 +21,11 @@ export function Daily(_props: SectionProps) {
 					the Library on the left holds them, grouped by what they are for: drag one onto a free cell, or
 					press <em>Add</em> to put it in the first gap. A widget already on the page says <em>On page</em>;
 					press that to select it, and Add still puts another on the page. Drag a widget by its grip to move it, and drag its bottom edge (or use the Inspector) to
-					change its height. Select one to change it in the Inspector on the right; its arrows under{' '}
-					<em>Move</em> move it a cell at a time. <strong>Print</strong> prints the page on one A5 sheet.
+					change its height. Select one to change it in the Inspector on the right, drawn as the Library is:{' '}
+					<em>Contents</em> holds its template and tasks, <em>Layout</em> a map of the page with its height
+					and arrows that move it a cell at a time, and <em>Look</em> its name, icon grid and heading.{' '}
+					<em>Remove from layout</em> stays at the bottom, and asks first. <strong>Print</strong> prints the
+					page on one A5 sheet.
 				</p>
 				<p>
 					On a narrower window the page has one panel beside it, and a switch over it picks the Library or
@@ -58,7 +61,7 @@ export function Daily(_props: SectionProps) {
 				</p>
 				<p>
 					A block’s icons sit on a grid that fills the room its checklist leaves, and grow or shrink with
-					the block. Set its rows and columns in the Inspector (2 × 4, 1 × 4, 2 × 2), or leave them on Auto
+					the block. Set its rows and columns on the Inspector’s <em>Look</em> tab (2 × 4, 1 × 4, 2 × 2), or leave them on Auto
 					for the largest tiles that fit. Turn off <em>Show the heading</em> to fit a row of icons into a
 					single row of the page.
 				</p>
@@ -72,7 +75,8 @@ export function Daily(_props: SectionProps) {
 				<p>
 					The <strong>areas</strong> you rotate through (Music, Game dev, Art…) and the{' '}
 					<strong>cycles</strong> made of them (W1: Music &amp; Game dev) are your own: change them in the
-					Inspector’s page settings, with no widget selected. Pick each week’s cycle by hand from the week
+					Inspector’s page settings, with no widget selected: <em>Areas</em> holds the areas and the kinds of
+					fast, <em>Week</em> the cycles, and <em>Numbers</em> the numbers you track. Pick each week’s cycle by hand from the week
 					strip; it never moves on by itself. A week’s days take its areas in turn, unless its evenings
 					were planned in the review, and the page header changes one day’s focus.{' '}
 					<strong>Focus of the day</strong> shows that area’s tasks, the ones every day of it has and the
@@ -110,24 +114,51 @@ export function Daily(_props: SectionProps) {
 					star in the week strip.
 				</p>
 				<p>
-					The review is read from top to bottom, in three steps. <strong>Look back</strong> is filled
-					in from the daily pages: headline numbers against the week before, the seven days with their
-					focus and daily pick (a day opens its page), a grid of the habits and numbers you choose with
-					each row’s total and its last four weeks, and the week’s tasks to tick off.{' '}
-					<strong>Reflect</strong> is what you write: your own questions, creative progress per area,
-					and your log lists. The answer to the last question comes back at the top of the next week’s
-					review with <em>Did it</em>, <em>Partly</em> and <em>No</em>, and an area’s goal left empty
-					shows what you wrote as its next a week before. <strong>Plan next week</strong> sets its cycle
-					and what each evening goes to (click an evening to change it), warns when an area has been
-					squeezed out of the evenings, lists what the week leaves behind to keep or drop (its own tasks
-					not done, and day tasks carried for a week or more), and takes next week’s tasks.{' '}
+					The review is an A4 page built from widgets, as the daily page is. <strong>Next week</strong>{' '}
+					sets the coming week’s cycle and what each evening goes to, picked from a list.{' '}
+					<strong>Weekly tasks</strong> takes next week’s tasks and lists what this week leaves behind
+					to keep or drop: its own tasks not done, and day tasks carried for a week or more. The rest
+					is gathered from the daily pages: a habit grid whose rows you choose, each with a target, a
+					total and its last four weeks, the week’s numbers against the week before, your log lists,
+					creative progress per area, your own reflection questions and the week’s picks with their
+					impressions. Next week warns when an area has had too few of the last weeks’ evenings; the
+					whole rotation check is in the monthly review. The answer to the last question comes
+					back at the top of the next week’s reflection with <em>Did it</em>, <em>Partly</em> and{' '}
+					<em>No</em>, and an area’s goal left empty shows what you wrote as its next a week before.{' '}
 					<strong>Finish review</strong> marks the week as reviewed in the list; it can still be changed,
 					and <em>Reopen</em> takes the mark off.
 				</p>
 				<p>
-					<strong>Settings</strong> on the review chooses which parts it has and what each shows: the
-					rows of the numbers and of the grid, the questions, the areas, the log lists and the review
-					day. A part switched off keeps its settings. They are every week’s at once.
+					<strong>Edit layout</strong> works as on the daily page: the Library adds a widget, a click
+					selects one, and the Inspector changes what it shows, its place and its height.{' '}
+					<strong>Save…</strong> asks the same question too: <em>Only this review</em>, or{' '}
+					<em>This and all future reviews</em>. Reviews from before a change keep the layout and the
+					questions they were written with. On a phone the review’s widgets are a column.
+				</p>
+			</Section>
+
+			<Section title="The monthly review">
+				<p>
+					<strong>Month</strong> in the switch lists every month, newest first (⌘K →{' '}
+					<em>Open all monthly reviews</em>), and a month opens its review (⌘K →{' '}
+					<em>Open this month’s review</em>). A week belongs to the month its Thursday is in, so
+					every week is in one month and a month has four or five.
+				</p>
+				<p>
+					The monthly review is a review of the weekly ones, on a page built the same way.{' '}
+					<strong>The weeks</strong> puts them side by side: each week’s cycle, whether it was reviewed
+					and what it wrote, and a week opens its review. <strong>Habit calendar</strong> has a column
+					for every day of the month, <strong>Numbers by week</strong> each week’s totals beside the
+					month’s, and <strong>Rotation check</strong> how the month’s evenings were shared between
+					your areas, with whether that is working. <strong>Logs of the month</strong> and{' '}
+					<strong>Picks of the month</strong> gather what the weeks logged and drew.{' '}
+					<strong>Reflection</strong> takes your own questions for the month.
+				</p>
+				<p>
+					It plans ahead too. <strong>Goals</strong> takes one goal per area for the coming month,
+					under the one you set a month ago; a month’s goals show on the creative cards of its weekly
+					reviews. <strong>Next month</strong> gives each of the coming month’s weeks its cycle.{' '}
+					<strong>Finish review</strong> marks the month as reviewed in the list.
 				</p>
 			</Section>
 		</>

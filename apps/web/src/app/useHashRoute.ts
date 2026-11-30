@@ -35,8 +35,8 @@ export type Route =
 	 */
 	| { view: 'daily'; day?: string; page?: JournalPage }
 
-/** A journal page that isn't a day's: the list of weeks, or one week's review. */
-export type JournalPage = 'weeks' | 'week'
+/** A journal page that isn't a day's: the list of weeks or of months, or one week's or month's review. */
+export type JournalPage = 'weeks' | 'week' | 'months' | 'month'
 
 function parseHash(hash: string): Route {
 	if (hash === '#/settings') return { view: 'settings' }
@@ -55,9 +55,9 @@ function parseHash(hash: string): Route {
 	const help = /^#\/help\/([a-z-]+)$/.exec(hash)
 	if (help) return { view: 'help', section: help[1]! }
 	if (hash === '#/journal' || hash === '#/daily') return { view: 'daily' }
-	if (hash === '#/journal/weeks') return { view: 'daily', page: 'weeks' }
-	const journal = /^#\/journal\/(week\/)?(\d{4}-\d{2}-\d{2})$/.exec(hash)
-	if (journal) return journal[1] ? { view: 'daily', day: journal[2]!, page: 'week' } : { view: 'daily', day: journal[2]! }
+	if (hash === '#/journal/weeks' || hash === '#/journal/months') return { view: 'daily', page: hash === '#/journal/weeks' ? 'weeks' : 'months' }
+	const journal = /^#\/journal\/(?:(week|month)\/)?(\d{4}-\d{2}-\d{2})$/.exec(hash)
+	if (journal) return journal[1] ? { view: 'daily', day: journal[2]!, page: journal[1] as 'week' | 'month' } : { view: 'daily', day: journal[2]! }
 	// Links from when the journal was the daily page alone, which an installed app's shortcut still is.
 	const daily = /^#\/daily\/(\d{4}-\d{2}-\d{2})(\/review)?$/.exec(hash)
 	if (daily) return daily[2] ? { view: 'daily', day: daily[1]!, page: 'week' } : { view: 'daily', day: daily[1]! }
@@ -78,9 +78,9 @@ function toHash(route: Route): string {
 	}
 	if (route.view === 'help') return route.section ? `#/help/${route.section}` : '#/help'
 	if (route.view === 'daily') {
-		if (route.page === 'weeks') return '#/journal/weeks'
+		if (route.page === 'weeks' || route.page === 'months') return `#/journal/${route.page}`
 		if (!route.day) return '#/journal'
-		return route.page === 'week' ? `#/journal/week/${route.day}` : `#/journal/${route.day}`
+		return route.page ? `#/journal/${route.page}/${route.day}` : `#/journal/${route.day}`
 	}
 	const suffix = route.seedDemo ? '?demo=1' : ''
 	return `#/board/${encodeURIComponent(route.boardId)}${suffix}`

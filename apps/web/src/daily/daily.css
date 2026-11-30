@@ -173,7 +173,7 @@
 }
 .lb-daily-week__days {
 	display: grid;
-	grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.3fr);
+	grid-template-columns: repeat(7, minmax(0, 1fr));
 	gap: 8px;
 	flex: 1;
 	min-width: 0;
@@ -217,23 +217,6 @@
 	font-size: 20px;
 	font-weight: 600;
 	letter-spacing: 0;
-}
-.lb-daily-day--review {
-	border-color: color-mix(in srgb, var(--lb-star) 40%, var(--lb-border));
-	background: color-mix(in srgb, var(--lb-star) 8%, var(--lb-surface));
-}
-.lb-daily-day--review[aria-pressed='true'] {
-	border-color: var(--lb-star);
-	box-shadow: 0 0 0 1px var(--lb-star);
-}
-.lb-daily-day__review {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	color: var(--lb-star);
-	letter-spacing: 0;
-	text-transform: none;
-	font-size: 12px;
 }
 .lb-daily-ring {
 	display: inline-flex;
@@ -374,12 +357,6 @@
 .lb-daily--editing .lb-daily__body {
 	grid-template-columns: 300px minmax(0, 1fr) 320px;
 }
-.lb-daily--review.lb-daily--editing .lb-daily__body {
-	grid-template-columns: 230px minmax(0, 1fr) 260px;
-}
-.lb-daily--review .lb-daily__frame {
-	overflow-y: auto;
-}
 
 .lb-daily-panel {
 	display: flex;
@@ -517,7 +494,7 @@
 .lb-daily-lib__rail {
 	position: relative;
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
 	margin: 0 12px;
 	border-bottom: 1px solid var(--lb-border);
 }
@@ -558,7 +535,7 @@
 	position: absolute;
 	left: 0;
 	bottom: -1px;
-	width: calc(100% / 3);
+	width: calc(100% / var(--n, 3));
 	height: 2px;
 	pointer-events: none;
 	transform: translateX(calc(var(--i, 0) * 100%));
@@ -1476,18 +1453,416 @@
 	border-color: var(--lb-text-faint);
 }
 
-/* --------------------------------------------------------------------------- inspector */
-
-.lb-daily-inspector__what {
+/*
+ * The Inspector (DARK-21), drawn with the Library's parts above: the widget it shows, the Library's
+ * rail with Contents, Layout and Look, and Remove in a footer that stays at the bottom.
+ */
+.lb-daily-insp__where {
+	color: var(--lb-text-dim);
+}
+.lb-daily-inspector .lb-daily-lib__head > .lb-daily-lib__add {
+	margin: -6px -8px -6px 0;
+}
+.lb-daily-insp__ident {
 	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	margin: 0;
+	align-items: center;
+	gap: 12px;
+	margin: 0 12px 6px;
 	padding: 10px 12px;
+	border: 1px solid var(--lb-border);
+	border-radius: 14px;
+	background: var(--lb-surface);
+}
+.lb-daily-insp__identname {
+	min-width: 0;
+	overflow: hidden;
+	font-weight: 600;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.lb-daily-insp__place {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+.lb-daily-insp__place svg {
+	color: var(--lb-money);
+}
+.lb-daily-insp__scroll {
+	padding: 16px 14px 20px;
+}
+.lb-daily-insp__scroll > :last-child {
+	margin-bottom: 0;
+}
+.lb-daily-insp__scroll .lb-daily-lib__dashed {
+	margin-top: 0;
+}
+.lb-daily-insp__hint {
+	display: block;
+	color: var(--lb-text-dim);
+	line-height: 1.5;
+}
+.lb-daily-insp__explain {
+	margin: 0 0 16px;
+}
+.lb-daily-insp__wide {
+	flex: none;
+	width: 100%;
+}
+.lb-daily-insp__sechead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+/* The template card: what the block follows, a choice of the others, and what that means. */
+.lb-daily-insp__card {
+	border: 1px solid var(--lb-border);
+	border-radius: 14px;
+	background: var(--lb-surface);
+}
+.lb-daily-insp__tplbtn {
+	width: 100%;
+	padding: 12px 14px;
+	border-radius: 14px 14px 0 0;
+}
+.lb-daily-insp__chevdown {
+	margin-left: auto;
+}
+.lb-daily-insp__tplbtn:hover .lb-daily-insp__chevdown {
+	transform: none;
+}
+.lb-daily-insp__tplbtn[aria-expanded='true'] .lb-daily-insp__chevdown {
+	transform: rotate(180deg);
+}
+.lb-daily-insp__choices {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 2px;
+	padding: 4px;
+	border-top: 1px solid var(--lb-border);
+}
+.lb-daily-insp__choice {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	padding: 7px 10px;
+	border: 0;
+	border-radius: 10px;
+	background: none;
+	text-align: left;
+	cursor: pointer;
+	transition: background var(--lib-fast);
+}
+.lb-daily-insp__choice:hover {
+	background: var(--lb-surface-2);
+}
+.lb-daily-insp__choice[aria-pressed='true'] {
+	background: var(--lb-accent-tint);
+}
+.lb-daily-insp__choice svg {
+	flex: none;
+	color: var(--lb-accent);
+}
+.lb-daily-insp__status {
+	display: grid;
+	gap: 4px;
+	padding: 12px 14px;
+	border-top: 1px solid var(--lb-border);
+}
+.lb-daily-insp__line {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	color: var(--lb-text-dim);
+	font-size: 12px;
+	line-height: 1.5;
+}
+.lb-daily-insp__line svg {
+	flex: none;
+	margin-top: 2px;
+	color: var(--lb-accent);
+}
+.lb-daily-insp__line[data-tone='changed'] svg {
+	color: var(--lb-star);
+}
+.lb-daily-insp__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	margin-left: 14px;
+}
+
+/* Layout: a map of the page's grid, the height and a pad of arrows. */
+.lb-daily-insp__map {
+	display: grid;
+	gap: 3px;
+	height: 252px;
+	padding: 6px;
+	border: 1px solid var(--lb-border);
+	border-radius: 14px;
+	background-color: var(--lb-bg);
+	background-image: radial-gradient(var(--lb-border-strong) 1px, transparent 1.5px);
+	background-size: 12px 12px;
+}
+.lb-daily-insp__mw {
+	display: flex;
+	align-items: flex-start;
+	gap: 4px;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	padding: 3px 6px;
+	border: 1px solid var(--lb-border);
+	border-radius: 6px;
+	background: var(--lb-surface);
+	color: var(--lb-text-faint);
+	font-size: 9.5px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	line-height: 1.4;
+	text-transform: uppercase;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.lb-daily-insp__mw > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.lb-daily-insp__mw.is-selected {
+	border-color: var(--lb-accent);
+	background: color-mix(in srgb, var(--lb-accent) 14%, var(--lb-surface));
+	color: var(--lb-text);
+	box-shadow: 0 0 0 1px var(--lb-accent);
+}
+.lb-daily-insp__mw.is-selected svg {
+	flex: none;
+	margin-top: 1px;
+	color: var(--lb-accent);
+}
+.lb-daily-insp__controls {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 16px;
+}
+.lb-daily-insp__ctl {
+	display: grid;
+	justify-items: start;
+	gap: 8px;
+}
+.lb-daily-insp__stepper {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 3px;
 	border: 1px solid var(--lb-border);
 	border-radius: 12px;
 	background: var(--lb-surface);
 }
+.lb-daily-insp__stepper output {
+	min-width: 58px;
+	font-weight: 550;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+.lb-daily-insp__ib {
+	display: inline-grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 1px solid var(--lb-border);
+	border-radius: 9px;
+	background: var(--lb-surface);
+	color: var(--lb-text-dim);
+	cursor: pointer;
+	transition:
+		background var(--lib-fast),
+		color var(--lib-fast);
+}
+.lb-daily-insp__stepper .lb-daily-insp__ib {
+	border-color: transparent;
+	background: none;
+}
+.lb-daily-insp__ib:hover:not(:disabled) {
+	background: var(--lb-surface-hover);
+	color: var(--lb-text);
+}
+.lb-daily-insp__ib:disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+.lb-daily-insp__pad {
+	display: grid;
+	grid-template-columns: repeat(3, 32px);
+	grid-auto-rows: 32px;
+	gap: 4px;
+}
+.lb-daily-insp__paddot {
+	display: grid;
+	place-items: center;
+	color: var(--lb-text-faint);
+}
+
+/* Look: the name, the icon grid over its print preview, the heading. */
+.lb-daily-insp__gridsel {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--lb-text-faint);
+}
+
+/* A setting switched on or off. */
+.lb-daily-insp__srow {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.lb-daily-insp__srow label {
+	cursor: pointer;
+}
+.lb-daily-insp__switch {
+	position: relative;
+	flex: none;
+	width: 36px;
+	height: 20px;
+	margin: 0;
+	border-radius: 999px;
+	background: var(--lb-surface-2);
+	box-shadow: inset 0 0 0 1px var(--lb-border-strong);
+	appearance: none;
+	cursor: pointer;
+	transition: background var(--lib-fast);
+}
+.lb-daily-insp__switch::before {
+	content: '';
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: var(--lb-text-dim);
+	transition:
+		transform var(--lib-fast) var(--lib-ease-out),
+		background var(--lib-fast);
+}
+.lb-daily-insp__switch:checked {
+	background: var(--lb-accent);
+	box-shadow: none;
+}
+.lb-daily-insp__switch:checked::before {
+	transform: translateX(16px);
+	background: var(--lb-on-accent);
+}
+
+/* Chips without a tile: numbers, and the areas a week cycle takes. */
+.lb-daily-insp__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.lb-daily-insp__chip {
+	flex: none;
+	max-width: 100%;
+	padding: 5px 10px;
+}
+.lb-daily-insp__dot {
+	flex: none;
+	width: 10px;
+	height: 10px;
+	border-radius: 3px;
+}
+
+/* Page settings: rows in a box, as the Library's print order. */
+.lb-daily-insp__box {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 2px;
+	padding: 4px;
+	border: 1px solid var(--lb-border);
+	border-radius: 10px;
+	background: var(--lb-surface);
+}
+.lb-daily-insp__row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	padding: 2px 2px 2px 8px;
+	border-radius: 8px;
+	transition: background var(--lib-fast);
+}
+.lb-daily-insp__row:focus-within {
+	background: var(--lb-surface-2);
+}
+.lb-daily-insp__color {
+	flex: none;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	cursor: pointer;
+}
+.lb-daily-insp__color::-webkit-color-swatch-wrapper {
+	padding: 0;
+}
+.lb-daily-insp__color::-webkit-color-swatch {
+	border: 0;
+	border-radius: 6px;
+}
+.lb-daily-insp__color::-moz-color-swatch {
+	border: 0;
+	border-radius: 6px;
+}
+.lb-daily-insp__unit {
+	flex: none;
+	width: 60px;
+	padding: 4px 8px;
+}
+.lb-daily-insp__total {
+	flex: none;
+	width: auto;
+	padding: 4px 6px;
+}
+.lb-daily-insp__cycle {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+	padding: 4px 4px 10px;
+	border: 1px solid var(--lb-border);
+	border-radius: 12px;
+	background: var(--lb-surface);
+}
+.lb-daily-insp__cycle > .lb-daily-insp__chips {
+	padding: 0 6px;
+}
+
+/* Remove, at the bottom whichever tab is open. */
+.lb-daily-insp__foot {
+	flex: none;
+	padding: 12px;
+	border-top: 1px solid var(--lb-border);
+}
+.lb-daily-insp__remove {
+	justify-content: center;
+	width: 100%;
+	padding: 9px 12px;
+}
+.lb-daily-insp__confirm {
+	display: grid;
+	gap: 10px;
+}
+
+/* ------------------------------------------------------------------- the forms' parts */
+
 .lb-daily-field {
 	display: flex;
 	flex-direction: column;
@@ -1555,16 +1930,6 @@
 	background: none;
 	cursor: pointer;
 }
-.lb-daily-stepper {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-}
-.lb-daily-stepper .lb-daily-iconbtn {
-	width: 28px;
-	height: 28px;
-	border: 1px solid var(--lb-border);
-}
 .lb-daily-textlist,
 .lb-daily-tracks {
 	display: flex;
@@ -1575,11 +1940,6 @@
 	display: flex;
 	align-items: center;
 	gap: 4px;
-}
-.lb-daily-textlist__name {
-	flex: 1;
-	min-width: 0;
-	font-size: 12px;
 }
 .lb-daily-track {
 	display: flex;
@@ -1599,20 +1959,6 @@
 }
 .lb-daily-toggle input {
 	accent-color: var(--lb-accent);
-}
-.lb-daily-danger {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: 6px;
-	margin-top: 4px;
-	padding: 8px;
-	border: 1px solid var(--lb-danger-line);
-	border-radius: 10px;
-	background: var(--lb-danger-tint);
-	color: var(--lb-danger);
-	font: inherit;
-	cursor: pointer;
 }
 
 /*
@@ -1972,11 +2318,6 @@
 	color: var(--lb-text);
 	cursor: pointer;
 }
-.lb-daily-tile--small {
-	width: 26px;
-	height: 26px;
-	border-radius: 6px;
-}
 .lb-daily-tile__icon {
 	display: grid;
 	place-items: center;
@@ -2289,82 +2630,18 @@
 
 /* ---------------------------------------------------------------------------- the review */
 
-.lb-review-next {
-	display: grid;
-	grid-template-columns: 220px minmax(0, 1fr);
-	gap: 16px;
-}
-.lb-review-next__cycle,
-.lb-review-next__evenings {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-}
-.lb-review-next__days {
-	display: grid;
-	grid-template-columns: repeat(7, minmax(0, 1fr));
-	gap: 6px;
-}
-.lb-review-next__day {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	padding: 6px;
-	border: 1px solid var(--lb-border);
-	border-radius: 8px;
-	font-size: 10px;
-}
-.lb-review-next__day .lb-daily-chip {
-	justify-content: center;
-}
 .lb-review-next__note {
 	height: 20px;
 	font-size: 10px;
 	border-style: dashed;
 }
 
-.lb-review-bars {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-	font-size: 11px;
-}
-.lb-review-bars li {
-	display: grid;
-	grid-template-columns: 70px minmax(0, 1fr) 20px;
-	align-items: center;
-	gap: 6px;
-}
-.lb-review-bars__track {
-	height: 5px;
-	border-radius: 3px;
-	background: var(--lb-border);
-	overflow: hidden;
-}
-.lb-review-bars__track span {
-	display: block;
-	height: 100%;
-}
-.lb-review-bars__n {
-	text-align: right;
-}
 .lb-review-warn {
 	display: flex;
 	align-items: center;
 	gap: 4px;
 	margin: 0;
 	color: var(--lb-star);
-	font-size: 11px;
-}
-.lb-review-q {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 6px;
-	flex-wrap: wrap;
 	font-size: 11px;
 }
 
@@ -2412,141 +2689,6 @@
 	color: var(--lb-star);
 }
 
-.lb-review-grid {
-	width: 100%;
-	border-collapse: collapse;
-	font-size: 11px;
-}
-.lb-review-grid th,
-.lb-review-grid td {
-	padding: 2px 4px;
-	border-bottom: 1px solid var(--lb-border);
-	text-align: center;
-	font-weight: 400;
-}
-.lb-review-grid thead th {
-	color: var(--lb-text-faint);
-	font-size: 10px;
-	text-transform: uppercase;
-}
-.lb-review-grid thead th[aria-current='date'] {
-	color: var(--lb-text);
-}
-.lb-review-grid tbody th {
-	text-align: left;
-}
-.lb-review-grid__total {
-	font-weight: 600 !important;
-}
-
-.lb-review-numbers {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-	gap: 6px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-.lb-review-numbers li {
-	display: flex;
-	flex-direction: column;
-	padding: 4px 8px;
-	border: 1px solid var(--lb-border);
-	border-radius: 8px;
-	font-size: 11px;
-}
-.lb-review-numbers strong {
-	font-size: 16px;
-}
-.lb-review-numbers small {
-	font-size: 11px;
-	font-weight: 400;
-	color: var(--lb-text-dim);
-}
-
-.lb-review-creative {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-	gap: 8px;
-}
-.lb-review-creative__card {
-	display: flex;
-	flex-direction: column;
-	gap: 1px;
-	padding: 4px 8px;
-	border: 1px solid var(--lb-border);
-	border-radius: 8px;
-}
-.lb-review-creative__line {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	font-size: 11px;
-	color: var(--lb-text-dim);
-}
-.lb-review-creative__line span {
-	width: 32px;
-}
-.lb-review-creative__line .lb-daily-input {
-	height: 18px;
-	border-width: 0 0 1px;
-	border-radius: 0;
-	background: none;
-}
-
-.lb-review-reflection {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-	gap: 10px;
-	height: 100%;
-}
-.lb-review-reflection label {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-}
-
-.lb-review-picks {
-	display: grid;
-	grid-template-columns: repeat(7, minmax(0, 1fr));
-	gap: 8px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-.lb-review-picks li {
-	display: flex;
-	gap: 6px;
-	min-width: 0;
-}
-.lb-review-picks__day {
-	flex: none;
-	padding: 0;
-	border: 0;
-	background: none;
-	cursor: pointer;
-}
-.lb-review-picks .lb-daily-cover {
-	width: 44px;
-	height: 44px;
-}
-.lb-review-picks__text {
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-	font-size: 10px;
-}
-.lb-review-picks__text strong {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.lb-review-picks__impression {
-	color: var(--lb-text-dim);
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
 .lb-review-stamp {
 	align-self: flex-start;
 	padding: 0 4px;
@@ -2575,6 +2717,566 @@
 }
 .lb-review-stamp--unsure {
 	color: #f08c00;
+}
+
+/* ------------------------------------------------------------------- the journal's other pages */
+
+/* The switch between the journal's pages, first in every top bar. */
+.lb-journal-switch {
+	flex: none;
+	border-radius: var(--fl-radius-ctl);
+}
+.lb-journal-switch button {
+	height: 30px;
+	padding: 0 12px;
+	font-size: 13px;
+}
+.lb-daily-seg button[aria-current='page'] {
+	background: var(--lb-surface-2);
+	color: var(--lb-text);
+	font-weight: 600;
+}
+.lb-daily-btn[aria-pressed='true'] {
+	border-color: var(--lb-accent);
+	color: var(--lb-accent);
+}
+.lb-daily-day__star {
+	margin-left: 4px;
+	color: var(--lb-star);
+	vertical-align: -1px;
+}
+
+/*
+ * The weekly review and the list of weeks: a column read from top to bottom, as tall as what is in it,
+ * not a sheet of a fixed size. The settings, when open, are a panel beside it.
+ */
+.lb-week__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--daily-gap);
+	flex: 1;
+	min-height: 0;
+}
+.lb-week[data-settings] .lb-week__body {
+	grid-template-columns: minmax(0, 1fr) 340px;
+}
+.lb-week__page {
+	display: flex;
+	flex-direction: column;
+	gap: 22px;
+	width: 100%;
+	max-width: 860px;
+	min-height: 0;
+	margin: 0 auto;
+	padding: 4px 4px 32px;
+	overflow-y: auto;
+}
+
+.lb-week-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex: none;
+	padding: 3px 10px;
+	border: 1px solid var(--lb-border);
+	border-radius: 999px;
+	color: var(--lb-text-dim);
+	font-size: 12px;
+	white-space: nowrap;
+}
+.lb-week-state[data-state='open'] {
+	border-color: transparent;
+	background: color-mix(in srgb, var(--lb-star) 16%, transparent);
+	color: var(--lb-text);
+}
+.lb-week-state[data-state='done'] {
+	border-color: transparent;
+	background: var(--lb-accent-tint);
+	color: var(--lb-accent);
+}
+
+/* The list of weeks. */
+.lb-week-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.lb-week-row {
+	display: grid;
+	grid-template-columns: 150px minmax(0, 1fr) 64px auto;
+	align-items: center;
+	gap: 14px;
+	width: 100%;
+	padding: 12px 14px;
+	border: 1px solid var(--lb-border);
+	border-radius: 12px;
+	background: var(--lb-surface);
+	color: var(--lb-text);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.lb-week-row:hover {
+	background: var(--lb-surface-hover);
+}
+.lb-week-row > span {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.lb-week-row__when strong {
+	font-size: 15px;
+}
+.lb-week-row__line {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.lb-week-row__rate {
+	align-items: flex-end;
+}
+.lb-week-row__rate strong {
+	font-size: 16px;
+}
+.lb-week-row > .lb-week-state {
+	flex-direction: row;
+	justify-self: end;
+}
+
+/* The steps, to jump between them. */
+.lb-week-steps {
+	display: flex;
+	gap: 6px;
+}
+.lb-week-steps button {
+	flex: 1;
+	min-width: 0;
+	padding: 6px 10px;
+	border: 1px solid var(--lb-border);
+	border-radius: 999px;
+	background: none;
+	color: var(--lb-text-dim);
+	font: inherit;
+	font-size: 12px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	cursor: pointer;
+}
+.lb-week-steps button:hover {
+	background: var(--lb-surface-hover);
+	color: var(--lb-text);
+}
+.lb-week-step {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	scroll-margin-top: 8px;
+}
+.lb-week-step > h2 {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0;
+	font-size: 15px;
+}
+.lb-week-step > h2 small {
+	color: var(--lb-text-faint);
+	font-size: 12px;
+	font-weight: 400;
+}
+.lb-week-step__n {
+	display: inline-grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: var(--lb-accent);
+	color: var(--lb-on-accent);
+	font-size: 12px;
+}
+
+.lb-week-card {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 12px 14px;
+	border: 1px solid var(--lb-border);
+	border-radius: 12px;
+	background: var(--lb-surface);
+}
+.lb-week-card > header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 11px;
+}
+.lb-week-card > header h3 {
+	margin: 0;
+}
+
+/* Headline numbers. */
+.lb-week-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.lb-week-tiles li {
+	display: flex;
+	flex-direction: column;
+	padding: 10px 14px;
+	border: 1px solid var(--lb-border);
+	border-radius: 12px;
+	background: var(--lb-surface);
+}
+.lb-week-tiles strong {
+	font-size: 22px;
+	line-height: 1.25;
+}
+
+/* The seven days. */
+.lb-week-days {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 6px;
+}
+.lb-week-day {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	min-width: 0;
+	padding: 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 10px;
+	background: none;
+	color: var(--lb-text);
+	font: inherit;
+	font-size: 11px;
+	text-align: left;
+	cursor: pointer;
+}
+.lb-week-day:hover {
+	background: var(--lb-surface-hover);
+}
+.lb-week-day__head {
+	display: flex;
+	justify-content: space-between;
+	gap: 4px;
+	font-size: 12px;
+}
+.lb-week-bar {
+	height: 4px;
+	border-radius: 2px;
+	background: var(--lb-border);
+	overflow: hidden;
+}
+.lb-week-bar span {
+	display: block;
+	height: 100%;
+	border-radius: 2px;
+	background: var(--lb-accent);
+}
+.lb-week-area {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.lb-week-area i {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+}
+.lb-week-area--head {
+	font-size: 13px;
+	font-weight: 600;
+}
+.lb-week-day .lb-daily-cover {
+	width: 100%;
+	height: auto;
+	aspect-ratio: 1;
+}
+.lb-week-day__pick,
+.lb-week-day__note {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+.lb-week-day__pick {
+	font-weight: 600;
+}
+.lb-week-day__note {
+	color: var(--lb-text-dim);
+}
+
+/* The habit grid. */
+.lb-week-scroll {
+	overflow-x: auto;
+}
+.lb-week-grid {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 12px;
+}
+.lb-week-grid th,
+.lb-week-grid td {
+	padding: 5px 4px;
+	font-weight: 400;
+	text-align: center;
+}
+.lb-week-grid thead th {
+	color: var(--lb-text-faint);
+	font-size: 11px;
+}
+.lb-week-grid tbody tr {
+	border-top: 1px solid var(--lb-border);
+}
+.lb-week-grid tbody th {
+	text-align: left;
+	white-space: nowrap;
+}
+.lb-week-grid .lb-week-grid__total {
+	padding-right: 10px;
+	font-weight: 600;
+	text-align: right;
+	white-space: nowrap;
+}
+.lb-week-grid .lb-week-grid__trend {
+	width: 64px;
+	text-align: right;
+}
+.lb-week-tick {
+	display: inline-block;
+	width: 12px;
+	height: 12px;
+	border: 1px solid var(--lb-border-strong);
+	border-radius: 4px;
+	vertical-align: middle;
+}
+.lb-week-tick[data-done] {
+	border-color: var(--lb-accent);
+	background: var(--lb-accent);
+}
+.lb-week-trend {
+	display: inline-block;
+	vertical-align: middle;
+}
+.lb-week-trend rect {
+	fill: var(--lb-border-strong);
+}
+.lb-week-trend rect[data-now],
+.lb-week-trend circle {
+	fill: var(--lb-accent);
+}
+.lb-week-trend polyline {
+	fill: none;
+	stroke: var(--lb-text-faint);
+	stroke-width: 2;
+	stroke-linejoin: round;
+}
+.lb-week-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+/* Reflect. */
+.lb-week-callout {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+	padding: 10px 14px;
+	border-radius: 12px;
+	background: var(--lb-accent-tint);
+}
+.lb-week-callout p {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 220px;
+	margin: 0;
+}
+.lb-week-callout .lb-daily-seg {
+	background: var(--lb-surface);
+}
+.lb-week-callout .lb-daily-seg button {
+	padding: 4px 10px;
+	font-size: 12px;
+}
+.lb-week-fields {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.lb-week-fields label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+/* As tall as what is written in it, where the browser can size a field by its content. */
+.lb-week-text {
+	width: 100%;
+	min-height: 56px;
+	padding: 8px 10px;
+	border: 1px solid var(--lb-border);
+	border-radius: 8px;
+	background: var(--lb-bg-raised);
+	color: var(--lb-text);
+	font: inherit;
+	field-sizing: content;
+	resize: vertical;
+}
+.lb-week-creative {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 8px;
+}
+.lb-week-creative__card {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	min-width: 0;
+	padding: 8px 10px;
+	border: 1px solid var(--lb-border);
+	border-radius: 10px;
+}
+.lb-week-creative__card label {
+	display: grid;
+	grid-template-columns: 40px minmax(0, 1fr);
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+}
+.lb-week .lb-review-logs {
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 16px;
+}
+.lb-week .lb-review-log li {
+	font-size: 12px;
+}
+
+/* Plan. */
+.lb-week-evenings {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 6px;
+}
+.lb-week-evenings > div {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+	font-size: 11px;
+}
+.lb-week-evenings .lb-daily-chip {
+	justify-content: center;
+	overflow: hidden;
+}
+.lb-week-rows {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.lb-week-rows:empty {
+	display: none;
+}
+.lb-week-rows li {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 6px 0;
+}
+.lb-week-rows li + li {
+	border-top: 1px solid var(--lb-border);
+}
+.lb-week-rows li > span:first-child {
+	flex: 1;
+	min-width: 160px;
+}
+.lb-week-rows .lb-daily-btn {
+	height: 26px;
+	padding: 0 10px;
+	font-size: 12px;
+}
+.lb-week-finish {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.lb-week-settings {
+	min-height: 0;
+}
+
+/* A narrow window: the page scrolls as a whole, and the settings take the page's place while open. */
+@media (max-width: 1024px) {
+	.lb-week__body {
+		flex: none;
+	}
+	.lb-week__page {
+		overflow: visible;
+	}
+	.lb-week[data-settings] .lb-week__body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.lb-week[data-settings] .lb-week__page {
+		display: none;
+	}
+}
+@media (max-width: 767px) {
+	.lb-week-row {
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 6px 10px;
+	}
+	.lb-week-row__what {
+		grid-column: 1 / -1;
+		grid-row: 2;
+	}
+	.lb-week-row__rate {
+		display: none;
+	}
+	.lb-week-days,
+	.lb-week-evenings {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+	.lb-week-steps button {
+		padding: 6px 4px;
+	}
+	/* The switch takes a row of its own, over the date and its arrows. */
+	.lb-journal-switch {
+		width: 100%;
+	}
+	.lb-journal-switch button {
+		flex: 1;
+	}
+	/* A week's name is longer than a day's: it takes two lines beside its state rather than being cut. */
+	.lb-week .lb-daily__when strong {
+		white-space: normal;
+	}
+	.lb-week-grid .lb-week-grid__trend {
+		display: none;
+	}
 }
 
 /* ----------------------------------------------------------------------------- narrow screens */
@@ -2609,17 +3311,6 @@
 	.lb-daily-week__days {
 		grid-template-columns: repeat(7, minmax(64px, 1fr));
 		overflow-x: auto;
-	}
-	/* The review's cell is no wider than the others here: its star says what it is. */
-	.lb-daily-day--review .lb-daily-day__top > :not(:first-child) {
-		display: none;
-	}
-	.lb-daily-day__review {
-		font-size: 0;
-	}
-	.lb-daily-day__review svg {
-		width: 14px;
-		height: 14px;
 	}
 	.lb-daily__body {
 		min-height: 460px;
@@ -2878,9 +3569,6 @@
 	.lb-daily-day[data-today] .lb-daily-day__num {
 		color: var(--lb-accent);
 	}
-	.lb-daily-day--review {
-		border-bottom-color: var(--lb-star);
-	}
 
 	.lb-daily__paper {
 		display: none;
@@ -2941,7 +3629,7 @@
 @container (min-aspect-ratio: 5 / 4) {
 	.lb-fast__layout {
 		display: grid;
-		grid-template-columns: min(58cqw, 100cqh) 1fr;
+		grid-template-columns: min(52cqw, 100cqh) 1fr;
 		grid-template-rows: 1fr auto auto;
 		column-gap: 10px;
 		row-gap: 6px;
@@ -2951,6 +3639,8 @@
 		grid-row: 1 / -1;
 	}
 	.lb-fast__layout .lb-fast__times {
+		grid-column: 2;
+		grid-row: 2;
 		flex-direction: column;
 		align-self: end;
 	}
@@ -2958,8 +3648,13 @@
 		align-items: flex-start;
 		text-align: left;
 	}
+	/* Under the times, or alone at the bottom before a fast has begun. */
 	.lb-fast__layout .lb-fast__action {
-		padding: 0 8px;
+		grid-column: 2;
+		grid-row: 3;
+		gap: 4px;
+		padding: 0 6px;
+		font-size: 11px;
 	}
 }
 .lb-fast__dial {
@@ -3095,6 +3790,7 @@
 }
 .lb-fast__action {
 	flex: none;
+	white-space: nowrap;
 	justify-content: center;
 	height: 26px;
 	font-size: 12px;

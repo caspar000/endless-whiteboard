@@ -135,9 +135,9 @@ export const HELP_SECTIONS: HelpSection[] = [
 	},
 	{
 		id: 'daily',
-		label: 'The daily page',
+		label: 'The journal',
 		title: 'A page a day, and a weekly review',
-		lede: 'An A5 page for each day, built from widgets: blocks of recurring tasks to cross out, the day’s tasks, the focus your week cycle gives it, your body’s numbers and food, and a daily pick to listen to. On the review day, an A4 page that plans next week and gathers this one.',
+		lede: 'An A5 page for each day, built from widgets: blocks of recurring tasks to cross out, the day’s tasks, the focus your week cycle gives it, your body’s numbers and food, and a daily pick to listen to. Beside it, a review of each week: what the pages recorded, what you write about it, and next week’s plan.',
 		group: 'Core ideas',
 		icon: <CalendarDays size={15} />,
 		Component: Daily,

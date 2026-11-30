@@ -1,4 +1,4 @@
-import { DAILY_WIDGETS, REVIEW_WIDGETS, templateUse, type BlockTemplate, type DailySetup, type Widget, type WidgetType } from './model'
+import { DAILY_WIDGETS, REVIEW_WIDGETS, fitTiles, templateUse, type BlockContents, type BlockTemplate, type DailySetup, type Widget, type WidgetType } from './model'
 
 /** The Library's plain parts, apart from its React so they can be tested. */
 
@@ -33,6 +33,28 @@ export function toneOf(group: WidgetGroup, type: WidgetType): Tone {
 	return type === 'physical' || type === 'fasting' ? 'red' : group.tone
 }
 
+/** A widget's colour wherever it is drawn: its group's, on the page it belongs to. */
+export function widgetTone(type: WidgetType): Tone {
+	for (const group of [...WIDGET_GROUPS.daily, ...WIDGET_GROUPS.review]) if (group.types.includes(type)) return toneOf(group, type)
+	return 'blue'
+}
+
+/**
+ * How many columns a print preview draws `n` tiles in, as the page does (`fitTiles`): set by hand, or
+ * worked out from the rows. With both on Auto the page picks the arrangement that fills the block's own
+ * box, which a preview doesn't have, so it says nothing and the preview fills its own width.
+ */
+export function previewColumns(n: number, grid: { rows?: number; cols?: number }): number | undefined {
+	if (!n || (!grid.rows && !grid.cols)) return undefined
+	return fitTiles(n, { width: 1, height: 1 }, grid, { gap: 0, min: 0, max: 1 }).cols
+}
+
+/** Where a widget sits, as people count: `Col 1 · Row 3–4`. */
+export function placeOf(widget: Pick<Widget, 'col' | 'row' | 'w' | 'h'>): string {
+	const span = (start: number, n: number) => `${start + 1}${n > 1 ? `–${start + n}` : ''}`
+	return `Col ${span(widget.col, widget.w)} · Row ${span(widget.row, widget.h)}`
+}
+
 /**
  * Most widgets usually come once on a page, so the Library says when one is there already. A block, a
  * task list, a note and a pick are made to repeat, so it says nothing for those.
@@ -55,7 +77,7 @@ export function templateBadge(setup: DailySetup, widgets: readonly Widget[], tem
 }
 
 /** `2 icon tasks · 1 checklist item`, or `Empty block`. */
-export function templateSummary(template: BlockTemplate): string {
+export function templateSummary(template: BlockContents): string {
 	const parts = [
 		template.iconTaskIds.length ? `${template.iconTaskIds.length} icon task${template.iconTaskIds.length === 1 ? '' : 's'}` : '',
 		template.items.length ? `${template.items.length} checklist item${template.items.length === 1 ? '' : 's'}` : '',

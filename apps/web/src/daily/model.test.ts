@@ -14,6 +14,8 @@ import {
 	fits,
 	focusOf,
 	freeCells,
+	habitRate,
+	journalWeeks,
 	layoutFor,
 	nearbyPicks,
 	metricTotal,
@@ -26,9 +28,13 @@ import {
 	readSetup,
 	readWeek,
 	recentPicks,
+	reviewConfig,
+	reviewState,
 	squeezed,
+	staleTasks,
 	trackCell,
 	trackTotal,
+	trackTrend,
 	weekNumber,
 	weekOf,
 	weekRange,
@@ -36,6 +42,7 @@ import {
 	withLayout,
 	withLayoutFrom,
 	withPageLayout,
+	withReviewConfig,
 	withoutTemplate,
 	type DayPage,
 	type TrackRow,
@@ -290,6 +297,65 @@ describe('the week in review', () => {
 		expect(squeezed(setup.areas, counts).map((a) => a.id)).toEqual(['art'])
 		expect(squeezed(setup.areas, new Map())).toEqual([])
 	})
+
+	it('counts the habits done against their targets, a row past its target no further', () => {
+		const swim: TrackRow = { id: 'r', label: 'Swim', ref: { kind: 'tick', id: 'swim' }, target: 1 }
+		const fasted: TrackRow = { id: 'f', label: 'Fasted', ref: { kind: 'fasting' } }
+		const weight: TrackRow = { id: 'w', label: '', ref: { kind: 'metric', id: 'weight' } }
+		// Swim: 2 done, 1 counted of 1. Fasted: 1 of 7. The number is no habit.
+		expect(habitRate([swim, fasted, weight], pages)).toBe(2 / 8)
+		expect(habitRate([weight], pages)).toBeNull()
+	})
+
+	it('totals a row week by week for its trend', () => {
+		const swim: TrackRow = { id: 'r', label: 'Swim', ref: { kind: 'tick', id: 'swim' } }
+		const weight: TrackRow = { id: 'w', label: '', ref: { kind: 'metric', id: 'weight' } }
+		const stored = { [days[0]!]: pages[0]!, [days[1]!]: pages[1]!, '2026-11-16': { ...newPage('2026-11-16'), ticks: ['swim'] } }
+		expect(trackTrend(setup, swim, stored, '2026-11-23', 3)).toEqual([0, 1, 2])
+		expect(trackTrend(setup, weight, stored, '2026-11-23', 2)).toEqual([null, 72.5])
+	})
+})
+
+describe('the weekly review', () => {
+	const setup = defaultSetup('2026-11-01')
+
+	it('reads a part’s settings, and none for a part that is off', () => {
+		expect(reviewConfig(setup, 'rotation')).toEqual({ weeks: 4 })
+		const off = withReviewConfig(setup, 'rotation', { hidden: true })
+		expect(reviewConfig(off, 'rotation')).toBeUndefined()
+		// Its settings are kept for when it is switched on again.
+		expect(reviewConfig(withReviewConfig(off, 'rotation', { hidden: false }), 'rotation')?.weeks).toBe(4)
+	})
+
+	it('adds a part the review doesn’t have when it is changed', () => {
+		const without = { ...setup, review: setup.review.filter((w) => w.type !== 'logs') }
+		expect(reviewConfig(without, 'logs')).toBeUndefined()
+		expect(reviewConfig(withReviewConfig(without, 'logs', { listIds: ['books'] }), 'logs')).toEqual({ listIds: ['books'] })
+	})
+
+	it('says where a week’s review stands', () => {
+		expect(reviewState({ ...newWeek('2026-11-16'), reviewed: '2026-11-22' }, '2026-11-16', '2026-11-30')).toBe('done')
+		expect(reviewState(undefined, '2026-11-30', '2026-11-30')).toBe('open')
+		expect(reviewState(newWeek('2026-11-16'), '2026-11-16', '2026-11-30')).toBe('missed')
+	})
+
+	it('lists the weeks from this one back to the first written, newest first', () => {
+		const pages = { '2026-11-18': newPage('2026-11-18') }
+		const plans = { '2026-11-09': newWeek('2026-11-09'), '2026-12-07': newWeek('2026-12-07') }
+		expect(journalWeeks(pages, {}, '2026-11-30')).toEqual(['2026-11-30', '2026-11-23', '2026-11-16'])
+		// A plan made ahead adds no week; an earlier one does.
+		expect(journalWeeks(pages, plans, '2026-11-30')).toEqual(['2026-11-30', '2026-11-23', '2026-11-16', '2026-11-09'])
+		expect(journalWeeks({}, {}, '2026-11-30')).toEqual(['2026-11-30'])
+	})
+
+	it('finds the tasks carried a week or more, on the newest page that stores their list', () => {
+		const task = (id: string, extra: object = {}) => ({ id, text: id, done: false, ...extra })
+		const pages = {
+			'2026-11-20': { ...newPage('2026-11-20'), lists: { tasks: [task('gone')] } },
+			'2026-11-28': { ...newPage('2026-11-28'), lists: { tasks: [task('old', { from: '2026-11-20' }), task('new'), task('done', { from: '2026-11-01', done: true })] } },
+		}
+		expect(staleTasks(pages, '2026-11-30', 7)).toEqual([{ listId: 'tasks', date: '2026-11-28', task: pages['2026-11-28'].lists.tasks[0], days: 10 }])
+	})
 })
 
 describe('the daily pick', () => {
@@ -383,6 +449,9 @@ describe('reading stored data', () => {
 		const week = readWeek({ week: '2026-11-23', evenings: ['music'], tasks: [{ id: 't', text: 'Call', done: false, day: '2026-11-24' }] })!
 		expect(week.evenings).toEqual(['music', '', '', '', '', '', ''])
 		expect(week.tasks[0]!.day).toBe('2026-11-24')
+		expect(week.reviewed).toBeUndefined()
+		expect(readWeek({ week: '2026-11-23', reviewed: '2026-11-29' })!.reviewed).toBe('2026-11-29')
+		expect(readWeek({ week: '2026-11-23', reviewed: 'yes' })!.reviewed).toBeUndefined()
 	})
 })
 

@@ -33,8 +33,8 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { CatalogueIcon, InlineIconPicker } from '../app/boardLook/iconBridge'
 import { move } from './fields'
-import { WIDGET_GROUPS, repeats, templateBadge, templateSummary, templatesWith, toggleIconTask, toneOf, type Badge, type Tone } from './libraryParts'
-import { newId, withoutTemplate, type BlockTemplate, type DailySetup, type IconTask, type Widget, type WidgetType } from './model'
+import { WIDGET_GROUPS, previewColumns, repeats, templateBadge, templateSummary, templatesWith, toggleIconTask, toneOf, type Badge, type Tone } from './libraryParts'
+import { newId, withoutTemplate, type BlockContents, type BlockTemplate, type DailySetup, type IconTask, type TaskText, type Widget, type WidgetType } from './model'
 import { updateSetup } from './store'
 import { WIDGET_NAMES } from './widgets'
 
@@ -64,7 +64,7 @@ const DESCRIPTIONS: Record<WidgetType, string> = {
 	picks: 'The week’s draws, stamps and impressions',
 }
 
-const ICONS: Record<WidgetType, LucideIcon> = {
+export const WIDGET_ICONS: Record<WidgetType, LucideIcon> = {
 	header: CalendarDays,
 	focus: Target,
 	reviewLink: History,
@@ -87,7 +87,7 @@ const ICONS: Record<WidgetType, LucideIcon> = {
 
 type Section = 'widgets' | 'templates' | 'icons'
 
-const SECTIONS: readonly { id: Section; label: string; icon: LucideIcon }[] = [
+const SECTIONS: readonly RailTab<Section>[] = [
 	{ id: 'widgets', label: 'Widgets', icon: LayoutDashboard },
 	{ id: 'templates', label: 'Templates', icon: Layers },
 	{ id: 'icons', label: 'Icon tasks', icon: SquareCheck },
@@ -189,7 +189,7 @@ export function Library({
 							<Move size={13} aria-hidden="true" /> Drag to the page
 						</span>
 					</header>
-					<Rail section={section} onSection={setSection} />
+					<Rail tabs={SECTIONS} value={section} onChange={setSection} label="Library sections" idBase="lb-daily-lib" />
 					<div className="lb-daily-lib__scroll" role="tabpanel" id="lb-daily-lib-panel" aria-labelledby={`lb-daily-lib-tab-${section}`}>
 						{section === 'widgets' && <WidgetList mode={mode} widgets={widgets} onAdd={onAdd} onSelect={onSelect} />}
 						{section === 'templates' && <TemplateList setup={setup} widgets={widgets} mode={mode} onAdd={onAdd} onOpen={drill} />}
@@ -240,38 +240,49 @@ export function sentence(name: string): string {
 	return name === name.toUpperCase() ? name.slice(0, 1) + name.slice(1).toLowerCase() : name
 }
 
-function widgetName(type: WidgetType): string {
+export function widgetName(type: WidgetType): string {
 	return type === 'block' ? 'Icon-task block' : sentence(WIDGET_NAMES[type])
 }
 
 /* ------------------------------------------------------------------------------------- level 1 */
 
-function Rail({ section, onSection }: { section: Section; onSection: (s: Section) => void }) {
-	const index = SECTIONS.findIndex((s) => s.id === section)
-	// Arrows move between the sections, as in any tab list.
+/** One of a rail's tabs: an icon over its name. */
+export interface RailTab<T extends string> {
+	id: T
+	label: string
+	icon: LucideIcon
+}
+
+/**
+ * Tabs as the Library draws them, an icon over each name and a bar under the one shown, which slides
+ * to the next. The Inspector uses it too, so the two panels read as a pair (DARK-21).
+ */
+export function Rail<T extends string>({ tabs, value, onChange, label, idBase }: { tabs: readonly RailTab<T>[]; value: T; onChange: (id: T) => void; label: string; idBase: string }) {
+	const index = Math.max(0, tabs.findIndex((s) => s.id === value))
+	// Arrows move between the tabs, as in any tab list.
 	const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
 		const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
 		if (!step) return
 		e.preventDefault()
-		const next = SECTIONS[(index + step + SECTIONS.length) % SECTIONS.length]!
-		onSection(next.id)
-		e.currentTarget.querySelector<HTMLElement>(`#lb-daily-lib-tab-${next.id}`)?.focus()
+		const next = tabs[(index + step + tabs.length) % tabs.length]!
+		onChange(next.id)
+		e.currentTarget.querySelector<HTMLElement>(`#${idBase}-tab-${next.id}`)?.focus()
 	}
 	return (
-		<div className="lb-daily-lib__rail" role="tablist" aria-label="Library sections" onKeyDown={onKeyDown} style={{ '--i': index } as CSSProperties}>
-			{SECTIONS.map(({ id, label, icon: Icon }) => (
+		<div className="lb-daily-lib__rail" role="tablist" aria-label={label} onKeyDown={onKeyDown} style={{ '--i': index, '--n': tabs.length } as CSSProperties}>
+			{tabs.map(({ id, label: name, icon: Icon }) => (
 				<button
 					key={id}
 					type="button"
 					role="tab"
-					id={`lb-daily-lib-tab-${id}`}
-					aria-selected={section === id}
-					aria-controls="lb-daily-lib-panel"
-					tabIndex={section === id ? 0 : -1}
-					onClick={() => onSection(id)}
+					id={`${idBase}-tab-${id}`}
+					aria-selected={value === id}
+					aria-controls={`${idBase}-panel`}
+					tabIndex={value === id ? 0 : -1}
+					onClick={() => onChange(id)}
 				>
 					<Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-					<span>{label}</span>
+					<span>{name}</span>
 				</button>
 			))}
 			<span className="lb-daily-lib__ind" aria-hidden="true" />
@@ -358,7 +369,7 @@ function WidgetList({
 						{group.types.map((type) => {
 							const name = widgetName(type)
 							const placed = repeats(type) ? undefined : widgets.find((w) => w.type === type)
-							const Icon = ICONS[type]
+							const Icon = WIDGET_ICONS[type]
 							// One already on the page says so, and pressing that selects it. The daily page can hold
 							// a second (two Physicals tracking different numbers), so Add stays; the review holds
 							// one of each, so there On page takes Add's place.
@@ -389,7 +400,7 @@ function WidgetList({
 	)
 }
 
-function Square({ tone, children }: { tone: Tone; children: ReactNode }) {
+export function Square({ tone, children }: { tone: Tone; children: ReactNode }) {
 	return (
 		<span className="lb-daily-lib__sq" data-tone={tone} aria-hidden="true">
 			{children}
@@ -398,7 +409,7 @@ function Square({ tone, children }: { tone: Tone; children: ReactNode }) {
 }
 
 /** An icon task's tile as the Library draws it: its icon, or its name's first letter. */
-function TaskTile({ task, size = 'md' }: { task: IconTask; size?: 'xs' | 'sm' | 'md' | 'xl' }) {
+export function TaskTile({ task, size = 'md' }: { task: IconTask; size?: 'xs' | 'sm' | 'md' | 'xl' }) {
 	const px = { xs: 13, sm: 14, md: 17, xl: 34 }[size]
 	return (
 		<span className={`lb-daily-lib__tile lb-daily-lib__tile--${size}`} aria-hidden="true">
@@ -407,7 +418,7 @@ function TaskTile({ task, size = 'md' }: { task: IconTask; size?: 'xs' | 'sm' | 
 	)
 }
 
-function BadgeTag({ badge }: { badge: Badge }) {
+export function BadgeTag({ badge }: { badge: Badge }) {
 	return (
 		<span className="lb-daily-lib__badge" data-tone={badge.tone}>
 			{badge.text}
@@ -418,7 +429,7 @@ function BadgeTag({ badge }: { badge: Badge }) {
 const STRIP_MAX = 6
 
 /** A template card's preview: its first tiles, or its first checklist lines. */
-function Strip({ setup, template }: { setup: DailySetup; template: BlockTemplate }) {
+export function Strip({ setup, template }: { setup: DailySetup; template: BlockContents }) {
 	const tasks = template.iconTaskIds.flatMap((id) => setup.iconTasks.find((t) => t.id === id) ?? [])
 	if (tasks.length)
 		return (
@@ -549,7 +560,7 @@ function updateTemplate(id: string, change: Partial<BlockTemplate>): void {
 	updateSetup((s) => ({ ...s, templates: s.templates.map((t) => (t.id === id ? { ...t, ...change } : t)) }))
 }
 
-function Sec({ title, count, children }: { title: string; count?: ReactNode; children: ReactNode }) {
+export function Sec({ title, count, children }: { title: string; count?: ReactNode; children: ReactNode }) {
 	return (
 		<section className="lb-daily-lib__sec" aria-label={title}>
 			<h4 className="lb-daily-lib__seclabel">
@@ -561,14 +572,30 @@ function Sec({ title, count, children }: { title: string; count?: ReactNode; chi
 	)
 }
 
-/** The block as it prints: ink on paper, one column wide. */
-function PrintPreview({ setup, template }: { setup: DailySetup; template: BlockTemplate }) {
-	const tasks = template.iconTaskIds.flatMap((id) => setup.iconTasks.find((t) => t.id === id) ?? [])
+/**
+ * The block as it prints: ink on paper, one column wide. A block in the Inspector passes its own icon
+ * grid, rows and columns as the page lays them out, and whether its heading shows.
+ */
+export function PrintPreview({
+	setup,
+	name,
+	contents,
+	grid = {},
+	heading = true,
+}: {
+	setup: DailySetup
+	name: string
+	contents: BlockContents
+	grid?: { rows?: number; cols?: number }
+	heading?: boolean
+}) {
+	const tasks = contents.iconTaskIds.flatMap((id) => setup.iconTasks.find((t) => t.id === id) ?? [])
+	const cols = previewColumns(tasks.length, grid)
 	return (
 		<div className="lb-daily-lib__print" aria-label="Print preview">
-			<span className="lb-daily-lib__ptitle">{template.name.trim() || 'Untitled template'}</span>
+			{heading && <span className="lb-daily-lib__ptitle">{name.trim() || 'Untitled template'}</span>}
 			{tasks.length > 0 && (
-				<span className="lb-daily-lib__ptiles">
+				<span className="lb-daily-lib__ptiles" style={cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}>
 					{tasks.map((t) => (
 						<span key={t.id} className="lb-daily-lib__ptile">
 							<span className="lb-daily-lib__pico">{t.icon ? <CatalogueIcon name={t.icon} size={20} strokeWidth={1.6} /> : t.name.slice(0, 1).toUpperCase()}</span>
@@ -577,9 +604,9 @@ function PrintPreview({ setup, template }: { setup: DailySetup; template: BlockT
 					))}
 				</span>
 			)}
-			{template.items.length > 0 && (
+			{contents.items.length > 0 && (
 				<span className="lb-daily-lib__pchecks">
-					{template.items.map((item) => (
+					{contents.items.map((item) => (
 						<span key={item.id} className="lb-daily-lib__pcheck">
 							<span className="lb-daily-lib__pbox" />
 							<span>{item.text}</span>
@@ -587,7 +614,7 @@ function PrintPreview({ setup, template }: { setup: DailySetup; template: BlockT
 					))}
 				</span>
 			)}
-			{!tasks.length && !template.items.length && <span className="lb-daily-lib__pempty">Nothing to print yet</span>}
+			{!tasks.length && !contents.items.length && <span className="lb-daily-lib__pempty">Nothing to print yet</span>}
 		</div>
 	)
 }
@@ -628,18 +655,11 @@ function DangerZone({ idle, question, consequence, confirmLabel, onDelete }: { i
 /** A template, edited for every block that follows it. */
 function TemplateEditor({ setup, widgets, id, onDeleted }: { setup: DailySetup; widgets: readonly Widget[]; id: string; onDeleted: () => void }) {
 	const template = setup.templates.find((t) => t.id === id)
-	const [draft, setDraft] = useState('')
 	if (!template) return null
 	const badge = templateBadge(setup, widgets, template.id)
 	const included = template.iconTaskIds.flatMap((x) => setup.iconTasks.find((t) => t.id === x) ?? [])
 	const setIcons = (iconTaskIds: string[]) => updateTemplate(template.id, { iconTaskIds })
 	const setItems = (items: BlockTemplate['items']) => updateTemplate(template.id, { items })
-	const addItem = () => {
-		const text = draft.trim()
-		if (!text) return
-		setItems([...template.items, { id: newId('x'), text }])
-		setDraft('')
-	}
 	return (
 		<>
 			<div className="lb-daily-lib__l2head">
@@ -660,7 +680,7 @@ function TemplateEditor({ setup, widgets, id, onDeleted }: { setup: DailySetup; 
 				</div>
 			</div>
 			<Sec title="Print preview">
-				<PrintPreview setup={setup} template={template} />
+				<PrintPreview setup={setup} name={template.name} contents={template} />
 				<p className="lb-daily-lib__hint">As it prints on the A5 page, one column wide.</p>
 			</Sec>
 			<Sec title="Icon tasks" count={`${included.length} of ${setup.iconTasks.length}`}>
@@ -713,50 +733,12 @@ function TemplateEditor({ setup, widgets, id, onDeleted }: { setup: DailySetup; 
 				)}
 			</Sec>
 			<Sec title="Checklist items" count={template.items.length}>
-				{template.items.length ? (
-					<ul className="lb-daily-lib__checks">
-						{template.items.map((item, i) => (
-							<li key={item.id} className="lb-daily-lib__crow">
-								<span className="lb-daily-lib__box" />
-								<input
-									className="lb-daily-lib__cinput"
-									value={item.text}
-									aria-label={`Checklist item ${i + 1}`}
-									autoComplete="off"
-									onChange={(e) => setItems(template.items.map((x) => (x.id === item.id ? { ...x, text: e.target.value } : x)))}
-								/>
-								<Arrows name={item.text || 'it'} i={i} n={template.items.length} onMove={(to) => setItems(move(template.items, i, to))} />
-								<button type="button" className="lb-daily-lib__ibtn" aria-label={`Remove ${item.text || 'the item'}`} onClick={() => setItems(template.items.filter((x) => x.id !== item.id))}>
-									<X size={14} aria-hidden="true" />
-								</button>
-							</li>
-						))}
-					</ul>
-				) : (
-					<p className="lb-daily-lib__empty">No checklist items. Add one to print a short checklist under the tiles.</p>
-				)}
-				<label className="lb-daily-lib__sublabel" htmlFor={`lb-daily-new-${template.id}`}>
-					New item
-				</label>
-				<div className="lb-daily-lib__addrow">
-					<input
-						id={`lb-daily-new-${template.id}`}
-						className="lb-daily-lib__field"
-						placeholder="e.g. Lay out clothes"
-						autoComplete="off"
-						value={draft}
-						onChange={(e) => setDraft(e.target.value)}
-						onKeyDown={(e) => {
-							if (e.key === 'Enter') {
-								e.preventDefault()
-								addItem()
-							}
-						}}
-					/>
-					<button type="button" className="lb-daily-lib__ghost" disabled={!draft.trim()} onClick={addItem}>
-						<Plus size={14} aria-hidden="true" /> Add
-					</button>
-				</div>
+				<ChecklistEditor
+					idBase={`lb-daily-new-${template.id}`}
+					items={template.items}
+					onChange={setItems}
+					empty="No checklist items. Add one to print a short checklist under the tiles."
+				/>
 			</Sec>
 			<DangerZone
 				idle="Remove this template from the library."
@@ -772,7 +754,89 @@ function TemplateEditor({ setup, widgets, id, onDeleted }: { setup: DailySetup; 
 	)
 }
 
-function Arrows({ name, i, n, onMove }: { name: string; i: number; n: number; onMove: (to: number) => void }) {
+/**
+ * Lines to edit, reorder and take out, with a field under them to add one: a checklist in the Library's
+ * template editor and in the Inspector, and the Inspector's other lists of words.
+ */
+export function ChecklistEditor({
+	idBase,
+	items,
+	onChange,
+	empty,
+	label = 'Checklist item',
+	newLabel = 'New item',
+	placeholder = 'e.g. Lay out clothes',
+	box = true,
+}: {
+	idBase: string
+	items: readonly TaskText[]
+	onChange: (items: TaskText[]) => void
+	empty: string
+	/** What one line is, for a screen reader: "Checklist item 2". */
+	label?: string
+	newLabel?: string
+	placeholder?: string
+	/** The box a checklist line is ticked in; a list of words has none. */
+	box?: boolean
+}) {
+	const [draft, setDraft] = useState('')
+	const add = () => {
+		const text = draft.trim()
+		if (!text) return
+		onChange([...items, { id: newId('x'), text }])
+		setDraft('')
+	}
+	return (
+		<>
+			{items.length ? (
+				<ul className="lb-daily-lib__checks">
+					{items.map((item, i) => (
+						<li key={item.id} className="lb-daily-lib__crow">
+							{box && <span className="lb-daily-lib__box" />}
+							<input
+								className="lb-daily-lib__cinput"
+								value={item.text}
+								aria-label={`${label} ${i + 1}`}
+								autoComplete="off"
+								onChange={(e) => onChange(items.map((x) => (x.id === item.id ? { ...x, text: e.target.value } : x)))}
+							/>
+							<Arrows name={item.text || 'it'} i={i} n={items.length} onMove={(to) => onChange(move(items, i, to))} />
+							<button type="button" className="lb-daily-lib__ibtn" aria-label={`Remove ${item.text || 'the item'}`} onClick={() => onChange(items.filter((x) => x.id !== item.id))}>
+								<X size={14} aria-hidden="true" />
+							</button>
+						</li>
+					))}
+				</ul>
+			) : (
+				<p className="lb-daily-lib__empty">{empty}</p>
+			)}
+			<label className="lb-daily-lib__sublabel" htmlFor={idBase}>
+				{newLabel}
+			</label>
+			<div className="lb-daily-lib__addrow">
+				<input
+					id={idBase}
+					className="lb-daily-lib__field"
+					placeholder={placeholder}
+					autoComplete="off"
+					value={draft}
+					onChange={(e) => setDraft(e.target.value)}
+					onKeyDown={(e) => {
+						if (e.key === 'Enter') {
+							e.preventDefault()
+							add()
+						}
+					}}
+				/>
+				<button type="button" className="lb-daily-lib__ghost" disabled={!draft.trim()} onClick={add}>
+					<Plus size={14} aria-hidden="true" /> Add
+				</button>
+			</div>
+		</>
+	)
+}
+
+export function Arrows({ name, i, n, onMove }: { name: string; i: number; n: number; onMove: (to: number) => void }) {
 	return (
 		<>
 			<button type="button" className="lb-daily-lib__ibtn" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => onMove(i - 1)}>

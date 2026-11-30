@@ -41,7 +41,7 @@ import { TabStrip } from './TabStrip'
 import { SplitDivider, paneStyle } from './SplitPanes'
 import { startDrain } from './drainSchedule'
 import { useBoards } from './useBoards'
-import { useHashRoute } from './useHashRoute'
+import { useHashRoute, type JournalPage } from './useHashRoute'
 import { DAILY_TAB, useTabs } from './useTabs'
 import {
 	activateTab,
@@ -66,13 +66,12 @@ import { useRates } from './useRates'
 import { useTheme } from './useTheme'
 import { BoardPill } from './BoardPill'
 import { useKeyboardInset, usePhone } from './usePhone'
-import { addDays, today, weekOf } from '../daily/model'
-import { getSetup } from '../daily/store'
+import { today, weekOf } from '../daily/model'
 import { startPhotoSync } from '../daily/photos'
 import { UpdateToast } from '../pwa/UpdateToast'
 
 /** The daily page, loaded the first time it is opened: a board needs none of it. */
-const DailyScreen = lazy(() => import('../daily/DailyScreen'))
+const JournalScreen = lazy(() => import('../daily/JournalScreen'))
 
 // The console/e2e handle on the renderer (docs/gpu-renderer-plan.md): the parity checks draw one
 // board both ways by switching it.
@@ -576,10 +575,7 @@ export function App() {
 	}, [navigate])
 
 	const goDaily = useCallback(
-		(review = false) => {
-			const day = today()
-			navigate(review ? { view: 'daily', day: addDays(weekOf(day), getSetup().reviewDay), review: true } : { view: 'daily' })
-		},
+		(page?: JournalPage) => navigate(page === 'week' ? { view: 'daily', day: weekOf(today()), page } : page ? { view: 'daily', page } : { view: 'daily' }),
 		[navigate]
 	)
 
@@ -1102,11 +1098,11 @@ export function App() {
 						) : tab.route.view === 'daily' ? (
 							<div key={tab.id} className={`${paneClass(tab)} lb-pane--page`} {...paneProps(tab)}>
 								<Suspense fallback={<div className="lb-board__loading">Loading…</div>}>
-									<DailyScreen
+									<JournalScreen
 										day={tab.route.day}
-										review={tab.route.review === true}
+										page={tab.route.page}
 										boards={api.boards}
-										onNavigate={(day, review) => navigate(day ? (review ? { view: 'daily', day, review: true } : { view: 'daily', day }) : { view: 'daily' })}
+										onNavigate={(to) => navigate({ view: 'daily', ...to })}
 										onOpenBoard={(board) => void openBoard(board)}
 									/>
 								</Suspense>
@@ -1178,11 +1174,11 @@ export function App() {
 
 					{route.view === 'daily' && !split && (
 						<Suspense fallback={<div className="lb-board__loading">Loading…</div>}>
-							<DailyScreen
+							<JournalScreen
 								day={route.day}
-								review={route.review === true}
+								page={route.page}
 								boards={api.boards}
-								onNavigate={(day, review) => navigate(day ? (review ? { view: 'daily', day, review: true } : { view: 'daily', day }) : { view: 'daily' })}
+								onNavigate={(to) => navigate({ view: 'daily', ...to })}
 								onOpenBoard={(board) => void openBoard(board)}
 							/>
 						</Suspense>

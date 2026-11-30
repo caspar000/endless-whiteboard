@@ -106,7 +106,7 @@ export function Sidebar({
 	onAllBoards: () => void
 	onSettings: () => void
 	onHelp: () => void
-	/** The daily page (DARK-17). */
+	/** The journal, on today's daily page (DARK-17). */
 	onDaily: () => void
 	onStorage: () => void
 	/** `mode`: ⌘-click or middle-click opens the board behind the tab on screen, ⌥-click beside it. */
@@ -207,7 +207,7 @@ export function Sidebar({
 					/>
 					<LibraryRow
 						icon={<CalendarDays size={18} strokeWidth={1.75} />}
-						label="Daily"
+						label="Journal"
 						count={new Date().getDate()}
 						active={view === 'daily'}
 						onClick={onDaily}

@@ -107,16 +107,30 @@ describe('shownFast', () => {
 })
 
 describe('startAt', () => {
-	it('moves the start to that time today when it has passed', () => {
-		expect(startAt('07:30', at('2026-11-30T09:00'))).toBe(at('2026-11-30T07:30'))
+	const now = at('2026-11-30T09:00')
+
+	it('moves a start pressed late to an earlier time that day', () => {
+		expect(startAt('07:30', at('2026-11-30T08:55'), now)).toBe(at('2026-11-30T07:30'))
 	})
 
-	it('takes a time still to come as the day before', () => {
-		expect(startAt('20:00', at('2026-11-30T09:00'))).toBe(at('2026-11-29T20:00'))
+	it('takes a time later than now as the day before', () => {
+		expect(startAt('20:00', at('2026-11-30T08:55'), now)).toBe(at('2026-11-29T20:00'))
+	})
+
+	it('keeps the days of a fast that began days ago (a running 72h fast)', () => {
+		const start = at('2026-11-28T20:00:30')
+		expect(startAt('20:00', start, now)).toBe(start)
+		expect(startAt('20:01', start, now)).toBe(at('2026-11-28T20:01'))
+		expect(startAt('19:00', start, now)).toBe(at('2026-11-28T19:00'))
+	})
+
+	it('keeps the days of a fast that has ended', () => {
+		const start = at('2026-11-27T21:00')
+		expect(startAt('18:30', start, at('2026-11-29T21:00'))).toBe(at('2026-11-27T18:30'))
 	})
 
 	it('refuses what is not a time', () => {
-		expect(startAt('', at('2026-11-30T09:00'))).toBeNull()
+		expect(startAt('', at('2026-11-30T08:55'), now)).toBeNull()
 	})
 })
 

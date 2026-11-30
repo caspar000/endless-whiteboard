@@ -160,15 +160,18 @@ export function shownFast(pages: Readonly<Record<string, DayPage>>, day: Day): {
 }
 
 /**
- * A start moved to a time of day (`HH:MM`): the latest moment at that time no later than the fast's end,
- * or than now while it runs, so 20:00 typed in the morning means last night.
+ * A fast's start moved to a time of day (`HH:MM`), on the day it started, so a fast of several days keeps
+ * them. A time that would put the start after the fast's end (`latest`: its end, or now while it runs)
+ * means the day before: 20:00 typed the morning after pressing Start late means last night. The time the
+ * start already shows leaves it as it is, seconds and all.
  */
-export function startAt(time: string, before: number): number | null {
+export function startAt(time: string, start: number, latest: number): number | null {
 	const match = /^(\d{2}):(\d{2})$/.exec(time)
 	if (!match) return null
-	const at = new Date(before)
+	if (time === clockOf(start)) return start
+	const at = new Date(start)
 	at.setHours(Number(match[1]), Number(match[2]), 0, 0)
-	if (at.getTime() > before) at.setDate(at.getDate() - 1)
+	if (at.getTime() > latest) at.setDate(at.getDate() - 1)
 	return at.getTime()
 }
 

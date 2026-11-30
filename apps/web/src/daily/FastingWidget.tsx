@@ -68,8 +68,8 @@ export function FastingWidget({ widget }: { widget: Widget }) {
 	const start = () => updateThisPage((p) => ({ ...p, fast: { start: Date.now() } }))
 	const end = () => changeFast((f) => ({ ...f, end: Date.now() }))
 	const moveStart = (time: string) => {
-		const at = shown && startAt(time, shown.fast.end ?? Date.now())
-		if (at) changeFast((f) => ({ ...f, start: at }))
+		const at = shown && startAt(time, shown.fast.start, shown.fast.end ?? Date.now())
+		if (at && at !== shown.fast.start) changeFast((f) => ({ ...f, start: at }))
 	}
 
 	const meta = fast && reached ? 'Goal reached' : `${hoursLabel(goal)} goal`

@@ -21,6 +21,7 @@ import {
 import { rowName } from './reviewWidgets'
 import { updateSetup } from './store'
 import { useDaily } from './context'
+import { MAX_GOAL_HOURS, goalOf } from './fasting'
 import { PickSearch, WIDGET_NAMES, widgetTitle } from './widgets'
 
 export function Inspector({
@@ -138,6 +139,7 @@ export function Inspector({
 				)}
 				{widget.type === 'block' && <BlockLookSection widget={widget} set={set} />}
 				{widget.type === 'physical' && <PhysicalSection setup={setup} widget={widget} set={set} />}
+				{widget.type === 'fasting' && <FastingSection widget={widget} set={set} />}
 				{widget.type === 'pick' && <PickSection widget={widget} boards={boards} set={set} />}
 				{widget.type === 'focus' && <FocusSection setup={setup} focus={focus} />}
 				{widget.type === 'tasks' && (
@@ -307,6 +309,41 @@ function PhysicalSection({ setup, widget, set }: { setup: DailySetup; widget: Wi
 			<Toggle label="Fasting" checked={widget.config.fasting !== false} onChange={(fasting) => set({ fasting })} />
 			<Toggle label="Food log" checked={widget.config.food !== false} onChange={(food) => set({ food })} />
 		</>
+	)
+}
+
+/** The goals the fasting app offers, to pick with one press. */
+const GOAL_PRESETS = [12, 16, 18, 20, 24, 36, 48, 72] as const
+
+function FastingSection({ widget, set }: { widget: Widget; set: (config: Partial<Widget['config']>) => void }) {
+	const goal = goalOf(widget.config.goalHours)
+	return (
+		<Field label="Goal">
+			<div className="lb-daily-seg" role="group" aria-label="Goal">
+				{GOAL_PRESETS.map((hours) => (
+					<button key={hours} type="button" aria-pressed={goal === hours} onClick={() => set({ goalHours: hours })}>
+						{hours}h
+					</button>
+				))}
+			</div>
+			<label className="lb-daily-row">
+				<input
+					className="lb-daily-input lb-daily-input--number"
+					type="number"
+					inputMode="decimal"
+					min={1}
+					max={MAX_GOAL_HOURS}
+					step="any"
+					aria-label="Goal in hours"
+					value={goal}
+					onChange={(e) => {
+						const hours = Number(e.target.value)
+						if (Number.isFinite(hours) && hours > 0) set({ goalHours: Math.min(MAX_GOAL_HOURS, hours) })
+					}}
+				/>
+				<span className="lb-daily-faint">hours. The ring fills once over the goal, or once a day for a longer one.</span>
+			</label>
+		</Field>
 	)
 }
 

@@ -15,7 +15,7 @@ export interface WidgetGroup {
 export const WIDGET_GROUPS: Record<'daily' | 'review', readonly WidgetGroup[]> = {
 	daily: [
 		{ name: 'Plan the day', tone: 'blue', types: ['header', 'focus', 'reviewLink'] },
-		{ name: 'Do', tone: 'green', types: ['block', 'tasks', 'physical'] },
+		{ name: 'Do', tone: 'green', types: ['block', 'tasks', 'physical', 'fasting'] },
 		{ name: 'Write & draw', tone: 'yellow', types: ['notes', 'pick'] },
 	],
 	review: [
@@ -28,9 +28,9 @@ export const WIDGET_GROUPS: Record<'daily' | 'review', readonly WidgetGroup[]> =
 /** Every widget a page can hold, so a group that leaves one out is caught by the tests. */
 export const PAGE_WIDGETS: Record<'daily' | 'review', readonly WidgetType[]> = { daily: DAILY_WIDGETS, review: REVIEW_WIDGETS }
 
-/** Physical is drawn in red, as the page draws it; the rest of a group takes the group's colour. */
+/** Physical and fasting are drawn in red, as the page draws them; the rest of a group takes the group's colour. */
 export function toneOf(group: WidgetGroup, type: WidgetType): Tone {
-	return type === 'physical' ? 'red' : group.tone
+	return type === 'physical' || type === 'fasting' ? 'red' : group.tone
 }
 
 /**

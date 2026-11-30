@@ -140,7 +140,7 @@ the camera back. Holding Space still pans. A node type sets how far it zooms wit
 
 **Daily** (DARK-17, `src/daily/`) — a page a day, beside the boards rather than on one: an A5 sheet
 built from widgets on a 2 × 12 grid (the date and week cycle, blocks of icon tasks to cross out, the
-day's tasks, the focus of the day, physical numbers, fasting and food photos, a daily pick, notes),
+day's tasks, the focus of the day, physical numbers, fasting and food photos, a fasting timer, a daily pick, notes),
 with the week across the top and, on the review day, an A4 weekly review built the same way from the
 week's pages. The Library and Inspector edit the layout; Done leaves the page alone to fill in or print.
 Nothing about it is fixed in the code: the areas, the week cycles (chosen by hand each week), the numbers,
@@ -156,7 +156,12 @@ per week (`dailyWeeks`, by Monday) are vault data, saved as the feeds' are. Food
 files like a board's pictures, so both clean-ups that delete unused files read the daily pages too
 (`boards/deleteBoard.ts`, the server's `gc.ts`). The daily pick draws from any item source with a seed
 of the date, so every device draws the same, and files its stamps on a board through the kit's
-`ItemStamps.stamp` (`itemMarks.ts`), which the randomizer implements, so neither imports the other.
+`ItemStamps.stamp` (`itemMarks.ts`), which the randomizer implements, so neither imports the other. The fasting timer
+(DARK-20, `daily/fasting.ts`) keeps a fast on the page of the day it was started (`DayPage.fast`, its start
+and end in milliseconds), and a later page shows one still running into it (`shownFast`, a week back at
+most). Its ring follows the fasting app's (github.com/caspar000/fasting-app): the zones' colours by the
+hour, a lap per goal or per day, drawn as conic gradients masked to a ring so it scales with its cell and
+prints in colour.
 
 ## Nodes & extensions
 

@@ -1,9 +1,36 @@
 import { useValue } from '@lifeboard/canvas'
 import { getItemStamps, offeredItemSources, resolveItemSource, sourceEntries, sourceKey } from '@lifeboard/node-kit'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookmarkPlus, Minus, Pencil, Plus, RotateCcw, X } from 'lucide-react'
+import {
+	ArrowDown,
+	ArrowLeft,
+	ArrowRight,
+	ArrowUp,
+	BookmarkPlus,
+	CalendarDays,
+	ChartColumn,
+	Check,
+	ChevronDown,
+	ChevronRight,
+	CircleDot,
+	GripHorizontal,
+	LayoutGrid,
+	Link2,
+	ListChecks,
+	Minus,
+	Move,
+	Palette,
+	PencilLine,
+	Plus,
+	RotateCcw,
+	Trash2,
+	Unlink,
+	X,
+} from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
 import type { BoardMeta } from '../boards/boardIndex'
-import { ContentsEditor, Field, Reorder, TextList, Toggle, move } from './fields'
-import { sentence } from './Library'
+import { Field, Reorder, move } from './fields'
+import { Arrows, BadgeTag, ChecklistEditor, PrintPreview, Rail, Sec, Square, Strip, TaskTile, WIDGET_ICONS, widgetName, type RailTab } from './Library'
+import { placeOf, templateSummary, widgetTone } from './libraryParts'
 import {
 	GRID_MAX,
 	checklistItems,
@@ -12,6 +39,7 @@ import {
 	rowName,
 	templateOf,
 	templateUse,
+	type BlockContents,
 	type DailySetup,
 	type TrackRef,
 	type TrackRow,
@@ -19,11 +47,42 @@ import {
 } from './model'
 import { updateSetup } from './store'
 import { useDaily } from './context'
-import { PickSearch, WIDGET_NAMES, widgetTitle } from './widgets'
+import { PickSearch, widgetTitle } from './widgets'
+
+/*
+ * The Inspector (DARK-21): drawn as the Library is, with the Library's rail of three tabs, so the two
+ * panels read as a pair. A widget's settings are split into Contents, Layout and Look, each short enough
+ * to fit without scrolling, and Remove stays in a footer at the bottom. With nothing selected the same
+ * rail holds the page settings: Areas, Week and Numbers.
+ */
+
+type Tab = 'contents' | 'layout' | 'look'
+
+const TABS: Record<Tab, RailTab<Tab>> = {
+	contents: { id: 'contents', label: 'Contents', icon: ListChecks },
+	layout: { id: 'layout', label: 'Layout', icon: LayoutGrid },
+	look: { id: 'look', label: 'Look', icon: Palette },
+}
+
+/** The tabs a widget has: one with nothing to set is left out. */
+function tabsOf(widget: Widget): RailTab<Tab>[] {
+	const contents = widget.type === 'block' || widget.type === 'physical' || widget.type === 'pick' || widget.type === 'focus' || widget.type === 'tasks'
+	const look = widget.type !== 'header'
+	return [contents && TABS.contents, TABS.layout, look && TABS.look].filter((t): t is RailTab<Tab> => !!t)
+}
+
+type PageTab = 'areas' | 'week' | 'numbers'
+
+const PAGE_TABS: readonly RailTab<PageTab>[] = [
+	{ id: 'areas', label: 'Areas', icon: CircleDot },
+	{ id: 'week', label: 'Week', icon: CalendarDays },
+	{ id: 'numbers', label: 'Numbers', icon: ChartColumn },
+]
 
 export function Inspector({
 	setup,
 	widget,
+	widgets,
 	focus,
 	boards,
 	grid,
@@ -35,6 +94,8 @@ export function Inspector({
 }: {
 	setup: DailySetup
 	widget: Widget | null
+	/** Every widget on the page, for the Layout tab's map. */
+	widgets: readonly Widget[]
 	/** The day's focus, for a focus widget's tasks. */
 	focus: string
 	boards: readonly BoardMeta[]
@@ -47,104 +108,165 @@ export function Inspector({
 	/** Opens a template in the Library, where it is edited for every block that follows it. */
 	onEditTemplate: (id: string) => void
 }) {
+	// The tab stays as it was from one widget to the next, unless the next has no such tab.
+	const [tab, setTab] = useState<Tab>('contents')
+	const [pageTab, setPageTab] = useState<PageTab>('areas')
+
 	if (!widget) {
 		return (
-			<aside className="lb-daily-panel lb-daily-inspector" aria-label="Inspector">
-				<header className="lb-daily-panel__head">
+			<aside className="lb-daily-panel lb-daily-inspector lb-daily-lib" aria-label="Inspector">
+				<header className="lb-daily-panel__head lb-daily-lib__head">
 					<h2>Inspector</h2>
-					<span className="lb-daily-faint">Page settings</span>
+					<span className="lb-daily-lib__hint lb-daily-insp__where">Page settings</span>
 				</header>
-				<div className="lb-daily-panel__body">
-					<p className="lb-daily-faint">Select a widget on the page to change it. These settings are every page’s, and apply straight away.</p>
-					<PageSettings setup={setup} />
+				<Rail tabs={PAGE_TABS} value={pageTab} onChange={setPageTab} label="Page settings sections" idBase="lb-daily-insp-page" />
+				<div className="lb-daily-lib__scroll lb-daily-insp__scroll" role="tabpanel" id="lb-daily-insp-page-panel" aria-labelledby={`lb-daily-insp-page-tab-${pageTab}`}>
+					<PageSettings setup={setup} tab={pageTab} />
 				</div>
 			</aside>
 		)
 	}
-	const template = templateOf(setup, widget)
+
+	const tabs = tabsOf(widget)
+	const shown = tabs.find((t) => t.id === tab)?.id ?? tabs[0]!.id
 	const set = (config: Partial<Widget['config']>) => onChange({ ...widget, config: { ...widget.config, ...config } })
-	const title = widgetTitle(widget, setup.templates)
 	return (
-		<aside className="lb-daily-panel lb-daily-inspector" aria-label="Inspector">
-			<header className="lb-daily-panel__head">
+		<aside className="lb-daily-panel lb-daily-inspector lb-daily-lib" aria-label="Inspector">
+			<header className="lb-daily-panel__head lb-daily-lib__head">
 				<h2>Inspector</h2>
-				<button type="button" className="lb-daily-linkbtn" onClick={onClose}>
+				<button type="button" className="lb-daily-lib__add" onClick={onClose}>
 					Page settings
 				</button>
 			</header>
-			<div className="lb-daily-panel__body">
-				<p className="lb-daily-inspector__what">
-					<strong>{title}</strong>
-					<span className="lb-daily-faint">
-						{sentence(WIDGET_NAMES[widget.type])} · Col {widget.col + 1} · Row {widget.row + 1}
-						{widget.h > 1 ? `–${widget.row + widget.h}` : ''}
-					</span>
-				</p>
-
-				{widget.type !== 'header' && (
-					<Field label={widget.type === 'block' ? 'Name' : 'Title'}>
-						<input
-							className="lb-daily-input"
-							value={widget.title ?? ''}
-							placeholder={widget.type === 'block' && template ? template.name : title}
-							onChange={(e) => {
-								const { title: _, ...rest } = widget
-								onChange(e.target.value ? { ...rest, title: e.target.value } : rest)
-							}}
-						/>
-					</Field>
+			<Identity setup={setup} widget={widget} />
+			<Rail tabs={tabs} value={shown} onChange={setTab} label="Widget sections" idBase="lb-daily-insp" />
+			<div key={`${widget.id}:${shown}`} className="lb-daily-lib__scroll lb-daily-insp__scroll" role="tabpanel" id="lb-daily-insp-panel" aria-labelledby={`lb-daily-insp-tab-${shown}`}>
+				{shown === 'contents' && (
+					<>
+						{(widget.type === 'block' || widget.type === 'physical') && <ContentsSection setup={setup} widget={widget} onChange={onChange} onEditTemplate={onEditTemplate} />}
+						{widget.type === 'physical' && <PhysicalSection setup={setup} widget={widget} set={set} />}
+						{widget.type === 'pick' && <PickSection widget={widget} boards={boards} set={set} />}
+						{widget.type === 'focus' && <FocusSection setup={setup} focus={focus} />}
+						{widget.type === 'tasks' && (
+							<Sec title="Tasks">
+								<SwitchRow label="Carry unticked tasks" desc="They move to the next page. This is every page’s setting." checked={setup.carryTasks} onChange={(carryTasks) => updateSetup((s) => ({ ...s, carryTasks }))} />
+							</Sec>
+						)}
+					</>
 				)}
-
-				<Field label="Height on grid">
-					<div className="lb-daily-stepper">
-						<button type="button" className="lb-daily-iconbtn" aria-label="One row shorter" disabled={widget.h <= 1} onClick={() => onChange({ ...widget, h: widget.h - 1 })}>
-							<Minus size={14} aria-hidden="true" />
-						</button>
-						<span>
-							{widget.h} row{widget.h === 1 ? '' : 's'}
-						</span>
-						<button type="button" className="lb-daily-iconbtn" aria-label="One row taller" disabled={widget.row + widget.h >= grid.rows} onClick={() => onChange({ ...widget, h: widget.h + 1 })}>
-							<Plus size={14} aria-hidden="true" />
-						</button>
-						<span className="lb-daily-faint">or drag its bottom edge</span>
-					</div>
-				</Field>
-
-				{/* Dragging the grip needs a mouse; these work under a finger too. */}
-				<Field label="Move">
-					<div className="lb-daily-stepper">
-						{(
-							[
-								['Left', ArrowLeft, -1, 0, widget.col <= 0],
-								['Right', ArrowRight, 1, 0, widget.col + widget.w >= grid.cols],
-								['Up', ArrowUp, 0, -1, widget.row <= 0],
-								['Down', ArrowDown, 0, 1, widget.row + widget.h >= grid.rows],
-							] as const
-						).map(([name, Icon, dc, dr, edge]) => (
-							<button key={name} type="button" className="lb-daily-iconbtn" aria-label={`Move ${name.toLowerCase()} one cell`} disabled={edge} onClick={() => onMove(widget.id, { col: widget.col + dc, row: widget.row + dr })}>
-								<Icon size={14} aria-hidden="true" />
-							</button>
-						))}
-						<span className="lb-daily-faint">or drag its grip</span>
-					</div>
-				</Field>
-
-				{(widget.type === 'block' || widget.type === 'physical') && (
-					<ContentsSection setup={setup} widget={widget} onChange={onChange} onEditTemplate={onEditTemplate} />
-				)}
-				{widget.type === 'block' && <BlockLookSection widget={widget} set={set} />}
-				{widget.type === 'physical' && <PhysicalSection setup={setup} widget={widget} set={set} />}
-				{widget.type === 'pick' && <PickSection widget={widget} boards={boards} set={set} />}
-				{widget.type === 'focus' && <FocusSection setup={setup} focus={focus} />}
-				{widget.type === 'tasks' && (
-					<Toggle label="Carry unticked tasks to the next page" checked={setup.carryTasks} onChange={(carryTasks) => updateSetup((s) => ({ ...s, carryTasks }))} />
-				)}
-
-				<button type="button" className="lb-daily-danger" onClick={() => onRemove(widget.id)}>
-					<X size={14} aria-hidden="true" /> Remove from layout
-				</button>
+				{shown === 'layout' && <LayoutSection setup={setup} widget={widget} widgets={widgets} grid={grid} onChange={onChange} onMove={onMove} />}
+				{shown === 'look' && <LookSection setup={setup} widget={widget} onChange={onChange} set={set} />}
 			</div>
+			<RemoveFooter key={widget.id} widget={widget} hasTemplate={!!templateOf(setup, widget)} onRemove={() => onRemove(widget.id)} />
 		</aside>
+	)
+}
+
+/** The widget selected: its colour and icon, its name, where it sits and what it follows. */
+function Identity({ setup, widget }: { setup: DailySetup; widget: Widget }) {
+	const Icon = WIDGET_ICONS[widget.type]
+	const template = templateOf(setup, widget)
+	const own = widget.config.contents
+	const follows =
+		widget.type === 'block' || widget.type === 'physical'
+			? template
+				? own
+					? `changed from ${template.name || 'its template'}`
+					: `follows ${template.name || 'its template'}`
+				: own && (own.iconTaskIds.length || own.items.length)
+					? 'its own tasks'
+					: ''
+			: ''
+	return (
+		<div className="lb-daily-insp__ident">
+			<Square tone={widgetTone(widget.type)}>
+				<Icon size={17} strokeWidth={1.75} aria-hidden="true" />
+			</Square>
+			<span className="lb-daily-lib__text">
+				<span className="lb-daily-lib__name">
+					<span className="lb-daily-insp__identname">{widgetTitle(widget, setup.templates)}</span>
+					<span className="lb-daily-lib__badge lb-daily-insp__place">
+						<Check size={12} aria-hidden="true" />
+						{placeOf(widget)}
+					</span>
+				</span>
+				<span className="lb-daily-lib__desc">
+					{widgetName(widget.type)}
+					{follows && ` · ${follows}`}
+				</span>
+			</span>
+		</div>
+	)
+}
+
+/** Remove, which asks first, in a footer that stays at the bottom of the panel. */
+function RemoveFooter({ widget, hasTemplate, onRemove }: { widget: Widget; hasTemplate: boolean; onRemove: () => void }) {
+	const [confirming, setConfirming] = useState(false)
+	return (
+		<footer className="lb-daily-insp__foot">
+			{confirming ? (
+				<div
+					className="lb-daily-insp__confirm"
+					role="group"
+					aria-label="Remove from this layout?"
+					onKeyDown={(e) => {
+						if (e.key === 'Escape') setConfirming(false)
+					}}
+				>
+					<span className="lb-daily-lib__text">
+						<span className="lb-daily-lib__name">Remove from this layout?</span>
+						<span className="lb-daily-lib__desc">{hasTemplate ? 'Its template stays in the Library.' : 'Discard the page’s changes to bring it back.'}</span>
+					</span>
+					<div className="lb-daily-lib__dangeractions">
+						{/* eslint-disable-next-line jsx-a11y/no-autofocus -- the question takes focus from the button that asked it */}
+						<button type="button" className="lb-daily-lib__ghost" autoFocus onClick={() => setConfirming(false)}>
+							Cancel
+						</button>
+						<button type="button" className="lb-daily-lib__delete" onClick={onRemove}>
+							<Trash2 size={14} aria-hidden="true" /> Remove
+						</button>
+					</div>
+				</div>
+			) : (
+				<button type="button" className="lb-daily-lib__deleteghost lb-daily-insp__remove" aria-label={`Remove ${widget.title || widgetName(widget.type)} from layout`} onClick={() => setConfirming(true)}>
+					<Trash2 size={14} aria-hidden="true" /> Remove from layout
+				</button>
+			)}
+		</footer>
+	)
+}
+
+/** A setting switched on or off, its name and what it does beside the switch. */
+function SwitchRow({ label, desc, checked, onChange }: { label: string; desc?: string; checked: boolean; onChange: (checked: boolean) => void }) {
+	const id = useId()
+	return (
+		<div className="lb-daily-insp__srow">
+			<span className="lb-daily-lib__text">
+				<label className="lb-daily-lib__name" htmlFor={id}>
+					{label}
+				</label>
+				{desc && <span className="lb-daily-lib__desc">{desc}</span>}
+			</span>
+			<input id={id} type="checkbox" role="switch" className="lb-daily-insp__switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+		</div>
+	)
+}
+
+/** Several of a list, as the Library's chips that switch on and off. */
+function ChipPicks({ options, selected, onChange }: { options: { id: string; label: string; color?: string }[]; selected: readonly string[]; onChange: (ids: string[]) => void }) {
+	return (
+		<div className="lb-daily-insp__chips">
+			{options.map((o) => {
+				const on = selected.includes(o.id)
+				return (
+					<button key={o.id} type="button" className="lb-daily-lib__chip lb-daily-insp__chip" aria-pressed={on} onClick={() => onChange(on ? selected.filter((id) => id !== o.id) : [...selected, o.id])}>
+						{o.color && <span className="lb-daily-insp__dot" style={{ background: o.color }} aria-hidden="true" />}
+						<span className="lb-daily-lib__chipname">{o.label}</span>
+						{on && <Check className="lb-daily-lib__chipcheck" size={14} aria-hidden="true" />}
+					</button>
+				)
+			})}
+		</div>
 	)
 }
 
@@ -167,7 +289,9 @@ export function Picks({ options, selected, onChange }: { options: { id: string; 
 	)
 }
 
-/* ------------------------------------------------------------------------------------- templates */
+/* -------------------------------------------------------------------------------------- contents */
+
+const layoutsText = (n: number) => `In ${n} layout${n === 1 ? '' : 's'}`
 
 /**
  * A block's template and what it holds. Changed here, the contents are this block's own and its
@@ -177,95 +301,361 @@ function ContentsSection({ setup, widget, onChange, onEditTemplate }: { setup: D
 	const template = templateOf(setup, widget)
 	const own = widget.config.contents
 	const contents = own ?? template ?? { iconTaskIds: [], items: [] }
-	const used = template ? templateUse(setup, template.id) : 0
 	const setConfig = (config: Widget['config']) => onChange({ ...widget, config })
 	const { contents: _, templateId: __, ...rest } = widget.config
-	const editTemplate = template && (
-		<button type="button" className="lb-daily-linkbtn" title="Change the template, for every block that follows it" onClick={() => onEditTemplate(template.id)}>
-			<Pencil size={12} aria-hidden="true" /> Edit template
-		</button>
-	)
+	const setContents = (next: BlockContents) => setConfig({ ...widget.config, contents: next })
 	return (
 		<>
-			<Field label="Template">
-				<select
-					className="lb-daily-select"
-					value={widget.config.templateId ?? ''}
-					// Picking a template starts following it; picking none keeps what the block shows, as its own.
-					onChange={(e) => setConfig(e.target.value ? { ...rest, templateId: e.target.value } : contents.iconTaskIds.length || contents.items.length ? { ...rest, contents } : rest)}
-				>
-					<option value="">{widget.type === 'physical' && !own ? 'None' : 'None: its own tasks'}</option>
-					{setup.templates.map((t) => (
-						<option key={t.id} value={t.id}>
-							{t.name || 'Untitled'}
-						</option>
-					))}
-				</select>
-				{template && !own && (
-					<div className="lb-daily-row">
-						<span className="lb-daily-faint">
-							Follows {template.name || 'its template'} · in {used} layout{used === 1 ? '' : 's'}. Changes below are this block’s own.
-						</span>
-						{editTemplate}
-					</div>
-				)}
-				{template && own && (
-					<div className="lb-daily-row">
-						<span className="lb-daily-faint">Changed from {template.name || 'its template'} on this page.</span>
-						<button type="button" className="lb-daily-linkbtn" title="Show the template’s tasks again" onClick={() => setConfig({ ...rest, templateId: template.id })}>
-							<RotateCcw size={12} aria-hidden="true" /> Reset to template
-						</button>
-						{editTemplate}
-					</div>
-				)}
-				{!template && own && (own.iconTaskIds.length > 0 || own.items.length > 0) && (
-					<div className="lb-daily-row">
-						<span className="lb-daily-faint">From no template.</span>
-						<button
-							type="button"
-							className="lb-daily-linkbtn"
-							title="Make a template of these tasks, to put on other pages"
-							onClick={() => {
-								const id = newId('b')
-								const name = widget.title || (widget.type === 'physical' ? 'PHYSICAL' : 'NEW BLOCK')
-								updateSetup((s) => ({ ...s, templates: [...s.templates, { id, name, iconTaskIds: [...own.iconTaskIds], items: own.items.map((i) => ({ ...i })) }] }))
-								setConfig({ ...rest, templateId: id })
-							}}
-						>
-							<BookmarkPlus size={12} aria-hidden="true" /> Save as template
-						</button>
-					</div>
-				)}
-			</Field>
-			<ContentsEditor setup={setup} contents={contents} onChange={(next) => setConfig({ ...widget.config, contents: next })} />
+			<TemplateCard
+				setup={setup}
+				widget={widget}
+				// Picking a template starts following it; picking none keeps what the block shows, as its own.
+				onPick={(id) => setConfig(id ? { ...rest, templateId: id } : contents.iconTaskIds.length || contents.items.length ? { ...rest, contents } : rest)}
+				onReset={() => template && setConfig({ ...rest, templateId: template.id })}
+				onSave={() => {
+					if (!own) return
+					const id = newId('b')
+					const name = widget.title || (widget.type === 'physical' ? 'PHYSICAL' : 'NEW BLOCK')
+					updateSetup((s) => ({ ...s, templates: [...s.templates, { id, name, iconTaskIds: [...own.iconTaskIds], items: own.items.map((i) => ({ ...i })) }] }))
+					setConfig({ ...rest, templateId: id })
+				}}
+				onEditTemplate={onEditTemplate}
+			/>
+			<IconTasksSection setup={setup} contents={contents} onChange={setContents} />
+			<Sec title="Checklist" count={contents.items.length}>
+				<ChecklistEditor
+					idBase={`lb-daily-insp-new-${widget.id}`}
+					items={contents.items}
+					onChange={(items) => setContents({ iconTaskIds: contents.iconTaskIds, items })}
+					empty="No checklist items. Add one below; it shows under the icon tasks."
+					placeholder="For example, Fill water bottle"
+				/>
+			</Sec>
 		</>
 	)
 }
 
-/** A block's icon grid and heading. */
-function BlockLookSection({ widget, set }: { widget: Widget; set: (config: Partial<Widget['config']>) => void }) {
-	const side = (value: number | undefined, label: string, onPick: (n: number | undefined) => void) => (
-		<select className="lb-daily-select lb-daily-select--tiny" aria-label={label} value={value ?? ''} onChange={(e) => onPick(e.target.value ? Number(e.target.value) : undefined)}>
-			<option value="">Auto</option>
+/** The template a block follows, as the Library's template card, which opens a choice of the others. */
+function TemplateCard({
+	setup,
+	widget,
+	onPick,
+	onReset,
+	onSave,
+	onEditTemplate,
+}: {
+	setup: DailySetup
+	widget: Widget
+	onPick: (id: string) => void
+	onReset: () => void
+	onSave: () => void
+	onEditTemplate: (id: string) => void
+}) {
+	const [open, setOpen] = useState(false)
+	const template = templateOf(setup, widget)
+	const own = widget.config.contents
+	const shown = template ?? own ?? { iconTaskIds: [], items: [] }
+	const name = template?.name || 'Untitled'
+	const listId = useId()
+	const choices = [
+		...setup.templates.map((t) => ({ id: t.id, name: t.name || 'Untitled', sub: layoutsText(templateUse(setup, t.id)) })),
+		{ id: '', name: 'None', sub: widget.type === 'physical' && !own ? 'No icon tasks' : 'Its own tasks' },
+	]
+	const current = widget.config.templateId ?? ''
+	const editTemplate = template && (
+		<button type="button" className="lb-daily-lib__add" title="Change the template, for every block that follows it" onClick={() => onEditTemplate(template.id)}>
+			Edit template <ChevronRight size={14} aria-hidden="true" />
+		</button>
+	)
+	return (
+		<Sec title="Template">
+			<div
+				className="lb-daily-insp__card"
+				onKeyDown={(e) => {
+					if (e.key === 'Escape' && open) {
+						e.stopPropagation()
+						setOpen(false)
+					}
+				}}
+			>
+				<button type="button" className="lb-daily-lib__open lb-daily-insp__tplbtn" aria-expanded={open} aria-controls={listId} aria-label={`Template: ${template ? name : 'none'}. Change template`} onClick={() => setOpen(!open)}>
+					<span className="lb-daily-lib__cardtop">
+						<span className="lb-daily-lib__tname">{template ? name : 'No template'}</span>
+						{template ? <BadgeTag badge={{ text: layoutsText(templateUse(setup, template.id)), tone: 'used' }} /> : <BadgeTag badge={{ text: 'Own tasks', tone: 'none' }} />}
+						<ChevronDown className="lb-daily-lib__chev lb-daily-insp__chevdown" size={16} aria-hidden="true" />
+					</span>
+					<Strip setup={setup} template={shown} />
+					<span className="lb-daily-lib__meta">{templateSummary(shown)}</span>
+				</button>
+				{open && (
+					<div className="lb-daily-insp__choices" id={listId} role="group" aria-label="Choose a template">
+						{choices.map((c) => (
+							<button
+								key={c.id || 'none'}
+								type="button"
+								className="lb-daily-insp__choice"
+								aria-pressed={current === c.id}
+								onClick={() => {
+									onPick(c.id)
+									setOpen(false)
+								}}
+							>
+								<span className="lb-daily-lib__text">
+									<span className="lb-daily-lib__tname">{c.name}</span>
+									<span className="lb-daily-lib__desc">{c.sub}</span>
+								</span>
+								{current === c.id && <Check size={14} aria-hidden="true" />}
+							</button>
+						))}
+					</div>
+				)}
+				<div className="lb-daily-insp__status" aria-live="polite">
+					{template && !own && (
+						<>
+							<span className="lb-daily-insp__line">
+								<Link2 size={14} aria-hidden="true" />
+								<span>Follows {name}. Changes below are this block’s own.</span>
+							</span>
+							<span className="lb-daily-insp__actions">{editTemplate}</span>
+						</>
+					)}
+					{template && own && (
+						<>
+							<span className="lb-daily-insp__line" data-tone="changed">
+								<PencilLine size={14} aria-hidden="true" />
+								<span>Changed from {name} on this page.</span>
+							</span>
+							<span className="lb-daily-insp__actions">
+								<button type="button" className="lb-daily-lib__add" title="Show the template’s tasks again" onClick={onReset}>
+									<RotateCcw size={14} aria-hidden="true" /> Reset to template
+								</button>
+								{editTemplate}
+							</span>
+						</>
+					)}
+					{!template && (
+						<>
+							<span className="lb-daily-insp__line">
+								<Unlink size={14} aria-hidden="true" />
+								<span>Its own tasks. Nothing links it to the Library.</span>
+							</span>
+							{own && (own.iconTaskIds.length > 0 || own.items.length > 0) && (
+								<span className="lb-daily-insp__actions">
+									<button type="button" className="lb-daily-lib__add" title="Make a template of these tasks, to put on other pages" onClick={onSave}>
+										<BookmarkPlus size={14} aria-hidden="true" /> Save as template
+									</button>
+								</span>
+							)}
+						</>
+					)}
+				</div>
+			</div>
+		</Sec>
+	)
+}
+
+/** A block's icon tasks in their print order, and the ones not in it to add. */
+function IconTasksSection({ setup, contents, onChange }: { setup: DailySetup; contents: BlockContents; onChange: (contents: BlockContents) => void }) {
+	const [adding, setAdding] = useState(false)
+	const { iconTaskIds, items } = contents
+	const setIcons = (next: string[]) => onChange({ iconTaskIds: next, items })
+	const rest = setup.iconTasks.filter((t) => !iconTaskIds.includes(t.id))
+	return (
+		<Sec title="Icon tasks" count={iconTaskIds.length}>
+			{iconTaskIds.length ? (
+				<ol className="lb-daily-lib__order">
+					{iconTaskIds.map((id, i) => {
+						const task = setup.iconTasks.find((t) => t.id === id) ?? { id, name: 'Deleted', icon: '' }
+						return (
+							<li key={id} className="lb-daily-lib__orow">
+								<span className="lb-daily-lib__num">{i + 1}</span>
+								<TaskTile task={task} size="xs" />
+								<span className="lb-daily-lib__oname">{task.name}</span>
+								<Arrows name={task.name} i={i} n={iconTaskIds.length} onMove={(to) => setIcons(move(iconTaskIds, i, to))} />
+								<button type="button" className="lb-daily-lib__ibtn" aria-label={`Take ${task.name} out`} onClick={() => setIcons(iconTaskIds.filter((x) => x !== id))}>
+									<X size={14} aria-hidden="true" />
+								</button>
+							</li>
+						)
+					})}
+				</ol>
+			) : (
+				<p className="lb-daily-lib__empty">No icon tasks yet. Add one below.</p>
+			)}
+			<button type="button" className="lb-daily-lib__dashed" aria-expanded={adding && rest.length > 0} disabled={!rest.length} onClick={() => setAdding(!adding)}>
+				<Plus size={15} aria-hidden="true" /> {rest.length ? 'Add icon task' : 'Every icon task is in'}
+			</button>
+			{adding && rest.length > 0 && (
+				<>
+					<span className="lb-daily-lib__sublabel">Not in this block</span>
+					<div className="lb-daily-lib__chips">
+						{rest.map((t) => (
+							<button key={t.id} type="button" className="lb-daily-lib__chip" aria-label={`Add ${t.name || 'Untitled'}`} onClick={() => setIcons([...iconTaskIds, t.id])}>
+								<TaskTile task={t} size="xs" />
+								<span className="lb-daily-lib__chipname">{t.name || 'Untitled'}</span>
+								<Plus className="lb-daily-lib__chipcheck" size={14} aria-hidden="true" />
+							</button>
+						))}
+					</div>
+					<p className="lb-daily-lib__hint lb-daily-insp__hint">Make new icon tasks in the Library’s Icon tasks section.</p>
+				</>
+			)}
+		</Sec>
+	)
+}
+
+/* ---------------------------------------------------------------------------------------- layout */
+
+/** Where the widget sits: a map of the page's grid, its height, and a pad to move it a cell at a time. */
+function LayoutSection({
+	setup,
+	widget,
+	widgets,
+	grid,
+	onChange,
+	onMove,
+}: {
+	setup: DailySetup
+	widget: Widget
+	widgets: readonly Widget[]
+	grid: { cols: number; rows: number }
+	onChange: (widget: Widget) => void
+	onMove: (id: string, cell: { col: number; row: number }) => void
+}) {
+	const title = widgetTitle(widget, setup.templates)
+	const area = (w: Widget) => ({ gridColumn: `${w.col + 1} / span ${w.w}`, gridRow: `${w.row + 1} / span ${w.h}` })
+	const moves = [
+		['up', ArrowUp, 0, -1, widget.row <= 0],
+		['left', ArrowLeft, -1, 0, widget.col <= 0],
+		['right', ArrowRight, 1, 0, widget.col + widget.w >= grid.cols],
+		['down', ArrowDown, 0, 1, widget.row + widget.h >= grid.rows],
+	] as const
+	const moveButton = ([name, Icon, dc, dr, edge]: (typeof moves)[number]) => (
+		<button key={name} type="button" className="lb-daily-insp__ib" aria-label={`Move ${name} one cell`} disabled={edge} onClick={() => onMove(widget.id, { col: widget.col + dc, row: widget.row + dr })}>
+			<Icon size={15} aria-hidden="true" />
+		</button>
+	)
+	return (
+		<>
+			<section className="lb-daily-lib__sec" aria-label="Place on the page">
+				<div className="lb-daily-insp__sechead">
+					<h4 className="lb-daily-lib__seclabel">Place on the page</h4>
+					<span className="lb-daily-lib__badge">{placeOf(widget)}</span>
+				</div>
+				<div
+					className="lb-daily-insp__map"
+					role="img"
+					aria-label={`Page grid, ${grid.cols} columns by ${grid.rows} rows. ${title} sits at ${placeOf(widget)}.`}
+					style={{ gridTemplateColumns: `repeat(${grid.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${grid.rows}, minmax(0, 1fr))` }}
+				>
+					{widgets
+						.filter((w) => w.id !== widget.id)
+						.map((w) => (
+							<span key={w.id} className="lb-daily-insp__mw" style={area(w)}>
+								{widgetTitle(w, setup.templates)}
+							</span>
+						))}
+					<span className="lb-daily-insp__mw is-selected" style={area(widget)}>
+						<GripHorizontal size={12} aria-hidden="true" />
+						<span>{title}</span>
+					</span>
+				</div>
+			</section>
+			<section className="lb-daily-lib__sec" aria-label="Size and position">
+				<div className="lb-daily-insp__controls">
+					<div className="lb-daily-insp__ctl">
+						<span className="lb-daily-lib__seclabel">Height</span>
+						<div className="lb-daily-insp__stepper" role="group" aria-label="Height">
+							<button type="button" className="lb-daily-insp__ib" aria-label="One row shorter" disabled={widget.h <= 1} onClick={() => onChange({ ...widget, h: widget.h - 1 })}>
+								<Minus size={15} aria-hidden="true" />
+							</button>
+							<output aria-live="polite">
+								{widget.h} row{widget.h === 1 ? '' : 's'}
+							</output>
+							<button type="button" className="lb-daily-insp__ib" aria-label="One row taller" disabled={widget.row + widget.h >= grid.rows} onClick={() => onChange({ ...widget, h: widget.h + 1 })}>
+								<Plus size={15} aria-hidden="true" />
+							</button>
+						</div>
+					</div>
+					{/* Dragging the grip needs a mouse; these work under a finger too. */}
+					<div className="lb-daily-insp__ctl">
+						<span className="lb-daily-lib__seclabel">Move</span>
+						<div className="lb-daily-insp__pad" role="group" aria-label="Move">
+							<span />
+							{moveButton(moves[0])}
+							<span />
+							{moveButton(moves[1])}
+							<span className="lb-daily-insp__paddot" aria-hidden="true">
+								<Move size={14} />
+							</span>
+							{moveButton(moves[2])}
+							<span />
+							{moveButton(moves[3])}
+							<span />
+						</div>
+					</div>
+				</div>
+				<p className="lb-daily-lib__hint lb-daily-insp__hint">On the page, drag its grip to move it and its bottom edge to resize.</p>
+			</section>
+		</>
+	)
+}
+
+/* ------------------------------------------------------------------------------------------ look */
+
+/** The widget's name, and for a block its icon grid and heading. */
+function LookSection({ setup, widget, onChange, set }: { setup: DailySetup; widget: Widget; onChange: (widget: Widget) => void; set: (config: Partial<Widget['config']>) => void }) {
+	const template = templateOf(setup, widget)
+	const title = widgetTitle(widget, setup.templates)
+	const id = useId()
+	const block = widget.type === 'block'
+	const side = (value: number | undefined, unit: string, onPick: (n: number | undefined) => void) => (
+		<select className="lb-daily-lib__field lb-daily-insp__select" aria-label={`${unit[0]!.toUpperCase()}${unit.slice(1)}s`} value={value ?? ''} onChange={(e) => onPick(e.target.value ? Number(e.target.value) : undefined)}>
+			<option value="">Auto {unit}s</option>
 			{Array.from({ length: GRID_MAX }, (_, i) => i + 1).map((n) => (
 				<option key={n} value={n}>
-					{n}
+					{n} {unit}
+					{n === 1 ? '' : 's'}
 				</option>
 			))}
 		</select>
 	)
 	return (
 		<>
-			<Field label="Icon grid">
-				<div className="lb-daily-row">
-					{side(widget.config.iconRows, 'Rows', (iconRows) => set({ iconRows }))}
-					<span className="lb-daily-faint">rows ×</span>
-					{side(widget.config.iconCols, 'Columns', (iconCols) => set({ iconCols }))}
-					<span className="lb-daily-faint">columns</span>
-				</div>
-				<span className="lb-daily-faint">The icons grow or shrink to fill the grid. The checklist takes the room under it.</span>
-			</Field>
-			<Toggle label="Show the heading" checked={!widget.config.hideTitle} onChange={(shown) => set({ hideTitle: !shown })} />
+			<section className="lb-daily-lib__sec" aria-label={block ? 'Name' : 'Title'}>
+				<label className="lb-daily-lib__seclabel" htmlFor={id}>
+					{block ? 'Name' : 'Title'}
+				</label>
+				<input
+					id={id}
+					className="lb-daily-lib__field lb-daily-insp__wide"
+					value={widget.title ?? ''}
+					placeholder={block && template ? template.name : title}
+					autoComplete="off"
+					onChange={(e) => {
+						const { title: _, ...rest } = widget
+						onChange(e.target.value ? { ...rest, title: e.target.value } : rest)
+					}}
+				/>
+				<p className="lb-daily-lib__hint lb-daily-insp__hint">{block && template ? 'Leave it empty to use the template’s name.' : 'Leave it empty to use the widget’s own name.'}</p>
+			</section>
+			{block && (
+				<>
+					<section className="lb-daily-lib__sec" aria-label="Icon grid">
+						<span className="lb-daily-lib__seclabel">Icon grid</span>
+						<div className="lb-daily-insp__gridsel">
+							{side(widget.config.iconRows, 'row', (iconRows) => set({ iconRows }))}
+							<span aria-hidden="true">×</span>
+							{side(widget.config.iconCols, 'column', (iconCols) => set({ iconCols }))}
+						</div>
+						<p className="lb-daily-lib__hint lb-daily-insp__hint">The icons grow or shrink to fill the grid. The checklist takes the room under it.</p>
+						<PrintPreview setup={setup} name={title} contents={widget.config.contents ?? template ?? { iconTaskIds: [], items: [] }} cols={widget.config.iconCols} heading={!widget.config.hideTitle} />
+					</section>
+					<section className="lb-daily-lib__sec" aria-label="Heading">
+						<SwitchRow label="Show the heading" desc="Prints the name above the icons." checked={!widget.config.hideTitle} onChange={(shown) => set({ hideTitle: !shown })} />
+					</section>
+				</>
+			)}
 		</>
 	)
 }
@@ -275,11 +665,17 @@ function BlockLookSection({ widget, set }: { widget: Widget; set: (config: Parti
 function PhysicalSection({ setup, widget, set }: { setup: DailySetup; widget: Widget; set: (config: Partial<Widget['config']>) => void }) {
 	return (
 		<>
-			<Field label="Numbers to write down">
-				<Picks options={setup.metrics.map((m) => ({ id: m.id, label: m.name }))} selected={widget.config.metricIds ?? []} onChange={(metricIds) => set({ metricIds })} />
-			</Field>
-			<Toggle label="Fasting" checked={widget.config.fasting !== false} onChange={(fasting) => set({ fasting })} />
-			<Toggle label="Food log" checked={widget.config.food !== false} onChange={(food) => set({ food })} />
+			<Sec title="Numbers to write down" count={(widget.config.metricIds ?? []).length}>
+				{setup.metrics.length ? (
+					<ChipPicks options={setup.metrics.map((m) => ({ id: m.id, label: m.name }))} selected={widget.config.metricIds ?? []} onChange={(metricIds) => set({ metricIds })} />
+				) : (
+					<p className="lb-daily-lib__empty">No numbers yet. Add them under Page settings, Numbers.</p>
+				)}
+			</Sec>
+			<Sec title="Also on the block">
+				<SwitchRow label="Fasting" desc="The kind of fast, ticked each day." checked={widget.config.fasting !== false} onChange={(fasting) => set({ fasting })} />
+				<SwitchRow label="Food log" desc="Photos of what was eaten." checked={widget.config.food !== false} onChange={(food) => set({ food })} />
+			</Sec>
 		</>
 	)
 }
@@ -307,17 +703,23 @@ function PickSection({ widget, boards, set }: { widget: Widget; boards: readonly
 		},
 		[boards]
 	)
+	const sourceId = useId()
+	const boardId = useId()
 	return (
 		<>
-			<Field label="Draw from">
+			<section className="lb-daily-lib__sec" aria-label="Draw from">
+				<label className="lb-daily-lib__seclabel" htmlFor={sourceId}>
+					Draw from
+				</label>
 				<select
-					className="lb-daily-select"
+					id={sourceId}
+					className="lb-daily-lib__field lb-daily-insp__wide"
 					value={widget.config.source ?? ''}
 					onChange={(e) => {
 						const source = e.target.value
 						// A list of one board's: its stamps go to that board unless another was chosen.
-						const boardId = groups.find((g) => g.options.some((o) => o.key === source))?.boardId
-						set(!widget.config.board && boardId ? { source, board: boardId } : { source })
+						const board = groups.find((g) => g.options.some((o) => o.key === source))?.boardId
+						set(!widget.config.board && board ? { source, board } : { source })
 					}}
 				>
 					<option value="">Choose a list</option>
@@ -331,10 +733,13 @@ function PickSection({ widget, boards, set }: { widget: Widget; boards: readonly
 						</optgroup>
 					))}
 				</select>
-				<span className="lb-daily-faint">A new draw each day. Another one never repeats a draw from the last 30 days, and skips what the board below has stamped.</span>
-			</Field>
-			<Field label="Save stamps to">
-				<select className="lb-daily-select" value={widget.config.board ?? ''} onChange={(e) => set({ board: e.target.value })}>
+				<p className="lb-daily-lib__hint lb-daily-insp__hint">A new draw each day. Another one never repeats a draw from the last 30 days, and skips what the board below has stamped.</p>
+			</section>
+			<section className="lb-daily-lib__sec" aria-label="Save stamps to">
+				<label className="lb-daily-lib__seclabel" htmlFor={boardId}>
+					Save stamps to
+				</label>
+				<select id={boardId} className="lb-daily-lib__field lb-daily-insp__wide" value={widget.config.board ?? ''} onChange={(e) => set({ board: e.target.value })}>
 					<option value="">Choose a board</option>
 					{boards.map((b) => (
 						<option key={b.id} value={b.id}>
@@ -342,9 +747,9 @@ function PickSection({ widget, boards, set }: { widget: Widget; boards: readonly
 						</option>
 					))}
 				</select>
-				<span className="lb-daily-faint">Liked, Disliked and Unsure are filed on this board, as a randomizer’s stamps there are.</span>
+				<p className="lb-daily-lib__hint lb-daily-insp__hint">Liked, Disliked and Unsure are filed on this board, as a randomizer’s stamps there are.</p>
 				<PickBoardStatus widget={widget} boards={boards} />
-			</Field>
+			</section>
 			<PickChooser widget={widget} />
 		</>
 	)
@@ -355,13 +760,16 @@ function PickBoardStatus({ widget, boards }: { widget: Widget; boards: readonly 
 	const { openBoard } = useDaily()
 	const stamps = useValue('lifeboard:daily-pick-stamps', () => getItemStamps(), [])
 	const board = boards.find((b) => b.id === widget.config.board)
-	if (!stamps?.stamp) return <span className="lb-daily-faint">The Randomizer is off, so stamps stay on the page.</span>
-	if (!widget.config.board) return <span className="lb-daily-faint">With no board chosen, stamps stay on the page.</span>
-	if (!board) return <span className="lb-daily-faint">That board is gone: stamps stay on the page until another is chosen.</span>
+	const note = (text: ReactNode) => <p className="lb-daily-lib__empty">{text}</p>
+	if (!stamps?.stamp) return note('The Randomizer is off, so stamps stay on the page.')
+	if (!widget.config.board) return note('With no board chosen, stamps stay on the page.')
+	if (!board) return note('That board is gone: stamps stay on the page until another is chosen.')
 	return (
-		<button type="button" className="lb-daily-linkbtn" onClick={() => openBoard(board)}>
-			Open {board.name} <ArrowRight size={12} aria-hidden="true" />
-		</button>
+		<span>
+			<button type="button" className="lb-daily-lib__add" onClick={() => openBoard(board)}>
+				Open {board.name} <ChevronRight size={14} aria-hidden="true" />
+			</button>
+		</span>
 	)
 }
 
@@ -374,8 +782,8 @@ function PickChooser({ widget }: { widget: Widget }) {
 	if (!source || resolved.type !== 'source' || !entries.length) return null
 	const current = page.picks[widget.id]
 	return (
-		<Field label={`Pick for ${longDay(day)}`}>
-			{current && <span className="lb-daily-faint">Now: {[current.title, current.creator].filter(Boolean).join(' · ')}</span>}
+		<Sec title={`Pick for ${longDay(day)}`}>
+			{current && <p className="lb-daily-lib__hint lb-daily-insp__hint">Now: {[current.title, current.creator].filter(Boolean).join(' · ')}</p>}
 			<PickSearch
 				entries={entries}
 				listName={resolved.name}
@@ -386,24 +794,30 @@ function PickChooser({ widget }: { widget: Widget }) {
 					}))
 				}
 			/>
-			<span className="lb-daily-faint">Choose one to make it this day’s pick instead of the draw.</span>
-		</Field>
+			<p className="lb-daily-lib__hint lb-daily-insp__hint">Choose one to make it this day’s pick instead of the draw.</p>
+		</Sec>
 	)
 }
 
 function FocusSection({ setup, focus }: { setup: DailySetup; focus: string }) {
 	const area = setup.areas.find((a) => a.id === focus)
-	if (!area) return <p className="lb-daily-faint">No focus today. Set the week’s cycle from the week strip, or the day’s focus in the header.</p>
+	if (!area) return <p className="lb-daily-lib__empty">No focus today. Set the week’s cycle from the week strip, or the day’s focus in the header.</p>
 	return (
-		<Field label={`${area.name} tasks, every ${area.name} day`}>
-			<TextList
+		<Sec title={`${area.name} tasks`} count={area.tasks.length}>
+			<p className="lb-daily-lib__hint lb-daily-insp__hint">Shown on every {area.name} day.</p>
+			<ChecklistEditor
+				idBase="lb-daily-insp-new-focus"
 				items={area.tasks}
+				label={`${area.name} task`}
+				newLabel="New task"
 				placeholder={`A ${area.name} task`}
+				empty={`No ${area.name} tasks yet.`}
 				onChange={(tasks) => updateSetup((s) => ({ ...s, areas: s.areas.map((a) => (a.id === area.id ? { ...a, tasks } : a)) }))}
 			/>
-		</Field>
+		</Sec>
 	)
 }
+
 
 /** What a habit row or a number can count, as options. */
 function refOptions(setup: DailySetup): { value: string; label: string; ref: TrackRef }[] {
@@ -475,98 +889,139 @@ export function TrackSection({ setup, label, rows, onRows }: { setup: DailySetup
 
 const AREA_COLORS = ['#6c8cff', '#3dd68c', '#e5484d', '#f5c451', '#b06cff', '#ff8c42', '#4cc9f0', '#9a9aa4']
 
-function PageSettings({ setup }: { setup: DailySetup }) {
+const PAGE_HINTS: Record<PageTab, string> = {
+	areas: 'These settings are every page’s, and apply straight away. Select a widget on the page to change it.',
+	week: 'Each week takes a cycle of areas, chosen by hand. A week’s days take its areas in turn, unless its evenings are planned in the review.',
+	numbers: 'Numbers you write down each day. Avg or sum sets how a week adds them up.',
+}
+
+function PageSettings({ setup, tab }: { setup: DailySetup; tab: PageTab }) {
 	const set = (change: Partial<DailySetup>) => updateSetup((s) => ({ ...s, ...change }))
 	return (
 		<>
-			<Field label="Areas you rotate through">
-				<div className="lb-daily-textlist">
-					{setup.areas.map((a, i) => (
-						<div key={a.id} className="lb-daily-textlist__row">
-							<input
-								type="color"
-								className="lb-daily-color"
-								value={a.color}
-								aria-label={`${a.name}'s colour`}
-								onChange={(e) => set({ areas: setup.areas.map((x) => (x.id === a.id ? { ...x, color: e.target.value } : x)) })}
-							/>
-							<input className="lb-daily-input" value={a.name} aria-label="Area name" onChange={(e) => set({ areas: setup.areas.map((x) => (x.id === a.id ? { ...x, name: e.target.value } : x)) })} />
-							<Reorder i={i} n={setup.areas.length} onMove={(to) => set({ areas: move(setup.areas, i, to) })} />
-							<button
-								type="button"
-								className="lb-daily-iconbtn"
-								aria-label={`Delete ${a.name}`}
-								onClick={() => set({ areas: setup.areas.filter((x) => x.id !== a.id), cycles: setup.cycles.map((c) => ({ ...c, areaIds: c.areaIds.filter((id) => id !== a.id) })) })}
-							>
-								<X size={12} aria-hidden="true" />
-							</button>
-						</div>
-					))}
-					<button
-						type="button"
-						className="lb-daily-dashed"
-						onClick={() => set({ areas: [...setup.areas, { id: newId('a'), name: 'New area', color: AREA_COLORS[setup.areas.length % AREA_COLORS.length]!, tasks: [] }] })}
-					>
-						<Plus size={13} aria-hidden="true" /> Add area
-					</button>
-				</div>
-			</Field>
-
-			<Field label="Week cycles, chosen by hand each week">
-				<div className="lb-daily-textlist">
-					{setup.cycles.map((c, i) => (
-						<div key={c.id} className="lb-daily-track">
-							<div className="lb-daily-textlist__row">
-								<input className="lb-daily-input" value={c.name} aria-label="Cycle name" onChange={(e) => set({ cycles: setup.cycles.map((x) => (x.id === c.id ? { ...x, name: e.target.value } : x)) })} />
-								<Reorder i={i} n={setup.cycles.length} onMove={(to) => set({ cycles: move(setup.cycles, i, to) })} />
-								<button type="button" className="lb-daily-iconbtn" aria-label={`Delete ${c.name}`} onClick={() => set({ cycles: setup.cycles.filter((x) => x.id !== c.id) })}>
-									<X size={12} aria-hidden="true" />
-								</button>
+			<p className="lb-daily-lib__explain lb-daily-insp__explain">{PAGE_HINTS[tab]}</p>
+			{tab === 'areas' && (
+				<>
+					<Sec title="Areas you rotate through" count={setup.areas.length}>
+						{setup.areas.length ? (
+							<ul className="lb-daily-insp__box">
+								{setup.areas.map((a, i) => (
+									<li key={a.id} className="lb-daily-insp__row">
+										<input
+											type="color"
+											className="lb-daily-insp__color"
+											value={a.color}
+											aria-label={`${a.name}'s colour`}
+											onChange={(e) => set({ areas: setup.areas.map((x) => (x.id === a.id ? { ...x, color: e.target.value } : x)) })}
+										/>
+										<input className="lb-daily-lib__cinput" value={a.name} aria-label="Area name" autoComplete="off" onChange={(e) => set({ areas: setup.areas.map((x) => (x.id === a.id ? { ...x, name: e.target.value } : x)) })} />
+										<Arrows name={a.name} i={i} n={setup.areas.length} onMove={(to) => set({ areas: move(setup.areas, i, to) })} />
+										<button
+											type="button"
+											className="lb-daily-lib__ibtn"
+											aria-label={`Delete ${a.name}`}
+											onClick={() => set({ areas: setup.areas.filter((x) => x.id !== a.id), cycles: setup.cycles.map((c) => ({ ...c, areaIds: c.areaIds.filter((id) => id !== a.id) })) })}
+										>
+											<X size={14} aria-hidden="true" />
+										</button>
+									</li>
+								))}
+							</ul>
+						) : (
+							<p className="lb-daily-lib__empty">No areas yet. Add the parts of life you give your evenings to.</p>
+						)}
+						<button
+							type="button"
+							className="lb-daily-lib__dashed"
+							onClick={() => set({ areas: [...setup.areas, { id: newId('a'), name: 'New area', color: AREA_COLORS[setup.areas.length % AREA_COLORS.length]!, tasks: [] }] })}
+						>
+							<Plus size={15} aria-hidden="true" /> Add area
+						</button>
+					</Sec>
+					<Sec title="Kinds of fast" count={setup.fasting.length}>
+						<ChecklistEditor
+							idBase="lb-daily-insp-new-fast"
+							box={false}
+							items={setup.fasting.map((f) => ({ id: f.id, text: f.name }))}
+							label="Kind of fast"
+							newLabel="New kind"
+							placeholder="For example, 18:6"
+							empty="No kinds of fast yet."
+							onChange={(items) => set({ fasting: items.map((i) => ({ id: i.id, name: i.text })) })}
+						/>
+					</Sec>
+				</>
+			)}
+			{tab === 'week' && (
+				<>
+					<Sec title="Week cycles" count={setup.cycles.length}>
+						{setup.cycles.map((c, i) => (
+							<div key={c.id} className="lb-daily-insp__cycle">
+								<div className="lb-daily-insp__row">
+									<input className="lb-daily-lib__cinput" value={c.name} aria-label="Cycle name" autoComplete="off" onChange={(e) => set({ cycles: setup.cycles.map((x) => (x.id === c.id ? { ...x, name: e.target.value } : x)) })} />
+									<Arrows name={c.name} i={i} n={setup.cycles.length} onMove={(to) => set({ cycles: move(setup.cycles, i, to) })} />
+									<button type="button" className="lb-daily-lib__ibtn" aria-label={`Delete ${c.name}`} onClick={() => set({ cycles: setup.cycles.filter((x) => x.id !== c.id) })}>
+										<X size={14} aria-hidden="true" />
+									</button>
+								</div>
+								{setup.areas.length ? (
+									<ChipPicks
+										options={setup.areas.map((a) => ({ id: a.id, label: a.name, color: a.color }))}
+										selected={c.areaIds}
+										onChange={(areaIds) => set({ cycles: setup.cycles.map((x) => (x.id === c.id ? { ...x, areaIds: setup.areas.map((a) => a.id).filter((id) => areaIds.includes(id)) } : x)) })}
+									/>
+								) : (
+									<span className="lb-daily-lib__desc">Add areas first, under Areas.</span>
+								)}
 							</div>
-							<Picks
-								options={setup.areas.map((a) => ({ id: a.id, label: a.name }))}
-								selected={c.areaIds}
-								onChange={(areaIds) => set({ cycles: setup.cycles.map((x) => (x.id === c.id ? { ...x, areaIds: setup.areas.map((a) => a.id).filter((id) => areaIds.includes(id)) } : x)) })}
-							/>
-						</div>
-					))}
-					<span className="lb-daily-faint">A week’s days take its areas in turn, unless its evenings are planned in the review.</span>
-					<button type="button" className="lb-daily-dashed" onClick={() => set({ cycles: [...setup.cycles, { id: newId('c'), name: `W${setup.cycles.length + 1}`, areaIds: [] }] })}>
-						<Plus size={13} aria-hidden="true" /> Add cycle
+						))}
+						<button type="button" className="lb-daily-lib__dashed" onClick={() => set({ cycles: [...setup.cycles, { id: newId('c'), name: `W${setup.cycles.length + 1}`, areaIds: [] }] })}>
+							<Plus size={15} aria-hidden="true" /> Add cycle
+						</button>
+					</Sec>
+					<Sec title="Tasks">
+						<SwitchRow label="Carry unticked tasks" desc="They move to the next page." checked={setup.carryTasks} onChange={(carryTasks) => set({ carryTasks })} />
+					</Sec>
+				</>
+			)}
+			{tab === 'numbers' && (
+				<Sec title="Numbers you track" count={setup.metrics.length}>
+					{setup.metrics.length ? (
+						<ul className="lb-daily-insp__box">
+							{setup.metrics.map((m) => (
+								<li key={m.id} className="lb-daily-insp__row">
+									<input className="lb-daily-lib__cinput" value={m.name} aria-label="Number name" autoComplete="off" onChange={(e) => set({ metrics: setup.metrics.map((x) => (x.id === m.id ? { ...x, name: e.target.value } : x)) })} />
+									<input
+										className="lb-daily-lib__field lb-daily-insp__unit"
+										value={m.unit}
+										placeholder="unit"
+										aria-label="Unit"
+										autoComplete="off"
+										onChange={(e) => set({ metrics: setup.metrics.map((x) => (x.id === m.id ? { ...x, unit: e.target.value } : x)) })}
+									/>
+									<select
+										className="lb-daily-lib__field lb-daily-insp__total"
+										aria-label="Weekly total"
+										value={m.total}
+										onChange={(e) => set({ metrics: setup.metrics.map((x) => (x.id === m.id ? { ...x, total: e.target.value === 'sum' ? 'sum' : 'avg' } : x)) })}
+									>
+										<option value="avg">avg</option>
+										<option value="sum">sum</option>
+									</select>
+									<button type="button" className="lb-daily-lib__ibtn" aria-label={`Delete ${m.name}`} onClick={() => set({ metrics: setup.metrics.filter((x) => x.id !== m.id) })}>
+										<X size={14} aria-hidden="true" />
+									</button>
+								</li>
+							))}
+						</ul>
+					) : (
+						<p className="lb-daily-lib__empty">No numbers yet. Add one to write it down each day.</p>
+					)}
+					<button type="button" className="lb-daily-lib__dashed" onClick={() => set({ metrics: [...setup.metrics, { id: newId('m'), name: 'New number', unit: '', total: 'sum' }] })}>
+						<Plus size={15} aria-hidden="true" /> Add number
 					</button>
-				</div>
-			</Field>
-
-			<Field label="Numbers you track">
-				<div className="lb-daily-textlist">
-					{setup.metrics.map((m) => (
-						<div key={m.id} className="lb-daily-textlist__row">
-							<input className="lb-daily-input" value={m.name} aria-label="Number name" onChange={(e) => set({ metrics: setup.metrics.map((x) => (x.id === m.id ? { ...x, name: e.target.value } : x)) })} />
-							<input className="lb-daily-input lb-daily-input--unit" value={m.unit} placeholder="unit" aria-label="Unit" onChange={(e) => set({ metrics: setup.metrics.map((x) => (x.id === m.id ? { ...x, unit: e.target.value } : x)) })} />
-							<select className="lb-daily-select lb-daily-select--tiny" aria-label="Weekly total" value={m.total} onChange={(e) => set({ metrics: setup.metrics.map((x) => (x.id === m.id ? { ...x, total: e.target.value === 'sum' ? 'sum' : 'avg' } : x)) })}>
-								<option value="avg">avg</option>
-								<option value="sum">sum</option>
-							</select>
-							<button type="button" className="lb-daily-iconbtn" aria-label={`Delete ${m.name}`} onClick={() => set({ metrics: setup.metrics.filter((x) => x.id !== m.id) })}>
-								<X size={12} aria-hidden="true" />
-							</button>
-						</div>
-					))}
-					<button type="button" className="lb-daily-dashed" onClick={() => set({ metrics: [...setup.metrics, { id: newId('m'), name: 'New number', unit: '', total: 'sum' }] })}>
-						<Plus size={13} aria-hidden="true" /> Add number
-					</button>
-				</div>
-			</Field>
-
-			<Field label="Kinds of fast">
-				<TextList
-					items={setup.fasting.map((f) => ({ id: f.id, text: f.name }))}
-					placeholder="IF 16:8"
-					onChange={(items) => set({ fasting: items.map((i) => ({ id: i.id, name: i.text })) })}
-				/>
-			</Field>
-
-			<Toggle label="Carry unticked tasks to the next page" checked={setup.carryTasks} onChange={(carryTasks) => set({ carryTasks })} />
+				</Sec>
+			)}
 		</>
 	)
 }

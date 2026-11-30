@@ -368,6 +368,7 @@ export function DailyScreen({ day: routeDay, boards, onNavigate: navigateNow, on
 						<Inspector
 							setup={setup}
 							widget={selectedWidget}
+							widgets={widgets}
 							focus={focus}
 							boards={boards}
 							grid={grid}

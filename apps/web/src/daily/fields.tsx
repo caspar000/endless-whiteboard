@@ -1,7 +1,6 @@
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { CatalogueIcon } from '../app/boardLook/iconBridge'
-import { newId, type BlockContents, type DailySetup, type TaskText } from './model'
+import { newId, type TaskText } from './model'
 
 /** The Inspector's and the Library's form parts. */
 
@@ -59,50 +58,6 @@ export function Reorder({ i, n, onMove }: { i: number; n: number; onMove: (to: n
 			<button type="button" className="lb-daily-iconbtn" aria-label="Move down" disabled={i === n - 1} onClick={() => onMove(i + 1)}>
 				<ArrowDown size={12} aria-hidden="true" />
 			</button>
-		</>
-	)
-}
-
-/** A block's icon tasks and checklist: a template's, or one block's own. */
-export function ContentsEditor({ setup, contents, onChange }: { setup: DailySetup; contents: BlockContents; onChange: (contents: BlockContents) => void }) {
-	const { iconTaskIds, items } = contents
-	const setIcons = (next: string[]) => onChange({ iconTaskIds: next, items })
-	return (
-		<>
-			<Field label={`Icon tasks · ${iconTaskIds.length}`}>
-				<div className="lb-daily-textlist">
-					{iconTaskIds.map((id, i) => {
-						const task = setup.iconTasks.find((t) => t.id === id)
-						return (
-							<div key={id} className="lb-daily-textlist__row">
-								<span className="lb-daily-tile lb-daily-tile--small" aria-hidden="true">
-									<span className="lb-daily-tile__icon">{task?.icon ? <CatalogueIcon name={task.icon} size={14} /> : null}</span>
-								</span>
-								<span className="lb-daily-textlist__name">{task?.name ?? 'Deleted'}</span>
-								<Reorder i={i} n={iconTaskIds.length} onMove={(to) => setIcons(move(iconTaskIds, i, to))} />
-								<button type="button" className="lb-daily-iconbtn" aria-label={`Take ${task?.name ?? 'it'} out`} onClick={() => setIcons(iconTaskIds.filter((x) => x !== id))}>
-									<X size={12} aria-hidden="true" />
-								</button>
-							</div>
-						)
-					})}
-					<select className="lb-daily-select" value="" aria-label="Add an icon task" onChange={(e) => e.target.value && setIcons([...iconTaskIds, e.target.value])}>
-						<option value="">+ Add icon task</option>
-						{setup.iconTasks
-							.filter((t) => !iconTaskIds.includes(t.id))
-							.map((t) => (
-								<option key={t.id} value={t.id}>
-									{t.name}
-								</option>
-							))}
-					</select>
-					<span className="lb-daily-faint">Make new icon tasks in the Library’s Icon tasks tab.</span>
-				</div>
-			</Field>
-			<Field label={`Checklist · ${items.length}`}>
-				<TextList items={items} placeholder="A checklist item" onChange={(next) => onChange({ iconTaskIds, items: next })} />
-				<span className="lb-daily-faint">Shown under the icon tasks.</span>
-			</Field>
 		</>
 	)
 }

@@ -112,7 +112,7 @@ export function Library({
 	mode: 'daily' | 'review'
 	setup: DailySetup
 	widgets: readonly Widget[]
-	onAdd: (payload: DragPayload & { kind: 'new' }) => void
+	onAdd: (payload: DragPayload & { kind: 'new' }) => boolean
 	onSelect: (id: string) => void
 	/** A template to open in the Templates section (the Inspector's Edit template), with a count so asking twice opens it twice. */
 	reveal: { id: string; n: number } | null
@@ -276,7 +276,7 @@ function Rail({ section, onSection }: { section: Section; onSection: (s: Section
 	)
 }
 
-/** Add, which says Added for a moment once it has been pressed. */
+/** Add, which says Added for a moment once the widget is on the page, and nothing when there was no room. */
 function AddButton({
 	label = 'Add',
 	primary,
@@ -289,7 +289,8 @@ function AddButton({
 	primary?: boolean
 	disabled?: boolean
 	title?: string
-	onAdd: () => void
+	/** True once the widget is on the page. */
+	onAdd: () => boolean
 	'aria-label': string
 }) {
 	const [added, setAdded] = useState(false)
@@ -306,8 +307,7 @@ function AddButton({
 			title={title ?? 'Put it in the first gap'}
 			disabled={disabled}
 			onClick={() => {
-				onAdd()
-				setAdded(true)
+				if (onAdd()) setAdded(true)
 			}}
 		>
 			{added ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
@@ -343,7 +343,7 @@ function WidgetList({
 }: {
 	mode: 'daily' | 'review'
 	widgets: readonly Widget[]
-	onAdd: (payload: DragPayload & { kind: 'new' }) => void
+	onAdd: (payload: DragPayload & { kind: 'new' }) => boolean
 	onSelect: (id: string) => void
 }) {
 	return (
@@ -356,18 +356,26 @@ function WidgetList({
 							const name = widgetName(type)
 							const placed = repeats(type) ? undefined : widgets.find((w) => w.type === type)
 							const Icon = ICONS[type]
-							// One already on the page is selected rather than added again. On the daily page a
-							// second can still be dragged on; the review holds one of each.
+							// One already on the page says so, and pressing that selects it. The daily page can hold
+							// a second (two Physicals tracking different numbers), so Add stays; the review holds
+							// one of each, so there On page takes Add's place.
 							return (
 								<li key={type} className="lb-daily-lib__wrow" {...dragProps({ kind: 'new', type }, !(mode === 'review' && placed))}>
 									<Square tone={toneOf(group, type)}>
 										<Icon size={17} strokeWidth={1.75} aria-hidden="true" />
 									</Square>
 									<span className="lb-daily-lib__text">
-										<span className="lb-daily-lib__name">{name}</span>
+										<span className="lb-daily-lib__name">
+											{name}
+											{placed && mode === 'daily' && <OnPage name={name} onSelect={() => onSelect(placed.id)} />}
+										</span>
 										<span className="lb-daily-lib__desc">{DESCRIPTIONS[type]}</span>
 									</span>
-									{placed ? <OnPage name={name} onSelect={() => onSelect(placed.id)} /> : <AddButton aria-label={`Add ${name}`} onAdd={() => onAdd({ kind: 'new', type })} />}
+									{placed && mode === 'review' ? (
+										<OnPage name={name} onSelect={() => onSelect(placed.id)} />
+									) : (
+										<AddButton aria-label={placed ? `Add another ${name}` : `Add ${name}`} onAdd={() => onAdd({ kind: 'new', type })} />
+									)}
 								</li>
 							)
 						})}
@@ -448,7 +456,7 @@ function TemplateList({
 	setup: DailySetup
 	widgets: readonly Widget[]
 	mode: 'daily' | 'review'
-	onAdd: (payload: DragPayload & { kind: 'new' }) => void
+	onAdd: (payload: DragPayload & { kind: 'new' }) => boolean
 	onOpen: (detail: Detail) => void
 }) {
 	return (

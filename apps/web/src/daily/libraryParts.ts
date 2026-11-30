@@ -34,8 +34,8 @@ export function toneOf(group: WidgetGroup, type: WidgetType): Tone {
 }
 
 /**
- * Most widgets come once on a page: one already there is selected from the Library rather than added
- * again. A block, a task list, a note and a pick are made to repeat, so the Library always adds those.
+ * Most widgets usually come once on a page, so the Library says when one is there already. A block, a
+ * task list, a note and a pick are made to repeat, so it says nothing for those.
  */
 export function repeats(type: WidgetType): boolean {
 	return type === 'block' || type === 'tasks' || type === 'notes' || type === 'pick'

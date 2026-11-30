@@ -18,7 +18,7 @@ export function Daily(_props: SectionProps) {
 					The page is built from widgets, as a dashboard is. After <strong>Edit layout</strong>,
 					the Library on the left holds them, grouped by what they are for: drag one onto a free cell, or
 					press <em>Add</em> to put it in the first gap. A widget already on the page says <em>On page</em>;
-					press it to select that one, or drag it to add another. Drag a widget by its grip to move it, and drag its bottom edge (or use the Inspector) to
+					press that to select it, and Add still puts another on the page. Drag a widget by its grip to move it, and drag its bottom edge (or use the Inspector) to
 					change its height. Select one to change it in the Inspector on the right; its arrows under{' '}
 					<em>Move</em> move it a cell at a time. <strong>Print</strong> prints the page on one A5 sheet.
 				</p>

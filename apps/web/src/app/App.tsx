@@ -698,7 +698,6 @@ export function App() {
 			goHome,
 			goSettings,
 			goHelp,
-			goDaily,
 			newTab,
 			closeTab: () => {
 				if (tabs.activeId) closeTabsById([tabs.activeId])

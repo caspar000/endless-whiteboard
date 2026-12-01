@@ -1,6 +1,7 @@
 import {
 	getDisabledExtensionIds,
 	registerCoreOperations,
+	registerExtension,
 	setDisabledExtensionIds,
 } from '@lifeboard/node-kit'
 import { registerShippedExtensions } from '@lifeboard/schema'
@@ -15,6 +16,7 @@ import { loadSkillIndex } from './app/skillIndex'
 import { loadFeeds } from './app/feeds'
 import { loadCollections } from './app/collections'
 import { loadDaily } from './daily/store'
+import { journalExtension } from './daily/extension'
 import { installIconBridge } from './app/boardLook/iconBridge'
 import { registerNodeCommands } from './canvas/insertNode'
 import { registerToolCommands } from './canvas/toolCommands'
@@ -31,6 +33,10 @@ import { pushVaultSetting } from './server/serverVault'
  * so a second evaluation (HMR, a test importing this alongside Board) is harmless.
  */
 registerShippedExtensions()
+
+// The journal is the app's own: it has no node types, so the server, which reads SHIPPED_EXTENSIONS
+// for the board schema, needs nothing of it.
+registerExtension(journalExtension)
 
 // The board icons, lent to extensions (a skill node wears one). Installed before anything renders.
 installIconBridge()

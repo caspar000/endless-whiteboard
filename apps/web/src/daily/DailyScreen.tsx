@@ -1,10 +1,11 @@
 import { useValue } from '@lifeboard/canvas'
-import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, GripVertical, Pencil, Plus, Printer, RotateCcw, Star } from 'lucide-react'
+import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, GripVertical, Pencil, Plus, Printer, RotateCcw, Settings2, Star } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { usePhone } from '../app/usePhone'
 import type { BoardMeta } from '../boards/boardIndex'
 import { usePlatform } from '../platform/PlatformContext'
 import { DailyContext, type DailyContextValue } from './context'
+import { JOURNAL_SETTINGS_HASH } from './extension'
 import { JournalSwitch, type JournalTarget } from './journalNav'
 import { Inspector } from './Inspector'
 import { DRAG_TYPE, Library, type DragPayload } from './Library'
@@ -586,7 +587,10 @@ function WeekStrip({
 						>
 							No cycle this week
 						</button>
-						{!setup.cycles.length && <p className="lb-daily-faint">No cycles yet: add them in the Inspector’s page settings.</p>}
+						{!setup.cycles.length && <p className="lb-daily-faint">No cycles yet.</p>}
+						<a className="lb-daily-pop__item lb-daily-pop__link" href={JOURNAL_SETTINGS_HASH}>
+							<Settings2 size={14} aria-hidden="true" /> Edit areas and cycles
+						</a>
 					</div>
 				)}
 			</div>

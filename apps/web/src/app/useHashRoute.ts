@@ -68,7 +68,7 @@ function parseHash(hash: string): Route {
 	return seedDemo ? { view: 'board', boardId, seedDemo } : { view: 'board', boardId }
 }
 
-function toHash(route: Route): string {
+export function toHash(route: Route): string {
 	if (route.view === 'list') return '#/'
 	if (route.view === 'settings') {
 		if (!route.tab) return '#/settings'

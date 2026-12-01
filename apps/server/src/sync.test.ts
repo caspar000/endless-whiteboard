@@ -351,6 +351,8 @@ describe('board index', () => {
 		expect((await put('dailyPages', { '2026-11-24': { ticks: [] } })).statusCode).toBe(400)
 		expect((await put('dailyWeeks', { '2026-11-23': { week: '2026-11-23', cycleId: 'w1' } })).statusCode).toBe(204)
 		expect((await put('dailyWeeks', { '2026-11-23': { cycleId: 'w1' } })).statusCode).toBe(400)
+		expect((await put('dailyMonths', { '2026-11-01': { month: '2026-11-01', goals: {} } })).statusCode).toBe(204)
+		expect((await put('dailyMonths', { '2026-11-01': { goals: {} } })).statusCode).toBe(400)
 		const patch = await app.inject({
 			method: 'PATCH',
 			url: '/api/vault/settings/dailyPages',

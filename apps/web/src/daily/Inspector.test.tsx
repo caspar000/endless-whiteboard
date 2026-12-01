@@ -154,5 +154,43 @@ describe('the Inspector with nothing selected', () => {
 		const carry = panel().getByRole('switch', { name: 'Carry unticked tasks' })
 		fireEvent.click(carry)
 		expect(current.carryTasks).toBe(!defaultSetup(DAY).carryTasks)
+		fireEvent.change(panel().getByRole('combobox', { name: 'Review day' }), { target: { value: '5' } })
+		expect(current.reviewDay).toBe(5)
+	})
+})
+
+describe('the Inspector with a widget of the weekly review selected', () => {
+	const review = (type: string): Widget => defaultSetup(DAY).review.find((w) => w.type === type)!
+
+	it('holds a habit grid’s rows on Contents, to rename, retarget, take out and add', () => {
+		render(<Harness start={review('habits')} />)
+		expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Contents', 'Layout', 'Look'])
+		const rows = within(panel().getByRole('region', { name: 'Rows' }))
+		expect(rows.getAllByLabelText('Row name')).toHaveLength(8)
+		fireEvent.change(rows.getByLabelText('Weekly target for Swim'), { target: { value: '3' } })
+		expect(shown!.config.rows![0]!.target).toBe(3)
+		fireEvent.click(rows.getByRole('button', { name: 'Remove Swim' }))
+		fireEvent.click(rows.getByRole('button', { name: /Add row/ }))
+		expect(shown!.config.rows).toHaveLength(8)
+		expect(shown!.config.rows!.some((r) => r.label === 'Swim')).toBe(false)
+	})
+
+	it('holds reflection’s questions, and the log lists with what a line of each takes', () => {
+		const { unmount } = render(<Harness start={review('reflection')} />)
+		fireEvent.change(panel().getByLabelText('Question 1'), { target: { value: 'Best hour' } })
+		expect(shown!.config.prompts![0]!.text).toBe('Best hour')
+		unmount()
+
+		render(<Harness start={review('logs')} />)
+		const lists = within(panel().getByRole('region', { name: 'Log lists' }))
+		const before = current.logLists.length
+		fireEvent.click(lists.getByRole('button', { name: /Add list/ }))
+		expect(current.logLists).toHaveLength(before + 1)
+		expect(current.logLists.at(-1)!.columns).toEqual(['rating'])
+	})
+
+	it('leaves Contents out for a widget filled from the pages alone', () => {
+		render(<Harness start={review('picks')} />)
+		expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Layout', 'Look'])
 	})
 })

@@ -10,7 +10,7 @@ async function gotoSettled(page: import('@playwright/test').Page) {
 	await expect(page.locator('.tl-canvas:visible')).toBeVisible()
 }
 
-/** The journal: the daily page, the list of weekly reviews and a week's review. */
+/** The journal: the daily page, the lists of weekly and monthly reviews, and a week's and a month's review. */
 test.describe('the journal', () => {
 	test('a week is reviewed from the list, and the list says so', async ({ page }) => {
 		await gotoSettled(page)
@@ -28,21 +28,25 @@ test.describe('the journal', () => {
 		await expect(rows).toHaveCount(1)
 		await expect(rows.first()).toContainText('Open · due Sunday')
 
-		// Its review: the three steps in order, filled from the starting setup.
+		// Its review: an A4 page of widgets, built as the daily page is, filled from the starting setup.
 		await rows.first().click()
-		await expect(page.locator('.lb-week-step')).toHaveCount(3)
-		await expect(page.locator('.lb-week-step h2')).toContainText(['Look back', 'Reflect', 'Plan next week'])
-		await expect(page.locator('.lb-week-day')).toHaveCount(7)
-		await expect(page.locator('.lb-week-grid tbody tr')).toHaveCount(8)
+		await expect(page.locator('.lb-daily-sheet--review')).toBeVisible()
+		await expect(page.locator('.lb-daily-slot')).toHaveCount(8)
+		await expect(page.locator('.lb-review-grid tbody tr')).toHaveCount(8)
 		// Today's swim is in the grid, counted against its target.
-		await expect(page.locator('.lb-week-tick[data-done]')).toHaveCount(1)
-		await expect(page.locator('.lb-week-grid tbody tr').first()).toContainText('1/5')
+		await expect(page.locator('.lb-review-tick[data-done]')).toHaveCount(1)
+		await expect(page.locator('.lb-review-grid tbody tr').first()).toContainText('1/5')
 
 		await page.getByLabel('Went well').fill('Wrote the review')
-		const task = page.getByLabel('New task for next week')
+		const task = page.getByLabel('New weekly task')
 		await task.fill('Record guitar')
 		await task.press('Enter')
-		await expect(page.locator('.lb-week-rows')).toContainText('Record guitar')
+		await expect(page.locator('.lb-daily-slot[data-type="weeklyTasks"]')).toContainText('Record guitar')
+
+		// An evening's area is picked from a list.
+		const evening = page.getByLabel('Monday evening', { exact: true })
+		await evening.selectOption({ label: 'Music' })
+		await expect(evening).toHaveValue('music')
 
 		await page.getByRole('button', { name: 'Finish review' }).click()
 		await expect(page.getByRole('button', { name: 'Reopen' })).toBeVisible()
@@ -57,17 +61,68 @@ test.describe('the journal', () => {
 		await expect(rows.first()).toContainText('Wrote the review')
 	})
 
-	test('the settings switch a part off and on, and a link from before the journal still opens its week', async ({ page }) => {
+	test('the review is laid out with the Library and the Inspector, and a link from before the journal still opens its week', async ({ page }) => {
 		await gotoSettled(page)
 		await page.goto('/#/daily/2026-11-29/review')
-		await expect(page.locator('.lb-daily__when')).toContainText('Week 48 · 23 – 29 Nov 2026')
+		await expect(page.locator('.lb-daily__when strong')).toHaveText('Week 48')
+		await expect(page.locator('.lb-daily__when')).toContainText('23 – 29 Nov 2026')
 
-		await page.locator('.lb-week').getByRole('button', { name: 'Settings' }).click()
-		const settings = page.getByRole('complementary', { name: 'Review settings' })
-		await expect(page.locator('.lb-week-grid')).toBeVisible()
-		await settings.getByRole('button', { name: 'Habits and numbers', exact: true }).click()
-		await expect(page.locator('.lb-week-grid')).toHaveCount(0)
-		await settings.getByRole('button', { name: 'Habits and numbers', exact: true }).click()
-		await expect(page.locator('.lb-week-grid tbody tr')).toHaveCount(8)
+		// A widget is selected on the page, changed in the Inspector and taken off the page there.
+		const library = page.getByRole('complementary', { name: 'Library' })
+		const inspector = page.getByRole('complementary', { name: 'Inspector' })
+		const habits = page.locator('.lb-daily-slot[data-type="habits"]')
+		await habits.click()
+		await expect(inspector.getByRole('region', { name: 'Rows' }).getByLabel('Row name')).toHaveCount(8)
+		await inspector.getByRole('button', { name: /from layout$/ }).click()
+		await inspector.getByRole('button', { name: 'Remove', exact: true }).click()
+		await expect(habits).toHaveCount(0)
+
+		// And put back from the Library.
+		await library.getByRole('button', { name: 'Add Habits', exact: true }).click()
+		await expect(habits).toHaveCount(1)
+	})
+
+	test('a review’s layout is saved for one week alone, and a month is reviewed from its weeks', async ({ page }) => {
+		await gotoSettled(page)
+		await page.goto('/#/journal')
+		const journal = page.getByRole('navigation', { name: 'Journal' })
+		await journal.getByRole('button', { name: 'Week' }).click()
+		await page.locator('.lb-week-row').first().click()
+		await page.getByLabel('Went well').fill('Kept the evenings free')
+
+		// The picks are taken off this week's review alone: Save asks, as it does on the daily page.
+		const inspector = page.getByRole('complementary', { name: 'Inspector' })
+		await page.locator('.lb-daily-slot[data-type="picks"]').click()
+		await inspector.getByRole('button', { name: /from layout$/ }).click()
+		await inspector.getByRole('button', { name: 'Remove', exact: true }).click()
+		await page.getByRole('button', { name: 'Save…' }).first().click()
+		await page.getByRole('dialog').getByRole('button', { name: /Only this review/ }).click()
+		await expect(page.locator('.lb-daily-slot')).toHaveCount(7)
+		// The week before still has them.
+		await page.getByRole('button', { name: 'Previous week' }).click()
+		await expect(page.locator('.lb-daily-slot')).toHaveCount(8)
+
+		// Month lists the months, and a month opens its review: a page of widgets built the same way.
+		await journal.getByRole('button', { name: 'Month' }).click()
+		// A week is its Thursday's month's, so at a month's end this week can be next month's already.
+		const thursday = new Date()
+		thursday.setDate(thursday.getDate() - ((thursday.getDay() + 6) % 7) + 3)
+		const row = page.locator('.lb-week-row').filter({ hasText: thursday.toLocaleString('en', { month: 'long', year: 'numeric' }) })
+		await row.click()
+		await expect(page.locator('.lb-daily--month .lb-daily-sheet--month')).toBeVisible()
+		await expect(page.locator('.lb-daily-slot')).toHaveCount(9)
+		// Its weeks side by side, with what the week's review wrote.
+		await expect(page.locator('.lb-month-weeks')).toContainText('Kept the evenings free')
+		// The rotation check is the month's now.
+		await expect(page.locator('.lb-daily-slot[data-type="rotation"]')).toContainText('Is the rotation working?')
+
+		await page.getByLabel('What worked').fill('Planning on Sundays')
+		await page.getByLabel('Music: next month’s goal').fill('Finish the EP')
+		await page.getByRole('button', { name: 'Finish review' }).click()
+		await page.getByRole('button', { name: 'All months' }).click()
+		await expect(row).toContainText('Reviewed')
+		await expect(row).toContainText('Planning on Sundays')
+		await page.reload()
+		await expect(row).toContainText('Planning on Sundays')
 	})
 })

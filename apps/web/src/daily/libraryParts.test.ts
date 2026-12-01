@@ -5,7 +5,7 @@ import { defaultSetup, type DailySetup, type Widget } from './model'
 const setup = (): DailySetup => defaultSetup('2026-11-30')
 
 describe('the Library’s widget groups', () => {
-	for (const mode of ['daily', 'review'] as const) {
+	for (const mode of ['daily', 'review', 'month'] as const) {
 		it(`list every ${mode} widget once`, () => {
 			const listed = WIDGET_GROUPS[mode].flatMap((g) => g.types)
 			expect([...listed].sort()).toEqual([...PAGE_WIDGETS[mode]].sort())

@@ -9,11 +9,12 @@ import { JournalSwitch, type JournalTarget } from './journalNav'
 import { Inspector } from './Inspector'
 import { DRAG_TYPE, Library, type DragPayload } from './Library'
 import {
-	DAILY_GRID,
+	PAGE_GRID,
 	WEEKDAYS,
 	WEEKDAY_LETTERS,
 	WIDGET_SIZE,
 	addDays,
+	addMonths,
 	cycleLabel,
 	cycleOf,
 	dayProgress,
@@ -25,9 +26,14 @@ import {
 	isDay,
 	layoutFor,
 	longDay,
+	monthName,
+	monthOf,
+	monthState,
 	newId,
+	newestMonth,
 	pageFor,
 	placeAt,
+	reviewState,
 	sameWidgets,
 	shortDay,
 	today,
@@ -35,19 +41,30 @@ import {
 	weekOf,
 	weekRange,
 	weekday,
+	weeksOfMonth,
 	withLayoutFrom,
 	withPageLayout,
 	type DailySetup,
 	type Day,
 	type DayPage,
+	type PageKind,
 	type Widget,
 } from './model'
-import { dailyPages, dailyWeeks, getSetup, layoutDraft, setupAtom, updatePage, updateSetup, updateWeek, type LayoutDraft } from './store'
+import { MonthWidget } from './monthWidgets'
+import { ReviewWidget } from './reviewWidgets'
+import { dailyMonths, dailyPages, dailyWeeks, getSetup, layoutDraft, setupAtom, updateMonth, updatePage, updateSetup, updateWeek, type LayoutDraft } from './store'
 import { DailyWidget } from './widgets'
 import './daily.css'
 
-/** The page's own size, in CSS pixels at 96 per inch: A5 upright. */
-const PAGE_SIZE = { w: 559, h: 794, print: '148mm 210mm' } as const
+/** The pages' own sizes, in CSS pixels at 96 per inch: A5 upright, and for the reviews A4 on its side. */
+const A4 = { w: 1123, h: 794, print: '297mm 210mm' }
+const PAGE_SIZE: Record<PageKind, { w: number; h: number; print: string }> = { daily: { w: 559, h: 794, print: '148mm 210mm' }, review: A4, month: A4 }
+
+/** Where a page is in the journal, from which page it is and its own day. */
+const targetOf = (kind: PageKind, day: Day): JournalTarget => (kind === 'daily' ? { day } : { day, page: kind === 'review' ? 'week' : 'month' })
+
+/** What a page is called where its changes are saved: `Monday Nov 30`, `Week 49`, `December 2026`. */
+const pageName = (kind: PageKind, day: Day) => (kind === 'daily' ? `${WEEKDAYS[weekday(day)]} ${shortDay(day)}` : kind === 'review' ? `Week ${weekNumber(day)}` : monthName(day))
 
 const EDITING_KEY = 'lifeboard:daily:editing'
 
@@ -61,6 +78,8 @@ function readEditing(): boolean {
 
 export interface DailyScreenProps {
 	day: string | undefined
+	/** Which page: the day's, or the review of the week or of the month the day is in. */
+	kind?: PageKind
 	boards: readonly BoardMeta[]
 	onNavigate: (to: JournalTarget) => void
 	onOpenBoard: (board: BoardMeta) => void
@@ -68,15 +87,18 @@ export interface DailyScreenProps {
 
 /**
  * The daily page (DARK-17): the week across the top, and the day's A5 page between the Library and the
- * Inspector while the layout is being edited, or alone once it is done.
+ * Inspector while the layout is being edited, or alone once it is done. A week's review and a month's
+ * are A4 pages built and edited the same way.
  */
-export function DailyScreen({ day: routeDay, boards, onNavigate: navigateNow, onOpenBoard }: DailyScreenProps) {
+export function DailyScreen({ day: routeDay, kind: mode = 'daily', boards, onNavigate: navigateNow, onOpenBoard }: DailyScreenProps) {
 	const platform = usePlatform()
 	const phone = usePhone()
 	const day = routeDay && isDay(routeDay) ? routeDay : today()
+	const review = mode === 'review'
 	const setup = useValue('lifeboard:daily-setup-value', () => setupAtom.get() ?? getSetup(), [])
 	const pages = useValue('lifeboard:daily-pages-value', () => dailyPages.get(), [])
 	const plans = useValue('lifeboard:daily-weeks-value', () => dailyWeeks.get(), [])
+	const months = useValue('lifeboard:daily-months-value', () => dailyMonths.get(), [])
 	const draft = useValue('lifeboard:daily-layout-draft-value', () => layoutDraft.get(), [])
 	/**
 	 * The save question is open: asked by Done, or by leaving a page with unsaved changes, and `then` is
@@ -131,18 +153,23 @@ export function DailyScreen({ day: routeDay, boards, onNavigate: navigateNow, on
 		}
 	}
 
-	// The daily layout as saved, or as it is being changed: page edits wait in a draft until it is said
+	const week = weekOf(day)
+	const month = monthOf(day)
+	/** The page's own day, which its layout and its draft are kept under: the day, the week's Monday, the month's first. */
+	const pageDay = mode === 'daily' ? day : review ? week : month
+	// The layout as saved, or as it is being changed: page edits wait in a draft until it is said
 	// whether they are this page's alone or every page's after it too.
-	const saved = layoutFor(setup, day)
-	const ownDraft = draft?.day === day ? draft : null
+	const saved = layoutFor(setup, pageDay, mode)
+	const ownDraft = draft?.kind === mode && draft.day === pageDay ? draft : null
 	const widgets = ownDraft?.widgets ?? saved
-	const grid = DAILY_GRID
+	const grid = PAGE_GRID[mode]
 	const listIds = useMemo(() => widgets.filter((w) => w.type === 'tasks' || w.type === 'focus').map((w) => w.id), [widgets])
 	const page = useMemo(() => pageFor(pages, day, setup.carryTasks, listIds), [pages, day, setup.carryTasks, listIds])
-	const week = weekOf(day)
 	const plan = plans[week]
 	const focus = focusOf(setup, plan, page, day)
 	const selectedWidget = widgets.find((w) => w.id === selected) ?? null
+
+	useEffect(() => setSelected(null), [mode])
 
 	// On a phone the Inspector comes up over the page's lower half: the widget it is for is scrolled into
 	// what is left of the screen, the scroll padding (daily.css) keeping it clear of the sheet.
@@ -172,6 +199,7 @@ export function DailyScreen({ day: routeDay, boards, onNavigate: navigateNow, on
 			pages,
 			plans,
 			plan,
+			months,
 			focus,
 			editing,
 			blobs: platform.blobs,
@@ -181,12 +209,12 @@ export function DailyScreen({ day: routeDay, boards, onNavigate: navigateNow, on
 			openReview,
 			openBoard: onOpenBoard,
 		}),
-		[setup, day, page, pages, plans, plan, focus, editing, platform.blobs, boards, openDay, openReview, onOpenBoard]
+		[setup, day, page, pages, plans, plan, months, focus, editing, platform.blobs, boards, openDay, openReview, onOpenBoard]
 	)
 
 	const setWidgets = (next: Widget[]) => {
 		const base = ownDraft?.base ?? saved
-		layoutDraft.set(sameWidgets(next, base) ? null : { day, base, widgets: next })
+		layoutDraft.set(sameWidgets(next, base) ? null : { kind: mode, day: pageDay, base, widgets: next })
 	}
 	/** Puts a new widget on the page: true once it is there, false when there was no room for it. */
 	const addWidget = (payload: DragPayload & { kind: 'new' }, cell?: { col: number; row: number }): boolean => {
@@ -207,6 +235,7 @@ export function DailyScreen({ day: routeDay, boards, onNavigate: navigateNow, on
 			payload.type === 'physical' ? { metricIds: setup.metrics.slice(0, 1).map((m) => m.id), fasting: true, food: true }
 			: templateId ? { templateId }
 			: payload.type === 'block' ? { contents: { iconTaskIds: [], items: [] } }
+			: payload.type === 'reflection' || payload.type === 'monthReflection' ? { prompts: [{ id: newId('q'), text: 'Went well' }] }
 			: {}
 		const widget: Widget = { id, type: payload.type, ...place, ...(payload.type === 'block' && !templateId ? { title: 'NEW BLOCK' } : {}), config }
 		setWidgets([...widgets, widget])
@@ -242,11 +271,24 @@ export function DailyScreen({ day: routeDay, boards, onNavigate: navigateNow, on
 
 	const reviewDay = addDays(week, setup.reviewDay)
 	const isToday = day === today()
-	const size = PAGE_SIZE
+	const size = PAGE_SIZE[mode]
+	const now = today()
+	// What the top bar steps by and says, for the page it is on.
+	const unit = mode === 'daily' ? 'day' : review ? 'week' : 'month'
+	const step = (n: number) => targetOf(mode, mode === 'daily' ? addDays(day, n) : review ? addDays(week, 7 * n) : addMonths(month, n))
+	const latest = mode === 'daily' ? now : review ? weekOf(now) : monthOf(now)
+	const monthPlan = months[month]
+	const state = review ? reviewState(plan, week, now) : monthState(monthPlan, month, now)
+	const reviewedOn = review ? plan?.reviewed : monthPlan?.reviewed
+	const setReviewed = (on: boolean) => {
+		if (review) updateWeek(week, ({ reviewed: _, ...w }) => (on ? { ...w, reviewed: now } : w))
+		else updateMonth(month, ({ reviewed: _, ...m }) => (on ? { ...m, reviewed: now } : m))
+	}
+	const monthWeeks = weeksOfMonth(month)
 
 	// Changes to a page left some other way than through the screen (the browser's Back, a link) are
 	// asked about as soon as they are noticed.
-	const stray = !!draft && draft.day !== day
+	const stray = !!draft && (draft.day !== pageDay || draft.kind !== mode)
 	const question = asking ?? (stray ? {} : null)
 	const answer = (change: ((d: LayoutDraft) => void) | null) => {
 		const pending = layoutDraft.get()
@@ -260,43 +302,88 @@ export function DailyScreen({ day: routeDay, boards, onNavigate: navigateNow, on
 	const finish = () => (editing && ownDraft ? setAsking({ then: () => setEditing(false) }) : setEditing(!editing))
 	const keepEditing = () => {
 		setAsking(null)
-		if (stray && draft) navigateNow({ day: draft.day })
+		if (stray && draft) navigateNow(targetOf(draft.kind, draft.day))
 	}
 
 	return (
 		<DailyContext.Provider value={context}>
-			<div className={`lb-daily lb-daily--daily ${editing ? 'lb-daily--editing' : 'lb-daily--clean'}`} data-panel={panel} data-sheet={editing && sheet ? '' : undefined} ref={root}>
+			<div className={`lb-daily lb-daily--${mode} ${mode === 'daily' ? '' : 'lb-daily--wide'} ${editing ? 'lb-daily--editing' : 'lb-daily--clean'}`} data-panel={panel} data-sheet={editing && sheet ? '' : undefined} ref={root}>
 				<style>{`@page { size: ${size.print}; margin: 0; }`}</style>
 				<header className="lb-daily__top">
-					<JournalSwitch at="day" onGo={onNavigate} />
-					<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label="Previous day" onClick={() => onNavigate({ day: addDays(day, -1) })}>
+					<JournalSwitch at={unit} onGo={onNavigate} />
+					<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label={`Previous ${unit}`} onClick={() => onNavigate(step(-1))}>
 						<ChevronLeft size={16} aria-hidden="true" />
 					</button>
 					<div className="lb-daily__when">
-						<strong>
-							{WEEKDAYS[weekday(day)]!.slice(0, 3)} · {longDay(day)}
-						</strong>
-						<span className="lb-daily-faint">{isToday ? 'Today' : `Week ${weekNumber(day)}`}</span>
+						{mode === 'daily' ? (
+							<>
+								<strong>
+									{WEEKDAYS[weekday(day)]!.slice(0, 3)} · {longDay(day)}
+								</strong>
+								<span className="lb-daily-faint">{isToday ? 'Today' : `Week ${weekNumber(day)}`}</span>
+							</>
+						) : review ? (
+							<>
+								<strong>Week {weekNumber(week)}</strong>
+								<span className="lb-daily-faint">{weekRange(week)}</span>
+							</>
+						) : (
+							<>
+								<strong>{monthName(month)}</strong>
+								<span className="lb-daily-faint">{monthWeeks.length ? `Weeks ${weekNumber(monthWeeks[0]!)}–${weekNumber(monthWeeks.at(-1)!)}` : ''}</span>
+							</>
+						)}
 					</div>
-					<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label="Next day" onClick={() => onNavigate({ day: addDays(day, 1) })}>
+					{/* A review of a week or a month still to come has nothing to look back on. */}
+					<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label={`Next ${unit}`} disabled={mode !== 'daily' && pageDay >= (review ? latest : newestMonth(now))} onClick={() => onNavigate(step(1))}>
 						<ChevronRight size={16} aria-hidden="true" />
 					</button>
-					<button type="button" className="lb-daily-linkbtn" disabled={isToday} onClick={() => onNavigate({})}>
-						Today
+					<button type="button" className="lb-daily-linkbtn" disabled={pageDay === latest} onClick={() => onNavigate(mode === 'daily' ? {} : targetOf(mode, latest))}>
+						{mode === 'daily' ? 'Today' : `This ${unit}`}
 					</button>
-					{editing && <span className="lb-daily-pill">{ownDraft ? 'Editing this page · not saved' : 'Editing this page'}</span>}
+					{mode !== 'daily' && (
+						<span className="lb-week-state" data-state={state}>
+							{state === 'done' ? (
+								<>
+									<Check size={12} aria-hidden="true" /> Reviewed {shortDay(reviewedOn!)}
+								</>
+							) : state === 'open' ? (
+								review ? `Open · due ${WEEKDAYS[setup.reviewDay]}` : 'Open'
+							) : (
+								'Not reviewed'
+							)}
+						</span>
+					)}
+					{editing && <span className="lb-daily-pill">{`Editing ${mode === 'daily' ? 'this page' : 'the review'}${ownDraft ? ' · not saved' : ''}`}</span>}
 					{notice && (
 						<span className="lb-daily-notice" role="status">
 							{notice}
 						</span>
 					)}
 					<div className="lb-daily__actions">
-						<button type="button" className="lb-daily-btn" onClick={() => openReview(day)}>
-							{plan?.reviewed ? <Check size={14} aria-hidden="true" /> : <CalendarDays size={14} aria-hidden="true" />} Weekly review{' '}
-							<span className="lb-daily-faint">
-								{plan?.reviewed ? 'done' : `${WEEKDAYS[setup.reviewDay]!.slice(0, 3)} ${Number(reviewDay.slice(8))}`}
-							</span>
-						</button>
+						{mode === 'daily' ? (
+							<button type="button" className="lb-daily-btn" onClick={() => openReview(day)}>
+								{plan?.reviewed ? <Check size={14} aria-hidden="true" /> : <CalendarDays size={14} aria-hidden="true" />} Weekly review{' '}
+								<span className="lb-daily-faint">
+									{plan?.reviewed ? 'done' : `${WEEKDAYS[setup.reviewDay]!.slice(0, 3)} ${Number(reviewDay.slice(8))}`}
+								</span>
+							</button>
+						) : (
+							<>
+								<button type="button" className="lb-daily-btn" onClick={() => onNavigate({ page: review ? 'weeks' : 'months' })}>
+									All {unit}s
+								</button>
+								{reviewedOn ? (
+									<button type="button" className="lb-daily-btn" title={`Mark the ${unit} as not reviewed`} onClick={() => setReviewed(false)}>
+										Reopen
+									</button>
+								) : (
+									<button type="button" className="lb-daily-btn lb-daily-btn--primary" title={`Mark the ${unit} as reviewed in the list. It can still be changed.`} onClick={() => setReviewed(true)}>
+										<Check size={14} aria-hidden="true" /> Finish review
+									</button>
+								)}
+							</>
+						)}
 						{!editing && (
 							<button type="button" className="lb-daily-btn lb-daily-btn--print" onClick={() => window.print()}>
 								<Printer size={14} aria-hidden="true" /> Print
@@ -319,7 +406,7 @@ export function DailyScreen({ day: routeDay, boards, onNavigate: navigateNow, on
 					</div>
 				</header>
 
-				<WeekStrip setup={setup} week={week} day={day} pages={pages} onDay={openDay} />
+				{mode !== 'month' && <WeekStrip setup={setup} week={week} day={review ? undefined : day} pages={pages} onDay={openDay} />}
 
 				<div className="lb-daily__body">
 					{editing && (
@@ -348,8 +435,9 @@ export function DailyScreen({ day: routeDay, boards, onNavigate: navigateNow, on
 							</button>
 						</nav>
 					)}
-					{editing && <Library mode="daily" setup={setup} widgets={widgets} onAdd={(p) => addWidget(p)} onSelect={select} reveal={reveal} />}
+					{editing && <Library mode={mode} setup={setup} widgets={widgets} onAdd={(p) => addWidget(p)} onSelect={select} reveal={reveal} />}
 					<PageCanvas
+						mode={mode}
 						size={size}
 						grid={grid}
 						widgets={widgets}
@@ -362,7 +450,7 @@ export function DailyScreen({ day: routeDay, boards, onNavigate: navigateNow, on
 							const w = widgets.find((x) => x.id === id)
 							if (w && w.h !== h) changeWidget({ ...w, h })
 						}}
-						render={(w) => <DailyWidget widget={w} />}
+						render={(w) => (mode === 'daily' ? <DailyWidget widget={w} /> : review ? <ReviewWidget widget={w} /> : <MonthWidget widget={w} />)}
 					/>
 					{editing && (
 						<Inspector
@@ -383,7 +471,7 @@ export function DailyScreen({ day: routeDay, boards, onNavigate: navigateNow, on
 						/>
 					)}
 				</div>
-				{question && draft && <SaveDialog day={draft.day} onAnswer={answer} onCancel={keepEditing} stray={stray} />}
+				{question && draft && <SaveDialog kind={draft.kind} day={draft.day} onAnswer={answer} onCancel={keepEditing} stray={stray} />}
 			</div>
 		</DailyContext.Provider>
 	)
@@ -393,10 +481,12 @@ export function DailyScreen({ day: routeDay, boards, onNavigate: navigateNow, on
  * Where a page's changes go, asked as a calendar asks about a repeating event: this page alone, or this
  * page and every one after it. Earlier pages are never changed.
  */
-function SaveDialog({ day, stray, onAnswer, onCancel }: { day: Day; stray: boolean; onAnswer: (change: ((d: LayoutDraft) => void) | null) => void; onCancel: () => void }) {
+function SaveDialog({ kind, day, stray, onAnswer, onCancel }: { kind: PageKind; day: Day; stray: boolean; onAnswer: (change: ((d: LayoutDraft) => void) | null) => void; onCancel: () => void }) {
 	const first = useRef<HTMLButtonElement>(null)
 	useEffect(() => first.current?.focus(), [])
-	const name = `${WEEKDAYS[weekday(day)]} ${shortDay(day)}`
+	const name = pageName(kind, day)
+	// A day has a page; a week and a month have a review.
+	const page = kind === 'daily' ? 'page' : 'review'
 	return (
 		<div
 			className="lb-daily-modal"
@@ -406,16 +496,22 @@ function SaveDialog({ day, stray, onAnswer, onCancel }: { day: Day; stray: boole
 			}}
 		>
 			<div className="lb-daily-modal__card" role="dialog" aria-modal="true" aria-labelledby="lb-daily-save-title">
-				<h2 id="lb-daily-save-title">Save the changes to {name}’s page</h2>
-				<p className="lb-daily-faint">Pages before it stay as they are.</p>
+				<h2 id="lb-daily-save-title">
+					Save the changes to {name}’s {page}
+				</h2>
+				<p className="lb-daily-faint">{kind === 'daily' ? 'Pages' : 'Reviews'} before it stay as they are.</p>
 				<div className="lb-daily-modal__choices">
-					<button ref={first} type="button" className="lb-daily-modal__choice" onClick={() => onAnswer((d) => updateSetup((s) => withPageLayout(s, d.day, d.widgets)))}>
-						<strong>Only this page</strong>
-						<span className="lb-daily-faint">{name} alone. The pages after it keep the layout they have.</span>
+					<button ref={first} type="button" className="lb-daily-modal__choice" onClick={() => onAnswer((d) => updateSetup((s) => withPageLayout(s, d.day, d.widgets, d.kind)))}>
+						<strong>Only this {page}</strong>
+						<span className="lb-daily-faint">
+							{name} alone. The {page}s after it keep the layout they have.
+						</span>
 					</button>
-					<button type="button" className="lb-daily-modal__choice" onClick={() => onAnswer((d) => updateSetup((s) => withLayoutFrom(s, d.day, d.base, d.widgets)))}>
-						<strong>This and all future pages</strong>
-						<span className="lb-daily-faint">{name} and every page after it, including ones changed on their own.</span>
+					<button type="button" className="lb-daily-modal__choice" onClick={() => onAnswer((d) => updateSetup((s) => withLayoutFrom(s, d.day, d.base, d.widgets, d.kind)))}>
+						<strong>This and all future {page}s</strong>
+						<span className="lb-daily-faint">
+							{name} and every {page} after it, including ones changed on their own.
+						</span>
 					</button>
 				</div>
 				<div className="lb-daily-modal__foot">
@@ -442,7 +538,8 @@ function WeekStrip({
 }: {
 	setup: DailySetup
 	week: Day
-	day: Day
+	/** The day whose page is open, or none on the week's review. */
+	day: Day | undefined
 	pages: Readonly<Record<string, DayPage>>
 	onDay: (day: Day) => void
 }) {
@@ -546,6 +643,7 @@ function Ring({ value }: { value: number | null }) {
 /* -------------------------------------------------------------------------------------- the page */
 
 function PageCanvas({
+	mode,
 	size,
 	grid,
 	widgets,
@@ -557,6 +655,7 @@ function PageCanvas({
 	onResize,
 	render,
 }: {
+	mode: PageKind
 	size: { w: number; h: number }
 	grid: { cols: number; rows: number }
 	widgets: readonly Widget[]
@@ -580,17 +679,19 @@ function PageCanvas({
 		if (!el) return
 		const fit = () => {
 			const { width, height } = el.getBoundingClientRect()
-			// The A5 page fills the column's height, as on paper.
+			// The A5 page fills the column's height, as on paper; the A4 review, lying on its side, its width,
+			// and scrolls when that makes it taller than the column. Neither is drawn larger than life.
 			const across = (width - 8) / size.w
-			// On a phone the page is as wide as the screen and the screen scrolls.
+			// On a phone the page is as wide as the screen and the screen scrolls, as the review does.
 			const phone = window.matchMedia('(max-width: 767px)').matches
-			setScale(Math.max(0.3, Math.min(1.4, phone ? across : Math.min(across, (height - 8) / size.h))))
+			const fit = mode === 'daily' && !phone ? Math.min(across, (height - 8) / size.h) : across
+			setScale(Math.max(0.3, Math.min(mode === 'daily' ? 1.4 : 1, fit)))
 		}
 		fit()
 		const observer = new ResizeObserver(fit)
 		observer.observe(el)
 		return () => observer.disconnect()
-	}, [size.w, size.h])
+	}, [size.w, size.h, mode])
 
 	const cellAt = (x: number, y: number) => {
 		const rect = gridRef.current?.getBoundingClientRect()
@@ -609,12 +710,12 @@ function PageCanvas({
 	return (
 		<div className="lb-daily__stage">
 			<p className="lb-daily__paper lb-daily-faint">
-				A5 page · 148 × 210 mm · {grid.cols} × {grid.rows} snap grid
+				{mode === 'daily' ? 'A5 page · 148 × 210 mm' : 'A4 page · 297 × 210 mm · landscape'} · {grid.cols} × {grid.rows} snap grid
 				{editing && <span> · {free.length} free cell{free.length === 1 ? '' : 's'}</span>}
 			</p>
 			<div className="lb-daily__frame" ref={frame}>
 				<div className="lb-daily__sizer" style={{ width: size.w * scale, height: size.h * scale }}>
-					<article className="lb-daily-sheet lb-daily-sheet--daily lb-daily-print" style={style} onClick={(e) => editing && e.target === e.currentTarget && onSelect(null)}>
+					<article className={`lb-daily-sheet lb-daily-sheet--${mode} lb-daily-print`} style={style} onClick={(e) => editing && e.target === e.currentTarget && onSelect(null)}>
 						<div
 							className="lb-daily-grid"
 							ref={gridRef}
@@ -649,7 +750,8 @@ function PageCanvas({
 									className="lb-daily-slot"
 									data-type={w.type}
 									data-selected={editing && selected === w.id ? '' : undefined}
-									style={{ gridColumn: `${w.col + 1} / span ${w.w}`, gridRow: `${w.row + 1} / span ${w.h}` }}
+									// The order is for a phone, where the review's widgets are a column (daily.css).
+									style={{ gridColumn: `${w.col + 1} / span ${w.w}`, gridRow: `${w.row + 1} / span ${w.h}`, order: w.row * grid.cols + w.col }}
 									// On a tap, not a touch: a finger put down to scroll the page doesn't select what is under it.
 									onClickCapture={() => editing && onSelect(w.id)}
 								>

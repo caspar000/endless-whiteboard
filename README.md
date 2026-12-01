@@ -139,32 +139,37 @@ the camera back. Holding Space still pans. A node type sets how far it zooms wit
 `NodeDefinition.quickLook` (see `apps/web/src/canvas/quickLook.ts`).
 
 **Journal** (`src/daily/`, the view is still `daily`) — beside the boards rather than on one, with a
-Day / Week switch (`journalNav.tsx`) at the start of each page's top bar and `JournalScreen.tsx`
+Day / Week / Month switch (`journalNav.tsx`) at the start of each page's top bar and `JournalScreen.tsx`
 choosing the page from the route (`#/journal`, `#/journal/<day>`, `#/journal/weeks`,
-`#/journal/week/<day>`; the `#/daily…` links from before still open). The **daily page** (DARK-17) is
+`#/journal/week/<day>`, `#/journal/months`, `#/journal/month/<day>`; the `#/daily…` links from before
+still open). The **daily page** (DARK-17) is
 a page a day: an A5 sheet built from widgets on a 2 × 12 grid (the date and week cycle, blocks of icon
 tasks to cross out, the day's tasks, the focus of the day, physical numbers, fasting and food photos, a
 daily pick, notes), with the week across the top. The Library and Inspector edit the layout, and share
 their parts: the Inspector (DARK-21) uses the Library's `Rail` of tabs (Contents, Layout, Look, or with
 nothing selected Areas, Week, Numbers), its cards, rows and fields, and its `lb-daily-lib__*` styles; Done leaves
-the page alone to fill in or print. The **weekly review** (`WeekReview.tsx`) is a column read top to
-bottom, not a sheet: what the daily pages recorded, what you write, then next week's plan, and Finish
-sets `WeekPlan.reviewed`, which `WeekList.tsx` lists the weeks by. Its parts are the widgets in
-`setup.review`, one of a type, read with `reviewConfig` and changed in `ReviewSettings.tsx`
-(`withReviewConfig`); a part switched off is `hidden` and keeps its settings, and the grid places those
-widgets had when the review was a sheet are stored and unused. Each review reads the one before it: the
-last question's answer comes back with whether it was done (`answers.followed`), and an area's empty
-goal shows last week's next.
+the page alone to fill in or print. The **weekly review** and the **monthly review** are the same screen
+(`DailyScreen` with `kind` `review` or `month`): an A4 sheet on a 3 × 12 grid whose widgets
+(`reviewWidgets.tsx`, `monthWidgets.tsx`) are edited with the same Library and Inspector, and on a phone
+drawn as a column. Finish sets `reviewed` on the week's or the month's plan, which `WeekList.tsx` lists
+them by. Each weekly review reads the one before it: the last question's answer comes back with whether
+it was done (`answers.followed`), and an area's empty goal shows last week's next. A week belongs to the
+month its Thursday is in (`weeksOfMonth`), and the monthly review is written from its weeks: their
+reviews side by side, a habit calendar, numbers by week, the rotation check, and the goals and cycles
+of the month to come (`MonthPlan.goals`, shown on that month's weekly creative cards).
 Nothing about it is fixed in the code: the areas, the week cycles (chosen by hand each week), the numbers,
-the kinds of fast, the icon tasks, the block templates, the log lists, the daily layouts and the review's
-parts are one `dailySetup` record, and `defaultSetup` is only where a vault starts. Changes made on a page wait in a draft
+the kinds of fast, the icon tasks, the block templates, the log lists and every layout are one `dailySetup`
+record, and `defaultSetup` is only where a vault starts. Changes made on a page wait in a draft
 (`layoutDraft`, in memory) until Save asks, as a calendar does about a repeating event, whether they are
 for *only this page* (a layout kept for that day alone, `withPageLayout`) or *this and all future pages*
 (`withLayoutFrom`, which also carries the changes into layouts saved for later days, field by field,
-keeping what those days changed for themselves). Earlier pages are never touched. A block follows its
+keeping what those days changed for themselves). Earlier pages are never touched. The reviews' layouts
+are dated the same way (`reviewLayouts` by a week's Monday, `monthLayouts` by a month's first day; the
+layout functions take the page's `PageKind`), so a review from before a change reads as it was written.
+`setup.review` repeats the newest weekly layout for a tab still running the app from before that. A block follows its
 template until its page changes its tasks, which then become its own (`config.contents`). Only the
 Library's Templates section (a template's editor, opened over the list) changes a template, and deleting one leaves its blocks as they were. Up to 1024px wide the editing page shows one panel at a time (`data-panel` on `.lb-daily`); on a phone the panels are a sheet over the page, opened from a fixed edit bar (`.lb-daily-dock`), and widgets are selected on a tap, not a touch, so scrolling doesn't select. The setup, a page per day (`dailyPages`, by date) and a plan
-per week (`dailyWeeks`, by Monday) are vault data, saved as the feeds' are. Food photos are content-addressed
+per week (`dailyWeeks`, by Monday) and a plan per month (`dailyMonths`, by its first day) are vault data, saved as the feeds' are. Food photos are content-addressed
 files like a board's pictures, so both clean-ups that delete unused files read the daily pages too
 (`boards/deleteBoard.ts`, the server's `gc.ts`). The daily pick draws from any item source with a seed
 of the date, so every device draws the same, and files its stamps on a board through the kit's
@@ -230,7 +235,7 @@ apps/web/                 the app (Vite + React 19 + TS strict, PWA)
   src/app/CommandPalette.tsx  ⌘K, as a view over the command registry
   src/boards/             board index, delete sequencing, first-run demo
   src/canvas/             <Board> wrapper, dotted paper, toolbar, selection toolbar, debug badge
-  src/daily/              the journal (daily page, weekly reviews): model.ts is the data and its rules, the rest the screens
+  src/daily/              the journal (daily page, weekly and monthly reviews): model.ts is the data and its rules, the rest the screens
   src/canvas/insertNode.ts  placing a node, + the "Add <node>" commands generated from the registry
   src/extensions.ts       the composition root — which extensions this build ships, and their toggles
   src/platform/           PlatformAdapter (the entire future Tauri port surface)

@@ -318,6 +318,20 @@ registerCommand({
 })
 
 registerCommand({
+	id: 'view.journal-month',
+	title: 'Open this month’s review',
+	group: NAVIGATE_GROUP,
+	run: () => api?.goDaily('month'),
+})
+
+registerCommand({
+	id: 'view.journal-months',
+	title: 'Open all monthly reviews',
+	group: NAVIGATE_GROUP,
+	run: () => api?.goDaily('months'),
+})
+
+registerCommand({
 	id: 'view.help',
 	title: 'Open help',
 	group: NAVIGATE_GROUP,

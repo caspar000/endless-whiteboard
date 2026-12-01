@@ -1,7 +1,7 @@
 import { Section, type SectionProps } from '../kit'
 
 /**
- * The journal (the daily page, DARK-17, and the weekly review), from the user's side. No demo: it is a screen of its own, one click away in
+ * The journal (the daily page, DARK-17, and the weekly and monthly reviews), from the user's side. No demo: it is a screen of its own, one click away in
  * the sidebar. Command names are the palette titles in `appCommands.ts`; change them together.
  */
 export function Daily(_props: SectionProps) {
@@ -11,8 +11,8 @@ export function Daily(_props: SectionProps) {
 				<p>
 					<strong>Journal</strong> in the sidebar (or ⌘K → <em>Open today’s daily page</em>) opens today’s
 					page in a tab of its own, beside the boards': an A5 sheet with the week running across the top.
-					<strong> Day</strong> and <strong>Week</strong> at the start of the top bar switch between
-					the daily page and the weekly reviews. The arrows and <strong>Today</strong>{' '}
+					<strong> Day</strong>, <strong>Week</strong> and <strong>Month</strong> at the start of the top
+					bar switch between the daily page, the weekly reviews and the monthly ones. The arrows and <strong>Today</strong>{' '}
 					move between days, and each day in the week strip shows its focus and how much of it is done.
 					Every day has its own page, kept in your vault, so it follows you to every device.
 				</p>
@@ -114,24 +114,51 @@ export function Daily(_props: SectionProps) {
 					star in the week strip.
 				</p>
 				<p>
-					The review is read from top to bottom, in three steps. <strong>Look back</strong> is filled
-					in from the daily pages: headline numbers against the week before, the seven days with their
-					focus and daily pick (a day opens its page), a grid of the habits and numbers you choose with
-					each row’s total and its last four weeks, and the week’s tasks to tick off.{' '}
-					<strong>Reflect</strong> is what you write: your own questions, creative progress per area,
-					and your log lists. The answer to the last question comes back at the top of the next week’s
-					review with <em>Did it</em>, <em>Partly</em> and <em>No</em>, and an area’s goal left empty
-					shows what you wrote as its next a week before. <strong>Plan next week</strong> sets its cycle
-					and what each evening goes to (click an evening to change it), warns when an area has been
-					squeezed out of the evenings, lists what the week leaves behind to keep or drop (its own tasks
-					not done, and day tasks carried for a week or more), and takes next week’s tasks.{' '}
+					The review is an A4 page built from widgets, as the daily page is. <strong>Next week</strong>{' '}
+					sets the coming week’s cycle and what each evening goes to, picked from a list.{' '}
+					<strong>Weekly tasks</strong> takes next week’s tasks and lists what this week leaves behind
+					to keep or drop: its own tasks not done, and day tasks carried for a week or more. The rest
+					is gathered from the daily pages: a habit grid whose rows you choose, each with a target, a
+					total and its last four weeks, the week’s numbers against the week before, your log lists,
+					creative progress per area, your own reflection questions and the week’s picks with their
+					impressions. Next week warns when an area has had too few of the last weeks’ evenings; the
+					whole rotation check is in the monthly review. The answer to the last question comes
+					back at the top of the next week’s reflection with <em>Did it</em>, <em>Partly</em> and{' '}
+					<em>No</em>, and an area’s goal left empty shows what you wrote as its next a week before.{' '}
 					<strong>Finish review</strong> marks the week as reviewed in the list; it can still be changed,
 					and <em>Reopen</em> takes the mark off.
 				</p>
 				<p>
-					<strong>Settings</strong> on the review chooses which parts it has and what each shows: the
-					rows of the numbers and of the grid, the questions, the areas, the log lists and the review
-					day. A part switched off keeps its settings. They are every week’s at once.
+					<strong>Edit layout</strong> works as on the daily page: the Library adds a widget, a click
+					selects one, and the Inspector changes what it shows, its place and its height.{' '}
+					<strong>Save…</strong> asks the same question too: <em>Only this review</em>, or{' '}
+					<em>This and all future reviews</em>. Reviews from before a change keep the layout and the
+					questions they were written with. On a phone the review’s widgets are a column.
+				</p>
+			</Section>
+
+			<Section title="The monthly review">
+				<p>
+					<strong>Month</strong> in the switch lists every month, newest first (⌘K →{' '}
+					<em>Open all monthly reviews</em>), and a month opens its review (⌘K →{' '}
+					<em>Open this month’s review</em>). A week belongs to the month its Thursday is in, so
+					every week is in one month and a month has four or five.
+				</p>
+				<p>
+					The monthly review is a review of the weekly ones, on a page built the same way.{' '}
+					<strong>The weeks</strong> puts them side by side: each week’s cycle, whether it was reviewed
+					and what it wrote, and a week opens its review. <strong>Habit calendar</strong> has a column
+					for every day of the month, <strong>Numbers by week</strong> each week’s totals beside the
+					month’s, and <strong>Rotation check</strong> how the month’s evenings were shared between
+					your areas, with whether that is working. <strong>Logs of the month</strong> and{' '}
+					<strong>Picks of the month</strong> gather what the weeks logged and drew.{' '}
+					<strong>Reflection</strong> takes your own questions for the month.
+				</p>
+				<p>
+					It plans ahead too. <strong>Goals</strong> takes one goal per area for the coming month,
+					under the one you set a month ago; a month’s goals show on the creative cards of its weekly
+					reviews. <strong>Next month</strong> gives each of the coming month’s weeks its cycle.{' '}
+					<strong>Finish review</strong> marks the month as reviewed in the list.
 				</p>
 			</Section>
 		</>

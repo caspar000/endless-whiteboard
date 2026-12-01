@@ -28,11 +28,13 @@ import {
 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import type { BoardMeta } from '../boards/boardIndex'
-import { Field, Reorder, move } from './fields'
+import { move } from './fields'
 import { Arrows, BadgeTag, ChecklistEditor, PrintPreview, Rail, Sec, Square, Strip, TaskTile, WIDGET_ICONS, widgetName, type RailTab } from './Library'
 import { placeOf, templateSummary, widgetTone } from './libraryParts'
 import {
+	DAILY_WIDGETS,
 	GRID_MAX,
+	WEEKDAYS,
 	checklistItems,
 	longDay,
 	newId,
@@ -41,6 +43,10 @@ import {
 	templateUse,
 	type BlockContents,
 	type DailySetup,
+	type LogColumn,
+	type LogList,
+	type MonthWidgetType,
+	type ReviewWidgetType,
 	type TrackRef,
 	type TrackRow,
 	type Widget,
@@ -53,7 +59,7 @@ import { PickSearch, widgetTitle } from './widgets'
  * The Inspector (DARK-21): drawn as the Library is, with the Library's rail of three tabs, so the two
  * panels read as a pair. A widget's settings are split into Contents, Layout and Look, each short enough
  * to fit without scrolling, and Remove stays in a footer at the bottom. With nothing selected the same
- * rail holds the page settings: Areas, Week and Numbers.
+ * rail holds the page settings: Areas, Week and Numbers. The reviews' widgets are set here too.
  */
 
 type Tab = 'contents' | 'layout' | 'look'
@@ -64,9 +70,17 @@ const TABS: Record<Tab, RailTab<Tab>> = {
 	look: { id: 'look', label: 'Look', icon: Palette },
 }
 
+type ReviewType = ReviewWidgetType | MonthWidgetType
+
+/** The reviews' widgets that have something to choose: what the others show is all from the pages. */
+const REVIEW_CONTENTS: readonly Widget['type'][] = ['habits', 'numbers', 'creative', 'logs', 'reflection', 'nextWeek', 'monthHabits', 'monthNumbers', 'monthGoals', 'monthLogs', 'monthReflection']
+
+const isReviewWidget = (widget: Widget): widget is Widget & { type: ReviewType } => !(DAILY_WIDGETS as readonly string[]).includes(widget.type)
+
 /** The tabs a widget has: one with nothing to set is left out. */
 function tabsOf(widget: Widget): RailTab<Tab>[] {
-	const contents = widget.type === 'block' || widget.type === 'physical' || widget.type === 'pick' || widget.type === 'focus' || widget.type === 'tasks'
+	const contents =
+		widget.type === 'block' || widget.type === 'physical' || widget.type === 'pick' || widget.type === 'focus' || widget.type === 'tasks' || REVIEW_CONTENTS.includes(widget.type)
 	const look = widget.type !== 'header'
 	return [contents && TABS.contents, TABS.layout, look && TABS.look].filter((t): t is RailTab<Tab> => !!t)
 }
@@ -152,6 +166,7 @@ export function Inspector({
 								<SwitchRow label="Carry unticked tasks" desc="They move to the next page. This is every page’s setting." checked={setup.carryTasks} onChange={(carryTasks) => updateSetup((s) => ({ ...s, carryTasks }))} />
 							</Sec>
 						)}
+						{isReviewWidget(widget) && <ReviewSection setup={setup} widget={widget} set={set} />}
 					</>
 				)}
 				{shown === 'layout' && <LayoutSection setup={setup} widget={widget} widgets={widgets} grid={grid} onChange={onChange} onMove={onMove} />}
@@ -266,25 +281,6 @@ function ChipPicks({ options, selected, onChange }: { options: { id: string; lab
 					</button>
 				)
 			})}
-		</div>
-	)
-}
-
-/** Several of a list, as chips that switch on and off. */
-export function Picks({ options, selected, onChange }: { options: { id: string; label: string }[]; selected: readonly string[]; onChange: (ids: string[]) => void }) {
-	return (
-		<div className="lb-daily-chips">
-			{options.map((o) => (
-				<button
-					key={o.id}
-					type="button"
-					className="lb-daily-chip"
-					aria-pressed={selected.includes(o.id)}
-					onClick={() => onChange(selected.includes(o.id) ? selected.filter((id) => id !== o.id) : [...selected, o.id])}
-				>
-					{o.label}
-				</button>
-			))}
 		</div>
 	)
 }
@@ -837,23 +833,26 @@ const itemTemplateName = (setup: DailySetup, id: string) => {
 
 const refValue = (ref: TrackRef) => (ref.kind === 'tick' || ref.kind === 'metric' ? `${ref.kind}:${ref.id}` : ref.kind)
 
-export function TrackSection({ setup, label, rows, onRows }: { setup: DailySetup; label: string; rows: readonly TrackRow[]; onRows: (rows: TrackRow[]) => void }) {
+/** The rows of a habit grid or of the week's numbers: what each counts, and out of how many. */
+function RowsSection({ setup, rows, onRows }: { setup: DailySetup; rows: readonly TrackRow[]; onRows: (rows: TrackRow[]) => void }) {
 	const options = refOptions(setup)
 	const update = (id: string, change: Partial<TrackRow>) => onRows(rows.map((r) => (r.id === id ? { ...r, ...change } : r)))
 	return (
-		<Field label={`${label} · ${rows.length}`}>
-			<div className="lb-daily-tracks">
-				{rows.map((row, i) => (
-					<div key={row.id} className="lb-daily-track">
-						<div className="lb-daily-textlist__row">
-							<input className="lb-daily-input" value={row.label} placeholder={rowName(setup, row)} aria-label="Row name" onChange={(e) => update(row.id, { label: e.target.value })} />
-							<Reorder i={i} n={rows.length} onMove={(to) => onRows(move(rows, i, to))} />
-							<button type="button" className="lb-daily-iconbtn" aria-label={`Remove ${row.label || rowName(setup, row)}`} onClick={() => onRows(rows.filter((r) => r.id !== row.id))}>
-								<X size={12} aria-hidden="true" />
+		<Sec title="Rows" count={rows.length}>
+			{!rows.length && <p className="lb-daily-lib__empty">No rows yet. Add one, and the daily pages fill it in.</p>}
+			{rows.map((row, i) => {
+				const name = row.label || rowName(setup, row)
+				return (
+					<div key={row.id} className="lb-daily-insp__cycle">
+						<div className="lb-daily-insp__row">
+							<input className="lb-daily-lib__cinput" value={row.label} placeholder={rowName(setup, row)} aria-label="Row name" autoComplete="off" onChange={(e) => update(row.id, { label: e.target.value })} />
+							<Arrows name={name} i={i} n={rows.length} onMove={(to) => onRows(move(rows, i, to))} />
+							<button type="button" className="lb-daily-lib__ibtn" aria-label={`Remove ${name}`} onClick={() => onRows(rows.filter((r) => r.id !== row.id))}>
+								<X size={14} aria-hidden="true" />
 							</button>
 						</div>
-						<div className="lb-daily-textlist__row">
-							<select className="lb-daily-select" aria-label="What it counts" value={refValue(row.ref)} onChange={(e) => update(row.id, { ref: options.find((o) => o.value === e.target.value)?.ref ?? row.ref })}>
+						<div className="lb-daily-insp__counts">
+							<select className="lb-daily-lib__field" aria-label={`What ${name} counts`} value={refValue(row.ref)} onChange={(e) => update(row.id, { ref: options.find((o) => o.value === e.target.value)?.ref ?? row.ref })}>
 								{options.map((o) => (
 									<option key={o.value} value={o.value}>
 										{o.label}
@@ -861,12 +860,11 @@ export function TrackSection({ setup, label, rows, onRows }: { setup: DailySetup
 								))}
 							</select>
 							<input
-								className="lb-daily-input lb-daily-input--number"
+								className="lb-daily-lib__field lb-daily-insp__unit"
 								type="number"
 								min={0}
 								placeholder="Target"
-								aria-label="Weekly target"
-								title="Out of how many: Swim /5"
+								aria-label={`Weekly target for ${name}`}
 								value={row.target ?? ''}
 								onChange={(e) => {
 									const { target: _, ...rest } = row
@@ -876,13 +874,107 @@ export function TrackSection({ setup, label, rows, onRows }: { setup: DailySetup
 							/>
 						</div>
 					</div>
-				))}
-				<button type="button" className="lb-daily-dashed" disabled={!options.length} onClick={() => onRows([...rows, { id: newId('r'), label: '', ref: options[0]!.ref }])}>
-					<Plus size={13} aria-hidden="true" /> Add row
-				</button>
-			</div>
-		</Field>
+				)
+			})}
+			<button type="button" className="lb-daily-lib__dashed" disabled={!options.length} onClick={() => onRows([...rows, { id: newId('r'), label: '', ref: options[0]!.ref }])}>
+				<Plus size={15} aria-hidden="true" /> Add row
+			</button>
+			<p className="lb-daily-lib__hint lb-daily-insp__hint">A target is out of how many a week, so Swim with 5 reads 3/5.</p>
+		</Sec>
 	)
+}
+
+/* ------------------------------------------------------------------------------------- the review */
+
+const LOG_COLUMN_NAMES: Record<LogColumn, string> = { rating: 'Rating', pages: 'Pages', done: 'Done' }
+
+/** What a widget of the weekly or the monthly review shows. */
+function ReviewSection({ setup, widget, set }: { setup: DailySetup; widget: Widget & { type: ReviewType }; set: (config: Partial<Widget['config']>) => void }) {
+	// Chips are picked in any order; what they pick is kept in the order of the list they are from.
+	const inOrder = (all: readonly { id: string }[], ids: readonly string[]) => all.map((x) => x.id).filter((id) => ids.includes(id))
+	switch (widget.type) {
+		case 'habits':
+		case 'numbers':
+		case 'monthHabits':
+		case 'monthNumbers':
+			return <RowsSection setup={setup} rows={widget.config.rows ?? []} onRows={(rows) => set({ rows })} />
+		case 'creative':
+		case 'monthGoals': {
+			const selected = widget.config.areaIds ?? setup.areas.map((a) => a.id)
+			return (
+				<Sec title="Areas" count={selected.length}>
+					{setup.areas.length ? (
+						<ChipPicks options={setup.areas.map((a) => ({ id: a.id, label: a.name, color: a.color }))} selected={selected} onChange={(ids) => set({ areaIds: inOrder(setup.areas, ids) })} />
+					) : (
+						<p className="lb-daily-lib__empty">No areas yet. Add them under Page settings, Areas.</p>
+					)}
+				</Sec>
+			)
+		}
+		case 'logs':
+		case 'monthLogs': {
+			const selected = widget.config.listIds ?? setup.logLists.map((l) => l.id)
+			const setLists = (logLists: LogList[]) => updateSetup((s) => ({ ...s, logLists }))
+			return (
+				<>
+					<Sec title="Lists shown" count={selected.length}>
+						{setup.logLists.length ? (
+							<ChipPicks options={setup.logLists.map((l) => ({ id: l.id, label: l.name || 'Untitled' }))} selected={selected} onChange={(ids) => set({ listIds: inOrder(setup.logLists, ids) })} />
+						) : (
+							<p className="lb-daily-lib__empty">No log lists yet. Add one below.</p>
+						)}
+					</Sec>
+					<Sec title="Log lists" count={setup.logLists.length}>
+						{setup.logLists.map((l, i) => (
+							<div key={l.id} className="lb-daily-insp__cycle">
+								<div className="lb-daily-insp__row">
+									<input className="lb-daily-lib__cinput" value={l.name} aria-label="List name" autoComplete="off" onChange={(e) => setLists(setup.logLists.map((x) => (x.id === l.id ? { ...x, name: e.target.value } : x)))} />
+									<Arrows name={l.name} i={i} n={setup.logLists.length} onMove={(to) => setLists(move(setup.logLists, i, to))} />
+									<button type="button" className="lb-daily-lib__ibtn" aria-label={`Delete ${l.name}`} onClick={() => setLists(setup.logLists.filter((x) => x.id !== l.id))}>
+										<X size={14} aria-hidden="true" />
+									</button>
+								</div>
+								<ChipPicks
+									options={(Object.keys(LOG_COLUMN_NAMES) as LogColumn[]).map((c) => ({ id: c, label: LOG_COLUMN_NAMES[c] }))}
+									selected={l.columns}
+									onChange={(ids) => setLists(setup.logLists.map((x) => (x.id === l.id ? { ...x, columns: (Object.keys(LOG_COLUMN_NAMES) as LogColumn[]).filter((c) => ids.includes(c)) } : x)))}
+								/>
+							</div>
+						))}
+						<button type="button" className="lb-daily-lib__dashed" onClick={() => setLists([...setup.logLists, { id: newId('l'), name: 'New list', columns: ['rating'] }])}>
+							<Plus size={15} aria-hidden="true" /> Add list
+						</button>
+						<p className="lb-daily-lib__hint lb-daily-insp__hint">What a line in a list takes beside its title: a rating, a page count, a Done box.</p>
+					</Sec>
+				</>
+			)
+		}
+		case 'reflection':
+		case 'monthReflection':
+			return (
+				<Sec title="Questions" count={(widget.config.prompts ?? []).length}>
+					<ChecklistEditor
+						idBase={`lb-daily-insp-new-${widget.id}`}
+						box={false}
+						items={widget.config.prompts ?? []}
+						label="Question"
+						newLabel="New question"
+						placeholder="For example, Went well"
+						empty="No questions yet."
+						onChange={(prompts) => set({ prompts })}
+					/>
+					{widget.type === 'reflection' && <p className="lb-daily-lib__hint lb-daily-insp__hint">The answer to the last one is shown back in the next week’s review.</p>}
+				</Sec>
+			)
+		case 'nextWeek':
+			return (
+				<Sec title="Evenings">
+					<SwitchRow label="A note under each evening" desc="A line for what the evening holds, say Kendo." checked={widget.config.notes !== false} onChange={(notes) => set({ notes })} />
+				</Sec>
+			)
+		default:
+			return null
+	}
 }
 
 /* -------------------------------------------------------------------------------- page settings */
@@ -897,6 +989,7 @@ const PAGE_HINTS: Record<PageTab, string> = {
 
 function PageSettings({ setup, tab }: { setup: DailySetup; tab: PageTab }) {
 	const set = (change: Partial<DailySetup>) => updateSetup((s) => ({ ...s, ...change }))
+	const reviewDayId = useId()
 	return (
 		<>
 			<p className="lb-daily-lib__explain lb-daily-insp__explain">{PAGE_HINTS[tab]}</p>
@@ -982,6 +1075,19 @@ function PageSettings({ setup, tab }: { setup: DailySetup; tab: PageTab }) {
 					<Sec title="Tasks">
 						<SwitchRow label="Carry unticked tasks" desc="They move to the next page." checked={setup.carryTasks} onChange={(carryTasks) => set({ carryTasks })} />
 					</Sec>
+					<section className="lb-daily-lib__sec" aria-label="Review day">
+						<label className="lb-daily-lib__seclabel" htmlFor={reviewDayId}>
+							Review day
+						</label>
+						<select id={reviewDayId} className="lb-daily-lib__field lb-daily-insp__wide" value={setup.reviewDay} onChange={(e) => set({ reviewDay: Number(e.target.value) })}>
+							{WEEKDAYS.map((d, i) => (
+								<option key={d} value={i}>
+									{d}
+								</option>
+							))}
+						</select>
+						<p className="lb-daily-lib__hint lb-daily-insp__hint">The day the week’s review is due. It has a star in the week strip.</p>
+					</section>
 				</>
 			)}
 			{tab === 'numbers' && (

@@ -1,49 +1,59 @@
 import { describe, expect, it } from 'vitest'
 import {
-	DAILY_GRID,
+	MONTH_WIDGETS,
 	addDays,
+	addMonths,
 	applyChanges,
 	blockContents,
+	DAILY_GRID,
 	dayProgress,
+	daysOfMonth,
 	defaultSetup,
 	drawPick,
 	editBase,
 	eveningCounts,
 	firstGap,
-	fitTiles,
 	fits,
+	fitTiles,
 	focusOf,
 	freeCells,
 	habitRate,
+	journalMonths,
 	journalWeeks,
 	layoutFor,
-	nearbyPicks,
 	metricTotal,
+	monthName,
+	monthOf,
+	monthStart,
+	monthState,
+	nearbyPicks,
+	newMonth,
 	newPage,
 	newWeek,
-	pagePhotoHashes,
 	pageFor,
+	pagePhotoHashes,
 	placeAt,
+	readMonth,
 	readPage,
 	readSetup,
 	readWeek,
 	recentPicks,
-	reviewConfig,
+	REVIEW_GRID,
 	reviewState,
 	squeezed,
 	staleTasks,
 	trackCell,
 	trackTotal,
 	trackTrend,
+	weekday,
 	weekNumber,
 	weekOf,
 	weekRange,
-	weekday,
+	weeksOfMonth,
 	withLayout,
 	withLayoutFrom,
-	withPageLayout,
-	withReviewConfig,
 	withoutTemplate,
+	withPageLayout,
 	type DayPage,
 	type TrackRow,
 	type Widget,
@@ -317,22 +327,6 @@ describe('the week in review', () => {
 })
 
 describe('the weekly review', () => {
-	const setup = defaultSetup('2026-11-01')
-
-	it('reads a part’s settings, and none for a part that is off', () => {
-		expect(reviewConfig(setup, 'rotation')).toEqual({ weeks: 4 })
-		const off = withReviewConfig(setup, 'rotation', { hidden: true })
-		expect(reviewConfig(off, 'rotation')).toBeUndefined()
-		// Its settings are kept for when it is switched on again.
-		expect(reviewConfig(withReviewConfig(off, 'rotation', { hidden: false }), 'rotation')?.weeks).toBe(4)
-	})
-
-	it('adds a part the review doesn’t have when it is changed', () => {
-		const without = { ...setup, review: setup.review.filter((w) => w.type !== 'logs') }
-		expect(reviewConfig(without, 'logs')).toBeUndefined()
-		expect(reviewConfig(withReviewConfig(without, 'logs', { listIds: ['books'] }), 'logs')).toEqual({ listIds: ['books'] })
-	})
-
 	it('says where a week’s review stands', () => {
 		expect(reviewState({ ...newWeek('2026-11-16'), reviewed: '2026-11-22' }, '2026-11-16', '2026-11-30')).toBe('done')
 		expect(reviewState(undefined, '2026-11-30', '2026-11-30')).toBe('open')
@@ -433,7 +427,7 @@ describe('reading stored data', () => {
 	})
 
 	it('reads a block’s icon grid within bounds', () => {
-		const read = (config: unknown) => readSetup({ areas: [], review: [{ id: 'w', type: 'block', config }] })!.review[0]!.config
+		const read = (config: unknown) => readSetup({ areas: [], layouts: [{ from: '2026-11-01', widgets: [{ id: 'w', type: 'block', config }] }] })!.layouts[0]!.widgets[0]!.config
 		expect(read({ iconRows: 2, iconCols: 4, hideTitle: true })).toEqual({ iconRows: 2, iconCols: 4, hideTitle: true })
 		expect(read({ iconRows: 40, iconCols: 0, hideTitle: 'yes' })).toEqual({ iconRows: 8, iconCols: 1 })
 	})
@@ -478,5 +472,106 @@ describe('the icon grid', () => {
 		expect(fitTiles(4, { width: 0, height: 0 }, {}, opts).size).toBe(10)
 		expect(fitTiles(4, { width: 218, height: 50 }, { rows: 1 }, { ...opts, gap: 6 }).size).toBe(50)
 		expect(fitTiles(0, { width: 100, height: 100 }, {}, opts)).toEqual({ rows: 0, cols: 0, size: 0 })
+	})
+})
+
+describe('months', () => {
+	it('names a month by its first day and steps between them', () => {
+		expect(monthOf('2026-12-17')).toBe('2026-12-01')
+		expect(addMonths('2026-12-01', 1)).toBe('2027-01-01')
+		expect(addMonths('2026-03-01', -1)).toBe('2026-02-01')
+		expect(monthName('2026-12-01')).toBe('December 2026')
+		expect(daysOfMonth('2026-02-01')).toHaveLength(28)
+		expect(daysOfMonth('2026-12-09').at(-1)).toBe('2026-12-31')
+	})
+
+	it('gives a week to the month its Thursday is in', () => {
+		// 30 Nov – 6 Dec has its Thursday on 3 Dec: it is December's first week, not November's last.
+		expect(weeksOfMonth('2026-11-01')).toEqual(['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'])
+		expect(weeksOfMonth('2026-12-01')).toEqual(['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28'])
+		// Every week of a year is in exactly one month.
+		const all = Array.from({ length: 12 }, (_, i) => weeksOfMonth(addMonths('2026-01-01', i))).flat()
+		expect(new Set(all).size).toBe(all.length)
+		expect(all).toHaveLength(53)
+	})
+
+	it('lists the months back to the first page or plan, and says where a month’s review stands', () => {
+		const pages = { '2026-09-28': newPage('2026-09-28') }
+		expect(journalMonths(pages, {}, '2026-11-29')).toEqual(['2026-11-01', '2026-10-01', '2026-09-01'])
+		// On 30 Nov the week is December's already, so December is listed too.
+		expect(journalMonths(pages, {}, '2026-11-30')[0]).toBe('2026-12-01')
+		expect(journalMonths({}, {}, '2026-11-29')).toEqual(['2026-11-01'])
+		expect(monthState(undefined, '2026-11-01', '2026-11-30')).toBe('open')
+		expect(monthState(undefined, '2026-10-01', '2026-11-30')).toBe('missed')
+		expect(monthState({ ...newMonth('2026-10-01'), reviewed: '2026-11-02' }, '2026-10-01', '2026-11-30')).toBe('done')
+	})
+
+	it('reads a stored month, and none without its month', () => {
+		expect(readMonth({ month: '2026-11-01', goals: { music: 'Finish the EP', art: 3 }, reviewed: '2026-12-01' })).toEqual({
+			month: '2026-11-01',
+			goals: { music: 'Finish the EP' },
+			reflection: {},
+			answers: {},
+			reviewed: '2026-12-01',
+		})
+		expect(readMonth({ goals: {} })).toBeNull()
+	})
+})
+
+describe('the reviews’ layouts', () => {
+	const setup = defaultSetup('2026-11-01')
+	const review = layoutFor(setup, '2026-11-23', 'review')
+
+	it('are dated as the daily page’s are: a change for one week alone, or from a week on', () => {
+		const fewer = review.filter((w) => w.type !== 'picks')
+		const one = withPageLayout(setup, '2026-11-23', fewer, 'review')
+		expect(layoutFor(one, '2026-11-23', 'review')).toHaveLength(review.length - 1)
+		expect(layoutFor(one, '2026-11-16', 'review')).toHaveLength(review.length)
+		expect(layoutFor(one, '2026-11-30', 'review')).toHaveLength(review.length)
+
+		const from = withLayoutFrom(setup, '2026-11-23', review, fewer, 'review')
+		expect(layoutFor(from, '2026-11-16', 'review')).toHaveLength(review.length)
+		expect(layoutFor(from, '2026-11-30', 'review')).toHaveLength(review.length - 1)
+		// The daily page's layouts and the month's are untouched.
+		expect(from.layouts).toEqual(setup.layouts)
+		expect(from.monthLayouts).toEqual(setup.monthLayouts)
+		// The newest is kept once more for a tab running the app as it was before.
+		expect(from.review).toEqual(fewer)
+	})
+
+	it('carry a change to later layouts on the review’s own grid', () => {
+		const wide = review.find((w) => w.type === 'picks')!
+		const moved = review.map((w) => (w.id === wide.id ? { ...w, h: 1 } : w))
+		// A widget three columns wide fits the review's grid and not the daily page's two.
+		expect(wide.w).toBe(REVIEW_GRID.cols)
+		expect(applyChanges(review, review, moved, REVIEW_GRID).find((w) => w.id === wide.id)!.h).toBe(1)
+	})
+
+	it('start a setup from before they were dated: one weekly layout for every week, the rotation check moved to the month', () => {
+		const old = readSetup({
+			areas: [],
+			layouts: [{ from: '2026-11-01', widgets: [] }],
+			review: [
+				{ id: 'h', type: 'habits', col: 0, row: 0, w: 2, h: 3, config: { rows: [{ id: 'r', label: 'Swim', ref: { kind: 'tick', id: 'swim' }, target: 5 }] } },
+				{ id: 'rot', type: 'rotation', col: 2, row: 0, w: 1, h: 3, config: { weeks: 4 } },
+			],
+		})!
+		expect(old.reviewLayouts).toHaveLength(1)
+		expect(layoutFor(old, '2026-12-07', 'review').map((w) => w.type)).toEqual(['habits'])
+		const month = layoutFor(old, '2026-12-01', 'month')
+		expect(month.map((w) => w.type)).toContain('rotation')
+		// The month counts what the weeks count until its rows are changed.
+		expect(month.find((w) => w.type === 'monthHabits')!.config.rows).toEqual([{ id: 'r', label: 'Swim', ref: { kind: 'tick', id: 'swim' }, target: 5 }])
+		// Read again once saved, the dated layouts are what is read.
+		const again = readSetup(JSON.parse(JSON.stringify(withPageLayout(old, '2026-12-07', [], 'review'))))!
+		expect(layoutFor(again, '2026-12-07', 'review')).toEqual([])
+		expect(layoutFor(again, '2026-12-14', 'review').map((w) => w.type)).toEqual(['habits'])
+	})
+
+	it('start the month with every one of its widgets, none over another', () => {
+		const month = monthStart(review)
+		expect(month.map((w) => w.type).sort()).toEqual([...MONTH_WIDGETS].sort())
+		for (const w of month) expect(fits(month, w, REVIEW_GRID, w.id)).toBe(true)
+		for (const w of review) expect(fits(review, w, REVIEW_GRID, w.id)).toBe(true)
 	})
 })

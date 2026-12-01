@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { BoardMeta } from '../boards/boardIndex'
 import type { BlobStore } from '../platform/PlatformAdapter'
-import type { DailySetup, Day, DayPage, WeekPlan } from './model'
+import type { DailySetup, Day, DayPage, MonthPlan, WeekPlan } from './model'
 
 /** What every widget on a page reads: the day, its page and week, and where to go from there. */
 export interface DailyContextValue {
@@ -12,6 +12,7 @@ export interface DailyContextValue {
 	pages: Readonly<Record<string, DayPage>>
 	plans: Readonly<Record<string, WeekPlan>>
 	plan: WeekPlan | undefined
+	months: Readonly<Record<string, MonthPlan>>
 	/** The day's focus, an area id or ''. */
 	focus: string
 	editing: boolean

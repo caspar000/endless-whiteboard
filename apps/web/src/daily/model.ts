@@ -1,17 +1,19 @@
 /**
  * The journal: the daily page (DARK-17), an A5 page a day built like a dashboard from widgets on a
- * grid, and a weekly review written from the week's pages.
+ * grid, a weekly review, an A4 page built the same way and written from the week's pages, and a
+ * monthly review written from the month's weeks.
  *
- * Three things are kept, all in the vault (`store.ts`):
+ * Four things are kept, all in the vault (`store.ts`):
  *
  * - **The setup**, one record: the areas you rotate through, the week cycles made of them, the
  *   numbers you track, the fasting kinds, the icon tasks and the block templates made of them, the
- *   lists the review logs into, the layouts of the daily page and the settings of the review's parts.
+ *   lists the review logs into, and the layouts of the daily page and of the two reviews, each dated.
  *   Nothing in it is fixed by the code: `defaultSetup` is only where a vault starts.
  * - **A page per day**, keyed by its date: what was ticked, the day's own tasks, numbers, fasting,
  *   food photos, the daily pick and notes.
  * - **A plan per week**, keyed by its Monday: the cycle chosen for it, its evenings, its weekly tasks,
  *   and what the review writes down.
+ * - **A plan per month**, keyed by its first day: each area's goal, and what its review writes down.
  *
  * Everything here is pure, so it can be tested without a browser.
  */
@@ -72,6 +74,42 @@ export function weekNumber(day: Day): number {
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const
 export const WEEKDAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const
+
+/** The first day of a day's month: the key its month plan is kept under. */
+export function monthOf(day: Day): Day {
+	return `${day.slice(0, 8)}01`
+}
+
+export function addMonths(month: Day, n: number): Day {
+	const date = toDate(month)
+	return dayOf(new Date(date.getFullYear(), date.getMonth() + n, 1, 12))
+}
+
+/** `December 2026`. */
+export function monthName(month: Day): string {
+	const date = toDate(month)
+	return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`
+}
+
+export function daysOfMonth(month: Day): Day[] {
+	const out: Day[] = []
+	for (let day = monthOf(month); monthOf(day) === monthOf(month); day = addDays(day, 1)) out.push(day)
+	return out
+}
+
+/**
+ * A month's weeks, by their Mondays. A week belongs to the month its Thursday is in, as an ISO week
+ * belongs to the year its Thursday is in, so every week is in one month and a month has four or five.
+ */
+export function weeksOfMonth(month: Day): Day[] {
+	const out: Day[] = []
+	for (let week = weekOf(monthOf(month)); ; week = addDays(week, 7)) {
+		const thursday = monthOf(addDays(week, 3))
+		if (thursday > monthOf(month)) return out
+		if (thursday === monthOf(month)) out.push(week)
+	}
+}
 
 /** `2026 Nov 24`, as the page's header writes it. */
 export function longDay(day: Day): string {
@@ -218,10 +256,16 @@ export interface LogList {
 }
 
 export const DAILY_WIDGETS = ['header', 'block', 'tasks', 'physical', 'fasting', 'pick', 'focus', 'notes', 'reviewLink'] as const
-export const REVIEW_WIDGETS = ['nextWeek', 'weeklyTasks', 'rotation', 'logs', 'habits', 'numbers', 'creative', 'reflection', 'picks'] as const
+export const REVIEW_WIDGETS = ['nextWeek', 'weeklyTasks', 'logs', 'habits', 'numbers', 'creative', 'reflection', 'picks'] as const
+export const MONTH_WIDGETS = ['monthPlan', 'monthGoals', 'monthWeeks', 'rotation', 'monthHabits', 'monthNumbers', 'monthLogs', 'monthPicks', 'monthReflection'] as const
 export type DailyWidgetType = (typeof DAILY_WIDGETS)[number]
 export type ReviewWidgetType = (typeof REVIEW_WIDGETS)[number]
-export type WidgetType = DailyWidgetType | ReviewWidgetType
+export type MonthWidgetType = (typeof MONTH_WIDGETS)[number]
+export type WidgetType = DailyWidgetType | ReviewWidgetType | MonthWidgetType
+
+/** The journal's three pages that are built from widgets. */
+export type PageKind = 'daily' | 'review' | 'month'
+export const PAGE_WIDGET_TYPES: Record<PageKind, readonly WidgetType[]> = { daily: DAILY_WIDGETS, review: REVIEW_WIDGETS, month: MONTH_WIDGETS }
 
 /** What a habit row or a number in the review counts. */
 export type TrackRef =
@@ -273,12 +317,8 @@ export interface WidgetConfig {
 	areaIds?: string[]
 	/** Reflection's questions. */
 	prompts?: TaskText[]
-	/** How many weeks the rotation check looks back over, this one included. */
-	weeks?: number
 	/** Whether the next week planner shows a note under each evening ("Kendo"). */
 	notes?: boolean
-	/** A part of the review switched off, its settings kept for when it is switched on again. */
-	hidden?: boolean
 }
 
 /** A widget on a page: where it sits on the grid and what it shows. */
@@ -295,9 +335,10 @@ export interface Widget {
 }
 
 /**
- * The daily page's layout from a day on: a change applies to that day and later, never earlier ones.
- * One saved for "only this page" is that day's alone (`only`), and the days after keep the layout
- * they had.
+ * A page's layout from a day on: a change applies to that day and later, never earlier ones. One saved
+ * for "only this page" is that day's alone (`only`), and the days after keep the layout they had. The
+ * weekly review's are dated by a week's Monday and the monthly review's by a month's first day, so a
+ * review from before a change still reads as it was written.
  */
 export interface DailyLayout {
 	from: Day
@@ -314,9 +355,12 @@ export interface DailySetup {
 	templates: BlockTemplate[]
 	logLists: LogList[]
 	layouts: DailyLayout[]
+	reviewLayouts: DailyLayout[]
+	monthLayouts: DailyLayout[]
 	/**
-	 * The weekly review's parts and their settings, one widget of a type each (`reviewConfig`). The
-	 * review was a sheet of widgets once, and the places they had on it are still stored and unused.
+	 * The weekly review's newest layout once more, as it was kept before its layouts were dated. A tab
+	 * still running that version of the app shows this and saves the setup without `reviewLayouts`, which
+	 * are then read from here (`readSetup`).
 	 */
 	review: Widget[]
 	/** The day the week's review is due: 0 Monday … 6 Sunday. */
@@ -327,6 +371,9 @@ export interface DailySetup {
 
 /** The daily page: an A5 sheet, two columns of twelve rows. */
 export const DAILY_GRID = { cols: 2, rows: 12 } as const
+/** The weekly and the monthly review: an A4 sheet on its side, three columns of twelve rows. */
+export const REVIEW_GRID = { cols: 3, rows: 12 } as const
+export const PAGE_GRID: Record<PageKind, { cols: number; rows: number }> = { daily: DAILY_GRID, review: REVIEW_GRID, month: REVIEW_GRID }
 
 /* ------------------------------------------------------------------------------------ day pages */
 
@@ -431,6 +478,22 @@ export interface WeekPlan {
 	reviewed?: Day
 }
 
+/** What a month's review writes down, kept under the month's first day. */
+export interface MonthPlan {
+	month: Day
+	/** Each area's goal for the month, written in the review of the month before. */
+	goals: Record<string, string>
+	reflection: Record<string, string>
+	/** The review's one-click answers: `working` and `squeezed`, the rotation check's. */
+	answers: Record<string, string>
+	/** The day the review was finished. Without one the month is not reviewed. */
+	reviewed?: Day
+}
+
+export function newMonth(month: Day): MonthPlan {
+	return { month, goals: {}, reflection: {}, answers: {} }
+}
+
 export function newWeek(week: Day): WeekPlan {
 	return {
 		week,
@@ -515,10 +578,7 @@ function readConfig(r: Record<string, unknown>): WidgetConfig {
 	if (Array.isArray(r.listIds)) out.listIds = strings(r.listIds)
 	if (Array.isArray(r.areaIds)) out.areaIds = strings(r.areaIds)
 	if (Array.isArray(r.prompts)) out.prompts = list(r.prompts, readText)
-	const weeks = num(r.weeks)
-	if (weeks) out.weeks = Math.max(1, Math.min(12, Math.round(weeks)))
 	if (typeof r.notes === 'boolean') out.notes = r.notes
-	if (r.hidden === true) out.hidden = true
 	return out
 }
 
@@ -550,7 +610,7 @@ export function fitTiles(
 	return sized(best.rows, best.cols)
 }
 
-const WIDGET_TYPES: readonly string[] = [...DAILY_WIDGETS, ...REVIEW_WIDGETS]
+const WIDGET_TYPES: readonly string[] = [...DAILY_WIDGETS, ...REVIEW_WIDGETS, ...MONTH_WIDGETS]
 
 function readWidget(r: Record<string, unknown>): Widget | null {
 	if (!str(r.id) || !WIDGET_TYPES.includes(str(r.type))) return null
@@ -569,15 +629,29 @@ function readWidget(r: Record<string, unknown>): Widget | null {
 
 const LOG_COLUMNS: readonly LogColumn[] = ['rating', 'pages', 'done']
 
+/** A layout's widgets that belong on its page: one moved to another page since is left out. */
+const onPage = (widgets: Widget[], kind: PageKind): Widget[] => widgets.filter((w) => PAGE_WIDGET_TYPES[kind].includes(w.type))
+
+/** The layout the days to come have: the last one made from a day on. */
+const newest = (layouts: readonly DailyLayout[]): Widget[] => layouts.filter((l) => !l.only).at(-1)?.widgets ?? []
+
 /** A stored setup, with whatever doesn't read left out. `null` when there is none. */
 export function readSetup(raw: unknown): DailySetup | null {
 	const r = obj(raw)
 	if (!Array.isArray(r.areas)) return null
-	const layouts = arr(r.layouts)
-		.map((l) => obj(l))
-		.filter((l) => isDay(l.from))
-		.map((l): DailyLayout => ({ from: l.from as Day, widgets: list(l.widgets, readWidget), ...(l.only === true ? { only: true as const } : {}) }))
-		.sort((a, b) => a.from.localeCompare(b.from))
+	const readLayouts = (raw: unknown, kind: PageKind): DailyLayout[] =>
+		arr(raw)
+			.map((l) => obj(l))
+			.filter((l) => isDay(l.from))
+			.map((l): DailyLayout => ({ from: l.from as Day, widgets: onPage(list(l.widgets, readWidget), kind), ...(l.only === true ? { only: true as const } : {}) }))
+			.sort((a, b) => a.from.localeCompare(b.from))
+	const layouts = readLayouts(r.layouts, 'daily')
+	// A setup from before the reviews' layouts were dated has the weekly review's one layout, with the
+	// rotation check on it: that layout is every week's so far, and the check starts the monthly review.
+	const start = layouts[0]?.from ?? '2000-01-03'
+	const before = list(r.review, readWidget)
+	const reviewLayouts = arr(r.reviewLayouts).length ? readLayouts(r.reviewLayouts, 'review') : [{ from: start, widgets: onPage(before, 'review') }]
+	const monthLayouts = arr(r.monthLayouts).length ? readLayouts(r.monthLayouts, 'month') : [{ from: start, widgets: monthStart(before) }]
 	const reviewDay = num(r.reviewDay)
 	return {
 		areas: list(r.areas, (a) => (str(a.id) ? { id: str(a.id), name: str(a.name), color: str(a.color) || '#6c8cff', tasks: list(a.tasks, readText) } : null)),
@@ -601,7 +675,9 @@ export function readSetup(raw: unknown): DailySetup | null {
 			str(l.id) ? { id: str(l.id), name: str(l.name), columns: strings(l.columns).filter((c): c is LogColumn => LOG_COLUMNS.includes(c as LogColumn)) } : null
 		),
 		layouts,
-		review: list(r.review, readWidget),
+		reviewLayouts,
+		monthLayouts,
+		review: newest(reviewLayouts),
 		reviewDay: reviewDay !== undefined && reviewDay >= 0 && reviewDay <= 6 ? Math.round(reviewDay) : 6,
 		carryTasks: r.carryTasks !== false,
 	}
@@ -693,6 +769,12 @@ export function readWeek(r: Record<string, unknown>): WeekPlan | null {
 	}
 }
 
+export function readMonth(r: Record<string, unknown>): MonthPlan | null {
+	if (!isDay(r.month)) return null
+	const text = (v: unknown) => (typeof v === 'string' ? v : null)
+	return { month: r.month, goals: record(r.goals, text), reflection: record(r.reflection, text), answers: record(r.answers, text), ...(isDay(r.reviewed) ? { reviewed: r.reviewed } : {}) }
+}
+
 /** Every picture a page keeps, for the clean-ups that delete files nothing uses any more. */
 export function pagePhotoHashes(pages: Iterable<DayPage>): Set<string> {
 	const out = new Set<string>()
@@ -702,21 +784,29 @@ export function pagePhotoHashes(pages: Iterable<DayPage>): Set<string> {
 
 /* ------------------------------------------------------------------------------------ the layout */
 
-/**
- * The daily layout a day is drawn with: one saved for that day alone, else the newest one made on or
- * before it, else the first.
- */
-export function layoutFor(setup: DailySetup, day: Day): Widget[] {
-	const own = setup.layouts.find((l) => l.only && l.from === day)
-	if (own) return own.widgets
-	return carriedLayout(setup, day)
+const LAYOUTS = { daily: 'layouts', review: 'reviewLayouts', month: 'monthLayouts' } as const
+
+function withLayouts(setup: DailySetup, kind: PageKind, layouts: DailyLayout[]): DailySetup {
+	layouts.sort((a, b) => a.from.localeCompare(b.from))
+	const next = { ...setup, [LAYOUTS[kind]]: layouts }
+	return kind === 'review' ? { ...next, review: newest(layouts) } : next
 }
 
-/** The layout a day has from the days before it, leaving out any saved for it alone. */
-function carriedLayout(setup: DailySetup, day: Day): Widget[] {
+/**
+ * The layout a page is drawn with: one saved for it alone, else the newest one made on or before it,
+ * else the first. `day` is the page's own: a day, a week's Monday or a month's first day.
+ */
+export function layoutFor(setup: DailySetup, day: Day, kind: PageKind = 'daily'): Widget[] {
+	const own = setup[LAYOUTS[kind]].find((l) => l.only && l.from === day)
+	if (own) return own.widgets
+	return carriedLayout(setup, day, kind)
+}
+
+/** The layout a page has from the ones before it, leaving out any saved for it alone. */
+function carriedLayout(setup: DailySetup, day: Day, kind: PageKind): Widget[] {
 	let found: DailyLayout | undefined
 	let first: DailyLayout | undefined
-	for (const layout of setup.layouts) {
+	for (const layout of setup[LAYOUTS[kind]]) {
 		if (layout.only) continue
 		first ??= layout
 		if (layout.from <= day) found = layout
@@ -725,39 +815,34 @@ function carriedLayout(setup: DailySetup, day: Day): Widget[] {
 }
 
 /**
- * The setup with the daily layout changed from `day` on: that day's layout is replaced, or one is
- * started there. Layouts made for later days are kept, since they were made on purpose.
+ * The setup with a layout changed from `day` on: that page's layout is replaced, or one is started
+ * there. Layouts made for later pages are kept, since they were made on purpose.
  */
-export function withLayout(setup: DailySetup, day: Day, widgets: Widget[]): DailySetup {
-	const layouts = setup.layouts.filter((l) => l.from !== day)
-	layouts.push({ from: day, widgets })
-	layouts.sort((a, b) => a.from.localeCompare(b.from))
-	return { ...setup, layouts }
+export function withLayout(setup: DailySetup, day: Day, widgets: Widget[], kind: PageKind = 'daily'): DailySetup {
+	return withLayouts(setup, kind, [...setup[LAYOUTS[kind]].filter((l) => l.from !== day), { from: day, widgets }])
 }
 
 /**
- * "Only this page": the layout saved for `day` alone. The days after keep theirs. A layout the same as
- * the one the day would have anyway is no exception, so none is kept.
+ * "Only this page": the layout saved for `day` alone. The pages after keep theirs. A layout the same as
+ * the one the page would have anyway is no exception, so none is kept.
  */
-export function withPageLayout(setup: DailySetup, day: Day, widgets: Widget[]): DailySetup {
-	const layouts = setup.layouts.filter((l) => !(l.only && l.from === day))
-	if (!sameWidgets(widgets, carriedLayout(setup, day))) layouts.push({ from: day, widgets, only: true })
-	layouts.sort((a, b) => a.from.localeCompare(b.from))
-	return { ...setup, layouts }
+export function withPageLayout(setup: DailySetup, day: Day, widgets: Widget[], kind: PageKind = 'daily'): DailySetup {
+	const layouts = setup[LAYOUTS[kind]].filter((l) => !(l.only && l.from === day))
+	if (!sameWidgets(widgets, carriedLayout(setup, day, kind))) layouts.push({ from: day, widgets, only: true })
+	return withLayouts(setup, kind, layouts)
 }
 
 /**
  * "This and all future pages": `day` takes the layout from then on, and every layout saved for a later
- * day, one day's alone or from a day on, takes the same changes (`applyChanges`) while keeping its
- * own. Earlier days are left as they were.
+ * page, one page's alone or from a page on, takes the same changes (`applyChanges`) while keeping its
+ * own. Earlier pages are left as they were.
  */
-export function withLayoutFrom(setup: DailySetup, day: Day, before: readonly Widget[], after: Widget[]): DailySetup {
-	const layouts = setup.layouts
+export function withLayoutFrom(setup: DailySetup, day: Day, before: readonly Widget[], after: Widget[], kind: PageKind = 'daily'): DailySetup {
+	const layouts = setup[LAYOUTS[kind]]
 		.filter((l) => l.from !== day)
-		.map((l) => (l.from > day ? { ...l, widgets: applyChanges(l.widgets, before, after) } : l))
+		.map((l) => (l.from > day ? { ...l, widgets: applyChanges(l.widgets, before, after, PAGE_GRID[kind]) } : l))
 	layouts.push({ from: day, widgets: after })
-	layouts.sort((a, b) => a.from.localeCompare(b.from))
-	return { ...setup, layouts }
+	return withLayouts(setup, kind, layouts)
 }
 
 /** JSON with every object's keys in order, so the same widget compares the same however it was built. */
@@ -777,7 +862,7 @@ export function sameWidgets(a: readonly Widget[], b: readonly Widget[]): boolean
  * place), so what the other layout changed for itself stays. A move that would land on another widget
  * there is left out.
  */
-export function applyChanges(target: readonly Widget[], before: readonly Widget[], after: readonly Widget[]): Widget[] {
+export function applyChanges(target: readonly Widget[], before: readonly Widget[], after: readonly Widget[], grid: Grid = DAILY_GRID): Widget[] {
 	const was = new Map(before.map((w) => [w.id, w]))
 	const now = new Set(after.map((w) => w.id))
 	let out = target.filter((w) => !(was.has(w.id) && !now.has(w.id)))
@@ -785,7 +870,7 @@ export function applyChanges(target: readonly Widget[], before: readonly Widget[
 		const b = was.get(a.id)
 		const t = out.find((w) => w.id === a.id)
 		if (!b) {
-			if (!t && fits(out, a, DAILY_GRID)) out = [...out, a]
+			if (!t && fits(out, a, grid)) out = [...out, a]
 			continue
 		}
 		// Gone from that layout on purpose, or not changed here.
@@ -803,7 +888,7 @@ export function applyChanges(target: readonly Widget[], before: readonly Widget[
 		}
 		if (a.col !== b.col || a.row !== b.row || a.w !== b.w || a.h !== b.h) {
 			const placed = { ...next, col: a.col, row: a.row, w: a.w, h: a.h }
-			if (fits(out, placed, DAILY_GRID, t.id)) next = placed
+			if (fits(out, placed, grid, t.id)) next = placed
 		}
 		out = out.map((w) => (w.id === t.id ? next : w))
 	}
@@ -1067,21 +1152,6 @@ export function habitRate(rows: readonly TrackRow[], pages: readonly (DayPage | 
 
 /* ------------------------------------------------------------------------------------- the review */
 
-/** The settings of one part of the review, or `undefined` when the review doesn't have that part or it is off. */
-export function reviewConfig(setup: DailySetup, type: ReviewWidgetType): WidgetConfig | undefined {
-	const config = setup.review.find((w) => w.type === type)?.config
-	return config?.hidden ? undefined : config
-}
-
-/** The setup with a part of the review changed, the part added when the review didn't have it. */
-export function withReviewConfig(setup: DailySetup, type: ReviewWidgetType, change: Partial<WidgetConfig>): DailySetup {
-	const has = setup.review.some((w) => w.type === type)
-	const review = has
-		? setup.review.map((w) => (w.type === type ? { ...w, config: { ...w.config, ...change } } : w))
-		: [...setup.review, { id: newId('wd'), type, col: 0, row: 0, ...WIDGET_SIZE[type], config: change }]
-	return { ...setup, review }
-}
-
 /** Where a week's review stands: finished, still this week's to write, or a past week's never finished. */
 export type ReviewState = 'done' | 'open' | 'missed'
 
@@ -1105,6 +1175,30 @@ export function journalWeeks(pages: Readonly<Record<string, DayPage>>, plans: Re
 }
 
 /** A task still being carried from page to page, and the page it is stored on. */
+export function monthState(plan: MonthPlan | undefined, month: Day, now: Day): ReviewState {
+	if (plan?.reviewed) return 'done'
+	return month >= monthOf(now) ? 'open' : 'missed'
+}
+
+/**
+ * The newest month there is a review of: this one, or the next when the week has crossed into it. The
+ * week of 30 Nov – 6 Dec is December's by its Thursday, so on 30 Nov December has a week already.
+ */
+export function newestMonth(now: Day): Day {
+	const ofWeek = monthOf(addDays(weekOf(now), 3))
+	return ofWeek > monthOf(now) ? ofWeek : monthOf(now)
+}
+
+/** The months the journal lists, newest first: from the newest back to the first with a page or a plan. */
+export function journalMonths(pages: Readonly<Record<string, DayPage>>, plans: Readonly<Record<string, WeekPlan>>, now: Day): Day[] {
+	const current = newestMonth(now)
+	let first = monthOf(now)
+	for (const day of [...Object.keys(pages), ...Object.keys(plans)]) if (monthOf(day) < first) first = monthOf(day)
+	const out: Day[] = []
+	for (let month = current; month >= first; month = addMonths(month, -1)) out.push(month)
+	return out
+}
+
 export interface StaleTask {
 	listId: string
 	/** The newest page that stores the list: where dropping the task takes it from. */
@@ -1227,6 +1321,41 @@ export const WIDGET_SIZE: Record<WidgetType, { w: number; h: number }> = {
 	creative: { w: 2, h: 2 },
 	reflection: { w: 2, h: 2 },
 	picks: { w: 3, h: 2 },
+	monthPlan: { w: 1, h: 2 },
+	monthGoals: { w: 1, h: 3 },
+	monthWeeks: { w: 3, h: 3 },
+	monthHabits: { w: 2, h: 3 },
+	monthNumbers: { w: 2, h: 2 },
+	monthLogs: { w: 1, h: 2 },
+	monthPicks: { w: 1, h: 2 },
+	monthReflection: { w: 2, h: 2 },
+}
+
+/**
+ * Where the monthly review starts: every one of its widgets, counting what the weekly review counts
+ * (`review`, its layout) so a month's rows are the weeks' rows until they are changed.
+ */
+export function monthStart(review: readonly Widget[]): Widget[] {
+	const config = (type: WidgetType): WidgetConfig => review.find((w) => w.type === type)?.config ?? {}
+	const widget = (id: string, type: MonthWidgetType, col: number, row: number, w: number, h: number, c: WidgetConfig = {}): Widget => ({ id, type, col, row, w, h, config: c })
+	const rows = (type: WidgetType) => (config(type).rows ? { rows: config(type).rows!.map((r) => ({ ...r })) } : {})
+	return [
+		widget('month-weeks', 'monthWeeks', 0, 0, 3, 3),
+		widget('month-habits', 'monthHabits', 0, 3, 2, 3, rows('habits')),
+		widget('month-rotation', 'rotation', 2, 3, 1, 3),
+		widget('month-numbers', 'monthNumbers', 0, 6, 2, 2, rows('numbers')),
+		widget('month-logs', 'monthLogs', 2, 6, 1, 2, config('logs').listIds ? { listIds: [...config('logs').listIds!] } : {}),
+		widget('month-reflection', 'monthReflection', 0, 8, 2, 2, {
+			prompts: [
+				{ id: 'month-worked', text: 'What worked' },
+				{ id: 'month-drop', text: 'What to drop' },
+				{ id: 'month-change', text: 'Change next month' },
+			],
+		}),
+		widget('month-goals', 'monthGoals', 2, 8, 1, 4, config('creative').areaIds ? { areaIds: [...config('creative').areaIds!] } : {}),
+		widget('month-plan', 'monthPlan', 0, 10, 1, 2),
+		widget('month-picks', 'monthPicks', 1, 10, 1, 2),
+	]
 }
 
 /**
@@ -1279,6 +1408,40 @@ export function defaultSetup(day: Day = today()): DailySetup {
 		config,
 	})
 	const track = (id: string, label: string, ref: TrackRef, target?: number): TrackRow => ({ id, label, ref, ...(target ? { target } : {}) })
+	const review: Widget[] = [
+		widget('next-week', 'nextWeek', 0, 0, 3, 2, { notes: true }),
+		widget('weekly-tasks', 'weeklyTasks', 0, 2, 1, 6),
+		widget('habit-grid', 'habits', 1, 2, 2, 4, {
+			rows: [
+				track('r-swim', 'Swim', { kind: 'tick', id: 'swim' }, 5),
+				track('r-diet', 'Ate to plan', { kind: 'tick', id: 'ate-to-plan' }),
+				track('r-weight', 'Weight', { kind: 'metric', id: 'weight' }),
+				track('r-album', 'Album', { kind: 'pick' }),
+				track('r-draw', 'Drawing', { kind: 'tick', id: 'draw' }),
+				track('r-piano', 'Piano, min', { kind: 'metric', id: 'piano' }),
+				track('r-pages', 'Pages read', { kind: 'metric', id: 'pages' }),
+				track('r-journal', 'Journal', { kind: 'tick', id: 'journal' }),
+			],
+		}),
+		widget('numbers', 'numbers', 1, 6, 1, 2, {
+			rows: [
+				track('n-weight', 'Weight', { kind: 'metric', id: 'weight' }),
+				track('n-workouts', 'Workouts', { kind: 'tick', id: 'workout' }, 4),
+				track('n-diet', 'Diet followed', { kind: 'tick', id: 'ate-to-plan' }),
+				track('n-pages', 'Pages read', { kind: 'metric', id: 'pages' }),
+			],
+		}),
+		widget('creative', 'creative', 2, 6, 1, 2, { areaIds: ['music', 'gamedev', 'art'] }),
+		widget('logs', 'logs', 0, 8, 1, 2, { listIds: ['watched', 'books'] }),
+		widget('reflection', 'reflection', 1, 8, 2, 2, {
+			prompts: [
+				{ id: 'went-well', text: 'Went well' },
+				{ id: 'in-the-way', text: 'Got in the way' },
+				{ id: 'change', text: 'Change next week' },
+			],
+		}),
+		widget('picks', 'picks', 0, 10, 3, 2),
+	]
 	return {
 		areas,
 		cycles: [
@@ -1319,41 +1482,9 @@ export function defaultSetup(day: Day = today()): DailySetup {
 				],
 			},
 		],
-		review: [
-			widget('next-week', 'nextWeek', 0, 0, 3, 2, { notes: true }),
-			widget('weekly-tasks', 'weeklyTasks', 0, 2, 1, 3),
-			widget('habit-grid', 'habits', 1, 2, 2, 4, {
-				rows: [
-					track('r-swim', 'Swim', { kind: 'tick', id: 'swim' }, 5),
-					track('r-diet', 'Ate to plan', { kind: 'tick', id: 'ate-to-plan' }),
-					track('r-weight', 'Weight', { kind: 'metric', id: 'weight' }),
-					track('r-album', 'Album', { kind: 'pick' }),
-					track('r-draw', 'Drawing', { kind: 'tick', id: 'draw' }),
-					track('r-piano', 'Piano, min', { kind: 'metric', id: 'piano' }),
-					track('r-pages', 'Pages read', { kind: 'metric', id: 'pages' }),
-					track('r-journal', 'Journal', { kind: 'tick', id: 'journal' }),
-				],
-			}),
-			widget('rotation', 'rotation', 0, 5, 1, 3, { weeks: 4 }),
-			widget('numbers', 'numbers', 1, 6, 1, 2, {
-				rows: [
-					track('n-weight', 'Weight', { kind: 'metric', id: 'weight' }),
-					track('n-workouts', 'Workouts', { kind: 'tick', id: 'workout' }, 4),
-					track('n-diet', 'Diet followed', { kind: 'tick', id: 'ate-to-plan' }),
-					track('n-pages', 'Pages read', { kind: 'metric', id: 'pages' }),
-				],
-			}),
-			widget('creative', 'creative', 2, 6, 1, 2, { areaIds: ['music', 'gamedev', 'art'] }),
-			widget('logs', 'logs', 0, 8, 1, 2, { listIds: ['watched', 'books'] }),
-			widget('reflection', 'reflection', 1, 8, 2, 2, {
-				prompts: [
-					{ id: 'went-well', text: 'Went well' },
-					{ id: 'in-the-way', text: 'Got in the way' },
-					{ id: 'change', text: 'Change next week' },
-				],
-			}),
-			widget('picks', 'picks', 0, 10, 3, 2),
-		],
+		reviewLayouts: [{ from: day, widgets: review }],
+		monthLayouts: [{ from: day, widgets: monthStart(review) }],
+		review,
 		reviewDay: 6,
 		carryTasks: true,
 	}

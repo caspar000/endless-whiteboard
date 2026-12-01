@@ -69,6 +69,14 @@ export const WIDGET_NAMES: Record<Widget['type'], string> = {
 	creative: 'CREATIVE PROGRESS',
 	reflection: 'REFLECTION',
 	picks: 'PICKS OF THE WEEK',
+	monthPlan: 'NEXT MONTH',
+	monthGoals: 'GOALS',
+	monthWeeks: 'THE WEEKS',
+	monthHabits: 'HABIT CALENDAR',
+	monthNumbers: 'NUMBERS BY WEEK',
+	monthLogs: 'LOGS OF THE MONTH',
+	monthPicks: 'PICKS OF THE MONTH',
+	monthReflection: 'REFLECTION',
 }
 
 /** A block's frame: its heading, a count on the right, and what it holds. */

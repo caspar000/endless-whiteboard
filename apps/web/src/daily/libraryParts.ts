@@ -1,4 +1,4 @@
-import { DAILY_WIDGETS, REVIEW_WIDGETS, fitTiles, templateUse, type BlockContents, type BlockTemplate, type DailySetup, type Widget, type WidgetType } from './model'
+import { PAGE_WIDGET_TYPES, fitTiles, templateUse, type BlockContents, type BlockTemplate, type DailySetup, type PageKind, type Widget, type WidgetType } from './model'
 
 /** The Library's plain parts, apart from its React so they can be tested. */
 
@@ -12,7 +12,7 @@ export interface WidgetGroup {
 }
 
 /** The widgets by what they are for, in the order the Library lists them. */
-export const WIDGET_GROUPS: Record<'daily' | 'review', readonly WidgetGroup[]> = {
+export const WIDGET_GROUPS: Record<PageKind, readonly WidgetGroup[]> = {
 	daily: [
 		{ name: 'Plan the day', tone: 'blue', types: ['header', 'focus', 'reviewLink'] },
 		{ name: 'Do', tone: 'green', types: ['block', 'tasks', 'physical', 'fasting'] },
@@ -20,13 +20,18 @@ export const WIDGET_GROUPS: Record<'daily' | 'review', readonly WidgetGroup[]> =
 	],
 	review: [
 		{ name: 'Plan ahead', tone: 'blue', types: ['nextWeek', 'weeklyTasks'] },
-		{ name: 'Look back', tone: 'green', types: ['rotation', 'logs', 'habits', 'numbers'] },
+		{ name: 'Look back', tone: 'green', types: ['logs', 'habits', 'numbers'] },
 		{ name: 'Reflect', tone: 'yellow', types: ['creative', 'reflection', 'picks'] },
+	],
+	month: [
+		{ name: 'Plan ahead', tone: 'blue', types: ['monthPlan', 'monthGoals'] },
+		{ name: 'Look back', tone: 'green', types: ['monthWeeks', 'rotation', 'monthHabits', 'monthNumbers', 'monthLogs'] },
+		{ name: 'Reflect', tone: 'yellow', types: ['monthReflection', 'monthPicks'] },
 	],
 }
 
 /** Every widget a page can hold, so a group that leaves one out is caught by the tests. */
-export const PAGE_WIDGETS: Record<'daily' | 'review', readonly WidgetType[]> = { daily: DAILY_WIDGETS, review: REVIEW_WIDGETS }
+export const PAGE_WIDGETS: Record<PageKind, readonly WidgetType[]> = PAGE_WIDGET_TYPES
 
 /** Physical and fasting are drawn in red, as the page draws them; the rest of a group takes the group's colour. */
 export function toneOf(group: WidgetGroup, type: WidgetType): Tone {
@@ -35,7 +40,7 @@ export function toneOf(group: WidgetGroup, type: WidgetType): Tone {
 
 /** A widget's colour wherever it is drawn: its group's, on the page it belongs to. */
 export function widgetTone(type: WidgetType): Tone {
-	for (const group of [...WIDGET_GROUPS.daily, ...WIDGET_GROUPS.review]) if (group.types.includes(type)) return toneOf(group, type)
+	for (const group of [...WIDGET_GROUPS.daily, ...WIDGET_GROUPS.review, ...WIDGET_GROUPS.month]) if (group.types.includes(type)) return toneOf(group, type)
 	return 'blue'
 }
 

@@ -82,8 +82,9 @@ const readTabRoute = (value: unknown): TabRoute | null => {
 	if (route?.view === 'board') return typeof route.boardId === 'string' ? { view: 'board', boardId: route.boardId } : null
 	if (route?.view !== 'daily') return null
 	const day = typeof route.day === 'string' ? route.day : undefined
-	if (route.page === 'weeks') return { view: 'daily', page: 'weeks' }
+	if (route.page === 'weeks' || route.page === 'months') return { view: 'daily', page: route.page }
 	if (!day) return { view: 'daily' }
+	if (route.page === 'month') return { view: 'daily', day, page: 'month' }
 	return route.page === 'week' || route.review === true ? { view: 'daily', day, page: 'week' } : { view: 'daily', day }
 }
 

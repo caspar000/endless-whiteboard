@@ -66,7 +66,7 @@ import { useRates } from './useRates'
 import { useTheme } from './useTheme'
 import { BoardPill } from './BoardPill'
 import { useKeyboardInset, usePhone } from './usePhone'
-import { today, weekOf } from '../daily/model'
+import { monthOf, today, weekOf } from '../daily/model'
 import { startPhotoSync } from '../daily/photos'
 import { UpdateToast } from '../pwa/UpdateToast'
 
@@ -575,7 +575,8 @@ export function App() {
 	}, [navigate])
 
 	const goDaily = useCallback(
-		(page?: JournalPage) => navigate(page === 'week' ? { view: 'daily', day: weekOf(today()), page } : page ? { view: 'daily', page } : { view: 'daily' }),
+		(page?: JournalPage) =>
+			navigate(page === 'week' ? { view: 'daily', day: weekOf(today()), page } : page === 'month' ? { view: 'daily', day: monthOf(today()), page } : page ? { view: 'daily', page } : { view: 'daily' }),
 		[navigate]
 	)
 

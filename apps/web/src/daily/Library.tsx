@@ -4,12 +4,16 @@ import {
 	ArrowLeft,
 	ArrowUp,
 	Blocks,
+	CalendarCheck,
 	CalendarClock,
 	CalendarDays,
+	CalendarRange,
 	ChartColumn,
 	Check,
 	ChevronRight,
+	Columns3,
 	Dices,
+	Goal,
 	History,
 	Layers,
 	LayoutDashboard,
@@ -24,6 +28,7 @@ import {
 	SquareCheck,
 	SquareCheckBig,
 	StickyNote,
+	Table2,
 	Target,
 	Timer,
 	Trash2,
@@ -34,7 +39,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { CatalogueIcon, InlineIconPicker } from '../app/boardLook/iconBridge'
 import { move } from './fields'
 import { WIDGET_GROUPS, previewColumns, repeats, templateBadge, templateSummary, templatesWith, toggleIconTask, toneOf, type Badge, type Tone } from './libraryParts'
-import { newId, withoutTemplate, type BlockContents, type BlockTemplate, type DailySetup, type IconTask, type TaskText, type Widget, type WidgetType } from './model'
+import { newId, withoutTemplate, type BlockContents, type BlockTemplate, type DailySetup, type IconTask, type PageKind, type TaskText, type Widget, type WidgetType } from './model'
 import { updateSetup } from './store'
 import { WIDGET_NAMES } from './widgets'
 
@@ -55,13 +60,21 @@ const DESCRIPTIONS: Record<WidgetType, string> = {
 	reviewLink: 'Opens the weekly review',
 	nextWeek: 'Next week’s cycle and evenings',
 	weeklyTasks: 'Next week’s tasks, each put on a day',
-	rotation: 'Evenings per area over the weeks',
+	rotation: 'Evenings per area over the month’s weeks',
 	logs: 'Your log lists: watched, read…',
 	habits: 'Filled from the daily pages',
 	numbers: 'Totals and averages from the pages',
 	creative: 'Goal, done and next per area',
 	reflection: 'Your own questions for the week',
 	picks: 'The week’s draws, stamps and impressions',
+	monthPlan: 'A cycle for each week of next month',
+	monthGoals: 'One goal per area, shown in the weekly reviews',
+	monthWeeks: 'The weekly reviews side by side',
+	monthHabits: 'Every day of the month, row by row',
+	monthNumbers: 'Each week’s totals, and the month’s',
+	monthLogs: 'What the weeks logged, in one place',
+	monthPicks: 'The month’s draws and their stamps',
+	monthReflection: 'Your own questions for the month',
 }
 
 export const WIDGET_ICONS: Record<WidgetType, LucideIcon> = {
@@ -83,6 +96,14 @@ export const WIDGET_ICONS: Record<WidgetType, LucideIcon> = {
 	creative: PenLine,
 	reflection: MessageCircleQuestion,
 	picks: Dices,
+	monthPlan: CalendarRange,
+	monthGoals: Goal,
+	monthWeeks: Columns3,
+	monthHabits: CalendarCheck,
+	monthNumbers: Table2,
+	monthLogs: NotebookText,
+	monthPicks: Dices,
+	monthReflection: MessageCircleQuestion,
 }
 
 type Section = 'widgets' | 'templates' | 'icons'
@@ -112,7 +133,7 @@ export function Library({
 	onSelect,
 	reveal,
 }: {
-	mode: 'daily' | 'review'
+	mode: PageKind
 	setup: DailySetup
 	widgets: readonly Widget[]
 	onAdd: (payload: DragPayload & { kind: 'new' }) => boolean
@@ -209,8 +230,8 @@ export function Library({
 										primary
 										label="Add to page"
 										aria-label="Add a block of this template to the page"
-										disabled={mode === 'review'}
-										title={mode === 'review' ? 'Blocks go on the daily page' : 'Put it in the first gap'}
+										disabled={mode !== 'daily'}
+										title={mode !== 'daily' ? 'Blocks go on the daily page' : 'Put it in the first gap'}
 										onAdd={() => onAdd({ kind: 'new', type: 'block', templateId: drawn.id })}
 									/>
 								)}
@@ -355,7 +376,7 @@ function WidgetList({
 	onAdd,
 	onSelect,
 }: {
-	mode: 'daily' | 'review'
+	mode: PageKind
 	widgets: readonly Widget[]
 	onAdd: (payload: DragPayload & { kind: 'new' }) => boolean
 	onSelect: (id: string) => void
@@ -371,10 +392,10 @@ function WidgetList({
 							const placed = repeats(type) ? undefined : widgets.find((w) => w.type === type)
 							const Icon = WIDGET_ICONS[type]
 							// One already on the page says so, and pressing that selects it. The daily page can hold
-							// a second (two Physicals tracking different numbers), so Add stays; the review holds
+							// a second (two Physicals tracking different numbers), so Add stays; a review holds
 							// one of each, so there On page takes Add's place.
 							return (
-								<li key={type} className="lb-daily-lib__wrow" {...dragProps({ kind: 'new', type }, !(mode === 'review' && placed))}>
+								<li key={type} className="lb-daily-lib__wrow" {...dragProps({ kind: 'new', type }, !(mode !== 'daily' && placed))}>
 									<Square tone={toneOf(group, type)}>
 										<Icon size={17} strokeWidth={1.75} aria-hidden="true" />
 									</Square>
@@ -385,7 +406,7 @@ function WidgetList({
 										</span>
 										<span className="lb-daily-lib__desc">{DESCRIPTIONS[type]}</span>
 									</span>
-									{placed && mode === 'review' ? (
+									{placed && mode !== 'daily' ? (
 										<OnPage name={name} onSelect={() => onSelect(placed.id)} />
 									) : (
 										<AddButton aria-label={placed ? `Add another ${name}` : `Add ${name}`} onAdd={() => onAdd({ kind: 'new', type })} />
@@ -469,7 +490,7 @@ function TemplateList({
 }: {
 	setup: DailySetup
 	widgets: readonly Widget[]
-	mode: 'daily' | 'review'
+	mode: PageKind
 	onAdd: (payload: DragPayload & { kind: 'new' }) => boolean
 	onOpen: (detail: Detail) => void
 }) {
@@ -493,8 +514,8 @@ function TemplateList({
 							</button>
 							<AddButton
 								aria-label={`Add a block of ${name} to the page`}
-								disabled={mode === 'review'}
-								title={mode === 'review' ? 'Blocks go on the daily page' : undefined}
+								disabled={mode !== 'daily'}
+								title={mode !== 'daily' ? 'Blocks go on the daily page' : undefined}
 								onAdd={() => onAdd({ kind: 'new', type: 'block', templateId: t.id })}
 							/>
 						</li>

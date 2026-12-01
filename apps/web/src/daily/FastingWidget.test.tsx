@@ -28,6 +28,7 @@ function Page({ day, widget }: { day: Day; widget: Widget }) {
 		pages,
 		plans: {},
 		plan: undefined,
+		months: {},
 		focus: '',
 		editing: false,
 		blobs: {} as BlobStore,

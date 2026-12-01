@@ -81,7 +81,8 @@ the others or those to its right, or to **split** it with another tab: the two s
 the first on the left and any more stacked on the right (⌥-click a board to open it beside), with a
 line between them to resize. A split is one label in the row; the focused pane is the tab in front, and
 its board takes the keys while the other keeps drawing. Boards keep their editors through every change
-of a split, since panes are placed by position (`app/SplitPanes.tsx`). The tabs are per window (`sessionStorage`), and only the eight
+of a split, since panes are placed by position (`app/SplitPanes.tsx`). The tabs are per window (`sessionStorage`) and copied to `localStorage`, so the app opened again
+starts with the last window's tabs, on the page it last showed (`restoreLastPlace` in `app/useTabs.ts`); only the eight
 boards shown last stay mounted (`app/tabsModel.ts`, `docs/tabs-plan.md`). A phone
 shows the board pill in their place, on every screen too. <kbd>⌘\</kbd> slides the sidebar away and
 leaves a round button in its corner; under 1024px it starts that way and opens over the board. The

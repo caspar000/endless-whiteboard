@@ -5,27 +5,60 @@ import { dropUnknownBoards, parseTabs, type TabsState } from './tabsModel'
 /**
  * The tab strip's tabs (`tabsModel.ts`).
  *
- * Session-scoped on purpose: tabs are "what I'm working on right now", so they survive a reload but
- * not a new visit, and each window keeps its own, as a browser's tabs do. Board *data* never lives
+ * Kept twice. `sessionStorage` is this window's, so a reload brings back its own tabs even with another
+ * window open. `localStorage` holds whichever window changed its tabs last, and a new visit (the app
+ * closed and opened again, where `sessionStorage` starts empty) starts from it. Board *data* never lives
  * here, only ids; the strip resolves names against the live index so renames show up immediately.
  */
 const TABS_KEY = 'lifeboard:openTabs'
+/** The address last shown, for a new visit to open on (`restoreLastPlace`). */
+const PLACE_KEY = 'lifeboard:lastPlace'
 
 /** The daily page's entry in the phone's board pill, which lists board ids and this. */
 export const DAILY_TAB = 'daily'
 
-export function useTabs(boards: BoardMeta[], boardsLoading: boolean) {
-	const [state, setState] = useState<TabsState>(() => {
+function readTabs(): TabsState {
+	try {
+		return parseTabs(sessionStorage.getItem(TABS_KEY) ?? localStorage.getItem(TABS_KEY))
+	} catch {
+		return parseTabs(null)
+	}
+}
+
+/**
+ * Opens a new visit where the last one left off: on the app's bare address (`/`, as the installed app
+ * starts), the page last shown. A reload, or a link to somewhere in particular, keeps its address.
+ * Then remembers every address shown from here on. Called once, before the first render reads the hash.
+ */
+export function restoreLastPlace(): void {
+	try {
+		const newVisit = sessionStorage.getItem(TABS_KEY) === null
+		const bare = ['', '#', '#/'].includes(window.location.hash)
+		const saved = localStorage.getItem(PLACE_KEY)
+		if (newVisit && bare && saved?.startsWith('#/')) window.history.replaceState(null, '', saved)
+	} catch {
+		// Storage can be off (private mode); the app then opens on All Boards, as it always did.
+	}
+	const remember = () => {
 		try {
-			return parseTabs(sessionStorage.getItem(TABS_KEY))
+			// Not the first-run demo's `?demo=1`: it seeds the board once and must never run again.
+			localStorage.setItem(PLACE_KEY, window.location.hash.replace(/\?demo=1$/, '') || '#/')
 		} catch {
-			return parseTabs(null)
+			// Losing the place is fine.
 		}
-	})
+	}
+	remember()
+	window.addEventListener('hashchange', remember)
+}
+
+export function useTabs(boards: BoardMeta[], boardsLoading: boolean) {
+	const [state, setState] = useState<TabsState>(readTabs)
 
 	useEffect(() => {
 		try {
-			sessionStorage.setItem(TABS_KEY, JSON.stringify(state))
+			const saved = JSON.stringify(state)
+			sessionStorage.setItem(TABS_KEY, saved)
+			localStorage.setItem(TABS_KEY, saved)
 		} catch {
 			// Private-mode Safari can throw on write; losing tab restoration is fine.
 		}

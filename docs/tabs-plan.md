@@ -9,7 +9,8 @@ was built the user dropped groups (they don't fit Lifeboard) and asked for split
 so phases 3 and 4 became one.
 
 - Settings, Help and the pinned "All Boards" stay outside the strip, as now.
-- Tabs stay per browser window (`sessionStorage`).
+- Tabs stay per browser window (`sessionStorage`). Since 2026-12-01 they are copied to `localStorage`
+  too, and the app opened again starts from them, on the page it last showed.
 - At most 8 boards stay mounted: the ones most recently shown. A board past that unmounts as a closed
   tab does (through the drain) and mounts again when its tab is shown.
 - "+" opens a **New tab** that shows the home screen. Picking a board there turns that tab into the
@@ -43,7 +44,7 @@ Built 2026-11-26 (9ddfaf7).
   it was on) or the home screen (a New tab). `activeId` is the tab on screen, or `null` on a page outside
   the strip. Pure functions for following a route, opening, closing, closing others or those to the
   right, and moving. The old saved list of board ids is read once and converted.
-- `app/useTabs.ts` holds that state in `sessionStorage`. `App.tsx` follows the route into it, mounts
+- `app/useTabs.ts` holds that state in `sessionStorage`, with a copy in `localStorage` for the next visit. `App.tsx` follows the route into it, mounts
   boards from it, and keeps the 8 most recently shown boards mounted.
 - The strip: drag a label along the row to move it, right-click for Close, Close other tabs, Close tabs
   to the right and Rename, and "+" opens a New tab.

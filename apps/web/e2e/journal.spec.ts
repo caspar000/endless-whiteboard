@@ -125,4 +125,40 @@ test.describe('the journal', () => {
 		await page.reload()
 		await expect(row).toContainText('Planning on Sundays')
 	})
+
+	test('the journal is an extension: its areas and cycles are edited on its Settings page, and it can be switched off', async ({ page }) => {
+		await gotoSettled(page)
+		await page.goto('/#/journal')
+
+		// The week strip's cycle picker leads to the journal's settings.
+		await page.getByRole('button', { name: /Change the week's cycle/ }).click()
+		await page.getByRole('link', { name: 'Edit areas and cycles' }).click()
+		await expect(page.locator('.lb-extpage__name')).toHaveText('Journal')
+
+		// A new area, and a cycle made of it.
+		const areas = page.getByRole('group', { name: 'Areas' })
+		await areas.getByRole('button', { name: 'Add area' }).click()
+		await areas.getByLabel('Area name').last().fill('Kendo')
+		const cycles = page.getByRole('group', { name: 'Week cycles' })
+		await cycles.getByRole('button', { name: 'Add cycle' }).click()
+		await cycles.getByLabel('Cycle name').last().fill('W4')
+		await cycles.locator('.lb-daily-insp__cycle').last().getByRole('button', { name: 'Kendo' }).click()
+
+		// The week takes it, and its days take Kendo.
+		await page.goto('/#/journal')
+		await page.getByRole('button', { name: /Change the week's cycle/ }).click()
+		await page.getByRole('button', { name: 'W4 · Kendo' }).click()
+		await expect(page.locator('.lb-daily-week__cyclebtn')).toContainText('W4 · Kendo')
+
+		// Switched off, the sidebar loses it and its link says so. Nothing is deleted.
+		await page.goto('/#/settings/extensions/lifeboard.journal')
+		await page.getByLabel('Enable Journal').uncheck()
+		await expect(page.locator('.lb-sidebar').getByText('Journal', { exact: true })).toHaveCount(0)
+		await page.goto('/#/journal')
+		await expect(page.getByText('The journal is switched off.')).toBeVisible()
+		await page.getByRole('link', { name: 'Switch it on in Settings' }).click()
+		await page.getByLabel('Enable Journal').check()
+		await page.goto('/#/journal')
+		await expect(page.locator('.lb-daily-week__cyclebtn')).toContainText('W4 · Kendo')
+	})
 })

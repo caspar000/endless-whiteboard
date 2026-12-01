@@ -3703,3 +3703,51 @@
 		border-color: transparent !important;
 	}
 }
+
+/* ------------------------------------------------------------------ settings page */
+
+/*
+ * The journal's panel in Settings → Extensions: the Inspector's page settings, a card per section.
+ * Outside the journal it loses what the page gave it: its type size and the browser's list and
+ * heading margins taken away.
+ */
+.lb-journal-settings {
+	font-size: 13px;
+}
+.lb-journal-settings h4,
+.lb-journal-settings ul {
+	margin: 0;
+}
+.lb-journal-settings ul {
+	padding-left: 0;
+	list-style: none;
+}
+.lb-journal-settings__title {
+	margin: 0 0 10px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--lb-text);
+}
+.lb-journal-settings .lb-daily-lib__explain {
+	margin-left: 0;
+	margin-right: 0;
+}
+.lb-journal-settings .lb-daily-lib__sec:last-child {
+	margin-bottom: 0;
+}
+
+/* The cycle picker's way to the journal's settings, under its cycles. */
+.lb-daily-pop__link {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--lb-text-dim);
+	text-decoration: none;
+	border-top: 1px solid var(--lb-border);
+	border-radius: 0 0 8px 8px;
+	margin-top: 2px;
+}
+a.lb-daily-chip {
+	text-decoration: none;
+	color: var(--lb-text-dim);
+}

@@ -67,17 +67,21 @@ export function Daily(_props: SectionProps) {
 				</p>
 				<p>
 					The <strong>Tasks</strong> widget is the day’s own checklist. What you leave unticked shows on the
-					next page, marked with the day it was first written; turn that off in the page settings.
+					next page, marked with the day it was first written; turn that off in the journal’s settings.
 				</p>
 			</Section>
 
 			<Section title="Cycles and the focus of the day">
 				<p>
 					The <strong>areas</strong> you rotate through (Music, Game dev, Art…) and the{' '}
-					<strong>cycles</strong> made of them (W1: Music &amp; Game dev) are your own: change them in the
-					Inspector’s page settings, with no widget selected: <em>Areas</em> holds the areas and the kinds of
-					fast, <em>Week</em> the cycles, and <em>Numbers</em> the numbers you track. Pick each week’s cycle by hand from the week
-					strip; it never moves on by itself. A week’s days take its areas in turn, unless its evenings
+					<strong>cycles</strong> made of them (W1: Music &amp; Game dev) are your own. Add, rename,
+					recolour, reorder or delete them in <strong>Settings → Extensions → Journal</strong> (⌘K →{' '}
+					<em>Edit journal areas and week cycles</em>, or <em>Edit areas and cycles</em> under the week strip’s
+					cycle picker). The same editor is in the Inspector’s page settings while you edit a layout with no
+					widget selected: <em>Areas</em> holds the areas and the kinds of fast, <em>Week</em> the cycles, and{' '}
+					<em>Numbers</em> the numbers you track. A cycle is any set of areas, so W4: Kendo &amp; Rest is a
+					new cycle with those two picked. Pick each week’s cycle by hand from the week strip; it never moves
+					on by itself. A week’s days take its areas in turn, unless its evenings
 					were planned in the review, and the page header changes one day’s focus.{' '}
 					<strong>Focus of the day</strong> shows that area’s tasks, the ones every day of it has and the
 					day’s own.

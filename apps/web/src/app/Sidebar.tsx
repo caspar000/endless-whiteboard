@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { BoardMeta } from '../boards/boardIndex'
+import { useJournalEnabled } from '../daily/extension'
 import { getMoveBatch } from '../boards/moveQueue'
 import { getImportProgress, importDetail, importShare, subscribeToImportProgress } from '../persistence/importProgress'
 import { usePlatform } from '../platform/PlatformContext'
@@ -126,6 +127,7 @@ export function Sidebar({
 	const usage = useStorageUsage(boards.length)
 
 	const [favouritesOpen, setFavouritesOpen] = useSectionExpanded('favourites')
+	const journal = useJournalEnabled()
 	const [recentsOpen, setRecentsOpen] = useSectionExpanded('recents')
 	const [allBoardsOpen, setAllBoardsOpen] = useSectionExpanded('allBoards')
 	const favouritesRef = useRef<HTMLElement>(null)
@@ -205,13 +207,15 @@ export function Sidebar({
 						count={favorites.length}
 						onClick={() => reveal(favouritesRef, setFavouritesOpen)}
 					/>
-					<LibraryRow
-						icon={<CalendarDays size={18} strokeWidth={1.75} />}
-						label="Journal"
-						count={new Date().getDate()}
-						active={view === 'daily'}
-						onClick={onDaily}
-					/>
+					{journal && (
+						<LibraryRow
+							icon={<CalendarDays size={18} strokeWidth={1.75} />}
+							label="Journal"
+							count={new Date().getDate()}
+							active={view === 'daily'}
+							onClick={onDaily}
+						/>
+					)}
 					<LibraryRow
 						icon={<HardDrive size={18} strokeWidth={1.75} />}
 						label="Storage"

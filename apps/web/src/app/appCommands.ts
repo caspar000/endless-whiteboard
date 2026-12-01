@@ -42,7 +42,6 @@ import { commentFocus, commentsPanelOpen } from '../canvas/comments/comments'
 import { currentAccount } from '../server/accounts'
 import { EXTENSIONS_TAB } from './settings/sections'
 import type { Theme } from './useTheme'
-import type { JournalPage } from './useHashRoute'
 
 /**
  * The app-shell commands: the composition root for everything a user can do that isn't owned by
@@ -62,8 +61,6 @@ export interface AppCommandApi {
 	/** `tab` is a settings tab id (`sections.tsx`); omitted means the first one. */
 	goSettings(tab?: string): Promise<void>
 	goHelp(): Promise<void>
-	/** The journal: today's daily page (DARK-17), this week's review, or the list of every week's. */
-	goDaily(page?: JournalPage): void
 	/** A New tab on the home screen, which turns into the board picked there. */
 	newTab(): void
 	/** Closes the tab in front, if one is. */
@@ -296,40 +293,7 @@ registerCommand({
 	run: () => void api?.goSettings('server'),
 })
 
-registerCommand({
-	id: 'view.daily',
-	title: 'Open today’s daily page',
-	group: NAVIGATE_GROUP,
-	run: () => api?.goDaily(),
-})
-
-registerCommand({
-	id: 'view.daily-review',
-	title: 'Open this week’s review',
-	group: NAVIGATE_GROUP,
-	run: () => api?.goDaily('week'),
-})
-
-registerCommand({
-	id: 'view.journal-weeks',
-	title: 'Open all weekly reviews',
-	group: NAVIGATE_GROUP,
-	run: () => api?.goDaily('weeks'),
-})
-
-registerCommand({
-	id: 'view.journal-month',
-	title: 'Open this month’s review',
-	group: NAVIGATE_GROUP,
-	run: () => api?.goDaily('month'),
-})
-
-registerCommand({
-	id: 'view.journal-months',
-	title: 'Open all monthly reviews',
-	group: NAVIGATE_GROUP,
-	run: () => api?.goDaily('months'),
-})
+// The journal's commands are the journal extension's (`daily/extension.tsx`).
 
 registerCommand({
 	id: 'view.help',

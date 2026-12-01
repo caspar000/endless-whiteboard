@@ -2,6 +2,7 @@ import { setAssetBridge, setNetworkBridge } from '@lifeboard/node-kit'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
+import { restoreLastPlace } from './app/useTabs'
 import { createAssetBridge } from './persistence/assetStore'
 import { fetchServerAsset } from './server/serverVault'
 import { PlatformProvider } from './platform/PlatformContext'
@@ -19,6 +20,9 @@ setNetworkBridge({
 	getBlob: (url) => platform.fetchExternalBlob(url),
 	getText: (url) => platform.fetchExternalText(url),
 })
+
+// Before the first render, which reads the address: a new visit opens where the last one was.
+restoreLastPlace()
 
 const container = document.getElementById('root')
 if (!container) throw new Error('Missing #root element')

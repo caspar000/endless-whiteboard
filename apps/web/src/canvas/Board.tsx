@@ -64,6 +64,7 @@ import { createLifeboardAssetStore } from '../persistence/assetStore'
 import { MAX_IMPORT_BYTES } from '../persistence/downscale'
 import { clearPendingRestore, takePendingRestore } from '../persistence/pendingRestore'
 import { persistenceKeyForBoard, type RawBoardSnapshot } from '../persistence/tldrawLocalDb'
+import { keepBoardCamera } from './boardCamera'
 import { AgentPresence } from './AgentPresence'
 import { CanvasBackground } from './CanvasBackground'
 import { CanvasToolbar } from './CanvasToolbar'
@@ -625,6 +626,9 @@ function BoardCanvas({
 					// And the way back off a board: drag a card out of the lanes and its property goes
 					// with it (node-kit's views/interaction.ts).
 					const stopWatchingDragOut = watchViewDragOut(editor)
+					// A server board opens where this device last looked at it (a local one has that from
+					// tldraw's persistence). Before the entrance, which plays for the shapes on screen.
+					const stopKeepingCamera = store ? keepBoardCamera(editor, board.id) : () => {}
 					// The shapes on screen rise into place, the first time this board opens.
 					const stopEntrance = playBoardEntrance(editor)
 					// On a phone the board opens in Hand, and goes back to it (phoneMode.ts).
@@ -658,6 +662,8 @@ function BoardCanvas({
 						stopAuthorship()
 						// Put the camera back, or the board reopens zoomed onto whatever was previewed.
 						closeQuickLook(editor, { animate: false })
+						// After that, so the view written last is the board's own.
+						stopKeepingCamera()
 						// Both are module-scope. The properties target is a bare shape id, so a stale one
 						// would make the next board open a panel for a shape that isn't on it.
 						closeProperties()

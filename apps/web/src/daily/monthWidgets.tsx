@@ -1,5 +1,6 @@
 import { Check, TriangleAlert } from 'lucide-react'
 import { useDaily } from './context'
+import { JOURNAL_SETTINGS_HASH } from './extension'
 import {
 	addMonths,
 	cycleLabel,
@@ -79,7 +80,11 @@ function NextMonth({ widget }: { widget: Widget }) {
 	const { next } = useMonth()
 	return (
 		<Block title={widgetTitle(widget, setup.templates)} meta={monthName(next)}>
-			{!setup.cycles.length && <p className="lb-daily-empty">No cycles yet: add them in the Inspector’s page settings.</p>}
+			{!setup.cycles.length && (
+				<p className="lb-daily-empty">
+					No cycles yet: <a href={JOURNAL_SETTINGS_HASH}>add them in the journal’s settings</a>.
+				</p>
+			)}
 			<ul className="lb-month-plan">
 				{weeksOfMonth(next).map((week) => (
 					<li key={week}>

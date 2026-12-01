@@ -85,7 +85,7 @@ function tabsOf(widget: Widget): RailTab<Tab>[] {
 	return [contents && TABS.contents, TABS.layout, look && TABS.look].filter((t): t is RailTab<Tab> => !!t)
 }
 
-type PageTab = 'areas' | 'week' | 'numbers'
+export type PageTab = 'areas' | 'week' | 'numbers'
 
 const PAGE_TABS: readonly RailTab<PageTab>[] = [
 	{ id: 'areas', label: 'Areas', icon: CircleDot },
@@ -982,17 +982,25 @@ function ReviewSection({ setup, widget, set }: { setup: DailySetup; widget: Widg
 const AREA_COLORS = ['#6c8cff', '#3dd68c', '#e5484d', '#f5c451', '#b06cff', '#ff8c42', '#4cc9f0', '#9a9aa4']
 
 const PAGE_HINTS: Record<PageTab, string> = {
-	areas: 'These settings are every page’s, and apply straight away. Select a widget on the page to change it.',
+	areas: 'These settings are every page’s, and apply straight away.',
 	week: 'Each week takes a cycle of areas, chosen by hand. A week’s days take its areas in turn, unless its evenings are planned in the review.',
 	numbers: 'Numbers you write down each day. Avg or sum sets how a week adds them up.',
 }
 
-function PageSettings({ setup, tab }: { setup: DailySetup; tab: PageTab }) {
+/**
+ * The journal's settings: areas, cycles, numbers. In the Inspector while nothing is selected, and on the
+ * journal's page in Settings → Extensions (`JournalSettings.tsx`), where `inSettings` drops the line
+ * about selecting a widget.
+ */
+export function PageSettings({ setup, tab, inSettings = false }: { setup: DailySetup; tab: PageTab; inSettings?: boolean }) {
 	const set = (change: Partial<DailySetup>) => updateSetup((s) => ({ ...s, ...change }))
 	const reviewDayId = useId()
 	return (
 		<>
-			<p className="lb-daily-lib__explain lb-daily-insp__explain">{PAGE_HINTS[tab]}</p>
+			<p className="lb-daily-lib__explain lb-daily-insp__explain">
+				{PAGE_HINTS[tab]}
+				{tab === 'areas' && !inSettings && ' Select a widget on the page to change it.'}
+			</p>
 			{tab === 'areas' && (
 				<>
 					<Sec title="Areas you rotate through" count={setup.areas.length}>

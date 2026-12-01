@@ -1,6 +1,7 @@
 import { Star, TriangleAlert, X } from 'lucide-react'
 import { useState } from 'react'
 import { useDaily } from './context'
+import { JOURNAL_SETTINGS_HASH } from './extension'
 import {
 	WEEKDAYS,
 	WEEKDAY_LETTERS,
@@ -92,6 +93,9 @@ function NextWeek({ widget }: { widget: Widget }) {
 								{c.name}
 							</button>
 						))}
+						<a className="lb-daily-chip lb-daily-noprint" href={JOURNAL_SETTINGS_HASH} title="Edit areas and cycles">
+							{setup.cycles.length ? 'Edit…' : 'Add cycles…'}
+						</a>
 					</div>
 					<div className="lb-daily-chips">
 						{cycle?.areaIds.map((id) => {

@@ -94,6 +94,14 @@ describe('adding from the Library', () => {
 		expect(onAdd).toHaveBeenCalledWith({ kind: 'new', type: 'physical' })
 	})
 
+	it('offers the fasting widget with the physical one, to add to the daily page', () => {
+		const onAdd = vi.fn(() => true)
+		render(<Harness onAdd={onAdd} />)
+		expect(within(list().getByRole('region', { name: 'Do' })).getByText('A fasting timer on a ring that fills')).toBeTruthy()
+		fireEvent.click(screen.getByRole('button', { name: 'Add Fasting' }))
+		expect(onAdd).toHaveBeenCalledWith({ kind: 'new', type: 'fasting' })
+	})
+
 	it('on the review, which holds one of each, selects the one there instead of adding', () => {
 		const onSelect = vi.fn()
 		render(<Harness mode="review" widgets={[widget('h1', 'habits')]} onSelect={onSelect} />)

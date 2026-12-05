@@ -88,12 +88,21 @@ export function Daily(_props: SectionProps) {
 				</p>
 			</Section>
 
-			<Section title="Physical, and the daily pick">
+			<Section title="Physical, fasting, and the daily pick">
 				<p>
 					<strong>Physical</strong> holds icon tasks, the numbers you track (weight, pages read, any you
 					add, each optional), what kind of fast the day was, and a food log: take or choose a photo and
 					it is kept with the time it was taken, shrunk to a size that is quick to load. Tap a photo to see it
 					full size.
+				</p>
+				<p>
+					<strong>Fasting</strong> times a fast on a ring that fills as it goes, from light blue to deep
+					violet through the stages of a fast (fed, early fast, fat mobilization, ketones rising, ketosis,
+					deep ketosis), with the stage you are in under the time. Press <em>Start fast</em> on today’s page and{' '}
+					<em>End fast</em> when you eat; pressed late, tap the start time to put it right (a time later than
+					now means yesterday). The goal is the widget’s, set in the Inspector: the ring fills once over a goal
+					under a day, and once a day for a longer one, with a mark where the goal falls. A fast is kept on the
+					page of the day it began, and the next day’s page shows it too while it runs.
 				</p>
 				<p>
 					The <strong>daily pick</strong> draws one thing a day from any list a randomizer could use, such

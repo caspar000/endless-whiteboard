@@ -3662,6 +3662,195 @@
 
 /* -------------------------------------------------------------------------------- printing */
 
+/* ------------------------------------------------------------------------- fasting (DARK-20) */
+
+/*
+ * The ring takes whatever room the times and the button leave, as large as fits either way. In a box
+ * wider than it is tall (one column by three rows) it sits beside them, where it can be larger.
+ */
+.lb-fast .lb-daily-block__body {
+	flex: 1;
+	align-items: stretch;
+	overflow: hidden;
+	container-type: size;
+}
+.lb-fast__layout {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	height: 100%;
+	min-height: 0;
+}
+@container (min-aspect-ratio: 5 / 4) {
+	.lb-fast__layout {
+		display: grid;
+		grid-template-columns: min(52cqw, 100cqh) 1fr;
+		grid-template-rows: 1fr auto auto;
+		column-gap: 10px;
+		row-gap: 6px;
+		height: 100%;
+	}
+	.lb-fast__layout .lb-fast__dial {
+		grid-row: 1 / -1;
+	}
+	.lb-fast__layout .lb-fast__times {
+		grid-column: 2;
+		grid-row: 2;
+		flex-direction: column;
+		align-self: end;
+	}
+	.lb-fast__layout .lb-fast__when--end {
+		align-items: flex-start;
+		text-align: left;
+	}
+	/* Under the times, or alone at the bottom before a fast has begun. */
+	.lb-fast__layout .lb-fast__action {
+		grid-column: 2;
+		grid-row: 3;
+		gap: 4px;
+		padding: 0 6px;
+		font-size: 11px;
+	}
+}
+.lb-fast__dial {
+	flex: 1;
+	min-height: 64px;
+	container-type: size;
+	display: grid;
+	place-items: center;
+}
+.lb-fast-ring {
+	position: relative;
+	width: min(100cqw, 100cqh);
+	aspect-ratio: 1;
+	container-type: inline-size;
+}
+/* A layer drawn only on the ring: a conic gradient masked to the band between the two circles. */
+.lb-fast-ring__arc {
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	-webkit-mask: radial-gradient(farthest-side, transparent calc(var(--ring-inner) - 0.5px), #000 var(--ring-inner), #000 calc(100% - 0.5px), transparent 100%);
+	mask: radial-gradient(farthest-side, transparent calc(var(--ring-inner) - 0.5px), #000 var(--ring-inner), #000 calc(100% - 0.5px), transparent 100%);
+}
+.lb-fast-ring__track {
+	background: var(--lb-border);
+}
+/* A rounded end of the arc: a dot the stroke's width, centred on the ring. */
+.lb-fast-ring__cap {
+	position: absolute;
+	width: var(--ring-stroke);
+	aspect-ratio: 1;
+	border-radius: 50%;
+	transform: translate(-50%, -50%);
+}
+/* Under the arc, so only the part ahead of the tip shows. */
+.lb-fast-ring__shadow {
+	background: rgba(0, 0, 0, 0.35);
+	filter: blur(3px);
+}
+.lb-fast-ring__tick {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.lb-fast-ring__tick::before {
+	content: '';
+	position: absolute;
+	top: -3px;
+	left: 50%;
+	width: 3px;
+	height: calc(var(--ring-stroke) + 6px);
+	margin-left: -1.5px;
+	border-radius: 2px;
+	background: var(--lb-text);
+}
+.lb-fast-ring__inside {
+	position: absolute;
+	inset: var(--ring-stroke);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 3cqw;
+	text-align: center;
+}
+.lb-fast__time {
+	font-size: max(14px, 15cqw);
+	font-weight: 800;
+	letter-spacing: -0.04em;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+.lb-fast__time--idle {
+	color: var(--lb-text-faint);
+}
+.lb-fast__label {
+	color: var(--lb-text-dim);
+	font-size: max(9px, 5.5cqw);
+	font-weight: 500;
+}
+.lb-fast__zone {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: var(--lb-accent-tint);
+	font-size: max(9px, 5cqw);
+	font-weight: 600;
+	white-space: nowrap;
+}
+.lb-fast__zonedot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+}
+.lb-fast__times {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	flex: none;
+	font-size: 11px;
+}
+.lb-fast__when {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	line-height: 1.2;
+}
+.lb-fast__when--end {
+	align-items: flex-end;
+	text-align: right;
+}
+.lb-fast__when strong {
+	font-variant-numeric: tabular-nums;
+}
+/* The start, to be put right: written as the end's time is, underlined to say it can be pressed. */
+.lb-fast__clock {
+	align-self: flex-start;
+	padding: 0;
+	border: 0;
+	border-bottom: 1px dashed var(--lb-border-strong);
+	background: none;
+	color: var(--lb-text);
+	font: inherit;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+}
+.lb-fast__clock--input {
+	width: 7em;
+	cursor: text;
+}
+.lb-fast__action {
+	flex: none;
+	white-space: nowrap;
+	justify-content: center;
+	height: 26px;
+	font-size: 12px;
+}
+
 @media print {
 	body * {
 		visibility: hidden;
@@ -3699,7 +3888,8 @@
 		display: none !important;
 	}
 	.lb-daily-input,
-	.lb-daily-notes {
+	.lb-daily-notes,
+	.lb-fast__clock {
 		border-color: transparent !important;
 	}
 }

@@ -79,3 +79,30 @@ test('⌘K changes the open board’s colour and icon', async ({ page }) => {
 	await page.keyboard.press('Escape')
 	await expect(picker).toHaveCount(0)
 })
+
+test('Georgian on a sticky note is drawn in the note font, not a fallback', async ({ page }) => {
+	await gotoFresh(page)
+	await skipFirstRunDemo(page)
+	await createBoard(page, 'Georgian')
+	await openBoard(page, 'Georgian')
+	await expect(page.locator('.tl-canvas:visible')).toBeVisible()
+
+	// A letter the font lacks falls through to the next family in the list, so it measures the same as
+	// that family alone. Two fallbacks of different widths make sure a match is not a coincidence.
+	const widths = await page.evaluate(async () => {
+		await document.fonts.ready
+		const ctx = document.createElement('canvas').getContext('2d')!
+		const width = (font: string, text: string) => {
+			ctx.font = font
+			return ctx.measureText(text).width
+		}
+		return ['ა', 'Ქ', 'ⴀ'].map((text) => ({
+			draw: [width('40px tldraw_draw, monospace', text), width('40px tldraw_draw, serif', text)],
+			fallback: [width('40px monospace', text), width('40px serif', text)],
+		}))
+	})
+	for (const { draw, fallback } of widths) {
+		expect(draw[0]).toBe(draw[1])
+		expect(draw[0]).not.toBe(fallback[0])
+	}
+})

@@ -17,3 +17,18 @@ licence is next to it in `fonts/`):
   `Normal-ExtraBold_Italic`. Regular stays the imported `Normal-SemiBold`. ExtraBold and SemiBold
   Italic are the weights whose widths match tldraw 5's bold and italic.
 - IBM Plex Sans, Serif and Mono (`@ibm/plex-*` 1.1.0): `Bold`, `MediumItalic`, `BoldItalic`.
+
+## Georgian in Shantell Sans
+
+Shantell Sans has no Georgian, so Georgian on a sticky note used to fall back to a system font. All
+four Shantell files now carry Georgian, added by `scripts/add-georgian.py`:
+
+- The 33 letters of modern Georgian are drawn by hand in `scripts/letters.py`, as marker strokes in
+  Shantell's manner: legs that splay, arches that thin where they leave a stem, swollen stroke ends.
+  The script traces them with a nib as wide as Shantell's. Capitals (Mtavruli) are the same drawings
+  stretched to cap height.
+- The rarely typed rest (old letters, Asomtavruli, Nuskhuri) has no drawing yet. Those are traced
+  from Noto Sans Georgian Thin (OFL) with the same nib, so they match the weight but not the hand.
+
+To change a letter, edit its points in `letters.py` and run the script on the upstream Shantell files,
+not on these; its header says how.

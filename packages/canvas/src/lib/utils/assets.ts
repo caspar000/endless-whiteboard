@@ -1,6 +1,6 @@
 /// <reference path="../../downscale.d.ts" />
 import downscale from 'downscale'
-import { getBrowserCanvasMaxSize } from '@lifeboard/canvas-editor'
+import { getCanvasMaxSizeFor } from '@lifeboard/canvas-editor'
 import { isAnimated } from './assets/is-gif-animated'
 
 type BoxWidthHeight = {
@@ -63,7 +63,7 @@ export async function getResizedImageDataUrl(
 	let desiredHeight = height * 2
 	const { type = 'image/jpeg', quality = 0.92 } = opts
 
-	const canvasSizes = await getBrowserCanvasMaxSize()
+	const canvasSizes = await getCanvasMaxSizeFor(desiredWidth, desiredHeight)
 
 	const aspectRatio = width / height
 

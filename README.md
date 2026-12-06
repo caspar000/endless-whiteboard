@@ -592,6 +592,37 @@ the screen are from being drawn by it is `getGpuSnapshots(editor).readiness` and
 shows them, and is the quickest way to tell a slow pan on an unprepared board from a slow one on a
 ready board.
 
+**Work behind the user is paced, and a pause is measured before it is fixed** (docs/performance-plan.md,
+phase 7). Anything that isn't an answer to the user's last input runs through canvas-editor's
+`backgroundWork.ts`: a few milliseconds a task (`backgroundPace`), none while they are doing something,
+and a step that can't be split waits for a quiet moment (`whenQuiet`). A board's preview is drawn this
+way: its shapes copied one after another (`TLSvgOptions.pace`), the redraw in the other theme and the
+SVG becoming pixels each when the user has stopped for 2.5 s, and given up the moment its board comes
+on screen (`saveBoardThumbnail`'s `signal`). New background work goes the same way, or it becomes the
+next pause someone feels while typing.
+
+**A board's shapes come onto the page in turns** (`Pacing` in canvas-editor's `shapeElements.ts`). What
+is on screen mounts with the board, up to 80 shapes in that task; the rest follow a frame's worth at a
+time, the ones off screen only while the user is still. A board that isn't big still ends up with every
+shape mounted, so a pan finds them there. A board hidden behind another tab for 20 s lets go of its
+shapes off screen that can leave the page (`canLeavePage`) and takes them back when shown, so eight
+open boards don't each hold every shape. Code that needs an element right after a board opens asks for
+it (`requestShapeElement`), as on a big board. `localStorage['lifeboard:paced-mount'] = 'off'` mounts
+everything at once.
+
+**The GPU layer stands by on a board that could want it** (`GpuScene.standby`): in the page, hidden,
+its shaders linked by the browser off the page's thread, so the zoom out that brings it up doesn't wait
+130–270 ms for them. And `auto` counts the shapes on the screen itself, not the ones culling keeps:
+while the camera moves that is four times as many, which brought the layer up on the first wheel event
+of every pan across a board of thirty shapes on screen.
+
+**A board is drawn again only for its own changes.** The shell draws on every tab switch and palette
+key; `BoardSlot` (app/App.tsx) and the memoised `BoardCanvas` keep that from reaching the boards, whose
+props are the same from one render to the next (`onEditor` is one function for the whole session). A
+server board's count of unsent edits moves twice per keystroke and goes to its status pill through a
+signal, not through the board. Passing a board a prop that is new on every render undoes this: check
+with the React profiler that typing a letter draws the note and nothing else.
+
 **⌘⇧K is ⌘K with `>` already typed** — one command (`view.palette.commands`) rather than a special
 case, so it is rebindable like every other key. The palette's open state is its *seed*, not a boolean,
 which is what lets the second key switch an already-open palette into command mode instead of closing
@@ -771,9 +802,9 @@ the board's last `updatedAt` is current. So closing a local board moves its `upd
 edited (`trackBoardActivity`). Another device leaves a server board it sees changed to the device that
 changed it for five minutes, showing the old picture meanwhile. A closed tab's editor stays mounted until
 its preview is drawn. A preview draws at most the board's 120 largest shapes: the cost is by the shape, and at
-a card's size the rest are specks. Exporting a hidden board needs
-`withExportableHost`: from a `visibility: hidden` host, the exporter drops every node background and
-font, and previews decay into serif text on white.
+a card's size the rest are specks. A hidden board's host is `visibility: hidden`, which a copy of a shape would carry, so the exporter
+makes each shape visible for the moment it reads it (`shown` in canvas-editor's `exportShapeFromDom`);
+without that, previews come out as empty paper.
 
 **The shape type id is `node.markdown`, but the product calls it a Note.** Renaming a persisted type
 id needs a store-scoped migration rewriting every record, for a cosmetic gain. `NOTE_NODE_TYPE`
@@ -853,8 +884,9 @@ port to one new file (`TauriPlatformAdapter`).
   `editor.user.setDarkModeOverride` for the canvas (the colour preference is shared by every editor, so
   changing it would flip the board on screen too) and `data-lb-theme` on its container for the app's
   tokens, which styles.css also applies to that attribute. So no rule may pick a colour by
-  `:root[data-theme]` alone. Inactive tabs need `data-exporting` to swap their `visibility: hidden` for a
-  clip, because tldraw's exporter drops HTML-backed shapes it considers invisible. The home screen's
+  `:root[data-theme]` alone. A tab behind another is `visibility: hidden` as a whole; the exporter makes each shape
+  visible while it reads it, and before the board is drawn in the other theme it lets go of its shapes
+  off screen (`releaseHiddenShapes`), since every mounted shape draws again for the change. The home screen's
   hidden editor is told the app's theme on mount: the canvas's colour preference only follows the app
   once a board has been open.
 - **Grid and snapping are two settings, not one.** tldraw has a single `isGridMode` flag that both

@@ -1,7 +1,7 @@
 import { Sparkles } from 'lucide-react'
-import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { getBoardKind, type CommandContext } from '@lifeboard/node-kit'
-import { configureGpuSnapshotCache, getGpuScene, getGpuSnapshots, getRendererMode, setRendererMode, type Editor } from '@lifeboard/canvas'
+import { configureGpuSnapshotCache, getGpuScene, getGpuSnapshots, getRendererMode, msSinceInput, setRendererMode, type Editor } from '@lifeboard/canvas'
 import { getBoard, listBoards, markDemoSeeded, wasDemoSeeded, type BoardMeta } from '../boards/boardIndex'
 import { markPendingBoardKind } from '../boards/pendingKind'
 import { deleteIfUntouched, hasContent, markUntouched, snapshotHasContent } from '../boards/untouchedBoards'
@@ -109,8 +109,12 @@ const MAX_MOUNTED_BOARDS = 8
  * Upper bound on a drain extended by a running image upload (see `drainSchedule.ts`), so a wedged
  * upload can't pin a hidden editor for the rest of the session. Past the cap the asset stays
  * half-written, which asset GC and backup export both detect and refuse to act on.
+ *
+ * A closed board's preview holds its editor for as long too, and is drawn only between the user's own
+ * doings (persistence/thumbnails.ts): 45 s leaves it room on a busy board. One cut off by the cap is
+ * drawn later by the home screen, from a hidden editor of its own.
  */
-const MAX_DRAIN_MS = 15_000
+const MAX_DRAIN_MS = 45_000
 
 /** How long without input before boards off screen get their changed previews redrawn. */
 const THUMBNAIL_IDLE_MS = 1_500
@@ -182,6 +186,35 @@ function useWide(): boolean {
 		() => window.matchMedia(WIDE_QUERY).matches
 	)
 }
+
+/**
+ * A mounted board, drawn again only when something it reads has changed. The shell around it draws on
+ * every tab switch, palette key and list refresh, and each time went through every shape of every board
+ * open in a tab to find nothing to do: 60–90 ms per switch with eight boards of 1,000 shapes.
+ *
+ * Of its list entry a board reads the id, where it is kept and what this account may do to it; a new
+ * name, look or edit time on an entry leaves it alone.
+ */
+const BoardSlot = memo(
+	function BoardSlot({
+		board,
+		seedDemo,
+		onEditor,
+	}: {
+		board: BoardMeta
+		seedDemo: boolean
+		onEditor: (board: BoardMeta, editor: Editor | null) => void
+	}) {
+		const report = useCallback((editor: Editor | null) => onEditor(board, editor), [board, onEditor])
+		return <Board board={board} seedDemo={seedDemo} onEditor={report} />
+	},
+	(before, after) =>
+		before.board.id === after.board.id &&
+		before.board.vault === after.board.vault &&
+		before.board.role === after.board.role &&
+		before.seedDemo === after.seedDemo &&
+		before.onEditor === after.onEditor
+)
 
 /**
  * The app shell. The page runs edge to edge and every piece of chrome floats over it as its own
@@ -300,6 +333,8 @@ export function App() {
 	 * (persistence/thumbnails.ts).
 	 */
 	const drawingThumbnail = useRef<string | null>(null)
+	/** Gives that drawing up: its board is coming on screen, or its editor is going away. */
+	const stopDrawingThumbnail = useRef<(() => void) | null>(null)
 
 	const { theme, setTheme } = useTheme()
 	// Tops up the exchange rates aggregations read. Nothing waits on it.
@@ -850,33 +885,35 @@ export function App() {
 	 * on the way out of a board: an export of a couple of hundred notes blocks the page for ~400 ms, and
 	 * awaiting it made every tab switch lag by that much. It waits until the user has stopped for a
 	 * moment, and leaves the board on screen alone until it isn't. The home screen waits too: drawing
-	 * there at once held up the board you opened next until the export was done.
+	 * there at once held up the board you opened next until the export was done. Once started it draws
+	 * a few shapes at a time and stops whenever the user does something (canvas-editor's
+	 * `backgroundWork.ts`).
 	 */
 	useEffect(() => {
-		let lastInputAt = performance.now()
-		const onInput = () => {
-			lastInputAt = performance.now()
-		}
-		const inputs = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const
-		for (const type of inputs) window.addEventListener(type, onInput, { capture: true, passive: true })
 		const timer = setInterval(() => {
 			if (drawingThumbnail.current) return
-			if (performance.now() - lastInputAt < THUMBNAIL_IDLE_MS) return
+			if (msSinceInput() < THUMBNAIL_IDLE_MS) return
 			const stale = [...editors.current].find(
 				([id, editor]) => !visibleBoardsRef.current.includes(id) && isThumbnailStale(editor)
 			)
 			if (!stale) return
 			const [id, editor] = stale
+			const giveUp = new AbortController()
 			drawingThumbnail.current = id
-			void saveBoardThumbnail(platform.kv, id, editor).finally(() => {
+			stopDrawingThumbnail.current = () => giveUp.abort()
+			void saveBoardThumbnail(platform.kv, id, editor, { signal: giveUp.signal }).finally(() => {
 				drawingThumbnail.current = null
+				stopDrawingThumbnail.current = null
 			})
 		}, 500)
-		return () => {
-			clearInterval(timer)
-			for (const type of inputs) window.removeEventListener(type, onInput, { capture: true })
-		}
+		return () => clearInterval(timer)
 	}, [platform])
+
+	// A board coming on screen while its preview is being drawn is given back as it was, before it
+	// paints: the drawing may have it in the other theme. In a layout effect for that reason.
+	useLayoutEffect(() => {
+		if (drawingThumbnail.current && visibleBoardsRef.current.includes(drawingThumbnail.current)) stopDrawingThumbnail.current?.()
+	}, [visibleKey])
 
 	// The board an operation acts on when it is given no boardId — read at invoke time through the
 	// ref, never captured, for the same reason `getCommandContext` is a callback rather than a value.
@@ -981,6 +1018,38 @@ export function App() {
 	}, [activeBoardId, routedBoard, api.loading, checkedFor, refreshList])
 	const lookingFor = !!activeBoardId && !routedBoard && checkedFor !== activeBoardId
 
+	/**
+	 * A board's editor arriving or leaving. The same function on every render, reading this render's
+	 * state through the ref, so a board isn't drawn again for being handed a new one (`BoardSlot`).
+	 */
+	const onBoardEditorNow = useRef<(board: BoardMeta, editor: Editor | null) => void>(() => {})
+	onBoardEditorNow.current = (board, editor) => {
+		if (editor) {
+			editors.current.set(board.id, editor)
+			// A board whose preview is current isn't drawn again when it closes, unless it
+			// is changed.
+			const listed = boardsRef.current.find((b) => b.id === board.id) ?? board
+			void adoptStoredThumbnail(editor, areStoredThumbnailsCurrent(platform.kv, listed))
+			// Only the board on screen may bring up a GPU layer: a tab open behind it is
+			// hidden with `visibility`, keeps its size, and would hold a WebGL context.
+			getGpuScene(editor).shown.set(visibleBoardsRef.current.includes(board.id))
+			focusOnly(activeBoardIdRef.current)
+			// The agent panel's context, for a board that mounted after its tab was
+			// chosen. `syncAgentContext` ignores this when another board is on screen.
+			syncAgentContext()
+			// A board can mount long after these were chosen — on a restored tab, or the
+			// first time an already-open tab is shown.
+			editor.user.updateUserPreferences({ colorScheme: themeRef.current })
+			editor.updateInstanceState({ isGridMode: snapRef.current })
+			editor.setSafeInsets(insetsFor(board.id))
+		} else {
+			editors.current.delete(board.id)
+			if (drawingThumbnail.current === board.id) stopDrawingThumbnail.current?.()
+			syncAgentContext()
+		}
+	}
+	const onBoardEditor = useCallback((board: BoardMeta, editor: Editor | null) => onBoardEditorNow.current(board, editor), [])
+
 	// Everything that must stay mounted: open tabs that have been shown at least once, plus closed
 	// tabs still draining. Keys are board ids, so a board moving between the two groups keeps its
 	// editor instance — remounting would create a fresh sync client and lose the pending write.
@@ -1047,37 +1116,14 @@ export function App() {
 							{...(pane ? paneProps(pane) : {})}
 							{...(visibleBoardIds.includes(board.id) ? {} : { 'data-hidden': 'true' })}
 						>
-							<Board
+							<BoardSlot
 								board={board}
 								seedDemo={
 									route.view === 'board' &&
 									route.boardId === board.id &&
 									route.seedDemo === true
 								}
-								onEditor={(editor) => {
-									if (editor) {
-										editors.current.set(board.id, editor)
-										// A board whose preview is current isn't drawn again when it closes, unless it
-										// is changed.
-										const listed = boardsRef.current.find((b) => b.id === board.id) ?? board
-										void adoptStoredThumbnail(editor, areStoredThumbnailsCurrent(platform.kv, listed))
-										// Only the board on screen may bring up a GPU layer: a tab open behind it is
-										// hidden with `visibility`, keeps its size, and would hold a WebGL context.
-										getGpuScene(editor).shown.set(visibleBoardsRef.current.includes(board.id))
-										focusOnly(activeBoardIdRef.current)
-										// The agent panel's context, for a board that mounted after its tab was
-										// chosen. `syncAgentContext` ignores this when another board is on screen.
-										syncAgentContext()
-										// A board can mount long after these were chosen — on a restored tab, or the
-										// first time an already-open tab is shown.
-										editor.user.updateUserPreferences({ colorScheme: themeRef.current })
-										editor.updateInstanceState({ isGridMode: snapRef.current })
-										editor.setSafeInsets(insetsFor(board.id))
-									} else {
-										editors.current.delete(board.id)
-										syncAgentContext()
-									}
-								}}
+								onEditor={onBoardEditor}
 							/>
 						</div>
 						)

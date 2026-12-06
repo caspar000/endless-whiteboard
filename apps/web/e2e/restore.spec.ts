@@ -19,7 +19,7 @@ test('the app opens again as it was closed: its tabs, the page on screen and whe
 	await page.locator('.lb-tabs__tab', { hasText: 'Home office shopping' }).click()
 	await expect(page.locator('.tl-canvas:visible')).toBeVisible()
 	await page.waitForFunction(() => Boolean((window as unknown as { editor?: unknown }).editor))
-	await page.evaluate(() => (window as unknown as CameraWindow).editor.setCamera({ x: 120, y: -40, z: 0.75 }))
+	await page.evaluate(() => void (window as unknown as CameraWindow).editor.setCamera({ x: 120, y: -40, z: 0.75 }))
 	// The board saves its camera behind a short throttle.
 	await page.waitForTimeout(1000)
 	await page.close()

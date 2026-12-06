@@ -51,7 +51,7 @@ const opened = (page: Page) => page.evaluate(() => (window as unknown as { opene
 async function dropCard(page: Page, url: string) {
 	await dropUrl(page, url)
 	await expect.poll(async () => await countShapes(page, 'bookmark')).toBe(1)
-	await page.evaluate(() => (window as unknown as { editor: CardEditor }).editor.selectNone())
+	await page.evaluate(() => void (window as unknown as { editor: CardEditor }).editor.selectNone())
 }
 
 /**
@@ -106,7 +106,7 @@ test.describe('link cards', () => {
 	test('a click anywhere on the card opens the link, and a drag moves it instead', async ({ page }) => {
 		await dropUrl(page, 'https://example.com/page')
 		await expect.poll(async () => await countShapes(page, 'bookmark')).toBe(1)
-		await page.evaluate(() => (window as unknown as { editor: CardEditor }).editor.selectNone())
+		await page.evaluate(() => void (window as unknown as { editor: CardEditor }).editor.selectNone())
 
 		const box = (await page.locator('.lb-linkcard').boundingBox())!
 		// Near the bottom-left corner, far from the badge.
@@ -174,7 +174,7 @@ test.describe('link cards', () => {
 		await expect(page.locator('.lb-linkcard__domain-text')).toHaveText('example.org')
 		await inspector.getByRole('button', { name: 'Close' }).click()
 		await expect(inspector).toBeHidden()
-		await page.evaluate(() => (window as unknown as { editor: CardEditor }).editor.selectNone())
+		await page.evaluate(() => void (window as unknown as { editor: CardEditor }).editor.selectNone())
 		await page.waitForTimeout(600)
 
 		const box = (await page.locator('.lb-linkcard').boundingBox())!

@@ -1744,8 +1744,9 @@ test.describe('theme', () => {
 		await page.locator(NOTE_EDITOR).fill('Something to preview')
 		await backToList(page)
 
-		// 'Still open' has a mounted (though hidden) editor, so it is drawn from that. Without
-		// `withExportableHost` this would silently be blank paper, which is why the size floor matters.
+		// 'Still open' has a mounted (though hidden) editor, so it is drawn from that. Were its shapes
+		// read as hidden as their board is, this would silently be blank paper, which is why the size
+		// floor matters.
 		for (const name of ['Still open', 'Home office shopping']) {
 			for (const theme of ['light', 'dark'] as const) {
 				await expect.poll(() => thumbnailSize(page, name, theme), { timeout: 15_000 }).toBeGreaterThan(2_000)

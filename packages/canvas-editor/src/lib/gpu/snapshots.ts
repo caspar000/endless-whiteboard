@@ -86,6 +86,8 @@ export class GpuSnapshots {
 			typeof MutationObserver === 'undefined'
 				? null
 				: new MutationObserver((mutations) => {
+						// Drawn in the other theme for a picture (see `pictureTheme`): put back as it was after.
+						if (this.inPictureTheme()) return
 						const changed = new Set<TLShapeId>()
 						for (const m of mutations) {
 							const el = (m.target instanceof Element ? m.target : m.target.parentElement)?.closest<HTMLElement>('.tl-shape[data-shape-id]')
@@ -113,6 +115,14 @@ export class GpuSnapshots {
 		// The board back on screen: what was asked for while it was out of sight is read now (see `flush`).
 		const stopShown = react('gpu snapshots shown', () => {
 			if (getGpuScene(editor).shown.get() && this.queue.size && this.frame === null) this.frame = requestAnimationFrame(() => this.flush())
+		})
+		const stopEditing = react('gpu snapshots editing', () => {
+			this.editing = editor.getEditingShapeId()
+			for (const id of this.changedInEditing) {
+				if (id === this.editing) continue
+				this.changedInEditing.delete(id)
+				if (this.atoms.has(id)) this.enqueue(id)
+			}
 		})
 		// A shape mounting again: read it if it isn't, for what it is now.
 		const stopMounts = onShapeMounted(editor, (id) => {
@@ -147,8 +157,17 @@ export class GpuSnapshots {
 						})
 					})
 		zoomWatch?.observe(editor.getContainer(), { attributes: true, attributeFilter: ['style'] })
+		let dark: boolean | null = null
 		const stopTheme = react('gpu snapshots theme', () => {
-			editor.user.getIsDarkMode()
+			const now = editor.user.getIsDarkMode()
+			if (editor.user.getIsDarkModeOverridden()) {
+				this.pictureThemeUntil = Infinity
+				return
+			}
+			// Back from a picture's theme: its elements change back over the next frames.
+			if (this.pictureThemeUntil === Infinity) this.pictureThemeUntil = performance.now() + PICTURE_THEME_SETTLE_MS
+			if (now === dark) return
+			dark = now
 			again()
 		})
 		document.fonts?.addEventListener?.('loadingdone', again)
@@ -169,6 +188,7 @@ export class GpuSnapshots {
 			stop()
 			stopCamera()
 			stopShown()
+			stopEditing()
 			stopMounts()
 			if (zoomTimer) clearTimeout(zoomTimer)
 			stopTheme()
@@ -199,7 +219,9 @@ export class GpuSnapshots {
 		if (!was || was.props !== shape.props || was.meta !== shape.meta || was.geometry !== this.editor.getShapeGeometry(shape.id) || was.key !== key) {
 			const kept = this.fromCache(shape as unknown as TLShape, key)
 			if (kept) return kept
-			this.enqueue(shape.id)
+			// One being edited is read when that's over (see `invalidate`).
+			if (this.editing === shape.id) this.changedInEditing.add(shape.id)
+			else this.enqueue(shape.id)
 			return undefined
 		}
 		return read
@@ -309,6 +331,21 @@ export class GpuSnapshots {
 		this.observer.observe(layer, { subtree: true, childList: true, characterData: true, attributes: true })
 	}
 
+	/**
+	 * A hidden board is drawn in the other theme for the length of a preview's drawing
+	 * (`setDarkModeOverride`) and put back as it was. Every element changes on the way there and on the
+	 * way back, and nothing that was read is any different after: counted as changes, each preview had
+	 * every shape of its board read again the next time the board was shown. Until this time, changes
+	 * to elements are that; a shape that really changes meanwhile is read again for its record (`get`).
+	 */
+	private pictureThemeUntil = 0
+	private inPictureTheme() {
+		return performance.now() < this.pictureThemeUntil
+	}
+
+	/** Shapes whose element changed while they were being edited: read once they aren't. */
+	private readonly changedInEditing = new Set<TLShapeId>()
+
 	/** Its element changed under it: the page draws it again until it's read again, so nothing out of date shows. */
 	private invalidate(id: TLShapeId, fromElement = true) {
 		// The element of a shape with a snapshot changed: what the cache kept may be out of date too.
@@ -316,8 +353,16 @@ export class GpuSnapshots {
 		if (fromElement && this.atoms.get(id)?.__unsafe__getWithoutCapture()) this.uncached.add(id)
 		this.readFor.delete(id)
 		this.atoms.get(id)?.set(undefined)
+		// Being typed into: read when that's over, not after each key. The page draws a shape being
+		// edited whatever was read of it, and each read laid the page out in the middle of a keystroke.
+		if (fromElement && this.editing === id) {
+			this.changedInEditing.add(id)
+			return
+		}
 		this.enqueue(id)
 	}
+	/** The shape being edited, kept by a reactor so `invalidate` reads it without depending on it. */
+	private editing: TLShapeId | null = null
 
 	/** `invalidate`, together with the others asked for in this task. */
 	private invalidateSoon(id: TLShapeId) {
@@ -539,6 +584,8 @@ const SHOW_AT_ONCE = 64
 
 /** How long the camera has to have been still before elements are read. */
 const STILL_MS = 150
+/** How long after a board is put back from a picture's theme its elements may still be changing back. */
+const PICTURE_THEME_SETTLE_MS = 500
 /** Milliseconds a frame spent reading elements. */
 const READ_BUDGET_MS = 4
 /** How often what's been read is handed over while there's more to read. */

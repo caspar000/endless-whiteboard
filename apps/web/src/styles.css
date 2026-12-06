@@ -2776,16 +2776,6 @@ div.lb-sidebar__moves {
 	visibility: hidden;
 	pointer-events: none;
 }
-/*
- * A hidden board being exported for a thumbnail. `visibility: hidden` makes tldraw's exporter drop
- * every HTML-backed shape — that is, every node — so the image comes out blank; clipping hides the
- * board just as completely while leaving the shapes' own computed styles intact. Set only for the
- * duration of the export, by withExportableHost() in persistence/thumbnails.ts.
- */
-.lb-board-host[data-hidden][data-exporting] {
-	visibility: visible;
-	clip-path: inset(100%);
-}
 .lb-board__loading {
 	display: grid;
 	place-items: center;

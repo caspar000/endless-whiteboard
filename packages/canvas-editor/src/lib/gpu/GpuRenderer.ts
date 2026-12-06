@@ -222,6 +222,13 @@ const IMAGE_FLOATS = 9
 /** Milliseconds of rastering pictures again per frame, once the camera is still. */
 const RASTER_BUDGET_MS = 6
 
+/** The layer's three programs, linking or linked (`GpuRenderer.startLinking`). */
+export interface GpuPrograms {
+	rect: WebGLProgram
+	image: WebGLProgram
+	stroke: WebGLProgram
+}
+
 /** Draws the scene's frame; owns every WebGL object, and is thrown away with the context. */
 export class GpuRenderer {
 	private readonly rectProgram: WebGLProgram
@@ -242,10 +249,40 @@ export class GpuRenderer {
 	/** The multisampled target everything is drawn in and resolved from, when curves are sampled. */
 	private readonly target: { framebuffer: WebGLFramebuffer; color: WebGLRenderbuffer; w: number; h: number } | null
 
-	constructor(readonly gl: WebGL2RenderingContext) {
+	/**
+	 * Sets the layer's programs compiling and linking, which the browser does off this thread: 130–270 ms
+	 * that making the renderer otherwise waits for. A layer standing by starts them, and makes its
+	 * renderer once `ready` says they are done.
+	 */
+	static startLinking(gl: WebGL2RenderingContext): GpuPrograms {
+		// Asked for before compiling: with it, the browser says when a program is done without waiting.
+		gl.getExtension('KHR_parallel_shader_compile')
+		return {
+			rect: startLinking(gl, RECT_VS, RECT_FS),
+			image: startLinking(gl, IMAGE_VS, IMAGE_FS),
+			stroke: startLinking(gl, STROKE_VS, STROKE_FS),
+		}
+	}
+
+	/** Whether the browser links programs off the page's thread and says when they are done. */
+	static linksInBackground(gl: WebGL2RenderingContext): boolean {
+		return gl.getExtension('KHR_parallel_shader_compile') !== null
+	}
+
+	/** Whether making a renderer from these programs would wait for nothing. Where the browser can't say, yes. */
+	static ready(gl: WebGL2RenderingContext, programs: GpuPrograms): boolean {
+		const parallel = gl.getExtension('KHR_parallel_shader_compile')
+		if (!parallel) return true
+		return [programs.rect, programs.image, programs.stroke].every((program) => gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR))
+	}
+
+	constructor(
+		readonly gl: WebGL2RenderingContext,
+		programs: GpuPrograms = GpuRenderer.startLinking(gl)
+	) {
 		const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number)
 		this.target = SAMPLED_CURVES && samples === 4 ? { framebuffer: gl.createFramebuffer()!, color: gl.createRenderbuffer()!, w: 0, h: 0 } : null
-		this.rectProgram = link(gl, RECT_VS, RECT_FS)
+		this.rectProgram = linked(gl, programs.rect)
 		this.rectUniforms = uniforms(gl, this.rectProgram, ['u_shift', 'u_z', 'u_view', 'u_dpr'])
 		this.rectVao = gl.createVertexArray()!
 		gl.bindVertexArray(this.rectVao)
@@ -261,7 +298,7 @@ export class GpuRenderer {
 		}
 		gl.bindVertexArray(null)
 
-		this.imageProgram = link(gl, IMAGE_VS, IMAGE_FS)
+		this.imageProgram = linked(gl, programs.image)
 		this.imageUniforms = uniforms(gl, this.imageProgram, ['u_buffer', 'u_atlas'])
 		this.imageVao = gl.createVertexArray()!
 		gl.bindVertexArray(this.imageVao)
@@ -276,7 +313,7 @@ export class GpuRenderer {
 		gl.bindVertexArray(null)
 		this.atlas = new ImageAtlas(gl)
 
-		this.strokeProgram = link(gl, STROKE_VS, STROKE_FS)
+		this.strokeProgram = linked(gl, programs.stroke)
 		this.strokeUniforms = uniforms(gl, this.strokeProgram, ['u_shift', 'u_z', 'u_view', 'u_dpr', 'u_haloZoom', 'u_background'])
 		this.strokeVao = gl.createVertexArray()!
 		gl.bindVertexArray(this.strokeVao)
@@ -561,7 +598,11 @@ function uniforms(gl: WebGL2RenderingContext, program: WebGLProgram, names: stri
 	return Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(program, n)]))
 }
 
-function link(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgram {
+/**
+ * Sets a program compiling and linking, and asks nothing of it: asking how either went waits for it to
+ * finish, which `linked` does once it has, or has to.
+ */
+function startLinking(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgram {
 	const program = gl.createProgram()!
 	for (const [type, source] of [
 		[gl.VERTEX_SHADER, vs],
@@ -570,10 +611,17 @@ function link(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgram 
 		const shader = gl.createShader(type)!
 		gl.shaderSource(shader, source)
 		gl.compileShader(shader)
-		if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(`GPU layer shader: ${gl.getShaderInfoLog(shader)}`)
 		gl.attachShader(program, shader)
 	}
 	gl.linkProgram(program)
-	if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`GPU layer program: ${gl.getProgramInfoLog(program)}`)
 	return program
+}
+
+/** The program once linked, waiting for it if it isn't yet. Throws what the compiler or the linker said. */
+function linked(gl: WebGL2RenderingContext, program: WebGLProgram): WebGLProgram {
+	if (gl.getProgramParameter(program, gl.LINK_STATUS) || gl.isContextLost()) return program
+	for (const shader of gl.getAttachedShaders(program) ?? []) {
+		if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(`GPU layer shader: ${gl.getShaderInfoLog(shader)}`)
+	}
+	throw new Error(`GPU layer program: ${gl.getProgramInfoLog(program)}`)
 }

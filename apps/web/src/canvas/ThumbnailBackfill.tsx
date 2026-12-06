@@ -3,6 +3,7 @@ import {
 	defaultBindingUtils,
 	loadSnapshot,
 	Tldraw,
+	whenQuiet,
 	type Editor,
 	type TLStoreSnapshot,
 } from '@lifeboard/canvas'
@@ -67,6 +68,10 @@ export function ThumbnailBackfill({ boards }: { boards: readonly BoardMeta[] }) 
 					if (!snapshot || Object.keys(snapshot.store).length === 0) continue
 					// From a newer version than this tab runs: its preview waits for that version.
 					if (!canReadSnapshot(snapshot, buildStoreShapeUtils(buildBoardShapeUtils()))) continue
+					// A whole editor mounts for it, off screen: when the user has stopped for a moment, not
+					// under the click that opens a board.
+					await whenQuiet(QUIET_BEFORE_MOUNT_MS)
+					if (cancelled) return
 					setCurrent({ board, snapshot })
 					return
 				} catch (error) {
@@ -125,6 +130,10 @@ async function readBoard(platform: PlatformAdapter, board: BoardMeta): Promise<T
 
 /** Long enough for nodes that render after mount (markdown, tables, fonts) to settle before the picture. */
 const SETTLE_MS = 600
+/** How long the user must have done nothing before a board is mounted off screen for its preview. */
+const QUIET_BEFORE_MOUNT_MS = 1_500
+/** How long one board's drawing may take, waiting for the user included, before the next has its turn. */
+const DRAW_TIMEOUT_MS = 60_000
 
 function OffscreenBoard({
 	board,
@@ -149,24 +158,31 @@ function OffscreenBoard({
 	}, [platform, shapeUtils, snapshot])
 
 	const finished = useRef(false)
+	// Gives the drawing up when this editor goes away under it: timed out, or the home screen left.
+	const giveUp = useMemo(() => new AbortController(), [])
 	const draw = async (editor: Editor) => {
 		await document.fonts.ready
 		await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
-		if (finished.current) return
-		await saveBoardThumbnail(platform.kv, board.id, editor)
+		if (finished.current || giveUp.signal.aborted) return
+		await saveBoardThumbnail(platform.kv, board.id, editor, { signal: giveUp.signal })
+		if (finished.current || giveUp.signal.aborted) return
 		finished.current = true
 		onDone()
 	}
-	// The drawing's own timeout: a board that never settles must not hold up the rest.
+	// The drawing's own timeout: a board that never settles must not hold up the rest. Long enough for
+	// a drawing that waits while the user is busy on the home screen.
 	useEffect(() => {
 		const timer = setTimeout(() => {
 			if (!finished.current) {
 				finished.current = true
 				onDone()
 			}
-		}, 20_000)
-		return () => clearTimeout(timer)
-	}, [onDone])
+		}, DRAW_TIMEOUT_MS)
+		return () => {
+			clearTimeout(timer)
+			giveUp.abort()
+		}
+	}, [onDone, giveUp])
 
 	return createPortal(
 		<div className="lb-offscreen-board" aria-hidden="true">

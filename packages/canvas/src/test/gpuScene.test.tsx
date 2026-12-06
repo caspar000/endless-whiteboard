@@ -135,6 +135,22 @@ describe('the GPU scene, switching', () => {
 		expect(scene.autoOn.get()).toBe(false)
 	})
 
+	it('counts the shapes on the screen, not the ones culling keeps while the camera moves', () => {
+		setRendererMode('auto')
+		const scene = getGpuScene(editor)
+		scene.setBudget(10)
+		// Twelve more just past the right edge of the screen (1080 wide in the tests).
+		editor.createShapes(Array.from({ length: 12 }, (_, i) => ({ id: createShapeId(`off${i}`), type: 'gpu-box' as const, x: 1300 + (i % 4) * 30, y: 100 + Math.floor(i / 4) * 60, props: { w: 20, h: 20 } })))
+		expect(scene.onScreen.get()).toBe(2)
+		// A pan far enough for culling to move its bounds: half a screen on every side while moving,
+		// which takes those twelve in without bringing one of them on screen.
+		editor.setCamera({ x: -150, y: 0, z: 1 })
+		expect([...Array(12).keys()].every((i) => !editor.isShapeCulled(createShapeId(`off${i}`)))).toBe(true)
+		expect(scene.onScreen.get()).toBeLessThanOrEqual(2)
+		expect(scene.autoOn.get()).toBe(false)
+		expect(scene.wanted.get()).toBe(false)
+	})
+
 	it('wants no layer for a board that is not on screen', () => {
 		setRendererMode('gpu')
 		const scene = getGpuScene(editor)

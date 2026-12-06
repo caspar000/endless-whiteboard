@@ -1,7 +1,8 @@
-import { atom, computed, type Atom, type Computed } from '@tldraw/state'
+import { atom, computed, react, type Atom, type Computed } from '@tldraw/state'
 import type { TLShapeId } from '@tldraw/tlschema'
 import type { Editor } from '../editor/Editor'
 import { getGpuScene } from '../gpu/gpuScene'
+import { afterFrame, nextTurn, sleep, whenQuiet } from '../utils/backgroundWork'
 
 /**
  * Each mounted shape's container element, by id, kept by `Shape` as it mounts and unmounts. Finding
@@ -12,6 +13,9 @@ import { getGpuScene } from '../gpu/gpuScene'
  * whose util says it `canLeavePage` is unmounted while it's off screen or drawn by the GPU layer, as
  * each mounted one costs some fifty kilobytes and eight elements. Whatever needs one of those
  * elements (an export) asks for it with `requestShapeElement`, which mounts it until released.
+ *
+ * A board that isn't big ends up with every shape mounted, as before, but gets there a few at a time
+ * (`Pacing`): what is on screen first, the rest behind the user.
  */
 
 /** Boards with more shapes than this unmount the ones that can leave the page. */
@@ -33,6 +37,243 @@ interface EditorElements {
 	 * a big board: looking 20,000 records up each time cost more than the rest of it.
 	 */
 	canLeave?: Map<TLShapeId, boolean>
+	/** How a board that isn't big mounts its shapes; `null` with pacing switched off. */
+	pacing?: Pacing | null
+	/** Whether a canvas has asked for the shapes to mount: without one, none ever will. */
+	drawn?: boolean
+}
+
+/**
+ * A board that isn't big mounts every shape, on screen or off, so a pan finds them there. Mounted
+ * all at once that was one task of a third of a second per 400 shapes each time a board opened, which
+ * is what switching to a board not opened yet in the session waited for. They are let onto the page
+ * in turns instead:
+ *
+ * - **On screen**, at once: up to `FIRST_AT_ONCE` as the board opens and `LATER_AT_ONCE` after (a zoom
+ *   out before the rest had arrived), and whatever is over that in the next turns, a frame's worth each.
+ * - **Off screen**, behind the user: a few milliseconds at a time, and none while they are doing
+ *   something. A shape is on the page from then on, as it was before.
+ * - **A board hidden behind another** for `RELEASE_AFTER_HIDDEN_MS` lets go of the shapes off screen
+ *   that can leave the page (`canLeavePage`), a few at a time too, and takes them back once it is shown.
+ *   What was on screen stays, so switching back draws at once. Eight boards open kept every shape of
+ *   each mounted: 317 MB of heap for eight of 1,000 shapes, and a collection of it stopped a pan for 190 ms.
+ */
+interface Pacing {
+	/** The shapes let onto the page. */
+	readonly admitted: Set<TLShapeId>
+	/** Moved with every change to `admitted`. */
+	readonly version: Atom<number>
+	/** Has a hidden board let go of its shapes off screen now, not after a while. Resolves once it has. */
+	letGo(): Promise<void>
+}
+
+/** Shapes on screen mounted in one task as a board opens: about 60 ms of mounting. */
+const FIRST_AT_ONCE = 80
+/** And in one task later, when more come on screen than have been let in. */
+const LATER_AT_ONCE = 32
+/** What a turn of mounting aims to take. A frame is 16 ms. */
+const TURN_MS = 6
+/** How long after the user's last input shapes off screen wait. */
+const QUIET_MS = 200
+/** How long a board is hidden before its shapes off screen leave the page. */
+const RELEASE_AFTER_HIDDEN_MS = 20_000
+/** `localStorage['lifeboard:paced-mount'] = 'off'` mounts every shape at once, as before. */
+const PACED_MOUNT_KEY = 'lifeboard:paced-mount'
+
+function pacedMounting(): boolean {
+	try {
+		return globalThis.localStorage?.getItem(PACED_MOUNT_KEY) !== 'off'
+	} catch {
+		return true
+	}
+}
+
+function pacingOf(editor: Editor, e: EditorElements): Pacing | null {
+	if (e.pacing !== undefined) return e.pacing
+	if (!pacedMounting()) return (e.pacing = null)
+	/** Waiting for a hidden board to have let go of its shapes (`letGo`). */
+	const waiting: (() => void)[] = []
+	const admitted = new Set<TLShapeId>()
+	const version = atom('paced mounting', 0)
+	const pacing: Pacing = (e.pacing = {
+		admitted,
+		version,
+		letGo: () =>
+			new Promise<void>((resolve) => {
+				if (disposed || scene.shown.__unsafe__getWithoutCapture()) return resolve()
+				// Hidden long enough, as far as letting go goes.
+				hiddenSince = -Infinity
+				waiting.push(resolve)
+				wake?.()
+				kick()
+			}),
+	})
+	const scene = getGpuScene(editor)
+	const changed = () => version.set(version.__unsafe__getWithoutCapture() + 1)
+	let disposed = false
+	let running = false
+	/** Since when the board has been hidden behind another. */
+	let hiddenSince: number | null = null
+	/** Ends the wait for a hidden board's shapes to leave: something has changed. */
+	let wake: (() => void) | null = null
+	/** The rendering list every shape of which is on the page: nothing to do until it changes. */
+	let settledFor: unknown = null
+
+	const hiddenLong = () => hiddenSince !== null && performance.now() - hiddenSince >= RELEASE_AFTER_HIDDEN_MS
+
+	/** What to do next and to which shapes, `limit` of them at most. */
+	const work = (limit: number): { kind: 'screen' | 'rest' | 'release'; ids: TLShapeId[] } | null => {
+		const list = scene.renderingList.__unsafe__getWithoutCapture()
+		if (list.length > leavePageAbove()) return null
+		const culled = scene.culled.__unsafe__getWithoutCapture()
+		const shown = scene.shown.__unsafe__getWithoutCapture()
+		const screen: TLShapeId[] = []
+		const rest: TLShapeId[] = []
+		for (const { id } of list) {
+			if (admitted.has(id)) continue
+			if (!culled.has(id)) {
+				screen.push(id)
+				if (screen.length >= limit) break
+			} else if (shown && rest.length < limit) rest.push(id)
+		}
+		if (screen.length) return { kind: 'screen', ids: screen }
+		if (rest.length) return { kind: 'rest', ids: rest }
+		if (shown) {
+			settledFor = list
+			return null
+		}
+		const pinned = e.pinned.__unsafe__getWithoutCapture()
+		const canLeave = canLeaveAnswers(editor, e)
+		const going: TLShapeId[] = []
+		for (const { id, util } of list) {
+			if (!admitted.has(id) || !culled.has(id) || pinned.has(id)) continue
+			let can = canLeave.get(id)
+			if (can === undefined) {
+				const shape = editor.store.unsafeGetWithoutCapture(id)
+				can = !!shape && util.canLeavePage(shape)
+				if (shape) canLeave.set(id, can)
+			}
+			if (!can) continue
+			going.push(id)
+			if (going.length >= limit) break
+		}
+		return going.length ? { kind: 'release', ids: going } : null
+	}
+
+	/** Resolves, with the time, once these shapes are on the page, or after a while if they never are. */
+	const whenMounted = (ids: TLShapeId[]) =>
+		new Promise<number>((resolve) => {
+			const waiting = new Set(ids.filter((id) => !e.elements.has(id)))
+			const done = () => {
+				clearTimeout(timer)
+				e.listeners.delete(heard)
+				resolve(performance.now())
+			}
+			const heard = (id: TLShapeId) => {
+				if (waiting.delete(id) && !waiting.size) done()
+			}
+			const timer = setTimeout(done, 400)
+			if (waiting.size) e.listeners.add(heard)
+			else done()
+		})
+
+	const run = async () => {
+		let batch = 8
+		for (;;) {
+			if (disposed) return
+			const next = work(1)
+			if (!next) return
+			if (next.kind === 'release' && !hiddenLong()) {
+				const wait = RELEASE_AFTER_HIDDEN_MS - (performance.now() - hiddenSince!)
+				await Promise.race([sleep(wait), new Promise<void>((resolve) => (wake = resolve))])
+				wake = null
+				continue
+			}
+			// A turn a frame, so each is drawn before the next; and what is off screen behind the user.
+			await afterFrame()
+			if (next.kind !== 'screen') {
+				await nextTurn()
+				await whenQuiet(QUIET_MS)
+			}
+			if (disposed) return
+			// What there is to do may have changed while waiting.
+			const now = work(batch)
+			if (!now) return
+			if (now.kind === 'release') {
+				if (!hiddenLong()) continue
+				for (const id of now.ids) admitted.delete(id)
+				settledFor = null
+				changed()
+				continue
+			}
+			for (const id of now.ids) admitted.add(id)
+			const started = performance.now()
+			const mounted = whenMounted(now.ids)
+			changed()
+			// React renders them in a task of its own. The next turn is sized by how long this one took.
+			const took = Math.max((await mounted) - started, 0.5)
+			batch = Math.max(2, Math.min(64, Math.round((batch * TURN_MS) / took)))
+		}
+	}
+
+	const kick = () => {
+		if (running || disposed) return
+		running = true
+		void run()
+			.catch((error) => console.error(error))
+			.finally(() => {
+				running = false
+				// Nothing left to do: whoever waited for shapes to leave has what there was to have.
+				for (const resolve of waiting.splice(0)) resolve()
+			})
+	}
+
+	let started = false
+	const start = () => {
+		if (disposed || started) return
+		started = true
+		const stop = react('paced mounting', () => {
+			const list = scene.renderingList.get()
+			const culled = scene.culled.get()
+			const shown = scene.shown.get()
+			if (list.length > leavePageAbove()) return
+			hiddenSince = shown ? null : (hiddenSince ?? performance.now())
+			if (settledFor === list && shown) return
+			// Shapes deleted since are forgotten, now and then.
+			if (admitted.size > list.length + 256) {
+				const there = new Set(list.map((entry) => entry.id))
+				for (const id of admitted) if (!there.has(id)) admitted.delete(id)
+			}
+			let room = admitted.size ? LATER_AT_ONCE : FIRST_AT_ONCE
+			let letIn = false
+			let more = false
+			for (const { id } of list) {
+				if (admitted.has(id)) continue
+				if (!culled.has(id) && room > 0) {
+					admitted.add(id)
+					room--
+					letIn = true
+				} else more = true
+			}
+			if (letIn) changed()
+			if (!more && shown) settledFor = list
+			wake?.()
+			// Shown again: nothing leaves now.
+			if (shown) for (const resolve of waiting.splice(0)) resolve()
+			if (more || !shown) kick()
+		})
+		editor.disposables.add(stop)
+	}
+	// From the editor's mount on, so what is on screen is worked out with the camera where the app
+	// put it (a server board's is set as it mounts). A canvas drawn outside one starts straight away.
+	editor.once('mount', start)
+	setTimeout(start, 100)
+	editor.disposables.add(() => {
+		disposed = true
+		wake?.()
+		for (const resolve of waiting.splice(0)) resolve()
+	})
+	return pacing
 }
 
 type TLRenderingShape = ReturnType<Editor['getRenderingShapeList']>[number]
@@ -150,9 +391,25 @@ export function pinShapeElement(editor: Editor, id: TLShapeId): () => void {
 	}
 }
 
+/**
+ * Has a board hidden behind another let go of the shapes off screen that can leave the page, now and a
+ * few at a time, where it would after `RELEASE_AFTER_HIDDEN_MS`. Resolves once they have left, at once
+ * for a board that is shown, is big, or doesn't pace its mounting. For work on a hidden board that
+ * costs by the shape mounted: drawn in the other theme for a preview, every mounted shape draws again.
+ *
+ * @public
+ */
+export function releaseHiddenShapes(editor: Editor): Promise<void> {
+	const e = of(editor)
+	// Made by the canvas as it first draws; a board never drawn has nothing mounted.
+	return e.pacing ? e.pacing.letGo() : Promise.resolve()
+}
+
 /** Whether a shape has left the page (see `getMountedShapeList`). @internal */
 export function hasLeftPage(editor: Editor, id: TLShapeId): boolean {
-	return mountedShapes(editor).left.has(id)
+	const mounted = mountedShapes(editor)
+	// On a board that isn't big, a shape not mounted is on its way only if a canvas draws the board.
+	return mounted.left.has(id) && (mounted.big || !!of(editor).drawn)
 }
 
 function leavePageAbove(): number {
@@ -167,12 +424,13 @@ function leavePageAbove(): number {
 
 /**
  * The shapes to mount, in the order to mount them: the rendering list, less the shapes that have
- * left the page. Changes when a shape goes off screen or comes back, or the GPU layer starts or stops
- * drawing it, not when the camera moves.
+ * left the page or have yet to come onto it. Changes when a shape goes off screen or comes back, or
+ * the GPU layer starts or stops drawing it, not when the camera moves.
  *
  * @public
  */
 export function getMountedShapeList(editor: Editor): TLRenderingShape[] {
+	of(editor).drawn = true
 	return mountedShapes(editor).list
 }
 
@@ -197,7 +455,18 @@ function mountedShapes(editor: Editor) {
 			const scene = getGpuScene(editor)
 			const list = scene.renderingList.get()
 			const left = new Set<TLShapeId>()
-			if (list.length <= leavePageAbove()) return { list, left, big: false }
+			if (list.length <= leavePageAbove()) {
+				const pacing = pacingOf(editor, e)
+				if (!pacing) return { list, left, big: false }
+				pacing.version.get()
+				const pinned = e.pinned.get()
+				const out: TLRenderingShape[] = []
+				for (const entry of list) {
+					if (pacing.admitted.has(entry.id) || pinned.has(entry.id)) out.push(entry)
+					else left.add(entry.id)
+				}
+				return { list: left.size ? out : list, left, big: false }
+			}
 			const culled = scene.culled.get()
 			const drawn = scene.hiddenNow.get()
 			const pinned = e.pinned.get()

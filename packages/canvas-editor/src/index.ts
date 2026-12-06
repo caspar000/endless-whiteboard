@@ -468,12 +468,14 @@ export {
 	getMountedShapeList,
 	getShapeElement,
 	LEAVE_PAGE_ABOVE,
+	releaseHiddenShapes,
 	requestShapeElement,
 } from './lib/components/shapeElements'
 export { configureGpuSnapshotCache } from './lib/gpu/snapshotCache'
 export { getGpuSnapshots, type GpuSnapshots } from './lib/gpu/snapshots'
 export { DEFAULT_GPU_BUDGET, getGpuScene, GPU_BUDGET_STORAGE_KEY, gpuLayerSupported, type GpuScene } from './lib/gpu/gpuScene'
-export { getBrowserCanvasMaxSize, type CanvasMaxSize } from './lib/utils/getBrowserCanvasMaxSize'
+export { getBrowserCanvasMaxSize, getCanvasMaxSizeFor, type CanvasMaxSize } from './lib/utils/getBrowserCanvasMaxSize'
+export { backgroundPace, msSinceInput, whenQuiet } from './lib/utils/backgroundWork'
 export { debugFlags, featureFlags, type DebugFlag } from './lib/utils/debug-flags'
 export {
 	loopToHtmlElement,

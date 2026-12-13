@@ -342,6 +342,8 @@ const EmbedEditor = memo(function EmbedEditor({
 		<div
 			ref={live}
 			className="lb-embed__live"
+			// A picture of the board shows the embed's preview picture, under this.
+			data-export-skip=""
 			// Pointer events inside an entered embed are its board's; the board around it never hears them.
 			onPointerDown={entered ? stopEventPropagation : undefined}
 			onPointerUp={entered ? stopEventPropagation : undefined}

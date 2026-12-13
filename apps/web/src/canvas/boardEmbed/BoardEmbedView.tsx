@@ -115,21 +115,33 @@ export function BoardEmbedView({ shape, isEditing, editor }: NodeComponentProps<
 							Editing {board.name}
 							<span className="lb-embed__hint"> · Esc to leave</span>
 						</span>
+					) : phone ? (
+						// Nothing to enter on a phone: its name opens the board.
+						<button
+							type="button"
+							className="lb-embed__name lb-embed__name--link"
+							onPointerDown={stopEventPropagation}
+							onClick={() => host.open(board.id)}
+						>
+							{board.name}
+						</button>
 					) : (
 						<span className="lb-embed__name">{board.name}</span>
 					)}
 					{active && !entered && !isEditing && (
 						<span className="lb-embed__actions">
-							<button
-								type="button"
-								className="lb-embed__open"
-								title="Open board"
-								onPointerDown={stopEventPropagation}
-								onClick={() => host.open(board.id)}
-							>
-								Open
-								<ArrowUpRight size={13} strokeWidth={2} aria-hidden="true" />
-							</button>
+							{!phone && (
+								<button
+									type="button"
+									className="lb-embed__open"
+									title="Open board"
+									onPointerDown={stopEventPropagation}
+									onClick={() => host.open(board.id)}
+								>
+									Open
+									<ArrowUpRight size={13} strokeWidth={2} aria-hidden="true" />
+								</button>
+							)}
 							<button
 								type="button"
 								className="lb-embed__open"

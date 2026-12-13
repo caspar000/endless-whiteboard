@@ -13,6 +13,7 @@ interface CameraEditor {
 	getCurrentPageShapes(): { id: string; type: string; props: Record<string, unknown> }[]
 	resizeShape(id: string, scale: { x: number; y: number }): void
 	setCamera(point: { x: number; y: number; z: number }): void
+	getSvg(ids: string[]): Promise<SVGSVGElement | undefined>
 }
 
 /** The editor of the board on screen, once it is that board's. */
@@ -144,6 +145,28 @@ test.describe('board embeds', () => {
 		expect(await page.evaluate(() => (window as unknown as { editor: CameraEditor }).editor.getCamera())).toEqual(camera)
 	})
 
+	test("a picture of a board shows its embeds' pictures, not their live boards", async ({ page }) => {
+		await openBoard(page, 'Music')
+		await boardOnScreen(page)
+		await page.evaluate(() => {
+			const rich = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Only live' }] }] }
+			;(window as unknown as { editor: CameraEditor }).editor.createShapes([{ type: 'geo', x: 0, y: 0, props: { w: 300, h: 200, richText: rich } }])
+		})
+		await backToList(page)
+		await openBoard(page, 'Meta')
+		await embed(page, 'Music')
+		await expect(page.locator(LIVE)).toContainText('Only live')
+
+		// What the board's preview is made with: the embed copied from the page, its live board left out.
+		const exported = await page.evaluate(async () => {
+			const editor = (window as unknown as { editor: CameraEditor }).editor
+			const embed = editor.getCurrentPageShapes().find((s) => s.type === 'node.boardEmbed')!
+			return (await editor.getSvg([embed.id]))?.outerHTML ?? ''
+		})
+		expect(exported).toContain('foreignObject')
+		expect(exported).not.toContain('Only live')
+	})
+
 	test("an embedded board's own embeds are its pictures", async ({ page }) => {
 		await openBoard(page, 'Meta')
 		await drawBoxes(page)
@@ -240,5 +263,38 @@ test.describe('board embeds', () => {
 		await expect(page.locator(`${EMBED} .lb-embed__picker`)).toBeVisible()
 		await page.keyboard.press('Escape')
 		await expect(page.locator(`${EMBED} .lb-embed__picker`)).toHaveCount(0)
+	})
+})
+
+async function centre(locator: import('@playwright/test').Locator): Promise<[number, number]> {
+	const box = (await locator.boundingBox())!
+	return [box.x + box.width / 2, box.y + box.height / 2]
+}
+
+test.describe('board embeds on a phone', () => {
+	test("an embed's name opens its board; there is nothing to enter", async ({ page }) => {
+		await gotoFresh(page)
+		await skipFirstRunDemo(page)
+		await createBoard(page, 'Music')
+		await createBoard(page, 'Meta')
+		await openBoard(page, 'Meta')
+		await embed(page, 'Music')
+		// Made on a computer, looked at on a phone (the layout follows the width, docs/mobile-plan.md).
+		await page.setViewportSize({ width: 390, height: 844 })
+		// The editor measures its element on a timer; measure it now, then bring the embed into view.
+		await page.evaluate(() => {
+			const editor = (window as unknown as { editor: { updateViewportScreenBounds(): void; zoomToFit(): void } }).editor
+			editor.updateViewportScreenBounds()
+			editor.zoomToFit()
+		})
+
+		const name = page.locator(`${EMBED} .lb-embed__name--link`)
+		await expect(name).toHaveText('Music')
+		// The name is the way in, so no Open button beside it; Change stays.
+		await expect(page.locator(`${EMBED} .lb-embed__open`, { hasText: 'Open' })).toHaveCount(0)
+		await page.mouse.dblclick(...(await centre(page.locator(`${EMBED} .lb-embed__window`).first())))
+		await expect(page.locator('.lb-embed[data-entered]')).toHaveCount(0)
+		await name.click()
+		await expect(page.locator('.lb-pill__current')).toContainText('Music')
 	})
 })

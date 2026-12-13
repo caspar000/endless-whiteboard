@@ -51,6 +51,13 @@ export function Phone(_props: SectionProps) {
 					star, rename, share, move and delete.
 				</p>
 			</Section>
+
+			<Section title="Boards inside boards">
+				<p>
+					A board embedded in a board shows as it does on a computer, but there is no working inside it
+					here: tap the board’s name above the box to open that board.
+				</p>
+			</Section>
 		</>
 	)
 }

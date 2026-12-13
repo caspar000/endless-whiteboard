@@ -126,6 +126,14 @@ a link card.
 Double-clicking empty canvas is tldraw's default action. Double-clicking the active board's tab
 renames it.
 
+**Boards inside boards** (`node.boardEmbed`, `canvas/boardEmbed/`, docs/metaboard-plan.md) — a board
+can hold other boards as resizable boxes, from ⌘K's *Embed board…*, a tab dragged down onto the board,
+or the node picker's **Board**. An embed big enough on screen draws its board live, and double-clicking
+it works on that board in place: the dock becomes the embedded board's, Esc deselects and then leaves,
+a click outside leaves. Small embeds and those past the first six show the board's preview picture. On
+a phone the board's name above an embed opens it. Embeds are core, not an extension: the node is in
+node-kit, and the app gives it its look through `setBoardEmbedView`.
+
 **Notes on paper** — a sticky note looks like one: flat paper with the crease of its glued strip and
 a soft shadow where it lifts off the board. The row above the sticky button switches to a **pinned
 note**, a larger note held up by a push pin, for the thing on a board that should stand out. Both
@@ -223,6 +231,9 @@ together. Every card owns its layout: save one under a name (saved layouts follo
 it to a selection, copy and paste a card's layout from the right-click menu, or apply it to every
 card on the board with exactly the same properties ("Apply to matching"), and each card gets a copy. An agent reads and writes layouts as the same YAML (`property.layout`, `property.set-layout`).
 See `docs/property-display-plan.md`.
+
+One core type ships outside any extension: `node.boardEmbed`, a board shown inside another (see
+**Boards inside boards** above). It can't be turned off.
 
 Two legacy types (`node.item`, `node.rollup`) remain registered but hidden: store migrations rewrite
 them into notes-with-properties and tables the first time an old board loads.
@@ -805,6 +816,19 @@ its preview is drawn. A preview draws at most the board's 120 largest shapes: th
 a card's size the rest are specks. A hidden board's host is `visibility: hidden`, which a copy of a shape would carry, so the exporter
 makes each shape visible for the moment it reads it (`shown` in canvas-editor's `exportShapeFromDom`);
 without that, previews come out as empty paper.
+
+**An embedded board is a second editor inside the embed's shape** (`canvas/boardEmbed/LiveBoard.tsx`).
+It runs on an in-memory store mirrored from the board's own (`mirrorStore.ts`): the open tab's store
+when the board is open, otherwise one it loads itself under its own session id, so it never moves the
+board's camera. Its element is counter-scaled (`scale(1 / (outer zoom × node scale))`) and its camera
+zoom multiplied back, so text stays sharp at any zoom; tldraw measures its element only once a second,
+so the embed calls `updateViewportScreenBounds` itself. While an embed is entered the outer editor
+keeps `isFocused`: clearing it runs `editor.complete()` (`defaultSideEffects`), which ends the editing
+that *is* the entering. `focusedEditorOf` tells the keymap and the palette which editor has the keys.
+At most six embeds are live (`liveBudget.ts`), the largest on screen first and none narrower than 200
+px, plus the one entered; an embedded editor's own embeds are always pictures, and a board can't show
+itself. A preview of a board leaves the live board out (`data-export-skip`) and shows the embed's
+picture under it.
 
 **The shape type id is `node.markdown`, but the product calls it a Note.** Renaming a persisted type
 id needs a store-scoped migration rewriting every record, for a cosmetic gain. `NOTE_NODE_TYPE`

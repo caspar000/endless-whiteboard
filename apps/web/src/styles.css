@@ -52,6 +52,9 @@
 	/* The dimmer behind a modal surface (the command palette). Unlike every other token here it does
 	   *not* flip between themes — a scrim's job is to push the app back, which only a dark wash does. */
 	--lb-backdrop: rgb(0 0 0 / 55%);
+	/* Around a board embed being worked inside (canvas/boardEmbed/): the rest of the board, pushed back.
+	   Dark needs more of it to read at all. */
+	--lb-embed-veil: rgb(0 0 0 / 45%);
 	/* Text-selection fill, in the note editor and anywhere else CodeMirror renders. */
 	--lb-selection: rgb(108 140 255 / 35%);
 	/* Two elevations. Dark mode can lean on heavy black; light mode needs far lower alpha or the
@@ -210,6 +213,7 @@
  */
 :root[data-theme='light'],
 [data-lb-theme='light'] {
+	--lb-embed-veil: rgb(0 0 0 / 18%);
 	--lb-bg: #ebebee;
 	--lb-bg-raised: #f5f5f7;
 	--lb-surface: #ffffff;
@@ -20770,6 +20774,19 @@ textarea.lb-zsource__field {
 .lb-embed__open:hover {
 	background: var(--lb-surface-hover);
 }
+/* On a phone the board's name is the way into it: a tap opens the board. */
+.lb-embed__name--link {
+	pointer-events: all;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-decoration: underline;
+	text-decoration-color: var(--lb-border-strong);
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
 .lb-embed__window {
 	position: absolute;
 	inset: 0;
@@ -20911,7 +20928,7 @@ textarea.lb-zsource__field {
 }
 .lb-embed[data-entered] .lb-embed__window {
 	overflow: hidden;
-	box-shadow: 0 0 0 100000px var(--lb-embed-veil, rgb(0 0 0 / 0.18));
+	box-shadow: 0 0 0 100000px var(--lb-embed-veil);
 }
 .lb-embed[data-entered] .lb-embed__window::after {
 	box-shadow: inset 0 0 0 3px var(--lb-accent);

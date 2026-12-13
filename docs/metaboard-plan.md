@@ -95,4 +95,16 @@ the user to try it.
    - Edits made from an embed of a local board that isn't open in a tab update its "last edited" time
      when you leave, so its preview is redrawn the next time it opens.
 4. **Surfaces and polish.** Help, README, the phone rules, the dark theme, e2e specs, the board's own
-   preview drawing its embeds as their pictures.
+   preview drawing its embeds as their pictures. Built:
+   - Help has a page of its own (Core ideas → Boards in boards), rows in Shortcuts, a Board tile in the
+     Overview's node grid and a section on the Phone page. The README has a paragraph under Board, a
+     line under Nodes & extensions and one under Things worth knowing.
+   - On a phone the board's name above an embed is a link that opens the board. Open is left out, Change
+     stays, and there is nothing to enter.
+   - The veil around an entered embed is a theme token, darker in dark.
+   - The exporter leaves out any element marked `data-export-skip`. The live board is marked, so a
+     board's preview shows its embeds' pictures.
+   - Still open: server boards have no e2e spec. A local board edited through an embed, not open in a
+     tab, gets a new preview only once it is opened. Two embeds of the same closed server board open
+     two connections. A board's preview drawn in the other theme shows its embeds' pictures in the
+     theme they were drawn in.

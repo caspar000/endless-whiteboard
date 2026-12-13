@@ -12,10 +12,13 @@ import { isSharedWithMe, type BoardMeta } from '../../boards/boardIndex'
 import { BoardThumbnail } from '../../app/BoardCard'
 import { BoardBadge } from '../../app/boardLook/BoardBadge'
 import { embeddableBoards, getEmbedHost, useEmbedHost } from './embedHost'
+import { liveEmbeds } from './liveBudget'
+import { LiveBoard } from './LiveBoard'
 
 /**
  * An embed as it looks on the board (docs/metaboard-plan.md): a label above the box naming the board,
- * and the board's preview picture inside it. Phase 2 draws the board itself there.
+ * and the board inside it, live while the budget allows (`liveBudget.ts`) and its preview picture
+ * otherwise.
  */
 export function BoardEmbedView({ shape, isEditing, editor }: NodeComponentProps<BoardEmbedProps>) {
 	const host = useEmbedHost()
@@ -28,6 +31,7 @@ export function BoardEmbedView({ shape, isEditing, editor }: NodeComponentProps<
 		() => editor.getHoveredShapeId() === shape.id || editor.getSelectedShapeIds().includes(shape.id),
 		[editor, shape.id]
 	)
+	const live = useSettled(useValue('lifeboard:embed-live', () => liveEmbeds(editor).get().has(shape.id), [editor, shape.id]))
 
 	// Drawn with the dock's tool, an embed is born selected and empty: go straight to picking its board.
 	useEffect(() => {
@@ -60,7 +64,12 @@ export function BoardEmbedView({ shape, isEditing, editor }: NodeComponentProps<
 	} else if (boardId === currentId) {
 		body = <Placeholder icon={<LayoutDashboard size={22} strokeWidth={1.5} />} title="This board" />
 	} else if (board) {
-		body = <BoardThumbnail board={board} />
+		body = (
+			<>
+				<BoardThumbnail board={board} />
+				{live && <LiveBoard outer={editor} shapeId={shape.id} board={board} />}
+			</>
+		)
 	} else if (current && isSharedWithMe(current)) {
 		body = <Placeholder icon={<Lock size={20} strokeWidth={1.75} />} title="Private board" />
 	} else if (host.loading || !current) {
@@ -103,6 +112,20 @@ export function BoardEmbedView({ shape, isEditing, editor }: NodeComponentProps<
 			<div className="lb-embed__window">{body}</div>
 		</div>
 	)
+}
+
+/**
+ * `wanted`, once it has held for a moment: an embed zoomed past on the way somewhere doesn't load its
+ * board, and one that dips under the budget for a moment doesn't drop it.
+ */
+function useSettled(wanted: boolean): boolean {
+	const [settled, setSettled] = useState(wanted)
+	useEffect(() => {
+		if (wanted === settled) return
+		const timer = setTimeout(() => setSettled(wanted), wanted ? 150 : 1500)
+		return () => clearTimeout(timer)
+	}, [wanted, settled])
+	return settled
 }
 
 function Placeholder({ icon, title, children }: { icon?: ReactNode; title: string; children?: ReactNode }) {

@@ -69,7 +69,7 @@ import { useKeyboardInset, usePhone } from './usePhone'
 import { monthOf, today, weekOf } from '../daily/model'
 import { startPhotoSync } from '../daily/photos'
 import { UpdateToast } from '../pwa/UpdateToast'
-import { embeddableBoards, insertBoardEmbed, setEmbedHost } from '../canvas/boardEmbed'
+import { embeddableBoards, insertBoardEmbed, setEmbedHost, setOpenBoardStore } from '../canvas/boardEmbed'
 
 /** The daily page, loaded the first time it is opened: a board needs none of it. */
 const JournalScreen = lazy(() => import('../daily/JournalScreen'))
@@ -1055,6 +1055,7 @@ export function App() {
 	onBoardEditorNow.current = (board, editor) => {
 		if (editor) {
 			editors.current.set(board.id, editor)
+			setOpenBoardStore(board.id, editor.store)
 			// A board whose preview is current isn't drawn again when it closes, unless it
 			// is changed.
 			const listed = boardsRef.current.find((b) => b.id === board.id) ?? board
@@ -1073,6 +1074,7 @@ export function App() {
 			editor.setSafeInsets(insetsFor(board.id))
 		} else {
 			editors.current.delete(board.id)
+			setOpenBoardStore(board.id, null)
 			if (drawingThumbnail.current === board.id) stopDrawingThumbnail.current?.()
 			syncAgentContext()
 		}

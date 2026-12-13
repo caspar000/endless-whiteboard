@@ -2,11 +2,16 @@ import { T } from '@lifeboard/canvas'
 import { LayoutDashboard } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { emptyPropsMigrations } from '../../migrations'
+import { nodeScale } from '../../nodeScale'
 import type { NodeComponentProps, NodeDefinition, NodeShape } from '../../registry'
 
 export const BOARD_EMBED_TYPE = 'node.boardEmbed'
 
-/** Where an embed looks at its board from, in that board's page space. */
+/**
+ * Where an embed looks at its board from: the board's page point at the box's top-left corner, and
+ * how many of the box's own units one of the board's takes. The box's units are its size before any
+ * Shift-scale, so scaling the box zooms what it shows with it.
+ */
 export interface BoardEmbedCamera {
 	x: number
 	y: number
@@ -31,6 +36,8 @@ export interface BoardEmbedView {
 	Component: ComponentType<NodeComponentProps<BoardEmbedProps>>
 	/** The board's name, for pickers, tables and ⌘K's `@`. */
 	label?: (boardId: string) => string | undefined
+	/** The window a live embed fits its board's content in, while it has no camera of its own. */
+	fittedCamera?: (shapeId: string) => BoardEmbedCamera | undefined
 }
 
 let view: BoardEmbedView | null = null
@@ -69,4 +76,17 @@ export const boardEmbedNodeDefinition: NodeDefinition<BoardEmbedProps> = {
 	// What it shows changes without its element changing (a preview redrawn, later a live board).
 	gpu: false,
 	getLabel: (shape) => view?.label?.(shape.props.boardId),
+	/*
+	 * A plain resize grows the window at the same zoom, its content staying where it is on the board, so
+	 * an embed that was fitting its content keeps the window it had. Shift-scale leaves the camera as it
+	 * is: the box's own units grow, and the board in it with them.
+	 */
+	onResized(initial, next) {
+		const camera = initial.props.camera ?? view?.fittedCamera?.(initial.id)
+		if (!camera) return undefined
+		const scale = nodeScale(initial)
+		if (nodeScale({ meta: next.meta ?? initial.meta }) !== scale) return { camera }
+		const k = camera.z * scale
+		return { camera: { x: camera.x + (initial.x - next.x) / k, y: camera.y + (initial.y - next.y) / k, z: camera.z } }
+	},
 }

@@ -186,6 +186,11 @@ export interface NodeDefinition<Props extends object = object> {
 	 */
 	onDoubleClick?: (ctx: { editor: Editor; shape: TLShape }) => boolean
 	/**
+	 * Props to change as the node is resized, given the shape as the drag began and the box it has now
+	 * (its scale in `meta` when Shift is held). A board embed keeps its window's zoom this way.
+	 */
+	onResized?: (initial: NodeShape<Props>, next: { x: number; y: number; meta?: Partial<Record<string, unknown>> }) => Partial<Props> | undefined
+	/**
 	 * Every handle scales both axes: the node is a picture, and a picture with the wrong proportions is
 	 * not a smaller picture.
 	 *
@@ -393,6 +398,12 @@ export function createNodeShapeUtil<Props extends object>(
 		}
 
 		override onResize(shape: TLBaseBoxShape, info: TLResizeInfo<TLBaseBoxShape>) {
+			const resized = this.resize(shape, info)
+			const extra = def.onResized?.(shape as unknown as Shape, resized)
+			return extra ? { ...resized, props: { ...resized.props, ...extra } } : resized
+		}
+
+		private resize(shape: TLBaseBoxShape, info: TLResizeInfo<TLBaseBoxShape>) {
 			/*
 			 * Shift held while dragging a handle scales the node rather than resizing it (DARK-7): the box
 			 * and its content grow together, as a sticky note's do. See `nodeScale.ts`.

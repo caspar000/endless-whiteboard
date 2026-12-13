@@ -20880,3 +20880,21 @@ textarea.lb-zsource__field {
 :root[data-lb-embedding] * {
 	cursor: copy !important;
 }
+
+/* A live embed's board (canvas/boardEmbed/LiveBoard.tsx): sized and counter-scaled from code, under the
+   edge, on its own paper: no size until its editor is up, so the preview picture shows until then.
+   Read-only until it can be entered, so it takes no pointer events. */
+.lb-embed__live {
+	position: absolute;
+	top: 0;
+	left: 0;
+	transform-origin: 0 0;
+	pointer-events: none;
+	background-color: var(--lb-canvas);
+}
+.lb-embed__live * {
+	pointer-events: none !important;
+}
+.lb-embed__window::after {
+	z-index: 1;
+}

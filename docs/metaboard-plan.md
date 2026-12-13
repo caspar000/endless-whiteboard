@@ -57,10 +57,15 @@ the user to try it.
   store. The app already runs up to 8 editors at once for the tabs, and `focusOnly` in `App.tsx` hands
   the keyboard to one of them; entering an embed is the same handover.
 - The board you are on is drawn under a CSS transform (its camera). An editor drawn inside that transform
-  measures its viewport with `getBoundingClientRect` and would be off by the outer zoom, so the live
-  inner editor is drawn in screen space above the board, placed over the embed's box and clipped to it,
-  rather than inside the shape's element.
-- An embed of a board already mounted in a tab uses that board's store rather than opening a second one.
+  measures its viewport with `getBoundingClientRect` and would be off by the outer zoom. So the live
+  editor sits inside the embed's element under the inverse of the board's zoom and the box's
+  Shift-scale: its element is as big on screen as its size says, and the zoom goes to its camera. It
+  stays in the board's order of shapes, so a sticky laid over an embed is drawn over it. tldraw measures
+  its element only once a second, so the embed tells it whenever the box moves or resizes.
+- An embed's editor runs on an in-memory copy of its board's store, kept in step with it
+  (`mirrorStore.ts`), because sharing the store would share its camera. The copy is taken from the
+  board's tab when it has one open. Otherwise the embed loads the board itself: a local one from this
+  device's database under a session of its own, a server one over its own socket.
 
 ## Phases
 
@@ -70,7 +75,11 @@ the user to try it.
    deleted board, a private one and the board itself, resize and scale. Double-click (tldraw's editing
    state) shows the picker to swap the board until phase 3 makes it enter; Open opens it.
 2. **Live, read-only.** The inner editor drawn and clipped over the embed, its paper, the saved camera,
-   the live budget, the preview picture past depth 1, the store shared with an open tab.
+   the live budget, the preview picture past depth 1, the store shared with an open tab. Built: an
+   embed fits its board's content until it is resized, which saves the window it had. A board in a
+   tab behind the one in front has no live embeds. An embed waits 150 ms before going live and 1.5 s
+   before going back to the picture, so zooming past one doesn't load its board. An imported board
+   that hasn't been opened yet shows its picture.
 3. **Entering.** Double-click to enter, Esc or a click outside to leave (entering is the embed's editing
    state, so the select tool already does both); tools, keys and the wheel follow
    focus; undo per board; the accent border, the pill, the dimming; edit rights checked.

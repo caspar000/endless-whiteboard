@@ -82,6 +82,17 @@ the user to try it.
    that hasn't been opened yet shows its picture.
 3. **Entering.** Double-click to enter, Esc or a click outside to leave (entering is the embed's editing
    state, so the select tool already does both); tools, keys and the wheel follow
-   focus; undo per board; the accent border, the pill, the dimming; edit rights checked.
+   focus; undo per board; the accent border, the pill, the dimming; edit rights checked. Built:
+   - Swapping the board moved from double-click to a Change button beside Open. Both sit above the box's
+     right corner, clear of the selection toolbar.
+   - Esc lets go of a selection inside first, then leaves. Switching tabs leaves too.
+   - The embed's editor mounts its tldraw UI only while entered: its keyboard shortcuts, clipboard and
+     text toolbar. Its dock is drawn in the place the board's own dock leaves for it (a portal).
+   - The board around an entered embed keeps its focus flag. An editor that loses it completes what it
+     is doing, and that would end the editing that entering is. The embed's editor takes the page's
+     focus, and the first editor to handle a key marks it, so the outer one skips it.
+   - Pans and zooms inside are saved on the embed, outside the board's undo history.
+   - Edits made from an embed of a local board that isn't open in a tab update its "last edited" time
+     when you leave, so its preview is redrawn the next time it opens.
 4. **Surfaces and polish.** Help, README, the phone rules, the dark theme, e2e specs, the board's own
    preview drawing its embeds as their pictures.

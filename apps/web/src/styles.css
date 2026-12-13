@@ -20719,7 +20719,7 @@ textarea.lb-zsource__field {
 	position: absolute;
 	bottom: 100%;
 	left: 0;
-	max-width: 100%;
+	right: 0;
 	display: flex;
 	align-items: center;
 	gap: 6px;
@@ -20745,6 +20745,12 @@ textarea.lb-zsource__field {
 .lb-embed__name {
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+/* Over the box's right corner, clear of the selection toolbar centred above it. */
+.lb-embed__actions {
+	display: flex;
+	gap: 4px;
+	margin-left: auto;
 }
 .lb-embed__open {
 	pointer-events: all;
@@ -20883,7 +20889,7 @@ textarea.lb-zsource__field {
 
 /* A live embed's board (canvas/boardEmbed/LiveBoard.tsx): sized and counter-scaled from code, under the
    edge, on its own paper: no size until its editor is up, so the preview picture shows until then.
-   Read-only until it can be entered, so it takes no pointer events. */
+   It takes pointer events only while entered. */
 .lb-embed__live {
 	position: absolute;
 	top: 0;
@@ -20892,8 +20898,39 @@ textarea.lb-zsource__field {
 	pointer-events: none;
 	background-color: var(--lb-canvas);
 }
-.lb-embed__live * {
+.lb-embed:not([data-entered]) .lb-embed__live * {
 	pointer-events: none !important;
+}
+.lb-embed[data-entered] .lb-embed__live {
+	pointer-events: all;
+}
+/* The embed being worked inside stands above the board, which dims around it. The veil is the window's
+   own shadow, so it covers everything around the box and nothing in it. */
+.tl-shape.lb-shape--entered {
+	z-index: 100000 !important;
+}
+.lb-embed[data-entered] .lb-embed__window {
+	overflow: hidden;
+	box-shadow: 0 0 0 100000px var(--lb-embed-veil, rgb(0 0 0 / 0.18));
+}
+.lb-embed[data-entered] .lb-embed__window::after {
+	box-shadow: inset 0 0 0 3px var(--lb-accent);
+}
+.lb-embed[data-entered] .lb-embed__label {
+	color: var(--lb-accent);
+}
+.lb-embed__hint {
+	color: var(--lb-text-faint);
+	font-weight: 400;
+}
+/* Where an entered embed's dock stands in for the board's own (CanvasToolbar.tsx). */
+.lb-dock-slot {
+	display: contents;
+}
+/* An entered embed shows its board's UI only as its dock, which is drawn elsewhere. */
+.lb-embed__live .tlui-layout__top,
+.lb-embed__live .tlui-layout__bottom {
+	display: none;
 }
 .lb-embed__window::after {
 	z-index: 1;

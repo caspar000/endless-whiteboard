@@ -70,6 +70,7 @@ import { monthOf, today, weekOf } from '../daily/model'
 import { startPhotoSync } from '../daily/photos'
 import { UpdateToast } from '../pwa/UpdateToast'
 import { embeddableBoards, insertBoardEmbed, setEmbedHost, setOpenBoardStore } from '../canvas/boardEmbed'
+import { focusedEditorOf, getEnteredEmbed } from '../canvas/boardEmbed/entered'
 
 /** The daily page, loaded the first time it is opened: a board needs none of it. */
 const JournalScreen = lazy(() => import('../daily/JournalScreen'))
@@ -431,7 +432,23 @@ export function App() {
 	 * tldraw's document listeners, so clearing just the flag is the whole of what the palette needs.
 	 */
 	const focusOnly = (activeId: string | null, keepEditing = false) => {
+		// An embed being worked inside is left with its board, unless the palette is only open over it.
+		const entered = getEnteredEmbed()
+		if (entered && !keepEditing && entered.outer !== (activeId ? editors.current.get(activeId) : undefined)) {
+			entered.outer.setEditingShape(null)
+		}
 		for (const [id, editor] of editors.current) {
+			/*
+			 * Inside an embed the keyboard is its board's (canvas/boardEmbed/LiveBoard.tsx). The board around
+			 * it keeps its own flag: an editor that loses it completes what it was doing, and what it is
+			 * doing is the embed being entered. Its keys stop at the embed's editor, which has them first.
+			 */
+			const focused = focusedEditorOf(editor)
+			if (focused !== editor) {
+				if (id !== activeId || keepEditing) focused.updateInstanceState({ isFocused: false })
+				else if (!focused.getIsFocused()) focused.focus({ focusContainer: false })
+				continue
+			}
 			if (id !== activeId) {
 				if (keepEditing) editor.updateInstanceState({ isFocused: false })
 				else editor.blur()
@@ -1014,7 +1031,7 @@ export function App() {
 	 */
 	const getCommandContext = useCallback(
 		(): CommandContext => ({
-			editor: activeBoardId ? (editors.current.get(activeBoardId) ?? null) : null,
+			editor: activeBoardId ? focusedEditorOrNull(editors.current.get(activeBoardId)) : null,
 			view: route.view,
 		}),
 		[activeBoardId, route.view]
@@ -1365,4 +1382,9 @@ export function App() {
 			</div>
 		</CanvasPrefsProvider>
 	)
+}
+
+/** The editor commands act on for a board: an entered embed's, or the board's own. */
+function focusedEditorOrNull(editor: Editor | undefined): Editor | null {
+	return editor ? focusedEditorOf(editor) : null
 }

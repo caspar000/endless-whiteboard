@@ -58,7 +58,7 @@ test.describe('board embeds', () => {
 		await createBoard(page, 'Meta')
 	})
 
-	test('⌘K embeds a board picked by name, double-click swaps it, Open opens it', async ({ page }) => {
+	test('⌘K embeds a board picked by name, Change swaps it, Open opens it', async ({ page }) => {
 		await openBoard(page, 'Meta')
 		await page.keyboard.press('ControlOrMeta+Shift+k')
 		await page.keyboard.type('Embed board')
@@ -75,21 +75,13 @@ test.describe('board embeds', () => {
 		await expect(page.locator(`${EMBED} .lb-embed__label`)).toContainText('Music')
 		expect(await countShapes(page, 'node.boardEmbed')).toBe(1)
 
-		const box = (await page.locator(`${EMBED} .lb-embed__window`).boundingBox())!
-		// The editor lets go of the ⌘ and Shift of ⌘⇧K 150 ms after a pointer move without them, and letting
-		// go of Shift puts ⌘ back until the next move; a double-click before then edits nothing. A hand on
-		// a mouse is always moving, so only a test meets this.
-		for (const dx of [0, 2]) {
-			await page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2)
-			await page.waitForTimeout(250)
-		}
-		await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
-		// The board it shows comes first.
+		// Change shows the picker again, the board it shows first.
+		await page.locator(`${EMBED} .lb-embed__open`, { hasText: 'Change' }).click()
 		await expect(picker.locator('.lb-embed__option').first()).toHaveText('Music')
 		await page.keyboard.press('Escape')
 		await expect(picker).toHaveCount(0)
 
-		await page.locator(`${EMBED} .lb-embed__open`).click()
+		await page.locator(`${EMBED} .lb-embed__open`, { hasText: 'Open' }).click()
 		await expect(page.locator('.lb-tabs__tab--active .lb-tabs__label')).toHaveText('Music')
 	})
 
@@ -166,5 +158,87 @@ test.describe('board embeds', () => {
 		// Music, live in Meta, shows its embed of Meta as a picture.
 		await expect(page.locator(`${LIVE} .lb-embed`)).toHaveCount(1)
 		await expect(page.locator(`${LIVE} .lb-embed__live`)).toHaveCount(0)
+	})
+
+	test('double-click enters an embed: the dock, undo and new shapes are its board\'s; Esc leaves', async ({ page }) => {
+		await openBoard(page, 'Music')
+		await drawBoxes(page)
+		await backToList(page)
+		await openBoard(page, 'Meta')
+		await embed(page, 'Music')
+		await expect(page.locator(`${LIVE} .tl-shape`)).toHaveCount(2)
+
+		const box = (await page.locator(`${EMBED} .lb-embed__window`).first().boundingBox())!
+		const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+		// See the first test: the palette leaves ⌘ and Shift held until the pointer has moved twice.
+		for (const dx of [0, 2]) {
+			await page.mouse.move(middle.x + dx, middle.y)
+			await page.waitForTimeout(250)
+		}
+		await page.mouse.dblclick(middle.x, middle.y)
+		const entered = page.locator('.lb-embed[data-entered]')
+		await expect(entered).toHaveCount(1)
+		await expect(entered.locator('.lb-embed__label')).toContainText('Editing Music')
+
+		// The dock is the embed's: a sticky drawn with it lands on Music, not on Meta.
+		await page.locator('.lb-board-host:not([data-hidden]) [data-testid="tools.note"]').click()
+		await page.mouse.click(box.x + box.width * 0.85, box.y + box.height * 0.8)
+		await expect(page.locator(`${LIVE} .tl-shape`)).toHaveCount(3)
+		expect(await countShapes(page, 'note')).toBe(0)
+
+		// Undo is Music's too.
+		await page.keyboard.press('Escape')
+		await page.keyboard.press('ControlOrMeta+z')
+		await expect(page.locator(`${LIVE} .tl-shape`)).toHaveCount(2)
+		await page.keyboard.press('ControlOrMeta+Shift+z')
+		await expect(page.locator(`${LIVE} .tl-shape`)).toHaveCount(3)
+
+		// Esc lets go of the selection, then of the embed.
+		for (let i = 0; i < 4 && (await entered.count()); i++) await page.keyboard.press('Escape')
+		await expect(entered).toHaveCount(0)
+		expect(await countShapes(page, 'note')).toBe(0)
+
+		// The sticky is on Music itself.
+		await page.locator('.lb-tabs__tab', { hasText: 'Music' }).click()
+		await boardOnScreen(page)
+		await expect.poll(() => countShapes(page, 'note')).toBe(1)
+	})
+
+	test('the wheel moves an entered embed\'s window, a click outside leaves, and Change picks another board', async ({ page }) => {
+		await openBoard(page, 'Music')
+		await drawBoxes(page)
+		await backToList(page)
+		await openBoard(page, 'Meta')
+		await embed(page, 'Music')
+		await expect(page.locator(`${LIVE} .tl-shape`)).toHaveCount(2)
+
+		const box = (await page.locator(`${EMBED} .lb-embed__window`).first().boundingBox())!
+		const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+		for (const dx of [0, 2]) {
+			await page.mouse.move(middle.x + dx, middle.y)
+			await page.waitForTimeout(250)
+		}
+		await page.mouse.dblclick(middle.x, middle.y)
+		await expect(page.locator('.lb-embed[data-entered]')).toHaveCount(1)
+		// Inside, the wheel moves Music's window, which the embed keeps.
+		await page.mouse.wheel(0, 200)
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const editor = (window as unknown as { editor: CameraEditor }).editor
+					const embed = editor.getCurrentPageShapes().find((s) => s.type === 'node.boardEmbed')!
+					return (embed.props.camera as { y: number } | null)?.y
+				})
+			)
+			.toBeLessThan(0)
+
+		await page.mouse.click(box.x - 40, box.y + 20)
+		await expect(page.locator('.lb-embed[data-entered]')).toHaveCount(0)
+
+		await page.mouse.click(middle.x, middle.y)
+		await page.locator(`${EMBED} .lb-embed__open`, { hasText: 'Change' }).first().click()
+		await expect(page.locator(`${EMBED} .lb-embed__picker`)).toBeVisible()
+		await page.keyboard.press('Escape')
+		await expect(page.locator(`${EMBED} .lb-embed__picker`)).toHaveCount(0)
 	})
 })

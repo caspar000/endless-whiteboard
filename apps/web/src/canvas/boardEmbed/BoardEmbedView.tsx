@@ -12,13 +12,15 @@ import { isSharedWithMe, type BoardMeta } from '../../boards/boardIndex'
 import { BoardThumbnail } from '../../app/BoardCard'
 import { BoardBadge } from '../../app/boardLook/BoardBadge'
 import { embeddableBoards, getEmbedHost, useEmbedHost } from './embedHost'
-import { liveEmbeds } from './liveBudget'
+import { usePhone } from '../../app/usePhone'
+import { pickingEmbed } from './entered'
+import { isEmbeddedEditor, liveEmbeds } from './liveBudget'
 import { LiveBoard } from './LiveBoard'
 
 /**
  * An embed as it looks on the board (docs/metaboard-plan.md): a label above the box naming the board,
  * and the board inside it, live while the budget allows (`liveBudget.ts`) and its preview picture
- * otherwise.
+ * otherwise. Double-click enters it, to work on its board in place.
  */
 export function BoardEmbedView({ shape, isEditing, editor }: NodeComponentProps<BoardEmbedProps>) {
 	const host = useEmbedHost()
@@ -33,6 +35,20 @@ export function BoardEmbedView({ shape, isEditing, editor }: NodeComponentProps<
 	)
 	const live = useSettled(useValue('lifeboard:embed-live', () => liveEmbeds(editor).get().has(shape.id), [editor, shape.id]))
 
+	/*
+	 * Editing an embed is working inside its board (phase 3), or picking a board for it: when it has
+	 * none, or after "Change board". A board that can't be shown, an embed inside an embedded board, and
+	 * a phone (docs/mobile-plan.md) have nothing to enter.
+	 */
+	const phone = usePhone()
+	const picking = useValue('lifeboard:embed-picking', () => pickingEmbed.get() === shape.id, [shape.id])
+	const enterable = !!board && boardId !== currentId && !phone && !isEmbeddedEditor(editor)
+	const entered = isEditing && enterable && !picking
+	useEffect(() => {
+		if (isEditing && boardId && !enterable && !picking) editor.setEditingShape(null)
+		if (!isEditing && picking) pickingEmbed.set(null)
+	}, [isEditing, boardId, enterable, picking, editor])
+
 	// Drawn with the dock's tool, an embed is born selected and empty: go straight to picking its board.
 	useEffect(() => {
 		if (shape.props.boardId === '' && editor.getOnlySelectedShape()?.id === shape.id && !editor.getEditingShapeId()) {
@@ -43,7 +59,7 @@ export function BoardEmbedView({ shape, isEditing, editor }: NodeComponentProps<
 	}, [])
 
 	let body
-	if (isEditing) {
+	if (isEditing && (!boardId || picking)) {
 		body = <BoardPicker editor={editor} shape={shape} boards={embeddableBoards(host.boards, current)} shared={!!current && isSharedWithMe(current)} />
 	} else if (!boardId) {
 		body = (
@@ -67,7 +83,7 @@ export function BoardEmbedView({ shape, isEditing, editor }: NodeComponentProps<
 		body = (
 			<>
 				<BoardThumbnail board={board} />
-				{live && <LiveBoard outer={editor} shapeId={shape.id} board={board} />}
+				{(live || entered) && <LiveBoard outer={editor} shapeId={shape.id} board={board} entered={entered} />}
 			</>
 		)
 	} else if (current && isSharedWithMe(current)) {
@@ -90,22 +106,44 @@ export function BoardEmbedView({ shape, isEditing, editor }: NodeComponentProps<
 	}
 
 	return (
-		<div className="lb-embed" data-editing={isEditing ? '' : undefined}>
+		<div className="lb-embed" data-editing={isEditing ? '' : undefined} data-entered={entered ? '' : undefined}>
 			{board && boardId !== currentId && (
 				<div className="lb-embed__label">
 					<BoardBadge board={board} className="lb-embed__badge" />
-					<span className="lb-embed__name">{board.name}</span>
-					{active && (
-						<button
-							type="button"
-							className="lb-embed__open"
-							title="Open board"
-							onPointerDown={stopEventPropagation}
-							onClick={() => host.open(board.id)}
-						>
-							Open
-							<ArrowUpRight size={13} strokeWidth={2} aria-hidden="true" />
-						</button>
+					{entered ? (
+						<span className="lb-embed__name">
+							Editing {board.name}
+							<span className="lb-embed__hint"> · Esc to leave</span>
+						</span>
+					) : (
+						<span className="lb-embed__name">{board.name}</span>
+					)}
+					{active && !entered && !isEditing && (
+						<span className="lb-embed__actions">
+							<button
+								type="button"
+								className="lb-embed__open"
+								title="Open board"
+								onPointerDown={stopEventPropagation}
+								onClick={() => host.open(board.id)}
+							>
+								Open
+								<ArrowUpRight size={13} strokeWidth={2} aria-hidden="true" />
+							</button>
+							<button
+								type="button"
+								className="lb-embed__open"
+								title="Show another board here"
+								onPointerDown={stopEventPropagation}
+								onClick={() => {
+									pickingEmbed.set(shape.id)
+									editor.select(shape.id)
+									editor.setEditingShape(shape.id)
+								}}
+							>
+								Change
+							</button>
+						</span>
 					)}
 				</div>
 			)}

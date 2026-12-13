@@ -3,7 +3,8 @@ import { computed, getGpuScene, type Computed, type Editor, type TLShapeId } fro
 
 /**
  * Which embeds on a board draw their board live (docs/metaboard-plan.md, "Live budget"): those on
- * screen and wider than `MIN_LIVE_PX`, the largest first, at most `MAX_LIVE`. The rest show the
+ * screen and wider than `MIN_LIVE_PX`, the largest first, at most `MAX_LIVE`, and always the one being
+ * worked inside. The rest show the
  * board's preview picture, with no editor behind it. None on a board that isn't shown (a tab behind
  * the one in front), and none in an embedded board's own editor: past the first level, every embed is
  * a picture, so a board can't draw itself forever.
@@ -46,7 +47,11 @@ export function liveEmbeds(editor: Editor): Computed<ReadonlySet<TLShapeId>> {
 				candidates.push({ id, area: bounds.w * bounds.h })
 			}
 			candidates.sort((a, b) => b.area - a.area)
-			return new Set(candidates.slice(0, MAX_LIVE).map((c) => c.id))
+			const live = new Set(candidates.slice(0, MAX_LIVE).map((c) => c.id))
+			// The one being worked inside, whatever its size.
+			const editing = editor.getEditingShapeId()
+			if (editing && ids.includes(editing)) live.add(editing)
+			return live
 		},
 		{ isEqual: (a, b) => a.size === b.size && [...a].every((id) => b.has(id)) }
 	)

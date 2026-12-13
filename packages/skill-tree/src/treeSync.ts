@@ -6,7 +6,7 @@ import { isDraft, isSkill, isTree, SKILL_TYPE, TREE_TYPE, type SkillShape, type 
 import { drawMounts, drawPrerequisites } from './tree/ops'
 import { applyViews, frameView, planIsEmpty, planViews, refreshStale, curveSkillArrows, routeLaidOut } from './tree/viewSync'
 import { contentsOf } from './tree/view'
-import { boardTrees, treeGraph, type ViewContents } from './views'
+import { boardTrees, treeGraph, viewStart, type ViewContents } from './views'
 import { sizeOfKind } from './skill/definition'
 import {
 	getTreeDef,
@@ -232,19 +232,20 @@ export function syncBoard(editor: Editor): void {
 	const views = shapes.filter((s): s is TreeShape => isTree(s) && !!s.props.treeId && !dead.has(s.id))
 	const view = planViews(editor, views, new Set(removals.map((s) => s.id)))
 	for (const treeId of view.trees) redraw.add(treeId)
+	const graph = treeGraph(boardTrees(editor))
 	// A tree whose nodes require another tree's draws those arrows too, so it redraws with that tree.
 	if (redraw.size) {
-		const graph = treeGraph(boardTrees(editor))
 		for (const e of graph.prerequisites) {
 			const from = graph.nodes.get(e.from)?.treeId
 			const to = graph.nodes.get(e.to)?.treeId
 			if (from && to && from !== to && redraw.has(from)) redraw.add(to)
 		}
 	}
-	// A node is as big as its kind: the Mastery node, the middle of it all, large; every other the same.
+	// A node is as big as its kind, and the node a view starts from (You, a tree's root) as big as You.
+	const starts = new Set(views.map((h) => viewStart(graph, h.props)))
 	const resizes = [...byTree.values()].flat().flatMap((s) => {
 		const kind = updates.find((u) => u.shape.id === s.id)?.def.kind ?? s.props.kind
-		const size = sizeOfKind(kind)
+		const size = sizeOfKind(kind, starts.has(s.props.nodeId))
 		const b = editor.getShapePageBounds(s.id)
 		if (!b || (Math.abs(b.w - size) < 0.5 && Math.abs(b.h - size) < 0.5)) return []
 		return [{ id: s.id, type: SKILL_TYPE, x: s.x + (b.w - size) / 2, y: s.y + (b.h - size) / 2, props: { w: size, h: size } }]

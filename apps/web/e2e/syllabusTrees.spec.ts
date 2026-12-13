@@ -66,6 +66,25 @@ const skillNames = (page: Page) =>
 			.sort()
 	)
 
+/** How wide each skill node is, by name, rounded. */
+const skillSizes = (page: Page) =>
+	page.evaluate(() => {
+		const editor = (
+			window as unknown as {
+				editor: {
+					getCurrentPageShapes(): { id: string; type: string; props: { name?: string } }[]
+					getShapePageBounds(id: string): { w: number } | undefined
+				}
+			}
+		).editor
+		return Object.fromEntries(
+			editor
+				.getCurrentPageShapes()
+				.filter((s) => s.type === 'node.skill')
+				.map((s) => [s.props.name ?? '', Math.round(editor.getShapePageBounds(s.id)?.w ?? 0)])
+		)
+	})
+
 const treeHeaders = (page: Page) => countShapes(page, 'node.skillTree')
 
 test('a syllabus arrives as lists, and its tree is made, shown and deleted when asked', async ({ page }) => {
@@ -96,6 +115,8 @@ test('a syllabus arrives as lists, and its tree is made, shown and deleted when 
 	// Shown when asked, and deleted from the board (and the vault) with one command.
 	await command(page, 'Show a skill tree on this board', 'Film Craft')
 	await expect.poll(() => skillNames(page)).toContain('Editing')
+	// Its root is as big as You, not as a skill node, so it isn't dwarfed by what grows from it.
+	await expect.poll(() => skillSizes(page)).toMatchObject({ Film: 380, Editing: 150, You: 380, Practical: 210 })
 	await command(page, 'Delete a skill tree', 'Film Craft')
 	await expect.poll(() => skillNames(page)).toEqual(['Mental', 'Physical', 'Practical', 'Social', 'Spiritual', 'You'])
 	await expect.poll(() => treeHeaders(page)).toBe(1)

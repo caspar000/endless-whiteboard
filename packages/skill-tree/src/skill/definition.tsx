@@ -12,13 +12,14 @@ import { getLayoutConfig } from '../tree/layoutConfig'
 
 export const SKILL_SIZE = 150
 /**
- * How big a skill node of this kind is drawn: the middle of the tree ("you") large, like the class
- * portrait at the middle of Path of Exile's tree; a pillar, the root of one area of life, bigger than
- * a skill node. From the layout settings (tree/layoutConfig.ts).
+ * How big a skill node of this kind is drawn: the middle of the tree large, like the class portrait
+ * at the middle of Path of Exile's tree; a pillar, the root of one area of life, bigger than a skill
+ * node. The middle is You on Mastery and the node a view starts from (`start`) on any other tree, so
+ * every tree's root is as big as You. From the layout settings (tree/layoutConfig.ts).
  */
-export function sizeOfKind(kind: string): number {
+export function sizeOfKind(kind: string, start = false): number {
 	const c = getLayoutConfig()
-	return Math.max(1, kind === 'mastery' ? c.masterySize : kind === 'pillar' ? c.pillarSize : c.skillSize)
+	return Math.max(1, start || kind === 'mastery' ? c.masterySize : kind === 'pillar' ? c.pillarSize : c.skillSize)
 }
 
 const versions = createShapePropsMigrationIds(SKILL_TYPE, { AddIcon: 1, AddPicture: 2 })

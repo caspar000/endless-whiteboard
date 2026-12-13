@@ -177,11 +177,12 @@ export function applyViews(editor: Editor, plan: ViewPlan): ViewContents[] {
 		const b = header && editor.getShapePageBounds(header.id)
 		return { x: b?.center.x ?? 0, y: (b?.maxY ?? 0) + 200 }
 	}
+	const starts = new Set(plan.views.map((v) => viewStart(graph, v.header.props)))
 	editor.createShapes([
 		...plan.createSkills.map(({ treeId, def }) => {
 			created.add(def.nodeId)
 			const at = near(treeId)
-			const size = sizeOfKind(def.kind)
+			const size = sizeOfKind(def.kind, starts.has(def.nodeId))
 			return {
 				id: createShapeId(),
 				type: SKILL_TYPE,

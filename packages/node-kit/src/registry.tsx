@@ -142,6 +142,8 @@ export interface NodeDefinition<Props extends object = object> {
 	type: string
 	/** Shown in the toolbar and menus — the UI is registry-driven, never per-type hardcoded (§7). */
 	label: string
+	/** The ⌘K command that adds one, when "Add <label>" is not what to call it. */
+	insertTitle?: string
 	/** Single character or short glyph for the toolbar button. */
 	icon: string
 	/**

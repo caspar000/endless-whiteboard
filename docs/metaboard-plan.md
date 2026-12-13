@@ -1,0 +1,78 @@
+# Boards inside boards
+
+A board can hold other boards as embeds. An embed is a resizable box that shows another board; double-click it
+to work inside that board without leaving the one you are on. The user keeps a board per activity (music,
+film, literature, balisong) and wants one board that shows them all, with sticky notes and the rest of the
+tools around them. "Metaboard" is the user's word for such a board, not a product term.
+
+Agreed with the user on 2026-12-13, after a grilling session. Built in four phases, stopping after each for
+the user to try it.
+
+## Decisions
+
+- **Built in, not an extension.** The embed is a core node type (`node.boardEmbed`), registered by node-kit
+  with no owning extension, like the retired item and rollup types: always on, never in Settings →
+  Extensions, and in the server's schema with no extra wiring. Its drawing comes from the app, which
+  knows the boards (`setBoardEmbedView`).
+- **Any board can embed boards.** No board kind, no badge.
+- **What it shows: the inner board, editable in place.** One editor per board, as the tabs already run
+  them; the inner board's editor is drawn inside the embed, and the dock, keys and wheel go to whichever
+  board has focus. A single editor holding both boards would mean splitting one store across sync rooms,
+  so it is not on the table.
+- **Focus moves by entering.** Double-click an embed to enter it; Esc or a click outside leaves. While
+  inside, its border takes the accent colour and grows thicker, a pill reads "Editing *name* · Esc to
+  leave", and the board around it dims a little. Until entered, an embed is a shape like any other.
+- **New shapes land where focus is.** Inside an entered embed, a sticky goes on the inner board; outside,
+  on the board you are on. Shapes laid over an embed from outside are not attached to it.
+- **Dragging a shape across the edge is not in the first version.** Copy and paste between the two works.
+- **Undo follows focus**, one history per board.
+- **The window is saved on the embed.** It starts fit to the inner board's content, and what you pan or
+  zoom to while inside stays with that embed (`camera` in its props), so two embeds of one board can
+  show different parts. The board's own camera is never moved by it.
+- **Resize, as every node does.** A plain drag grows the window at the same zoom; Shift-drag scales it,
+  the inner zoom growing with the box (`lifeboard:scale`).
+- **Its own paper.** The inner board is drawn on its own dotted paper and colour, so the edge between
+  the two boards is plain, and so is where a new sticky will land.
+- **The label** sits above the top-left corner, as a frame's does: the board's icon and name, and an
+  Open button on hover that opens the board in its tab.
+- **Nesting.** Embeds in an embedded board show its preview picture, never a live board, counted from the
+  board you opened; entering an embed does not change that. So a loop can't happen; an embed of the board
+  it is on shows a placeholder.
+- **Live budget.** An embed is live while on screen and over about 200 px across; otherwise it shows the
+  board's preview picture and its editor unmounts. At most 6 live at once, the largest first; the entered
+  one always. The number is a starting point.
+- **Same vault only.** The picker lists the boards in the vault of the board you are on, so an embed
+  works on every device that opens it. An embed whose board is gone shows "Board deleted" with Remove.
+- **Access.** Someone who can see the board you are on but not the embedded one (a share link) sees
+  "Private board", nothing more. Entering needs edit rights on the inner board; a view-only one can be
+  entered to pan and zoom.
+- **Phone.** Embeds show, read-only. Tapping the label opens the board. No entering below 768 px.
+- **Search and the agent** see the embed as a shape named after its board, not what is inside it.
+- **Names.** "Board" in the dock, "Embed board…" in ⌘K.
+
+## How it fits what is there
+
+- Each board is its own store: its own IndexedDB database (local boards, kept in step between copies by
+  `TLLocalSyncClient`'s BroadcastChannel) or its own socket (server boards). An editor is tied to one
+  store. The app already runs up to 8 editors at once for the tabs, and `focusOnly` in `App.tsx` hands
+  the keyboard to one of them; entering an embed is the same handover.
+- The board you are on is drawn under a CSS transform (its camera). An editor drawn inside that transform
+  measures its viewport with `getBoundingClientRect` and would be off by the outer zoom, so the live
+  inner editor is drawn in screen space above the board, placed over the embed's box and clipped to it,
+  rather than inside the shape's element.
+- An embed of a board already mounted in a tab uses that board's store rather than opening a second one.
+
+## Phases
+
+1. **The embed, showing the preview picture.** The core node type and its props (`boardId`, `camera`), the
+   board picker shown in an empty embed (same vault, the current board left out), "Embed board…" in ⌘K
+   and the Board tile in the dock, dragging a tab onto the board, the label with Open, placeholders for a
+   deleted board, a private one and the board itself, resize and scale. Double-click (tldraw's editing
+   state) shows the picker to swap the board until phase 3 makes it enter; Open opens it.
+2. **Live, read-only.** The inner editor drawn and clipped over the embed, its paper, the saved camera,
+   the live budget, the preview picture past depth 1, the store shared with an open tab.
+3. **Entering.** Double-click to enter, Esc or a click outside to leave (entering is the embed's editing
+   state, so the select tool already does both); tools, keys and the wheel follow
+   focus; undo per board; the accent border, the pill, the dimming; edit rights checked.
+4. **Surfaces and polish.** Help, README, the phone rules, the dark theme, e2e specs, the board's own
+   preview drawing its embeds as their pictures.

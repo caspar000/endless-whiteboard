@@ -59,7 +59,7 @@ export function registerNodeCommands(): void {
 			{
 				// `node.markdown` → `node.markdown.insert`: the type is already namespaced.
 				id: `${def.type}.insert`,
-				title: `Add ${def.label.toLowerCase()}`,
+				title: def.insertTitle ?? `Add ${def.label.toLowerCase()}`,
 				group: INSERT_GROUP,
 				icon: def.toolbarIcon,
 				when: (ctx) => ctx.editor !== null,

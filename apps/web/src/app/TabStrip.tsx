@@ -32,19 +32,31 @@ function Slope({ side }: { side: 'left' | 'right' }) {
 /** How far a press moves before it is a drag rather than a click, in px. */
 const DRAG_THRESHOLD = 5
 
+/** How far below the row a dragged label has to go before letting go embeds its board, in px. */
+const BELOW_ROW = 24
+
 /**
  * Dragging a label along the row. The row reorders as the pointer passes the middle of a neighbour, so
  * the labels' stacking and slopes stay right throughout. Listened for on the window: a label moved in
  * the DOM loses pointer capture.
  */
-function useTabDrag(onMove: (id: string, index: number) => void) {
+function useTabDrag(onMove: (id: string, index: number) => void, onDropBelow: (id: string, x: number, y: number) => void) {
 	const [dragging, setDragging] = useState<string | null>(null)
+	/** The label is held over the board below the row, where letting go embeds it. */
+	const [below, setBelow] = useState(false)
 	const labels = useRef(new Map<string, HTMLElement>())
 	const press = useRef<{ id: string; x: number; moved: boolean } | null>(null)
 	// The click a drag ends with is not a click on the label.
 	const swallowClick = useRef(false)
 	const moveRef = useRef(onMove)
 	moveRef.current = onMove
+	const dropRef = useRef(onDropBelow)
+	dropRef.current = onDropBelow
+	/** Past the foot of the lowest label by this much, a drag has left the row for the board. */
+	const isBelow = (y: number) => {
+		const bottoms = [...labels.current.values()].map((el) => el.getBoundingClientRect().bottom)
+		return bottoms.length > 0 && y > Math.max(...bottoms) + BELOW_ROW
+	}
 
 	useEffect(() => {
 		const onPointerMove = (e: globalThis.PointerEvent) => {
@@ -55,6 +67,10 @@ function useTabDrag(onMove: (id: string, index: number) => void) {
 				held.moved = true
 				setDragging(held.id)
 			}
+			const nowBelow = isBelow(e.clientY)
+			setBelow(nowBelow)
+			// Over the board the row keeps its order: the label is on its way to becoming an embed.
+			if (nowBelow) return
 			// The labels in row order, without the one being dragged: it lands after every one whose middle
 			// the pointer has passed.
 			const others = [...labels.current.entries()]
@@ -63,13 +79,16 @@ function useTabDrag(onMove: (id: string, index: number) => void) {
 				.sort((a, b) => a.left - b.left)
 			moveRef.current(held.id, others.filter((rect) => rect.left + rect.width / 2 < e.clientX).length)
 		}
-		const onPointerUp = () => {
-			if (press.current?.moved) {
+		const onPointerUp = (e: globalThis.PointerEvent) => {
+			const held = press.current
+			if (held?.moved) {
 				swallowClick.current = true
 				setTimeout(() => (swallowClick.current = false))
+				if (e.type === 'pointerup' && isBelow(e.clientY)) dropRef.current(held.id, e.clientX, e.clientY)
 			}
 			press.current = null
 			setDragging(null)
+			setBelow(false)
 		}
 		window.addEventListener('pointermove', onPointerMove)
 		window.addEventListener('pointerup', onPointerUp)
@@ -80,6 +99,11 @@ function useTabDrag(onMove: (id: string, index: number) => void) {
 			window.removeEventListener('pointercancel', onPointerUp)
 		}
 	}, [])
+
+	// The cursor says a drop here embeds, wherever over the page the pointer is.
+	useEffect(() => {
+		document.documentElement.toggleAttribute('data-lb-embedding', dragging !== null && below)
+	}, [dragging, below])
 
 	return {
 		dragging,
@@ -125,7 +149,8 @@ function TabIcon({ tab, board }: { tab: Tab; board: BoardMeta | null | undefined
  * the board shows between the two. The first label meets the window edge square, and "+" sits after
  * the last label's slope.
  *
- * Drag a label along the row to move it (a split's moves whole); right-click a tab for its menu;
+ * Drag a label along the row to move it (a split's moves whole), or down onto a board to embed its board
+ * there; right-click a tab for its menu;
  * middle-click closes it. Double-clicking the active board's name renames the board in place.
  */
 export function TabStrip({
@@ -138,6 +163,7 @@ export function TabStrip({
 	onChange,
 	onNew,
 	onRename,
+	onDropOnBoard,
 }: {
 	boards: BoardMeta[]
 	tabs: TabsState
@@ -150,10 +176,18 @@ export function TabStrip({
 	onChange: (change: (state: TabsState) => TabsState) => void
 	onNew: () => void
 	onRename: (boardId: string, name: string) => void
+	/** A label dragged down onto a board and let go there, at that point on screen (docs/metaboard-plan.md). */
+	onDropOnBoard?: (tab: Tab, x: number, y: number) => void
 }) {
 	const [renaming, setRenaming] = useState<string | null>(null)
 	const [menu, setMenu] = useState<{ tab: Tab; x: number; y: number; page: 'main' | 'split' } | null>(null)
-	const { dragging, handlersFor, swallowsClick } = useTabDrag((id, index) => onChange((state) => moveTab(state, id, index)))
+	const { dragging, handlersFor, swallowsClick } = useTabDrag(
+		(id, index) => onChange((state) => moveTab(state, id, index)),
+		(id, x, y) => {
+			const tab = tabs.tabs.find((t) => t.id === id)
+			if (tab) onDropOnBoard?.(tab, x, y)
+		}
+	)
 
 	const byId = new Map(boards.map((b) => [b.id, b]))
 	/** A board tab's board, `null` while the index doesn't know it (its tab isn't shown), `undefined` for other tabs. */

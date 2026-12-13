@@ -20704,3 +20704,179 @@ textarea.lb-zsource__field {
 .lb-demo__feedopen {
 	background: var(--lb-accent-tint);
 }
+
+/*
+ * A board embedded in a board (canvas/boardEmbed/, docs/metaboard-plan.md): the board's name above the
+ * box, as a frame's label sits, and the board inside on its own paper, clipped to the frame radius.
+ */
+.lb-embed {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	font-family: var(--lb-font);
+}
+.lb-embed__label {
+	position: absolute;
+	bottom: 100%;
+	left: 0;
+	max-width: 100%;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 24px;
+	margin-bottom: 4px;
+	color: var(--lb-text-dim);
+	font-size: 13px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+.lb-embed__badge {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	border-radius: 4px;
+	display: grid;
+	place-items: center;
+}
+.lb-embed__badge svg {
+	width: 11px;
+	height: 11px;
+}
+.lb-embed__name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.lb-embed__open {
+	pointer-events: all;
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	height: 22px;
+	padding: 0 6px 0 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 999px;
+	background: var(--lb-surface);
+	color: var(--lb-text);
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+.lb-embed__open:hover {
+	background: var(--lb-surface-hover);
+}
+.lb-embed__window {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	border-radius: var(--lb-shape-radius, 0);
+	background-color: var(--lb-thumb-paper);
+	background-image: radial-gradient(var(--lb-dot) 1px, transparent 1px);
+	background-size: 14px 14px;
+}
+/* The edge, over whatever the window shows. */
+.lb-embed__window::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	box-shadow: inset 0 0 0 1px var(--lb-border-strong);
+	pointer-events: none;
+}
+.lb-embed[data-editing] .lb-embed__window::after {
+	box-shadow: inset 0 0 0 2px var(--lb-accent);
+}
+.lb-embed__window .lb-card__placeholder {
+	background: none;
+}
+.lb-embed__placeholder {
+	width: 100%;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 16px;
+	color: var(--lb-text-faint);
+	font-size: 13px;
+	text-align: center;
+}
+.lb-embed__placeholder-title {
+	color: var(--lb-text-dim);
+	font-weight: 500;
+}
+.lb-embed__action {
+	pointer-events: all;
+	height: 28px;
+	padding: 0 12px;
+	border: 1px solid var(--lb-border);
+	border-radius: 8px;
+	background: var(--lb-surface);
+	color: var(--lb-text);
+	font: inherit;
+	cursor: pointer;
+}
+.lb-embed__action:hover {
+	background: var(--lb-surface-hover);
+}
+.lb-embed__picker {
+	pointer-events: all;
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 10px;
+	background: var(--lb-surface);
+}
+.lb-embed__search {
+	flex: none;
+	height: 32px;
+	padding: 0 10px;
+	border: 1px solid var(--lb-border);
+	border-radius: 8px;
+	background: var(--lb-bg-raised);
+	color: var(--lb-text);
+	font: inherit;
+	font-size: 13px;
+	outline: none;
+}
+.lb-embed__search:focus {
+	border-color: var(--lb-accent);
+}
+.lb-embed__list {
+	flex: 1;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	overflow-y: auto;
+}
+.lb-embed__option {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	height: 32px;
+	padding: 0 8px;
+	border: none;
+	border-radius: 6px;
+	background: none;
+	color: var(--lb-text);
+	font: inherit;
+	font-size: 13px;
+	text-align: left;
+	cursor: pointer;
+}
+.lb-embed__option[data-active] {
+	background: var(--lb-accent-tint);
+}
+.lb-embed__empty {
+	padding: 8px;
+	color: var(--lb-text-faint);
+	font-size: 13px;
+}
+/* A tab dragged down over a board: letting go embeds its board there (TabStrip.tsx). */
+:root[data-lb-embedding] * {
+	cursor: copy !important;
+}

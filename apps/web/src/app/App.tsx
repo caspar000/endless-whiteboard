@@ -69,6 +69,7 @@ import { useKeyboardInset, usePhone } from './usePhone'
 import { monthOf, today, weekOf } from '../daily/model'
 import { startPhotoSync } from '../daily/photos'
 import { UpdateToast } from '../pwa/UpdateToast'
+import { embeddableBoards, insertBoardEmbed, setEmbedHost } from '../canvas/boardEmbed'
 
 /** The daily page, loaded the first time it is opened: a board needs none of it. */
 const JournalScreen = lazy(() => import('../daily/JournalScreen'))
@@ -549,6 +550,34 @@ export function App() {
 	const openBoard = useCallback(
 		async (board: BoardMeta) => openBoardById(board.id),
 		[openBoardById]
+	)
+
+	// What the board embeds on every canvas read: the boards they can show, and how to open one.
+	useEffect(() => {
+		setEmbedHost({ boards: api.boards, loading: api.loading, open: (id) => void openBoardById(id) })
+	}, [api.boards, api.loading, openBoardById])
+
+	/**
+	 * A tab let go over a board: that board gets an embed of the tab's board where it was dropped. The
+	 * board under the pointer, not the active one, so either side of a split can take it. A hidden board
+	 * is `visibility: hidden`, which `elementFromPoint` passes over.
+	 */
+	const embedTabAt = useCallback(
+		(tab: Tab, x: number, y: number) => {
+			if (tab.route.view !== 'board') return
+			const embedded = tab.route.boardId
+			const target = document.elementFromPoint(x, y)
+			if (!target) return
+			for (const [boardId, editor] of editors.current) {
+				if (!editor.getContainer().contains(target)) continue
+				const current = api.boards.find((b) => b.id === boardId)
+				if (embeddableBoards(api.boards, current).some((b) => b.id === embedded)) {
+					insertBoardEmbed(editor, embedded, editor.screenToPage({ x, y }))
+				}
+				return
+			}
+		},
+		[api.boards]
 	)
 
 	/**
@@ -1271,6 +1300,7 @@ export function App() {
 						onChange={setTabs}
 						onNew={newTab}
 						onRename={(id, name) => void api.rename(id, name)}
+						onDropOnBoard={embedTabAt}
 					/>
 				)}
 

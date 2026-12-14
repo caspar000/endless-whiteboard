@@ -27,7 +27,7 @@ import {
 	readPropertyRegistry,
 	extensionClipboardHooks,
 } from '@lifeboard/node-kit'
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
 	Tldraw,
 	createShapeId,
@@ -43,6 +43,7 @@ import {
 	useValue,
 	tipTapDefaultExtensions,
 	type TLAnyShapeUtilConstructor,
+	atom,
 	computed,
 	createPresenceStateDerivation,
 	type Signal,
@@ -361,23 +362,34 @@ function SyncedBoard(props: BoardProps) {
 	const createCache = useCallback((): SyncCache<TLRecord> => indexedDbSyncCache<TLRecord>(boardId), [boardId])
 	const store = useSyncedStore({ uri: syncUri(boardId), createStore, createCache, getPresence })
 
+	/**
+	 * The store as the canvas takes it: the same object for as long as the store is. The hook answers
+	 * with a new one whenever the count of unsent edits moves, twice for every keystroke on a board (one
+	 * edit up, then confirmed), and handing that on drew the whole board again each time.
+	 */
+	const live = store.status === 'synced-remote' ? store.store : undefined
+	const canvasStore = useMemo(
+		() => (live ? { status: 'synced-remote' as const, connectionStatus: 'online' as const, store: live } : undefined),
+		[live]
+	)
+	// Its standing with the server goes to the pill in the corner alone, which follows this signal.
+	const sync = useMemo(() => atom<SyncState>('lifeboard:board-sync', { online: true, unsent: 0, refused: 0 }), [])
+	const viewOnly = props.board.role === 'view'
+	useLayoutEffect(() => {
+		if (store.status !== 'synced-remote') return
+		sync.set({ online: store.connectionStatus === 'online', unsent: store.unsent, refused: store.refused, viewOnly })
+	}, [store, viewOnly, sync])
+
 	if (store.status === 'loading') return <OpeningServerBoard />
 	if (store.status === 'error') {
 		return <div className="lb-board__loading">This board could not be opened from the server: {store.error.message}</div>
 	}
-	return (
-		<BoardCanvas
-			{...props}
-			store={store}
-			shapeUtils={shapeUtils}
-			sync={{
-				online: store.connectionStatus === 'online',
-				unsent: store.unsent,
-				refused: store.refused,
-				viewOnly: props.board.role === 'view',
-			}}
-		/>
-	)
+	return <BoardCanvas {...props} store={canvasStore!} shapeUtils={shapeUtils} sync={sync} />
+}
+
+/** A server board's status in its corner, drawn again as its standing changes; the board isn't. */
+function BoardSyncPill({ sync }: { sync: Signal<SyncState> }) {
+	return <SyncStatusPill {...useValue(sync)} />
 }
 
 /**
@@ -411,7 +423,11 @@ function OpeningServerBoard() {
 	)
 }
 
-function BoardCanvas({
+/**
+ * Memoised: its props stay the same from one render of the shell or of `SyncedBoard` to the next, and
+ * drawing it again goes through every shape on the board.
+ */
+const BoardCanvas = memo(function BoardCanvas({
 	board,
 	seedDemo = false,
 	onEditor,
@@ -422,7 +438,7 @@ function BoardCanvas({
 	/** A synced board's store. Without one the board persists to IndexedDB itself. */
 	store?: TLStoreWithStatus
 	/** A synced board's standing with the server, for the status in its corner. */
-	sync?: SyncState
+	sync?: Signal<SyncState>
 	shapeUtils?: TLAnyShapeUtilConstructor[]
 }) {
 	const platform = usePlatform()
@@ -701,12 +717,12 @@ function BoardCanvas({
 			</Tldraw>
 			{/* The board's quiet statuses, side by side in its corner. */}
 			<div className="lb-board-pills">
-				{sync && <SyncStatusPill {...sync} />}
+				{sync && <BoardSyncPill sync={sync} />}
 				{editor && <BoardPreparingPill editor={editor} />}
 			</div>
 		</div>
 	)
-}
+})
 
 /**
  * Keeps the board index's `updatedAt` fresh without writing on every keystroke: the store fires

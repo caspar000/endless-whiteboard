@@ -9619,108 +9619,118 @@ export class Editor extends EventEmitter<TLEventMap> {
 			},
 		}
 
-		const unorderedShapeElements = (
-			await Promise.all(
-				renderingShapes.map(async ({ id, opacity, index, backgroundIndex }) => {
-					// Don't render the frame if we're only exporting a single frame
-					if (id === singleFrameShapeId) return []
+		const drawShape = async ({ id, opacity, index, backgroundIndex }: (typeof renderingShapes)[number]) => {
+			// Don't render the frame if we're only exporting a single frame
+			if (id === singleFrameShapeId) return []
 
-					const shape = this.getShape(id)!
+			const shape = this.getShape(id)
+			// Deleted since the picture was started, which a paced one leaves time for.
+			if (!shape) return []
 
-					if (this.isShapeOfType<TLGroupShape>(shape, 'group')) return []
+			if (this.isShapeOfType<TLGroupShape>(shape, 'group')) return []
 
-					const util = this.getShapeUtil(shape)
+			const util = this.getShapeUtil(shape)
 
-					let shapeSvgElement = await util.toSvg?.(shape, exportContext)
-					let backgroundSvgElement = await util.toBackgroundSvg?.(shape, exportContext)
+			let shapeSvgElement = await util.toSvg?.(shape, exportContext)
+			let backgroundSvgElement = await util.toBackgroundSvg?.(shape, exportContext)
 
-					// wrap the shapes in groups so we can apply properties without overwriting ones from the shape util
-					if (shapeSvgElement) {
-						const outerElement = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-						outerElement.appendChild(shapeSvgElement)
-						shapeSvgElement = outerElement
-					}
+			// wrap the shapes in groups so we can apply properties without overwriting ones from the shape util
+			if (shapeSvgElement) {
+				const outerElement = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+				outerElement.appendChild(shapeSvgElement)
+				shapeSvgElement = outerElement
+			}
 
-					if (backgroundSvgElement) {
-						const outerElement = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-						outerElement.appendChild(backgroundSvgElement)
-						backgroundSvgElement = outerElement
-					}
+			if (backgroundSvgElement) {
+				const outerElement = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+				outerElement.appendChild(backgroundSvgElement)
+				backgroundSvgElement = outerElement
+			}
 
-					// A shape drawn in HTML with no export of its own: what it shows on the canvas.
-					if (!shapeSvgElement && !backgroundSvgElement) {
-						const fromDom = await exportShapeFromDom(this, shape, exportContext)
-						if (fromDom) {
-							shapeSvgElement = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-							shapeSvgElement.appendChild(fromDom)
-						}
-					}
+			// A shape drawn in HTML with no export of its own: what it shows on the canvas.
+			if (!shapeSvgElement && !backgroundSvgElement) {
+				const fromDom = await exportShapeFromDom(this, shape, exportContext)
+				if (fromDom) {
+					shapeSvgElement = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+					shapeSvgElement.appendChild(fromDom)
+				}
+			}
 
-					if (!shapeSvgElement && !backgroundSvgElement) {
-						const bounds = this.getShapePageBounds(shape)!
-						const elm = window.document.createElementNS('http://www.w3.org/2000/svg', 'rect')
-						elm.setAttribute('width', bounds.width + '')
-						elm.setAttribute('height', bounds.height + '')
-						elm.setAttribute('fill', theme.solid)
-						elm.setAttribute('stroke', theme.grey.pattern)
-						elm.setAttribute('stroke-width', '1')
-						shapeSvgElement = elm
-					}
+			if (!shapeSvgElement && !backgroundSvgElement) {
+				const bounds = this.getShapePageBounds(shape)!
+				const elm = window.document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+				elm.setAttribute('width', bounds.width + '')
+				elm.setAttribute('height', bounds.height + '')
+				elm.setAttribute('fill', theme.solid)
+				elm.setAttribute('stroke', theme.grey.pattern)
+				elm.setAttribute('stroke-width', '1')
+				shapeSvgElement = elm
+			}
 
-					let pageTransform = this.getShapePageTransform(shape)!.toCssString()
-					if ('scale' in shape.props) {
-						if (shape.props.scale !== 1) {
-							pageTransform = `${pageTransform} scale(${shape.props.scale}, ${shape.props.scale})`
-						}
-					}
+			let pageTransform = this.getShapePageTransform(shape)!.toCssString()
+			if ('scale' in shape.props) {
+				if (shape.props.scale !== 1) {
+					pageTransform = `${pageTransform} scale(${shape.props.scale}, ${shape.props.scale})`
+				}
+			}
 
-					shapeSvgElement?.setAttribute('transform', pageTransform)
-					backgroundSvgElement?.setAttribute('transform', pageTransform)
-					shapeSvgElement?.setAttribute('opacity', opacity + '')
-					backgroundSvgElement?.setAttribute('opacity', opacity + '')
+			shapeSvgElement?.setAttribute('transform', pageTransform)
+			backgroundSvgElement?.setAttribute('transform', pageTransform)
+			shapeSvgElement?.setAttribute('opacity', opacity + '')
+			backgroundSvgElement?.setAttribute('opacity', opacity + '')
 
-					// Create svg mask if shape has a frame as parent
-					const pageMask = this.getShapeMask(shape.id)
-					if (pageMask) {
-						// Create a clip path and add it to defs
-						const clipPathEl = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath')
-						defs.appendChild(clipPathEl)
-						const id = uniqueId()
-						clipPathEl.id = id
+			// Create svg mask if shape has a frame as parent
+			const pageMask = this.getShapeMask(shape.id)
+			if (pageMask) {
+				// Create a clip path and add it to defs
+				const clipPathEl = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath')
+				defs.appendChild(clipPathEl)
+				const id = uniqueId()
+				clipPathEl.id = id
 
-						// Create a polyline mask that does the clipping
-						const mask = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-						mask.setAttribute('d', `M${pageMask.map(({ x, y }) => `${x},${y}`).join('L')}Z`)
-						clipPathEl.appendChild(mask)
+				// Create a polyline mask that does the clipping
+				const mask = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+				mask.setAttribute('d', `M${pageMask.map(({ x, y }) => `${x},${y}`).join('L')}Z`)
+				clipPathEl.appendChild(mask)
 
-						// Create group that uses the clip path and wraps the shape elements
-						if (shapeSvgElement) {
-							const outerElement = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-							outerElement.setAttribute('clip-path', `url(#${id})`)
-							outerElement.appendChild(shapeSvgElement)
-							shapeSvgElement = outerElement
-						}
+				// Create group that uses the clip path and wraps the shape elements
+				if (shapeSvgElement) {
+					const outerElement = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+					outerElement.setAttribute('clip-path', `url(#${id})`)
+					outerElement.appendChild(shapeSvgElement)
+					shapeSvgElement = outerElement
+				}
 
-						if (backgroundSvgElement) {
-							const outerElement = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-							outerElement.setAttribute('clip-path', `url(#${id})`)
-							outerElement.appendChild(backgroundSvgElement)
-							backgroundSvgElement = outerElement
-						}
-					}
+				if (backgroundSvgElement) {
+					const outerElement = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+					outerElement.setAttribute('clip-path', `url(#${id})`)
+					outerElement.appendChild(backgroundSvgElement)
+					backgroundSvgElement = outerElement
+				}
+			}
 
-					const elements = []
-					if (shapeSvgElement) {
-						elements.push({ zIndex: index, element: shapeSvgElement })
-					}
-					if (backgroundSvgElement) {
-						elements.push({ zIndex: backgroundIndex, element: backgroundSvgElement })
-					}
+			const elements = []
+			if (shapeSvgElement) {
+				elements.push({ zIndex: index, element: shapeSvgElement })
+			}
+			if (backgroundSvgElement) {
+				elements.push({ zIndex: backgroundIndex, element: backgroundSvgElement })
+			}
 
-					return elements
-				})
-			)
-		).flat()
+			return elements
+		}
+
+		let drawn: Awaited<ReturnType<typeof drawShape>>[]
+		if (opts.pace) {
+			drawn = []
+			for (const entry of renderingShapes) {
+				await opts.pace()
+				drawn.push(await drawShape(entry))
+			}
+		} else {
+			drawn = await Promise.all(renderingShapes.map(drawShape))
+		}
+		const unorderedShapeElements = drawn.flat()
 
 		await Promise.all(exportDefPromisesById.values())
 

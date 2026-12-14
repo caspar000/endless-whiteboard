@@ -30,7 +30,7 @@ async function freshBoard(page: Page) {
 	await skipFirstRunDemo(page)
 	await createBoard(page)
 	await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { editor?: unknown }).editor))).toBe(true)
-	await run(page, (editor) => editor.setCamera({ x: 0, y: 0, z: 1 }))
+	await run(page, (editor) => void editor.setCamera({ x: 0, y: 0, z: 1 }))
 }
 
 test('a right drag pans; a right click still opens the menu (I5)', async ({ page }) => {
@@ -92,7 +92,7 @@ test('a note has corner handles, and scales from them (B13)', async ({ page }) =
 
 test('a mouse press after a pen tap leaves pen mode and still selects', async ({ page }) => {
 	await freshBoard(page)
-	await run(page, (editor) => editor.createShapes([{ id: 'shape:g', type: 'geo', x: 100, y: 100 }]))
+	await run(page, (editor) => void editor.createShapes([{ id: 'shape:g', type: 'geo', x: 100, y: 100 }]))
 	const shape = await run(page, (editor) => editor.pageToScreen(editor.getShapePageBounds('shape:g').center))
 	const empty = await run(page, (editor) => editor.pageToScreen({ x: 600, y: 400 }))
 

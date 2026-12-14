@@ -18,6 +18,7 @@ import { loadCollections } from './app/collections'
 import { loadDaily } from './daily/store'
 import { journalExtension } from './daily/extension'
 import { installIconBridge } from './app/boardLook/iconBridge'
+import { installBoardEmbedView } from './canvas/boardEmbed'
 import { registerNodeCommands } from './canvas/insertNode'
 import { registerToolCommands } from './canvas/toolCommands'
 import { pushVaultSetting } from './server/serverVault'
@@ -40,6 +41,9 @@ registerExtension(journalExtension)
 
 // The board icons, lent to extensions (a skill node wears one). Installed before anything renders.
 installIconBridge()
+
+// Boards embedded in boards: node-kit owns the type, the app draws it (docs/metaboard-plan.md).
+installBoardEmbedView()
 
 // Projects the now-complete node registry onto the command table ("Add note", "Add table", …).
 // After the registrations above, deliberately: it reads what they just put there.

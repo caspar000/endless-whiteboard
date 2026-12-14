@@ -5,6 +5,7 @@ import {
 	Dices,
 	ListChecks,
 	Frame,
+	LayoutDashboard,
 	Image as ImageIcon,
 	MousePointer2,
 	NotepadText,
@@ -151,6 +152,7 @@ const DOCK_GROUPS: DockTool[][] = [
 const NODE_SAMPLE: { label: string; icon: ReactNode }[] = [
 	{ label: 'Note', icon: <NotepadText size={20} /> },
 	{ label: 'Table', icon: <Table size={20} /> },
+	{ label: 'Board', icon: <LayoutDashboard size={20} /> },
 	{ label: 'Book', icon: <BookOpen size={20} /> },
 	{ label: 'Quote', icon: <QuoteIcon size={20} /> },
 	{ label: 'Roll', icon: <Dices size={20} /> },

@@ -1,7 +1,79 @@
 # Canvas performance plan
 
-Status: Phases 1–5 done. Phase 6 and unmounting off-screen shapes are not needed yet; they wait in
+Status: Phases 1–5 and 7 done. Phase 6 and unmounting off-screen shapes are not needed yet; they wait in
 [#47](https://github.com/caspar000/endless-whiteboard/issues/47) with their measurements.
+
+### Phase 7, as built: the pauses
+
+Phases 1–5 made each gesture cheap. This one is about what got in a gesture's way: the app stuck for
+a moment, now and then, when switching boards, typing, zooming or panning. Nothing in a profile of a
+pan showed it, because the pan was not what was slow. Recording every task over 50 ms across a
+session (several boards open in tabs, bursts of input with pauses between, `e2e/lag.spec.ts`) did, and
+each pause had its own cause:
+
+- **A preview drawn a second and a half after the last input.** A board changed and then left for
+  another tab had its preview drawn from its hidden editor in one go: 450–700 ms of a busy page per
+  theme on a board of 400 shapes, and both themes are drawn. Whoever started typing or panning again
+  in that time waited for it. It is drawn a few shapes at a time now and stops while the user is doing
+  something (`backgroundWork.ts`, `TLSvgOptions.pace`). The steps that can't be split wait for 2.5 s of
+  quiet: the redraw in the other theme, before which the hidden board lets go of its shapes off screen
+  so few are left to redraw (`releaseHiddenShapes`), and the SVG becoming pixels (about 100 ms, most
+  of it the browser reading two megabytes of inline styles and embedded fonts).
+- **The first preview of a session asked the browser for its largest canvas**: `canvas-size` fills
+  canvases of up to 16,384 px a side, 540 ms. A canvas every browser makes (4,096 px a side) is no
+  longer asked about (`getCanvasMaxSizeFor`). A dropped image paid the same.
+- **The GPU layer came up on the first wheel event of every pan.** `auto` counted the shapes culling
+  keeps, and while the camera moves culling keeps half a screen more on every side. A board with 30
+  shapes on screen went over the budget of 64 for the length of each pan: the layer started, linking
+  its shaders in the wheel handler (130–270 ms), and went down again when the camera stopped. It counts
+  the screen itself now. Where the layer is rightly wanted, it stands by with its shaders linked off
+  the page's thread (`GpuScene.standby`, `KHR_parallel_shader_compile`).
+- **A board opening mounted every shape in one task**: 310–370 ms for 400 shapes, 690–860 ms for
+  1,000, each time a board was shown for the first time in a session. The shapes on screen mount with
+  it and the rest in turns (`Pacing` in `shapeElements.ts`).
+- **Eight boards open kept every shape of each mounted**: 317 MB of heap with eight boards of 1,000
+  shapes, and a collection of it stopped a pan for 190 ms. A board hidden for 20 s lets go of its
+  shapes off screen.
+- **Every render of the shell went through every board**, and a server board drew itself again twice
+  per keystroke for its count of unsent edits. Boards are memoised behind props that stay the same
+  (`BoardSlot`, `BoardCanvas`), and the count goes to the status pill through a signal.
+- **A note being typed into was read again by the GPU reader after every key**, each read laying the
+  page out. It is read once editing ends. And a preview drawn in the other theme no longer counts as
+  every shape of that board having changed, which had them all read again on the way back to it.
+- **An export drew on a GPU canvas and read it straight back**, 170–300 ms of waiting for the card. It
+  draws on a CPU canvas (`willReadFrequently`), under 50 ms.
+
+Longest stretch the page was held, in milliseconds, with the boards open in tabs on the server and a
+GTX 960 drawing (`--use-angle=gl-egl`). Each phase is bursts of input with pauses between them; a dash
+is no task over 50 ms.
+
+| Five boards of 400 shapes, production build | Before | After |
+|---|---|---|
+| A board shown for the first time in the session | 267–286 | 106–179 |
+| Switching between boards already shown | – | – |
+| The first wheel event of a pan (two pans in four) | 229–247 | – |
+| Zooming | 129 | 57 |
+| Typing into a sticky, dragging a note | – | – |
+| The preview of a board just edited, drawn behind another | 269, 353, 169, then 650 in one frame | 105, 57, 105, 56 |
+| And when: after the last input | 1.8 s | 2.7 s, and never during any |
+
+| Eight boards of 1,000 shapes, unminified build | Before | After |
+|---|---|---|
+| A board shown for the first time in the session | 690–734 | 180–194 |
+| Switching between boards already shown | 48 tasks over 50, up to 114 | – |
+| The first wheel event of a pan | 252 | 62 |
+| Zooming | 243 | 67 |
+| The preview of a board just edited | 433, 700 in one frame | 148 |
+| JS heap with all eight shown once | 317 MB | 111 MB once the hidden ones have let go |
+
+`e2e/pacedMount.spec.ts` holds the mounting to its rule, `gpuScene.test.tsx` the count, and
+`backgroundWork.test.ts` the waiting. The numbers above come from `LB_LAG=1 pnpm exec playwright test
+e2e/lag.spec.ts` run against a board of the kind that was slow, which is the way to look for the next
+one: a profile of one gesture shows the gesture, and the gesture was never what stuck.
+
+Not done: the first task of opening a board still works out every shape's geometry for culling, text
+measured in the page for each label (about 25 ms per 100 labelled shapes). Keeping the bounds between
+sessions, as the GPU snapshots are kept, would take most of what is left of opening a board.
 
 ### Phase 5, as built
 

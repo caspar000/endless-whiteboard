@@ -322,7 +322,7 @@ function MoveOverlay({
 	)
 }
 
-function BoardThumbnail({ board }: { board: BoardMeta }) {
+export function BoardThumbnail({ board }: { board: BoardMeta }) {
 	const platform = usePlatform()
 	const theme = useResolvedTheme()
 	// A server board's preview comes from the server, drawn by whichever device last had it open, at the

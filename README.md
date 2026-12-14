@@ -126,6 +126,14 @@ a link card.
 Double-clicking empty canvas is tldraw's default action. Double-clicking the active board's tab
 renames it.
 
+**Boards inside boards** (`node.boardEmbed`, `canvas/boardEmbed/`, docs/metaboard-plan.md) — a board
+can hold other boards as resizable boxes, from ⌘K's *Embed board…*, a tab dragged down onto the board,
+or the node picker's **Board**. An embed big enough on screen draws its board live, and double-clicking
+it works on that board in place: the dock becomes the embedded board's, Esc deselects and then leaves,
+a click outside leaves. Small embeds and those past the first six show the board's preview picture. On
+a phone the board's name above an embed opens it. Embeds are core, not an extension: the node is in
+node-kit, and the app gives it its look through `setBoardEmbedView`.
+
 **Notes on paper** — a sticky note looks like one: flat paper with the crease of its glued strip and
 a soft shadow where it lifts off the board. The row above the sticky button switches to a **pinned
 note**, a larger note held up by a push pin, for the thing on a board that should stand out. Both
@@ -223,6 +231,9 @@ together. Every card owns its layout: save one under a name (saved layouts follo
 it to a selection, copy and paste a card's layout from the right-click menu, or apply it to every
 card on the board with exactly the same properties ("Apply to matching"), and each card gets a copy. An agent reads and writes layouts as the same YAML (`property.layout`, `property.set-layout`).
 See `docs/property-display-plan.md`.
+
+One core type ships outside any extension: `node.boardEmbed`, a board shown inside another (see
+**Boards inside boards** above). It can't be turned off.
 
 Two legacy types (`node.item`, `node.rollup`) remain registered but hidden: store migrations rewrite
 them into notes-with-properties and tables the first time an old board loads.
@@ -592,6 +603,37 @@ the screen are from being drawn by it is `getGpuSnapshots(editor).readiness` and
 shows them, and is the quickest way to tell a slow pan on an unprepared board from a slow one on a
 ready board.
 
+**Work behind the user is paced, and a pause is measured before it is fixed** (docs/performance-plan.md,
+phase 7). Anything that isn't an answer to the user's last input runs through canvas-editor's
+`backgroundWork.ts`: a few milliseconds a task (`backgroundPace`), none while they are doing something,
+and a step that can't be split waits for a quiet moment (`whenQuiet`). A board's preview is drawn this
+way: its shapes copied one after another (`TLSvgOptions.pace`), the redraw in the other theme and the
+SVG becoming pixels each when the user has stopped for 2.5 s, and given up the moment its board comes
+on screen (`saveBoardThumbnail`'s `signal`). New background work goes the same way, or it becomes the
+next pause someone feels while typing.
+
+**A board's shapes come onto the page in turns** (`Pacing` in canvas-editor's `shapeElements.ts`). What
+is on screen mounts with the board, up to 80 shapes in that task; the rest follow a frame's worth at a
+time, the ones off screen only while the user is still. A board that isn't big still ends up with every
+shape mounted, so a pan finds them there. A board hidden behind another tab for 20 s lets go of its
+shapes off screen that can leave the page (`canLeavePage`) and takes them back when shown, so eight
+open boards don't each hold every shape. Code that needs an element right after a board opens asks for
+it (`requestShapeElement`), as on a big board. `localStorage['lifeboard:paced-mount'] = 'off'` mounts
+everything at once.
+
+**The GPU layer stands by on a board that could want it** (`GpuScene.standby`): in the page, hidden,
+its shaders linked by the browser off the page's thread, so the zoom out that brings it up doesn't wait
+130–270 ms for them. And `auto` counts the shapes on the screen itself, not the ones culling keeps:
+while the camera moves that is four times as many, which brought the layer up on the first wheel event
+of every pan across a board of thirty shapes on screen.
+
+**A board is drawn again only for its own changes.** The shell draws on every tab switch and palette
+key; `BoardSlot` (app/App.tsx) and the memoised `BoardCanvas` keep that from reaching the boards, whose
+props are the same from one render to the next (`onEditor` is one function for the whole session). A
+server board's count of unsent edits moves twice per keystroke and goes to its status pill through a
+signal, not through the board. Passing a board a prop that is new on every render undoes this: check
+with the React profiler that typing a letter draws the note and nothing else.
+
 **⌘⇧K is ⌘K with `>` already typed** — one command (`view.palette.commands`) rather than a special
 case, so it is rebindable like every other key. The palette's open state is its *seed*, not a boolean,
 which is what lets the second key switch an already-open palette into command mode instead of closing
@@ -771,9 +813,22 @@ the board's last `updatedAt` is current. So closing a local board moves its `upd
 edited (`trackBoardActivity`). Another device leaves a server board it sees changed to the device that
 changed it for five minutes, showing the old picture meanwhile. A closed tab's editor stays mounted until
 its preview is drawn. A preview draws at most the board's 120 largest shapes: the cost is by the shape, and at
-a card's size the rest are specks. Exporting a hidden board needs
-`withExportableHost`: from a `visibility: hidden` host, the exporter drops every node background and
-font, and previews decay into serif text on white.
+a card's size the rest are specks. A hidden board's host is `visibility: hidden`, which a copy of a shape would carry, so the exporter
+makes each shape visible for the moment it reads it (`shown` in canvas-editor's `exportShapeFromDom`);
+without that, previews come out as empty paper.
+
+**An embedded board is a second editor inside the embed's shape** (`canvas/boardEmbed/LiveBoard.tsx`).
+It runs on an in-memory store mirrored from the board's own (`mirrorStore.ts`): the open tab's store
+when the board is open, otherwise one it loads itself under its own session id, so it never moves the
+board's camera. Its element is counter-scaled (`scale(1 / (outer zoom × node scale))`) and its camera
+zoom multiplied back, so text stays sharp at any zoom; tldraw measures its element only once a second,
+so the embed calls `updateViewportScreenBounds` itself. While an embed is entered the outer editor
+keeps `isFocused`: clearing it runs `editor.complete()` (`defaultSideEffects`), which ends the editing
+that *is* the entering. `focusedEditorOf` tells the keymap and the palette which editor has the keys.
+At most six embeds are live (`liveBudget.ts`), the largest on screen first and none narrower than 200
+px, plus the one entered; an embedded editor's own embeds are always pictures, and a board can't show
+itself. A preview of a board leaves the live board out (`data-export-skip`) and shows the embed's
+picture under it.
 
 **The shape type id is `node.markdown`, but the product calls it a Note.** Renaming a persisted type
 id needs a store-scoped migration rewriting every record, for a cosmetic gain. `NOTE_NODE_TYPE`
@@ -853,8 +908,9 @@ port to one new file (`TauriPlatformAdapter`).
   `editor.user.setDarkModeOverride` for the canvas (the colour preference is shared by every editor, so
   changing it would flip the board on screen too) and `data-lb-theme` on its container for the app's
   tokens, which styles.css also applies to that attribute. So no rule may pick a colour by
-  `:root[data-theme]` alone. Inactive tabs need `data-exporting` to swap their `visibility: hidden` for a
-  clip, because tldraw's exporter drops HTML-backed shapes it considers invisible. The home screen's
+  `:root[data-theme]` alone. A tab behind another is `visibility: hidden` as a whole; the exporter makes each shape
+  visible while it reads it, and before the board is drawn in the other theme it lets go of its shapes
+  off screen (`releaseHiddenShapes`), since every mounted shape draws again for the change. The home screen's
   hidden editor is told the app's theme on mount: the canvas's colour preference only follows the app
   once a board has been open.
 - **Grid and snapping are two settings, not one.** tldraw has a single `isGridMode` flag that both

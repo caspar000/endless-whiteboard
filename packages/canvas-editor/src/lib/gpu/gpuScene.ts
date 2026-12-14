@@ -1,4 +1,5 @@
-import { atom, computed, react, type Atom, type Computed } from '@tldraw/state'
+import { atom, computed, react, unsafe__withoutCapture, type Atom, type Computed } from '@tldraw/state'
+import { whenQuiet } from '../utils/backgroundWork'
 import type { ComputedCache } from '@tldraw/store'
 import type { TLShape, TLShapeId } from '@tldraw/tlschema'
 import { getShapeElement } from '../components/shapeElements'
@@ -51,6 +52,8 @@ type Chunk = ({ kind: 'rect' | 'stroke'; data: Float32Array } | { kind: 'image';
  */
 export const DEFAULT_GPU_BUDGET = 64
 export const BUDGET_OFF = 0.7
+/** How long the user must have done nothing before the layer is put in the page to stand by. */
+const STANDBY_QUIET_MS = 400
 export const GPU_BUDGET_STORAGE_KEY = 'lifeboard:gpu-budget'
 
 /**
@@ -106,6 +109,15 @@ export class GpuScene {
 	readonly layerUp: Atom<boolean> = atom('gpu layer up', false)
 	/** Set by the app: this board is the one on screen (not a tab open behind it). */
 	readonly shown: Atom<boolean> = atom('gpu board shown', true)
+	/**
+	 * The layer in the page with nothing to draw, its shaders linked, on a board `auto` could come to
+	 * want it on (more shapes than the budget, on screen or off). Linking them takes 130–270 ms, which
+	 * was the pause on the zoom out that first brought enough shapes on screen, and again on every one
+	 * after the layer had gone down in between. Standing by, the browser links them off the page's thread
+	 * (`GpuRenderer.startLinking`). Set a moment after the board is shown, and off again when it is
+	 * hidden, which gives its WebGL context back.
+	 */
+	readonly standby: Atom<boolean> = atom('gpu standby', false)
 	/** `auto` has switched the layer on (with hysteresis; see `DEFAULT_GPU_BUDGET`). */
 	readonly autoOn: Atom<boolean> = atom('gpu auto on', false)
 	/** How often the layer has been brought up, and how often `auto` has switched on, for the checks. */
@@ -225,9 +237,22 @@ export class GpuScene {
 		)
 		this.onScreen = computed('gpu on screen', () => {
 			const culled = this.culled.get()
+			// Counted against the screen itself, as it is whenever what's culled changes (not on every
+			// frame: the viewport is read without depending on it). What isn't culled is more than that
+			// while the camera moves: culling then keeps half a screen on every side, four times the
+			// shapes, and counting those took a board of 30 shapes on screen over the budget on the first
+			// wheel event of every pan. The layer came up for the pan, 130–270 ms of linking shaders in
+			// that event's handler, and went down again as the camera stopped.
+			const view = unsafe__withoutCapture(() => editor.getViewportPageBounds())
+			const index = editor._boundsIndex
 			let n = 0
 			// What's on screen is near it: the region holds the viewport.
-			for (const { id } of this.near.get()) if (!culled.has(id) && this.eligible.get(id)) n++
+			for (const { id } of this.near.get()) {
+				if (culled.has(id) || !this.eligible.get(id)) continue
+				const b = index.get(id)
+				// One with no box yet counts, as it did.
+				if (!b || (b.maxX >= view.x && b.x <= view.maxX && b.maxY >= view.y && b.y <= view.maxY)) n++
+			}
 			return n
 		})
 		this.wanted = computed('gpu wanted', () => {
@@ -479,6 +504,36 @@ export class GpuScene {
 			else if (this.autoOn.get() && n < budget * BUDGET_OFF) this.autoOn.set(false)
 		})
 		editor.disposables.add(stop)
+		// Ready ahead of need (see `standby`).
+		let warming: AbortController | null = null
+		const stopStandby = react('gpu standby', () => {
+			const could =
+				anyGpuType &&
+				getRendererMode() === 'auto' &&
+				this.shown.get() &&
+				gpuLayerSupported(editor) &&
+				this.renderingList.get().length > this.budget.get()
+			if (!could) {
+				warming?.abort()
+				warming = null
+				if (this.standby.__unsafe__getWithoutCapture()) this.standby.set(false)
+				return
+			}
+			if (warming || this.standby.__unsafe__getWithoutCapture()) return
+			const mine = (warming = new AbortController())
+			whenQuiet(STANDBY_QUIET_MS, mine.signal).then(
+				() => {
+					if (warming !== mine) return
+					warming = null
+					this.standby.set(true)
+				},
+				() => {}
+			)
+		})
+		editor.disposables.add(() => {
+			stopStandby()
+			warming?.abort()
+		})
 		// The elements: hidden or shown as they leave or join the set (a shape mounting reads it itself).
 		let shownHidden: ReadonlySet<TLShapeId> = EMPTY
 		const stopHiding = react('gpu hide elements', () => {

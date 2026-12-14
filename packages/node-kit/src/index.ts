@@ -657,11 +657,13 @@ export {
 import { itemNodeDefinition } from './nodes/item/definition'
 import { getNodeDefinition, registerNode, type NodeDefinition } from './registry'
 import { rollupNodeDefinition } from './nodes/rollup/definition'
+import { boardEmbedNodeDefinition } from './nodes/boardEmbed/definition'
 
 /**
- * Registers the built-in **legacy** node types — item and rollup, both deprecated and both rewritten
- * away by store migrations. They are not extensions: they exist only so boards that predate their
- * migrations still validate, so they are core schema, unconditionally registered, never toggleable.
+ * Registers the built-in node types: the board embed (docs/metaboard-plan.md), and the **legacy** item and
+ * rollup, both deprecated and rewritten away by store migrations, kept only so boards that predate their
+ * migrations still validate. None is an extension: they are core schema, unconditionally registered,
+ * never toggleable.
  *
  * Idempotent, and — importantly — **invoked below at module load**. The registry is the single
  * source of truth for shape utils, tools and toolbar entries, and consumers legitimately read it at
@@ -675,12 +677,21 @@ import { rollupNodeDefinition } from './nodes/rollup/definition'
  * (the app's `extensions.ts` is imported first by `Board.tsx` for exactly this reason).
  */
 export function registerBuiltinNodes(): void {
-	for (const def of [itemNodeDefinition, rollupNodeDefinition]) {
+	for (const def of [itemNodeDefinition, rollupNodeDefinition, boardEmbedNodeDefinition]) {
 		if (!getNodeDefinition(def.type)) registerNode(def as unknown as NodeDefinition<never>)
 	}
 }
 
 registerBuiltinNodes()
+
+export {
+	BOARD_EMBED_TYPE,
+	setBoardEmbedView,
+	type BoardEmbedCamera,
+	type BoardEmbedProps,
+	type BoardEmbedShape,
+	type BoardEmbedView,
+} from './nodes/boardEmbed/definition'
 
 /*
  * The `link` property type's own helpers.

@@ -124,9 +124,15 @@ function shown<T>(source: HTMLElement, read: () => T): T {
 	// Culled (display: none) or drawn by the GPU layer (visibility: hidden, which its children inherit
 	// and the copy would carry): shown for the moment it's read.
 	const visibility = source.style.visibility
-	if (display !== 'none' && visibility !== 'hidden') return read()
 	if (display === 'none') source.style.display = 'block'
 	if (visibility === 'hidden') source.style.visibility = ''
+	// Hidden from further up (its board is in a tab behind another, hidden as a whole): made visible
+	// itself, which what is in it inherits. The app used to make the whole board visible for the length
+	// of a picture instead, and the styles of every element on it were worked out again for that, under
+	// whatever needed the page laid out next: 400 ms of a click, with a thousand shapes on the board.
+	const inherited = getComputedStyle(source).visibility === 'hidden'
+	if (inherited) source.style.visibility = 'visible'
+	if (display !== 'none' && visibility !== 'hidden' && !inherited) return read()
 	try {
 		return read()
 	} finally {
@@ -169,6 +175,9 @@ const INHERITED =
  */
 function copyWithStyles(element: Element, images: Promise<void>[], families: Set<string>): Element | null {
 	if (element instanceof HTMLScriptElement || element instanceof HTMLStyleElement) return null
+	// What a shape shows on screen but not in a picture of it (a board embed's live board, which draws
+	// its preview picture underneath).
+	if (element instanceof HTMLElement && element.dataset.exportSkip !== undefined) return null
 
 	const computed = getComputedStyle(element)
 	if (computed.display === 'none') return null

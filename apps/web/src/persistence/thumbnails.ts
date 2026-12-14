@@ -1,4 +1,4 @@
-import type { Editor } from '@lifeboard/canvas'
+import { backgroundPace, getSvgAsImage, releaseHiddenShapes, whenQuiet, type Editor } from '@lifeboard/canvas'
 import type { ResolvedTheme } from '../app/useTheme'
 import type { KvStore } from '../platform/PlatformAdapter'
 import type { BoardMeta } from '../boards/boardIndex'
@@ -13,9 +13,16 @@ import { serverPreviewVersion } from '../server/serverVault'
  * with no live editor and no current preview are drawn by the home screen in a hidden editor
  * (canvas/ThumbnailBackfill.tsx), through the same function.
  *
- * Exporting a hidden board is safe only because of `withExportableHost` below. Without it, tldraw's
- * exporter dropped every node's background and font from a `visibility: hidden` board, and previews
- * degraded to serif text.
+ * Drawn a few shapes at a time, and only between the user's own doings (canvas-editor's `backgroundWork.ts`). Drawn
+ * in one go, each theme's picture kept the page busy for 450–700 ms on a board of 400 shapes, starting a
+ * second and a half after the last input: whoever went back to typing or panning then waited for it.
+ * The two steps that can't be split, redrawing the board in the other theme and turning the finished
+ * SVG into pixels, wait for a quiet moment each.
+ *
+ * A hidden board is hidden with `visibility: hidden` on its host (`.lb-board-host[data-hidden]`), which
+ * every shape inherits and a copy of one would carry: the exporter makes each shape visible for the
+ * moment it reads it (canvas-editor's `exportShapeFromDom`). Without that, previews came out as empty
+ * paper.
  *
  * Stored as Blobs in the KV store under their own keys rather than inside the board index, so listing
  * boards stays a single small read and never drags a megabyte of images with it.
@@ -65,50 +72,43 @@ const THUMB_LONG_EDGE = 600
  */
 const MAX_SHAPES = 120
 
-/**
- * Lets a board that is currently hidden be exported anyway.
- *
- * An inactive mounted board is hidden with `visibility: hidden` (see `.lb-board-host[data-hidden]`),
- * and tldraw's exporter honours that: every HTML-backed shape — which is every node type — serialises
- * to nothing, so the image comes out blank. Measured: 23 KB of empty paper against 119 KB for the same
- * board visible.
- *
- * `data-exporting` swaps that for a clip, which hides the board just as completely but leaves the
- * shapes' own computed styles alone. Verified byte-identical to exporting a fully visible board.
- *
- * The attribute is removed again in a `finally`, so a failed export can't leave a board clipped.
- */
-async function withExportableHost<T>(editor: Editor, run: () => Promise<T>): Promise<T> {
-	const host = editor.getContainer().closest<HTMLElement>('[data-hidden]')
-	if (!host) return run()
-
-	host.setAttribute('data-exporting', 'true')
-	try {
-		await nextPaint()
-		return await run()
-	} finally {
-		host.removeAttribute('data-exporting')
-	}
-}
+/** How long the user must have done nothing before a step that keeps the page busy in one piece. */
+const QUIET_FOR_A_BUSY_STEP_MS = 2_500
 
 /**
  * Draws a hidden board in `theme` for the length of `run`, whatever the app shows: the canvas through
  * the editor's own dark-mode override, which no other editor sees, and the app's colours through
  * `data-lb-theme` on its container (styles.css), which node cards read. Hidden, so nobody sees it flip.
  */
-async function inTheme<T>(editor: Editor, theme: ResolvedTheme, run: () => Promise<T>): Promise<T> {
+async function inTheme<T>(editor: Editor, theme: ResolvedTheme, signal: AbortSignal | undefined, run: () => Promise<T>): Promise<T> {
 	const dark = theme === 'dark'
 	if (dark === editor.user.getIsDarkMode()) return run()
+	// Every mounted shape draws again in the other theme, and again on the way back, and the styles of
+	// all of them are worked out again each time: 400 ms on a board of a thousand, which the next click
+	// waited for. So first the board lets go of its shapes off screen, a few at a time (it would in a
+	// while anyway, being hidden), and the picture mounts the ones it draws as it goes. Then in a quiet
+	// moment, for the ones that stay.
+	await releaseHiddenShapes(editor)
+	await whenQuiet(QUIET_FOR_A_BUSY_STEP_MS, signal)
 	const container = editor.getContainer()
+	const restore = () => {
+		editor.user.setDarkModeOverride(null)
+		container.removeAttribute('data-lb-theme')
+	}
 	editor.user.setDarkModeOverride(dark)
 	container.setAttribute('data-lb-theme', theme)
+	// Given up because the board is coming on screen: put back at once, not when the drawing notices.
+	signal?.addEventListener('abort', restore, { once: true })
 	try {
 		// The shapes draw again in the other theme before their styles are read.
 		await nextPaint()
-		return await run()
+		const drawn = await run()
+		// And once more on the way back, in a quiet moment too.
+		await whenQuiet(QUIET_FOR_A_BUSY_STEP_MS, signal)
+		return drawn
 	} finally {
-		editor.user.setDarkModeOverride(null)
-		container.removeAttribute('data-lb-theme')
+		signal?.removeEventListener('abort', restore)
+		restore()
 	}
 }
 
@@ -183,10 +183,15 @@ function markFresh(editor: Editor) {
 	fresh.add(editor)
 }
 
+/**
+ * Draws the board's preview and stores it. `signal` gives the drawing up, for a board coming on screen
+ * or an editor going away: the board is then left as changed as it was, to be drawn another time.
+ */
 export async function saveBoardThumbnail(
 	kv: KvStore,
 	boardId: string,
-	editor: Editor
+	editor: Editor,
+	{ signal }: { signal?: AbortSignal } = {}
 ): Promise<void> {
 	// Before the export, so an edit made while it runs marks the board stale again. A failed export
 	// stays marked too: the next edit retries it, rather than a broken board retrying forever.
@@ -224,23 +229,33 @@ export async function saveBoardThumbnail(
 		// is: the one showing first, the other only for a hidden board, which can change theme unseen.
 		const showing: ResolvedTheme = editor.user.getIsDarkMode() ? 'dark' : 'light'
 		const themes = isHidden(editor) ? [showing, ...THEMES.filter((theme) => theme !== showing)] : [showing]
-		await withExportableHost(editor, async () => {
-			for (const theme of themes) {
-				const result = await inTheme(editor, theme, () =>
-					editor.toImage(shapes, {
-						format: 'webp',
-						quality: 0.7,
-						background: true,
-						padding: 32,
-						// Clamped: a board whose content is tiny would otherwise be upscaled enormously.
-						scale: Math.min(scale, 2),
-					})
-				)
-				await storeBoardThumbnail(kv, boardId, theme, result.blob)
-				for (const listener of drawnListeners) listener(boardId, theme, result.blob)
-			}
-		})
+		const pace = backgroundPace(signal)
+		for (const theme of themes) {
+			const svg = await inTheme(editor, theme, signal, () =>
+				editor.getSvg(shapes, {
+					background: true,
+					padding: 32,
+					// Clamped: a board whose content is tiny would otherwise be upscaled enormously.
+					scale: Math.min(scale, 2),
+					pace,
+				})
+			)
+			if (!svg) continue
+			// The SVG becomes pixels in one piece, fonts and all: in a task of its own, after the board
+			// has been put back in its theme.
+			await new Promise((resolve) => setTimeout(resolve, 0))
+			await whenQuiet(QUIET_FOR_A_BUSY_STEP_MS, signal)
+			const blob = await getSvgAsImage(svg, editor.environment.isSafari, { type: 'webp', quality: 0.7, scale: 2 })
+			if (!blob) throw Error('Could not draw the image')
+			await storeBoardThumbnail(kv, boardId, theme, blob)
+			for (const listener of drawnListeners) listener(boardId, theme, blob)
+		}
 	} catch (err) {
+		if (signal?.aborted) {
+			// Given up, not failed: still to be drawn.
+			fresh.delete(editor)
+			return
+		}
 		// A thumbnail is decoration. Failing to make one must never block leaving a board or, worse,
 		// interrupt the persistence flush happening at the same moment.
 		console.warn('Lifeboard: could not generate board thumbnail', err)

@@ -164,6 +164,12 @@ export async function createBoard(page: Page, name?: string): Promise<void> {
  * `boards/untouchedBoards.ts`).
  */
 export async function keepBoard(page: Page): Promise<void> {
+	// The board on screen's own editor: `window.editor` is the last board's until this one has mounted,
+	// and a box put on that one keeps the wrong board.
+	await page.waitForFunction(() => {
+		const editor = (window as unknown as { editor?: { getContainer(): HTMLElement } }).editor
+		return Boolean(editor?.getContainer().closest('.lb-board-host:not([data-hidden])'))
+	})
 	await page.evaluate(() => {
 		;(window as unknown as { editor: { createShapes(shapes: unknown[]): void } }).editor.createShapes([
 			{ type: 'geo', x: -10_000, y: -10_000 },

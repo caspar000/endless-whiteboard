@@ -14,4 +14,11 @@ export type TLSvgOptions = {
 	padding: number | 'auto'
 	darkMode?: boolean
 	preserveAspectRatio: React.SVGAttributes<SVGSVGElement>['preserveAspectRatio']
+	/**
+	 * For a picture drawn behind what the user is doing (a board's preview): awaited before each shape,
+	 * so whoever asked can give the page its frames and its input in between, or reject to give the
+	 * picture up. The shapes are then drawn one after another. Without it they are all drawn in one
+	 * task, which is quicker and keeps the page busy for as long as it takes.
+	 */
+	pace?: () => Promise<void>
 }

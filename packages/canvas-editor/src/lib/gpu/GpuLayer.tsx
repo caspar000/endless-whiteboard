@@ -5,7 +5,7 @@ import React from 'react'
 import { useEditor } from '../hooks/useEditor'
 import { getRendererMode } from '../editor/rendererMode'
 import { getGpuScene, type GpuFrame } from './gpuScene'
-import { GpuRenderer, type GpuView } from './GpuRenderer'
+import { GpuRenderer, type GpuPrograms, type GpuView } from './GpuRenderer'
 import { gpuColor } from './primitives'
 
 /**
@@ -13,7 +13,8 @@ import { gpuColor } from './primitives'
  * the overlays (selection, handles), drawing the shapes the scene gives it.
  *
  * In the page only while the scene wants it (`GpuScene.wanted`: the board shown, the browser able, the
- * renderer asking, or `auto` over its budget). Over the shapes, not under: a WebGL canvas under them
+ * renderer asking, or `auto` over its budget), or keeps it standing by for that (`GpuScene.standby`:
+ * there and linked, hidden and drawing nothing). Over the shapes, not under: a WebGL canvas under them
  * made the browser composite the shape layer apart and rasterise it at another scale, which blurred
  * the page's thin lines zoomed out (phase 3). Over them, the page draws exactly as without it. With
  * the GPU off there is no canvas at all; leaving frees the context (a browser allows a handful).
@@ -21,15 +22,19 @@ import { gpuColor } from './primitives'
 export function GpuLayer() {
 	const editor = useEditor()
 	const wanted = useValue('gpu layer wanted', () => getGpuScene(editor).wanted.get(), [editor])
+	const standby = useValue('gpu layer standby', () => getGpuScene(editor).standby.get(), [editor])
 	const compare = useValue('gpu layer compare', () => getRendererMode() === 'compare', [])
-	if (!wanted) return null
+	if (!wanted && !standby) return null
 	return (
 		<>
 			<GpuCanvas compare={compare} />
-			<GpuShapeList />
+			{wanted && <GpuShapeList />}
 		</>
 	)
 }
+
+/** How often a layer standing by looks whether its programs have linked. */
+const LINK_POLL_MS = 30
 
 /** How many of the shapes the GPU draws on screen the list names: zoomed out, a board shows thousands. */
 const LISTED = 200
@@ -99,19 +104,41 @@ function GpuCanvas({ compare }: { compare: boolean }) {
 		let renderer: GpuRenderer | null = null
 		let queued = false
 
+		// Its programs, linking, until the renderer is made from them; and the look for whether they are.
+		let programs: GpuPrograms | null = null
+		let linkTimer: ReturnType<typeof setTimeout> | null = null
 		const start = () => {
+			if (linkTimer) clearTimeout(linkTimer)
+			linkTimer = null
+			if (renderer) return
 			const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false, alpha: true })
 			if (!gl || gl.isContextLost()) return
 			try {
-				renderer = new GpuRenderer(gl)
+				const wanted = scene.wanted.__unsafe__getWithoutCapture()
+				// Standing by where the browser can't link off this thread: linked when wanted, as it
+				// always was, not now in the user's way for a layer that may never be.
+				if (!wanted && !GpuRenderer.linksInBackground(gl)) return
+				programs ??= GpuRenderer.startLinking(gl)
+				// Standing by, nothing waits for them: the renderer is made once they are linked, or
+				// when the layer is wanted, whichever is first.
+				if (!wanted && !GpuRenderer.ready(gl, programs)) {
+					linkTimer = setTimeout(start, LINK_POLL_MS)
+					return
+				}
+				renderer = new GpuRenderer(gl, programs)
 			} catch (error) {
 				editor.annotateError(error, { origin: 'gpu.layer', willCrashApp: false })
 				renderer = null
 				return
+			} finally {
+				if (!linkTimer) programs = null
 			}
 			scene.starts++
-			scene.layerUp.set(true)
+			// Up only while wanted: standing by, it is there and draws nothing.
+			scene.layerUp.set(scene.wanted.__unsafe__getWithoutCapture())
 		}
+		/** Whether the scene wants the layer drawing now, kept by the reactor below. */
+		let on = false
 
 		// When the camera last moved, for pictures: rastered again only once it's been still a moment.
 		const SETTLE_MS = 120
@@ -120,7 +147,7 @@ function GpuCanvas({ compare }: { compare: boolean }) {
 		let later: ReturnType<typeof setTimeout> | null = null
 		const draw = () => {
 			queued = false
-			if (!renderer) return
+			if (!renderer || !on) return
 			const { x, y, z } = editor.getCamera()
 			const key = `${x},${y},${z}`
 			if (key !== cameraKey) {
@@ -169,7 +196,7 @@ function GpuCanvas({ compare }: { compare: boolean }) {
 		const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => queued && draw())
 		observer?.observe(pulse)
 		const schedule = () => {
-			if (queued) return
+			if (queued || !on) return
 			queued = true
 			if (!observer) return queueMicrotask(draw)
 			pulse.style.width = pulse.style.width === '1px' ? '0px' : '1px'
@@ -192,6 +219,9 @@ function GpuCanvas({ compare }: { compare: boolean }) {
 
 		const onLost = (e: Event) => {
 			e.preventDefault()
+			if (linkTimer) clearTimeout(linkTimer)
+			linkTimer = null
+			programs = null
 			renderer = null
 			scene.layerUp.set(false)
 		}
@@ -202,6 +232,17 @@ function GpuCanvas({ compare }: { compare: boolean }) {
 		canvas.addEventListener('webglcontextlost', onLost)
 		canvas.addEventListener('webglcontextrestored', onRestored)
 		start()
+		// Wanted or only standing by: shown and drawing, or out of the page's way with nothing in it.
+		const stopOn = react('gpu layer on', () => {
+			on = scene.wanted.get()
+			// Wanted before its programs were linked: made now, waiting for the rest of it.
+			if (on && !renderer) start()
+			canvas.style.display = on ? '' : 'none'
+			const up = on && renderer !== null
+			if (scene.layerUp.__unsafe__getWithoutCapture() !== up) scene.layerUp.set(up)
+			if (on) schedule()
+			else if (scene.picturesLeft.__unsafe__getWithoutCapture()) scene.picturesLeft.set(0)
+		})
 
 		// What's drawn, kept by its own reactor, which runs only when the scene changes: read on every
 		// camera move instead, the frame checks each of the board's shapes for a change, every frame.
@@ -220,9 +261,11 @@ function GpuCanvas({ compare }: { compare: boolean }) {
 
 		return () => {
 			if (later) clearTimeout(later)
+			if (linkTimer) clearTimeout(linkTimer)
 			observer?.disconnect()
 			pulse.remove()
 			stop()
+			stopOn()
 			stopFrame()
 			stopTheme()
 			zoomWatch.disconnect()

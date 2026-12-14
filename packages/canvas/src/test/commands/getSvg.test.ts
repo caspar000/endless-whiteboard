@@ -108,3 +108,45 @@ it('Accepts a background option', async () => {
 
 	expect(svg2.style.backgroundColor).toBe('transparent')
 })
+
+describe('paced, for a picture drawn behind the user', () => {
+	it('waits on the pace before each shape, and draws the same', async () => {
+		const ids = editor.getSelectedShapeIds()
+		let turns = 0
+		let drawing = 0
+		let most = 0
+		const pace = async () => {
+			turns++
+			most = Math.max(most, ++drawing)
+			await Promise.resolve()
+			drawing--
+		}
+		const paced = (await editor.getSvg(ids, { pace }))!
+		const plain = (await editor.getSvg(ids))!
+		expect(turns).toBe(ids.length)
+		// One shape at a time: the next waits for its turn.
+		expect(most).toBe(1)
+		expect(paced.outerHTML).toBe(plain.outerHTML)
+	})
+
+	it('leaves out a shape deleted while it waited', async () => {
+		const ids = [...editor.getSelectedShapeIds()]
+		let turn = 0
+		const svg = await editor.getSvg(ids, {
+			pace: async () => {
+				if (turn++ === 0) editor.deleteShapes([ids[ids.length - 1]!])
+			},
+		})
+		expect(svg).toBeTruthy()
+	})
+
+	it('gives the picture up when the pace rejects', async () => {
+		await expect(
+			editor.getSvg(editor.getSelectedShapeIds(), {
+				pace: async () => {
+					throw new Error('given up')
+				},
+			})
+		).rejects.toThrow('given up')
+	})
+})

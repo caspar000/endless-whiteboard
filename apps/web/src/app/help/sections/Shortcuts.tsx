@@ -99,6 +99,17 @@ const GROUPS_AFTER: ShortcutGroup[] = [
 			[['⌘', 'click'], 'A board in the sidebar or in All Boards: open it in a tab behind (a middle click does too)'],
 			[['⌥', 'click'], 'A board in the sidebar or in All Boards: open it beside the tab on screen, in a split'],
 			[['drag'], 'The line between a split’s panes: resize them (or focus it and use ← →)'],
+			[['drag'], 'A tab down onto the board: embed its board there'],
+		],
+	},
+	{
+		// A board embed's own gestures (canvas/boardEmbed/), handled by the embed rather than registered.
+		title: 'On an embedded board',
+		rows: [
+			[['double-click'], 'Work inside it: what you draw and type goes to that board'],
+			[['wheel'], 'Inside: pan and zoom its board, which the embed remembers'],
+			[['Esc'], 'Inside: deselect, then leave'],
+			[['click'], 'Outside the box: leave'],
 		],
 	},
 	{

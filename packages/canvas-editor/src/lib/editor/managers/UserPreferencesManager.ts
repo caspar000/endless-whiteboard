@@ -52,6 +52,11 @@ export class UserPreferencesManager {
 		this.darkModeOverride.set(isDarkMode)
 	}
 
+	/** Whether this editor is being drawn in a theme of its own (`setDarkModeOverride`). @public */
+	getIsDarkModeOverridden(): boolean {
+		return this.darkModeOverride.get() !== null
+	}
+
 	@computed getIsDarkMode() {
 		const override = this.darkModeOverride.get()
 		if (override !== null) return override

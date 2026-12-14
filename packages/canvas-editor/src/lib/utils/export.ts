@@ -1,6 +1,6 @@
 import { PngHelpers } from '@tldraw/utils'
 import { debugFlags } from './debug-flags'
-import { getBrowserCanvasMaxSize } from './getBrowserCanvasMaxSize'
+import { getCanvasMaxSizeFor } from './getBrowserCanvasMaxSize'
 
 /** @public */
 export async function getSvgAsImage(
@@ -21,7 +21,7 @@ export async function getSvgAsImage(
 
 	const dataUrl = await getSvgAsDataUrl(svg)
 
-	const canvasSizes = await getBrowserCanvasMaxSize()
+	const canvasSizes = await getCanvasMaxSizeFor(Math.max(width, scaledWidth), Math.max(height, scaledHeight))
 	if (width > canvasSizes.maxWidth) {
 		scaledWidth = canvasSizes.maxWidth
 		scaledHeight = (scaledWidth / width) * height
@@ -54,7 +54,10 @@ export async function getSvgAsImage(
 			}
 
 			const canvas = document.createElement('canvas') as HTMLCanvasElement
-			const ctx = canvas.getContext('2d')!
+			// Drawn by the processor (`willReadFrequently`), not the graphics card: the picture is drawn
+			// once and read straight back to be encoded, and waiting for the card to hand it over held
+			// the page for 170–300 ms on a board's preview, against under 50 ms this way.
+			const ctx = canvas.getContext('2d', { willReadFrequently: true })!
 
 			canvas.width = scaledWidth
 			canvas.height = scaledHeight
@@ -123,8 +126,20 @@ export async function getSvgAsDataUrl(svg: SVGElement) {
 	}
 
 	const svgStr = new XMLSerializer().serializeToString(clone)
-	// NOTE: `unescape` works everywhere although deprecated
-	// eslint-disable-next-line deprecation/deprecation
-	const base64SVG = window.btoa(unescape(encodeURIComponent(svgStr)))
-	return `data:image/svg+xml;base64,${base64SVG}`
+	// Encoded by the browser, off this thread. `btoa(unescape(encodeURIComponent(…)))` gives the same
+	// string and kept the page busy for it: 35 ms for a board's preview, whose SVG is megabytes of
+	// inline styles and embedded fonts.
+	try {
+		return await new Promise<string>((resolve, reject) => {
+			const reader = new FileReader()
+			reader.onload = () => resolve(reader.result as string)
+			reader.onerror = () => reject(reader.error)
+			reader.readAsDataURL(new Blob([svgStr], { type: 'image/svg+xml' }))
+		})
+	} catch {
+		// NOTE: `unescape` works everywhere although deprecated
+		// eslint-disable-next-line deprecation/deprecation
+		const base64SVG = window.btoa(unescape(encodeURIComponent(svgStr)))
+		return `data:image/svg+xml;base64,${base64SVG}`
+	}
 }

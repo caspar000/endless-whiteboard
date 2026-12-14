@@ -5,6 +5,7 @@ import { layoutFrom, layoutTree, treeHeader } from './tree/ops'
 import { getTreeDefs, updateTreeMeta } from './treeDefs'
 import { getTreePrefs } from './treePrefs'
 import { deleteTree, EMPTY_TREE, findMaker, findTree, makerLabels, makeTrees, treeLabels } from './treeMaking'
+import { takeTreeOffBoard } from './treeSync'
 import { treeGraph } from './views'
 
 /**
@@ -133,10 +134,27 @@ export const treeOperations: readonly RegisteredOperation[] = [
 		},
 	}),
 	defineOperation({
-		id: 'skill.tree.delete',
-		title: 'Delete a skill tree',
+		id: 'skill.tree.remove',
+		title: 'Remove a skill tree from this board',
 		description:
-			'Deletes a skill tree from the vault and from every board that shows it, Mastery included, with the branches made together with it (a shared root\'s). Trees hung from it stay, unhung. Ticks on syllabus items stay; hand ticks on its nodes go. Only when the user asked for it.',
+			'Takes a skill tree off the open board: its header and the nodes only its view shows. The tree stays in the vault and on every other board, and its ticks stay. Showing it again brings it back. One undo step.',
+		params: {
+			tree: { type: 'string', description: 'The tree, by name or id.', required: true, liveChoices: treeChoices },
+		},
+		run: async (ctx, args) => {
+			const editor = ctx.editor
+			if (!editor) return fail(NO_BOARD)
+			const def = findTree(args.tree)
+			if (!def) return fail(noTree(args.tree))
+			const removed = takeTreeOffBoard(editor, def.treeId)
+			return removed === null ? fail(`This board doesn't show "${def.name || def.treeId}".`) : ok({ removed: def.treeId, nodes: removed })
+		},
+	}),
+	defineOperation({
+		id: 'skill.tree.delete',
+		title: 'Delete a skill tree everywhere',
+		description:
+			'Deletes a skill tree from the vault and from every board that shows it, Mastery included, with the branches made together with it (a shared root\'s). Trees hung from it stay, unhung. Ticks on syllabus items stay; hand ticks on its nodes go. To take it off only the open board, use skill.tree.remove. Only when the user asked for it.',
 		params: {
 			tree: { type: 'string', description: 'The tree, by name or id.', required: true, liveChoices: treeChoices },
 		},

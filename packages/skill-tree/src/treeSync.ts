@@ -177,6 +177,33 @@ function dropEmptyHeaders(editor: Editor): void {
 	})
 }
 
+/**
+ * Takes a tree off this board and leaves the vault alone: its header, and the nodes its view shows
+ * that no other view on the board shows too. Deleting a node by hand deletes it from its tree, so
+ * this deletes with `syncing` on. One undo step brings the view back. `null` when the board doesn't
+ * show the tree.
+ */
+export function takeTreeOffBoard(editor: Editor, treeId: string): number | null {
+	const headers = editor.getCurrentPageShapes().filter(isTree)
+	const going = headers.filter((h) => h.props.treeId === treeId)
+	if (!going.length) return null
+	const kept = new Set(headers.filter((h) => h.props.treeId !== treeId).flatMap((h) => [...contentsOf(editor, h).skills]))
+	const shown = new Set(going.flatMap((h) => [...contentsOf(editor, h).skills]).filter((id) => !kept.has(id)))
+	const nodes = editor.getCurrentPageShapes().filter((s): s is SkillShape => isSkill(s) && shown.has(s.props.nodeId))
+	syncing = true
+	try {
+		editor.run(() => {
+			editor.markHistoryStoppingPoint('take skill tree off board')
+			editor.deleteShapes([...going, ...nodes].map((s) => s.id))
+		})
+	} finally {
+		syncing = false
+	}
+	// Its entries, and arrows to what stays, follow once the board syncs.
+	schedule(editor)
+	return nodes.length
+}
+
 const pending = new WeakSet<Editor>()
 
 /** Runs `syncBoard` once, after the current change has finished. */

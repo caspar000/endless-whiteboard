@@ -218,8 +218,9 @@ const EmbedEditor = memo(function EmbedEditor({
 		(editor: Editor) => {
 			markEmbeddedEditor(editor)
 			setBoardOf(editor, boardId)
-			// No WebGL context per embed: its nodes are drawn by the page.
-			getGpuScene(editor).shown.set(false)
+			// No WebGL context per embed: its nodes are drawn by the page. Not `shown` false, which would
+			// keep the shapes off screen out of the page, as a board hidden behind another does.
+			getGpuScene(editor).disabled.set(true)
 			editor.updateInstanceState({ isReadonly: true })
 			const w = window as { editor?: Editor; app?: Editor }
 			if (w.editor === editor) w.editor = handle.current

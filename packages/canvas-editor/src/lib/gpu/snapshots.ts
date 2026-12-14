@@ -114,7 +114,8 @@ export class GpuSnapshots {
 		})
 		// The board back on screen: what was asked for while it was out of sight is read now (see `flush`).
 		const stopShown = react('gpu snapshots shown', () => {
-			if (getGpuScene(editor).shown.get() && this.queue.size && this.frame === null) this.frame = requestAnimationFrame(() => this.flush())
+			const scene = getGpuScene(editor)
+			if (scene.shown.get() && !scene.disabled.get() && this.queue.size && this.frame === null) this.frame = requestAnimationFrame(() => this.flush())
 		})
 		const stopEditing = react('gpu snapshots editing', () => {
 			this.editing = editor.getEditingShapeId()
@@ -402,7 +403,8 @@ export class GpuSnapshots {
 		// Not while the board is out of sight (a tab behind the one on screen, or behind Settings): its
 		// host hides it with `visibility`, which every shape inherits, and each would be read as empty,
 		// the GPU then hiding its element and drawing nothing for it. Read once it's shown again.
-		if (!getGpuScene(this.editor).shown.__unsafe__getWithoutCapture()) return
+		const scene = getGpuScene(this.editor)
+		if (!scene.shown.__unsafe__getWithoutCapture() || scene.disabled.__unsafe__getWithoutCapture()) return
 		if (getComputedStyle(this.editor.getContainer()).visibility === 'hidden') {
 			this.frame = requestAnimationFrame(() => this.flush())
 			return

@@ -104,6 +104,11 @@ the user to try it.
    - The veil around an entered embed is a theme token, darker in dark.
    - The exporter leaves out any element marked `data-export-skip`. The live board is marked, so a
      board's preview shows its embeds' pictures.
+   - Fixed after release: a live embed of a big board drew only its first 80 to 110 shapes. The paced
+     mount lost a request to carry on that came while its run was ending, and the embed's camera is
+     set in that moment. Embeds also turned their GPU off with `shown` false, which the paced mount
+     reads as a hidden board; they use `GpuScene.disabled` now. `scripts/check-server.mjs` embeds a
+     server board of 310 shapes and checks every one is drawn.
    - Still open: server boards have no e2e spec. A local board edited through an embed, not open in a
      tab, gets a new preview only once it is opened. Two embeds of the same closed server board open
      two connections. A board's preview drawn in the other theme shows its embeds' pictures in the

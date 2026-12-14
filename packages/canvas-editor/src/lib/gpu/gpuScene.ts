@@ -110,6 +110,11 @@ export class GpuScene {
 	/** Set by the app: this board is the one on screen (not a tab open behind it). */
 	readonly shown: Atom<boolean> = atom('gpu board shown', true)
 	/**
+	 * Set by the app: this editor never brings up a GPU layer, though its board is on screen (a board
+	 * drawn live inside another's embed). Unlike `shown` false, its shapes still all come onto the page.
+	 */
+	readonly disabled: Atom<boolean> = atom('gpu disabled', false)
+	/**
 	 * The layer in the page with nothing to draw, its shaders linked, on a board `auto` could come to
 	 * want it on (more shapes than the budget, on screen or off). Linking them takes 130–270 ms, which
 	 * was the pause on the zoom out that first brought enough shapes on screen, and again on every one
@@ -256,7 +261,7 @@ export class GpuScene {
 			return n
 		})
 		this.wanted = computed('gpu wanted', () => {
-			if (!this.shown.get() || !gpuLayerSupported(editor)) return false
+			if (!this.shown.get() || this.disabled.get() || !gpuLayerSupported(editor)) return false
 			const mode = getRendererMode()
 			if (mode === 'gpu' || mode === 'compare' || mode === 'idle') return true
 			return mode === 'auto' && this.autoOn.get()
@@ -491,7 +496,7 @@ export class GpuScene {
 		// Nothing to count on a board none of whose shape types can be drawn by the GPU.
 		const anyGpuType = Object.values(editor.shapeUtils).some((util) => !!util?.toGpu)
 		const stop = react('gpu auto switch', () => {
-			if (!anyGpuType || getRendererMode() !== 'auto' || !this.shown.get() || !gpuLayerSupported(editor)) {
+			if (!anyGpuType || getRendererMode() !== 'auto' || !this.shown.get() || this.disabled.get() || !gpuLayerSupported(editor)) {
 				if (this.autoOn.get()) this.autoOn.set(false)
 				return
 			}
@@ -511,6 +516,7 @@ export class GpuScene {
 				anyGpuType &&
 				getRendererMode() === 'auto' &&
 				this.shown.get() &&
+				!this.disabled.get() &&
 				gpuLayerSupported(editor) &&
 				this.renderingList.get().length > this.budget.get()
 			if (!could) {

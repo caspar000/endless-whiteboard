@@ -535,13 +535,16 @@ export { LayoutCard, PropertyLayoutView } from './properties/PropertyLayoutView'
 export { LayoutYamlEditor } from './properties/LayoutYamlEditor'
 export { LayoutPanel } from './properties/LayoutPanel'
 export {
+	adoptVaultLayouts,
+	autoLayoutFor,
 	copyLayout,
 	getCopiedLayout,
-	getLayoutLibrary,
-	removeLayoutFromLibrary,
+	installAutoLayouts,
+	readSavedLayouts,
+	removeSavedLayout,
 	replaceLayoutLibrary,
-	saveLayoutToLibrary,
-	setLayoutLibraryPersistence,
+	saveLayout,
+	setSavedLayoutAuto,
 	type SavedLayout,
 } from './properties/layoutLibrary'
 export {
@@ -550,6 +553,7 @@ export {
 	applyLayoutToMatching,
 	layoutsMatch,
 	matchingCards,
+	propertyIdsOf,
 	moveElement,
 	moveRow,
 	removeElement,

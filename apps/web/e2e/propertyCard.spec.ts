@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { clickInSidebar, createBoard, gotoFresh, skipFirstRunDemo } from './helpers'
+import { backToList, clickInSidebar, createBoard, gotoFresh, skipFirstRunDemo } from './helpers'
 
 /**
  * The property card (docs/property-display-plan.md, phase 1): a shape's properties hang below it on a
@@ -12,6 +12,7 @@ interface EditorHandle {
 	pageToScreen(point: { x: number; y: number }): { x: number; y: number }
 	createShapes(shapes: unknown[]): void
 	updateDocumentSettings(settings: { meta: Record<string, unknown> }): void
+	getDocumentSettings(): { meta: Record<string, unknown> }
 	select(...ids: string[]): void
 	selectNone(): void
 	getSelectedShapeIds(): string[]
@@ -318,9 +319,64 @@ test.describe('reusing layouts', () => {
 		await second.locator('.lb-display__saved').filter({ hasText: 'Event card' }).getByRole('button', { name: 'Apply' }).click()
 		await expect(cards.locator('.lb-el--xl')).toHaveCount(2)
 
-		// It follows the vault (here: this device's cache), not the board.
-		const stored = await page.evaluate(() => localStorage.getItem('lifeboard:cardLayouts'))
+		// It belongs to this board, and another board doesn't list it.
+		const stored = await page.evaluate(() =>
+			JSON.stringify((window as unknown as { editor: EditorHandle }).editor.getDocumentSettings().meta)
+		)
 		expect(stored).toContain('Event card')
+		await page.keyboard.press('Escape')
+		await backToList(page)
+		await createBoard(page)
+		await page.evaluate(() => {
+			const editor = (window as unknown as { editor: EditorHandle }).editor
+			editor.createShapes([
+				{
+					type: 'node.markdown',
+					x: 200,
+					y: 150,
+					props: { md: 'Elsewhere', w: 300 },
+					meta: { 'lifeboard:props': { type: 'EVENT', price: 420, description: null } },
+				},
+			])
+		})
+		const other = await openDisplayTab(page, 0)
+		await expect(other.getByText('Saved layouts')).toBeVisible()
+		await expect(other.locator('.lb-display__saved')).toHaveCount(0)
+	})
+
+	test('Auto puts a saved layout on every card with exactly its properties, now and later', async ({ page }) => {
+		const cards = await pricedNote(page, 2)
+		await giveFirstCardALayout(page)
+		await expect(cards.locator('.lb-el--xl')).toHaveCount(1)
+
+		const first = await openDisplayTab(page, 0)
+		await first.getByRole('button', { name: 'Save this layout…' }).click()
+		await first.getByLabel('Name for the saved layout').fill('Event card')
+		await first.getByRole('button', { name: 'Save', exact: true }).click()
+		const auto = first.locator('.lb-display__saved').filter({ hasText: 'Event card' }).getByRole('button', { name: 'Auto' })
+		await auto.click()
+		await expect(auto).toHaveAttribute('aria-pressed', 'true')
+		// The card already there gets it.
+		await expect(cards.locator('.lb-el--xl')).toHaveCount(2)
+		await page.keyboard.press('Escape')
+
+		// So does one made later with the same properties; one with a property more doesn't.
+		await page.evaluate(() => {
+			const editor = (window as unknown as { editor: EditorHandle }).editor
+			const note = (y: number, props: Record<string, unknown>) => ({
+				type: 'node.markdown',
+				x: 200,
+				y,
+				props: { md: `Note at ${y}`, w: 300 },
+				meta: { 'lifeboard:props': props },
+			})
+			editor.createShapes([
+				note(500, { type: 'EVENT', price: 99, description: null }),
+				note(800, { type: 'EVENT', price: 99, description: null, extra: 'x' }),
+			])
+		})
+		await expect(cards).toHaveCount(4)
+		await expect(cards.locator('.lb-el--xl')).toHaveCount(3)
 	})
 
 	test('applies a card’s layout to the cards with exactly the same properties', async ({ page }) => {

@@ -89,6 +89,12 @@ Stop and report after each. Phase 1 done 2026-10-14 (d682a67). Phase 2 done 2026
   automatic syncing, so layouts stay per node.
 - Agents get `property.layout` (YAML, `null` for automatic, plus the automatic layout written out)
   and `property.set-layout` (YAML onto one or more shapes; errors with lines, nothing written).
+- 2026-12-14: saved layouts moved from the vault into each board's document meta
+  (`lifeboard:cardLayouts`, `[{ name, layout, properties, auto }]`), because the Display tab listed
+  every board's. A board with no list yet adopts the old vault entries one of its cards still carries.
+  `properties` are the ids of the card a layout was saved from; marked `auto`, the layout goes onto
+  every card with exactly those ids when turned on, and onto any card created with or changed to have
+  them later (`installAutoLayouts`). One auto entry per property set.
 - Help's sample cards draw node-kit's own `AutoDisplay` under each shape, and the Properties page
   shows a YAML layout beside the `LayoutCard` it draws.
 

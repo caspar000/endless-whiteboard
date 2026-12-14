@@ -209,6 +209,60 @@ test('a tree inside a frame stays where it is when its layout is re-calculated',
 	expect(await skillPlaces(page)).toEqual(laidOut)
 })
 
+/** Puts a frame around the tree and moves its shapes into it: `withHeader` false leaves the header out. */
+const frameTree = (page: Page, withHeader: boolean) =>
+	page.evaluate((withHeader) => {
+		const editor = (
+			window as unknown as {
+				editor: {
+					getCurrentPageShapes(): { id: string; type: string }[]
+					getCurrentPageBounds(): { x: number; y: number; w: number; h: number }
+					createShape(shape: object): void
+					reparentShapes(ids: string[], parentId: string): void
+				}
+			}
+		).editor
+		const types = ['node.skill', 'node.skillEntry', 'arrow', ...(withHeader ? ['node.skillTree'] : [])]
+		const tree = editor.getCurrentPageShapes().filter((s) => types.includes(s.type))
+		const b = editor.getCurrentPageBounds()
+		editor.createShape({ id: 'shape:e2e-frame', type: 'frame', x: b.x - 100, y: b.y - 100, props: { w: b.w + 200, h: b.h + 200 } })
+		editor.reparentShapes(
+			tree.map((s) => s.id),
+			'shape:e2e-frame'
+		)
+	}, withHeader)
+
+const deleteFrame = (page: Page) =>
+	page.evaluate(() =>
+		(window as unknown as { editor: { deleteShapes(ids: string[]): void } }).editor.deleteShapes(['shape:e2e-frame'])
+	)
+
+test('deleting the frame a tree is in takes the tree off the board, and Show puts it back', async ({ page }) => {
+	await gotoFresh(page)
+	await skipFirstRunDemo(page)
+	await createBoard(page, 'Reading')
+	await openBoard(page, 'Reading')
+	await importClipboard(page, READING)
+	await command(page, 'Make a skill tree', 'Reading list')
+
+	for (const withHeader of [true, false]) {
+		await command(page, 'Show a skill tree on this board', 'Reading list')
+		await expect.poll(() => countShapes(page, 'node.skill')).toBe(4)
+		await frameTree(page, withHeader)
+		await deleteFrame(page)
+		// Off the board, header and all, and nothing draws it back.
+		await expect.poll(() => countShapes(page, 'node.skill')).toBe(0)
+		await expect.poll(() => treeHeaders(page)).toBe(0)
+		await page.waitForTimeout(300)
+		expect(await countShapes(page, 'node.skill')).toBe(0)
+	}
+
+	// Still whole in the vault: shown again, every node comes back.
+	await command(page, 'Show a skill tree on this board', 'Reading list')
+	await expect.poll(() => countShapes(page, 'node.skill')).toBe(4)
+	await expect.poll(() => treeHeaders(page)).toBe(1)
+})
+
 test('a syllabus without a tree makes a path of its entries, which goes when the syllabus does', async ({ page }) => {
 	await gotoFresh(page)
 	await skipFirstRunDemo(page)

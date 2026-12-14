@@ -63,12 +63,21 @@ export const treeOperations: readonly RegisteredOperation[] = [
 			const def = findTree(args.tree)
 			if (!def) return fail(noTree(args.tree))
 			if (args.root && !treeGraph(getTreeDefs()).nodes.has(args.root)) return fail(`No node "${args.root}" in the vault.`)
-			if (treeHeader(editor, def.treeId)) return fail(`This board already shows "${def.name || def.treeId}". Change its root in the header's editor instead.`)
+			if (!def.nodes.length) {
+				return fail(
+					`"${def.name || def.treeId}" has no nodes left to show. Make it again from its syllabus (Make a skill tree), or delete it everywhere.`
+				)
+			}
+			// A header with nothing on the board beside it is a leftover, not a tree shown: replaced.
+			const existing = treeHeader(editor, def.treeId)
+			const drawn = existing && editor.getCurrentPageShapes().some((s) => isSkill(s) && s.props.treeId === def.treeId)
+			if (drawn) return fail(`This board already shows "${def.name || def.treeId}". Change its root in the header's editor instead.`)
 			// Right of what is on the board, as Mastery goes, so it never lands on a list or a card.
 			const bounds = editor.getCurrentPageBounds()
 			const at = bounds ? { x: bounds.maxX + 400, y: bounds.minY } : editor.getViewportPageBounds().center
 			editor.run(() => {
 				editor.markHistoryStoppingPoint('show skill tree')
+				if (existing) editor.deleteShapes([existing.id])
 				editor.createShape({
 					id: createShapeId(),
 					type: 'node.skillTree',

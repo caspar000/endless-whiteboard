@@ -113,7 +113,8 @@ export function makeTrees(makerIds: readonly string[], options: { name?: string;
 	for (const [main, plan] of plans) {
 		mains.push(main)
 		const had = live(main)
-		if (had && plan.from.some((f) => had.madeFrom.includes(f))) {
+		// Already made, unless every node is gone: then it is made again, as a deleted tree would be.
+		if (had?.nodes.length && plan.from.some((f) => had.madeFrom.includes(f))) {
 			already.push(main)
 			continue
 		}

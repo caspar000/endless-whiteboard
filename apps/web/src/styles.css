@@ -52,6 +52,9 @@
 	/* The dimmer behind a modal surface (the command palette). Unlike every other token here it does
 	   *not* flip between themes — a scrim's job is to push the app back, which only a dark wash does. */
 	--lb-backdrop: rgb(0 0 0 / 55%);
+	/* Around a board embed being worked inside (canvas/boardEmbed/): the rest of the board, pushed back.
+	   Dark needs more of it to read at all. */
+	--lb-embed-veil: rgb(0 0 0 / 45%);
 	/* Text-selection fill, in the note editor and anywhere else CodeMirror renders. */
 	--lb-selection: rgb(108 140 255 / 35%);
 	/* Two elevations. Dark mode can lean on heavy black; light mode needs far lower alpha or the
@@ -210,6 +213,7 @@
  */
 :root[data-theme='light'],
 [data-lb-theme='light'] {
+	--lb-embed-veil: rgb(0 0 0 / 18%);
 	--lb-bg: #ebebee;
 	--lb-bg-raised: #f5f5f7;
 	--lb-surface: #ffffff;
@@ -5470,6 +5474,10 @@ div.lb-sidebar__moves {
 	color: var(--lb-text);
 	font: inherit;
 	cursor: pointer;
+}
+.lb-display__button:disabled {
+	opacity: 0.4;
+	cursor: default;
 }
 .lb-display__button--primary {
 	background: var(--lb-accent);
@@ -20703,4 +20711,248 @@ textarea.lb-zsource__field {
 }
 .lb-demo__feedopen {
 	background: var(--lb-accent-tint);
+}
+
+/*
+ * A board embedded in a board (canvas/boardEmbed/, docs/metaboard-plan.md): the board's name above the
+ * box, as a frame's label sits, and the board inside on its own paper, clipped to the frame radius.
+ */
+.lb-embed {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	font-family: var(--lb-font);
+}
+.lb-embed__label {
+	position: absolute;
+	bottom: 100%;
+	left: 0;
+	right: 0;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 24px;
+	margin-bottom: 4px;
+	color: var(--lb-text-dim);
+	font-size: 13px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+.lb-embed__badge {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	border-radius: 4px;
+	display: grid;
+	place-items: center;
+}
+.lb-embed__badge svg {
+	width: 11px;
+	height: 11px;
+}
+.lb-embed__name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* Over the box's right corner, clear of the selection toolbar centred above it. */
+.lb-embed__actions {
+	display: flex;
+	gap: 4px;
+	margin-left: auto;
+}
+.lb-embed__open {
+	pointer-events: all;
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	height: 22px;
+	padding: 0 6px 0 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 999px;
+	background: var(--lb-surface);
+	color: var(--lb-text);
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+.lb-embed__open:hover {
+	background: var(--lb-surface-hover);
+}
+/* On a phone the board's name is the way into it: a tap opens the board. */
+.lb-embed__name--link {
+	pointer-events: all;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-decoration: underline;
+	text-decoration-color: var(--lb-border-strong);
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+.lb-embed__window {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	border-radius: var(--lb-shape-radius, 0);
+	background-color: var(--lb-thumb-paper);
+	background-image: radial-gradient(var(--lb-dot) 1px, transparent 1px);
+	background-size: 14px 14px;
+}
+/* The edge, over whatever the window shows. */
+.lb-embed__window::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	box-shadow: inset 0 0 0 1px var(--lb-border-strong);
+	pointer-events: none;
+}
+.lb-embed[data-editing] .lb-embed__window::after {
+	box-shadow: inset 0 0 0 2px var(--lb-accent);
+}
+.lb-embed__window .lb-card__placeholder {
+	background: none;
+}
+.lb-embed__placeholder {
+	width: 100%;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 16px;
+	color: var(--lb-text-faint);
+	font-size: 13px;
+	text-align: center;
+}
+.lb-embed__placeholder-title {
+	color: var(--lb-text-dim);
+	font-weight: 500;
+}
+.lb-embed__action {
+	pointer-events: all;
+	height: 28px;
+	padding: 0 12px;
+	border: 1px solid var(--lb-border);
+	border-radius: 8px;
+	background: var(--lb-surface);
+	color: var(--lb-text);
+	font: inherit;
+	cursor: pointer;
+}
+.lb-embed__action:hover {
+	background: var(--lb-surface-hover);
+}
+.lb-embed__picker {
+	pointer-events: all;
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 10px;
+	background: var(--lb-surface);
+}
+.lb-embed__search {
+	flex: none;
+	height: 32px;
+	padding: 0 10px;
+	border: 1px solid var(--lb-border);
+	border-radius: 8px;
+	background: var(--lb-bg-raised);
+	color: var(--lb-text);
+	font: inherit;
+	font-size: 13px;
+	outline: none;
+}
+.lb-embed__search:focus {
+	border-color: var(--lb-accent);
+}
+.lb-embed__list {
+	flex: 1;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	overflow-y: auto;
+}
+.lb-embed__option {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	height: 32px;
+	padding: 0 8px;
+	border: none;
+	border-radius: 6px;
+	background: none;
+	color: var(--lb-text);
+	font: inherit;
+	font-size: 13px;
+	text-align: left;
+	cursor: pointer;
+}
+.lb-embed__option[data-active] {
+	background: var(--lb-accent-tint);
+}
+.lb-embed__empty {
+	padding: 8px;
+	color: var(--lb-text-faint);
+	font-size: 13px;
+}
+/* A tab dragged down over a board: letting go embeds its board there (TabStrip.tsx). */
+:root[data-lb-embedding] * {
+	cursor: copy !important;
+}
+
+/* A live embed's board (canvas/boardEmbed/LiveBoard.tsx): sized and counter-scaled from code, under the
+   edge, on its own paper: no size until its editor is up, so the preview picture shows until then.
+   It takes pointer events only while entered. */
+.lb-embed__live {
+	position: absolute;
+	top: 0;
+	left: 0;
+	transform-origin: 0 0;
+	pointer-events: none;
+	background-color: var(--lb-canvas);
+}
+.lb-embed:not([data-entered]) .lb-embed__live * {
+	pointer-events: none !important;
+}
+.lb-embed[data-entered] .lb-embed__live {
+	pointer-events: all;
+}
+/* The embed being worked inside stands above the board, which dims around it. The veil is the window's
+   own shadow, so it covers everything around the box and nothing in it. */
+.tl-shape.lb-shape--entered {
+	z-index: 100000 !important;
+}
+.lb-embed[data-entered] .lb-embed__window {
+	overflow: hidden;
+	box-shadow: 0 0 0 100000px var(--lb-embed-veil);
+}
+.lb-embed[data-entered] .lb-embed__window::after {
+	box-shadow: inset 0 0 0 3px var(--lb-accent);
+}
+.lb-embed[data-entered] .lb-embed__label {
+	color: var(--lb-accent);
+}
+.lb-embed__hint {
+	color: var(--lb-text-faint);
+	font-weight: 400;
+}
+/* Where an entered embed's dock stands in for the board's own (CanvasToolbar.tsx). */
+.lb-dock-slot {
+	display: contents;
+}
+/* An entered embed shows its board's UI only as its dock, which is drawn elsewhere. */
+.lb-embed__live .tlui-layout__top,
+.lb-embed__live .tlui-layout__bottom {
+	display: none;
+}
+.lb-embed__window::after {
+	z-index: 1;
 }

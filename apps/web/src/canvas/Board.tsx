@@ -8,6 +8,7 @@ import {
 	fireBoardOpen,
 	getBoardKind,
 	holdBoardToKind,
+	installAutoLayouts,
 	installBoardHooks,
 	registerHooks,
 	LayoutYamlEditor,
@@ -627,6 +628,9 @@ const BoardCanvas = memo(function BoardCanvas({
 					const kind = kindId ? getBoardKind(kindId) : undefined
 					if (kind && editor.getCurrentPageShapeIds().size === 0) kind.create(editor)
 					const stopHoldingToKind = holdBoardToKind(editor)
+					// A saved layout marked Auto goes onto every card with exactly its properties, now and
+					// later (node-kit's properties/layoutLibrary.ts).
+					const stopAutoLayouts = installAutoLayouts(editor)
 					fireBoardOpen({ editor, boardId: board.id })
 					// A shape that stops being drawn must stop being selected with it — see
 					// relationVisibility.ts.
@@ -664,6 +668,7 @@ const BoardCanvas = memo(function BoardCanvas({
 						onEditor?.(null)
 						stopHooks()
 						stopHoldingToKind()
+						stopAutoLayouts()
 						stopDeselectingHidden()
 						stopFollowingSelection()
 						stopCascadingDeletes()

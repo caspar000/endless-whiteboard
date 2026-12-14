@@ -111,7 +111,7 @@ export const LAYOUT_FIELDS: readonly LayoutField[] = [
 	{ group: 'Maze', key: 'mazeHub', label: 'Room round You', hint: 'Open ground between You and the first cells.', min: 0, max: 600, step: 10 },
 	{ group: 'Node sizes', key: 'skillSize', label: 'Skill node', hint: 'Across, in pixels.', min: 80, max: 300, step: 10 },
 	{ group: 'Node sizes', key: 'pillarSize', label: 'Pillar', hint: 'Across, in pixels.', min: 100, max: 400, step: 10 },
-	{ group: 'Node sizes', key: 'masterySize', label: 'You (the middle)', hint: 'Across, in pixels.', min: 150, max: 700, step: 10 },
+	{ group: 'Node sizes', key: 'masterySize', label: 'You, and every tree’s root', hint: 'Across, in pixels. The node a view starts from.', min: 150, max: 700, step: 10 },
 	{ group: 'Arrows', key: 'arrowCurve', label: 'How much arrows curve to spread evenly', hint: 'For arrows not along a corridor. 0 curves them only round what they cross.', min: 0, max: 1, step: 0.05 },
 ]
 

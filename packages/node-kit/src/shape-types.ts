@@ -1,3 +1,4 @@
+import type { BoardEmbedProps } from './nodes/boardEmbed/definition'
 import type { ItemNodeProps } from './nodes/item/definition'
 import type { NodeBaseProps } from './registry'
 import type { RollupNodeProps } from './nodes/rollup/definition'
@@ -27,5 +28,6 @@ declare module '@tldraw/tlschema' {
 		'node.item': ItemNodeProps & NodeBaseProps
 		'node.rollup': RollupNodeProps & NodeBaseProps
 		'node.table': TableNodeProps & NodeBaseProps
+		'node.boardEmbed': BoardEmbedProps & NodeBaseProps
 	}
 }

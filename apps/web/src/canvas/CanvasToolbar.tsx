@@ -54,6 +54,7 @@ import { useDockDrag, type DockShape } from './dockDrag'
 import { commentsPanelOpen, threadsOf } from './comments/comments'
 import { getNextFillColor, setNextFillColor } from './shapeFill'
 import { isTracing, toggleTracing } from './tracing'
+import { embedDockSlot, getEnteredEmbed } from './boardEmbed/entered'
 
 /**
  * The bottom dock — replaces tldraw's toolbar with an Affine-style one.
@@ -724,6 +725,11 @@ function ToolSettings({ currentToolId }: { currentToolId: string }) {
 	return null
 }
 
+/** Stable, so the slot isn't let go of and taken again on every render. */
+const setDockSlot = (el: HTMLDivElement | null) => {
+	embedDockSlot.set(el)
+}
+
 export function CanvasToolbar() {
 	const editor = useEditor()
 	const phone = usePhone()
@@ -732,6 +738,9 @@ export function CanvasToolbar() {
 	// switching the extension off gives the board the ordinary dock back without a remount.
 	const offered = useSyncExternalStore(subscribeToNodeDefinitions, getVisibleNodeDefinitions)
 	const kind = useValue('lb:board-kind', () => boardKindOf(editor), [editor, offered])
+	// Inside an embed, the embed's board brings its dock (canvas/boardEmbed/LiveBoard.tsx) to this place.
+	const inEmbed = useValue('lb:in-embed', () => getEnteredEmbed()?.outer === editor, [editor])
+	if (inEmbed) return <div className="lb-dock-slot" ref={setDockSlot} />
 	if (kind) return <kind.Dock />
 	return phone ? <PhoneDock settings={(toolId) => <ToolSettings currentToolId={toolId} />} /> : <DesktopDock />
 }

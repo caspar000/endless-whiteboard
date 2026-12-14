@@ -19,6 +19,7 @@ import {
 	ListOrdered,
 	Inbox,
 	CalendarDays,
+	LayoutDashboard,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { SectionProps } from './kit'
@@ -27,6 +28,7 @@ import { Asking } from './sections/Asking'
 import { Books } from './sections/Books'
 import { Daily } from './sections/Daily'
 import { Dice } from './sections/Dice'
+import { Embeds } from './sections/Embeds'
 import { Feeds } from './sections/Feeds'
 import { Notes } from './sections/Notes'
 import { Overview } from './sections/Overview'
@@ -105,6 +107,15 @@ export const HELP_SECTIONS: HelpSection[] = [
 		group: 'Core ideas',
 		icon: <Spline size={15} />,
 		Component: Relations,
+	},
+	{
+		id: 'embeds',
+		label: 'Boards in boards',
+		title: 'Boards inside boards',
+		lede: 'Put one board inside another as a box you can resize, drawn live, and work on it in place without leaving the board you are on. One board per activity, and one board that shows them all.',
+		group: 'Core ideas',
+		icon: <LayoutDashboard size={15} />,
+		Component: Embeds,
 	},
 	{
 		id: 'asking',

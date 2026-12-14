@@ -50,6 +50,8 @@ export function fakeEditor(initial: { shapes?: Record<string, TLShape> } = {}): 
 			return name ?? 'mark'
 		},
 		getShape: (id: string) => shapes.get(id),
+		getCurrentPageShapes: () => [...shapes.values()],
+		getInstanceState: () => ({ isReadonly: false }),
 		updateShape: (partial: { id: string; meta?: Record<string, unknown> }) => {
 			const prev = shapes.get(partial.id)
 			if (!prev) return

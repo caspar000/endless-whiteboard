@@ -175,6 +175,9 @@ const INHERITED =
  */
 function copyWithStyles(element: Element, images: Promise<void>[], families: Set<string>): Element | null {
 	if (element instanceof HTMLScriptElement || element instanceof HTMLStyleElement) return null
+	// What a shape shows on screen but not in a picture of it (a board embed's live board, which draws
+	// its preview picture underneath).
+	if (element instanceof HTMLElement && element.dataset.exportSkip !== undefined) return null
 
 	const computed = getComputedStyle(element)
 	if (computed.display === 'none') return null

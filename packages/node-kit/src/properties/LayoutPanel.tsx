@@ -27,6 +27,7 @@ import {
 	layoutsMatch,
 	matchingCards,
 	moveElement,
+	propertyIdsOf,
 	moveRow,
 	removeElement,
 	removeRow,
@@ -36,7 +37,7 @@ import {
 	setWidth,
 	type ElementPath,
 } from './layoutEdit'
-import { getLayoutLibrary, removeLayoutFromLibrary, saveLayoutToLibrary } from './layoutLibrary'
+import { readSavedLayouts, removeSavedLayout, saveLayout, setSavedLayoutAuto } from './layoutLibrary'
 import { findProperty, readPropertyRegistry } from './schema'
 import type { PropertyDef } from './types'
 import { orderedPropertyIds, readHiddenPropertyIds } from './values'
@@ -80,7 +81,7 @@ export function LayoutPanel({
 				<button className="lb-display__button" onClick={() => commit(layout)}>
 					Use this card’s layout on all
 				</button>
-				<Library layout={null} onApply={commit} />
+				<Library editor={editor} shape={shape} registry={registry} layout={null} onApply={commit} />
 			</div>
 		)
 	}
@@ -110,7 +111,7 @@ export function LayoutPanel({
 					)}
 				</div>
 				{!many && <ApplyToMatching editor={editor} shape={shape} />}
-				<Library layout={null} onApply={commit} />
+				<Library editor={editor} shape={shape} registry={registry} layout={null} onApply={commit} />
 			</div>
 		)
 	}
@@ -246,7 +247,13 @@ export function LayoutPanel({
 				</button>
 			</div>
 			{!many && <ApplyToMatching editor={editor} shape={shape} />}
-			<Library layout={layout} onApply={(next) => (commit(next), setSelected(null))} />
+			<Library
+				editor={editor}
+				shape={shape}
+				registry={registry}
+				layout={layout}
+				onApply={(next) => (commit(next), setSelected(null))}
+			/>
 		</div>
 	)
 }
@@ -282,23 +289,30 @@ function ApplyToMatching({ editor, shape }: { editor: Editor; shape: TLShape }) 
 }
 
 /**
- * Saved layouts, vault-wide. Applying copies one onto every target; saving snapshots this card's.
- * Nothing links a card to an entry, so editing either later leaves the other alone.
+ * This board's saved layouts. Applying copies one onto every target; saving snapshots this card's,
+ * with its properties. "Auto" keeps an entry on every card with exactly those properties, the ones
+ * there now and the ones to come.
  */
 function Library({
+	editor,
+	shape,
+	registry,
 	layout,
 	onApply,
 }: {
+	editor: Editor
+	shape: TLShape
+	registry: readonly PropertyDef[]
 	/** This card's layout, to save. `null` when there is nothing of its own to save. */
 	layout: PropertyLayout | null
 	onApply: (layout: PropertyLayout) => void
 }) {
-	const saved = useValue('lifeboard:layout-library', () => getLayoutLibrary(), [])
+	const saved = useValue('lifeboard:layout-library', () => readSavedLayouts(editor), [editor])
 	const [naming, setNaming] = useState(false)
 	const [name, setName] = useState('')
 	const save = () => {
 		if (!layout || !name.trim()) return
-		saveLayoutToLibrary(name, layout)
+		saveLayout(editor, name, layout, propertyIdsOf(editor.getShape(shape.id) ?? shape))
 		setNaming(false)
 		setName('')
 	}
@@ -306,23 +320,39 @@ function Library({
 		<div className="lb-display__library">
 			<span className="lb-display__slot-name">Saved layouts</span>
 			{saved.length === 0 && !layout && <p className="lb-props__empty">None yet. Save one from a card that has its own.</p>}
-			{saved.map((entry) => (
-				<div key={entry.name} className="lb-display__saved">
-					<span className="lb-display__saved-name" title={entry.name}>
-						{entry.name}
-					</span>
-					<button className="lb-display__button" onClick={() => onApply(entry.layout)}>
-						Apply
-					</button>
-					<button
-						className="lb-display__icon"
-						aria-label={`Delete the saved layout ${entry.name}`}
-						onClick={() => removeLayoutFromLibrary(entry.name)}
-					>
-						<X size={12} />
-					</button>
-				</div>
-			))}
+			{saved.map((entry) => {
+				const names = entry.properties.map((id) => findProperty(registry, id)?.name ?? id).join(', ')
+				return (
+					<div key={entry.name} className="lb-display__saved">
+						<span className="lb-display__saved-name" title={entry.name}>
+							{entry.name}
+						</span>
+						<button
+							className={`lb-display__button${entry.auto ? ' lb-display__button--primary' : ''}`}
+							aria-pressed={entry.auto}
+							disabled={!entry.properties.length}
+							title={
+								entry.properties.length
+									? `Apply automatically to every card on this board with exactly: ${names}`
+									: 'Saved from a card with no properties, so there is nothing to match'
+							}
+							onClick={() => setSavedLayoutAuto(editor, entry.name, !entry.auto)}
+						>
+							Auto
+						</button>
+						<button className="lb-display__button" onClick={() => onApply(entry.layout)}>
+							Apply
+						</button>
+						<button
+							className="lb-display__icon"
+							aria-label={`Delete the saved layout ${entry.name}`}
+							onClick={() => removeSavedLayout(editor, entry.name)}
+						>
+							<X size={12} />
+						</button>
+					</div>
+				)
+			})}
 			{layout &&
 				(naming ? (
 					<div className="lb-display__saved">

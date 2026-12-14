@@ -5475,6 +5475,10 @@ div.lb-sidebar__moves {
 	font: inherit;
 	cursor: pointer;
 }
+.lb-display__button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
 .lb-display__button--primary {
 	background: var(--lb-accent);
 	border-color: var(--lb-accent);

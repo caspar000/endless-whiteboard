@@ -227,8 +227,9 @@ automatic one: rows of left, centre and right slots holding properties (as text,
 icon, a bar, stars or a checkbox), tables, separators and labels. "Edit card layout…" on the shape's
 menu opens the properties panel's Display tab, where you build one by hand, or "Edit as YAML" for
 longer ones; the card follows as you edit. Select several cards with the same layout and they change
-together. Every card owns its layout: save one under a name (saved layouts follow the vault) and apply
-it to a selection, copy and paste a card's layout from the right-click menu, or apply it to every
+together. Every card owns its layout: save one under a name (saved layouts belong to the board) and apply
+it to a selection, mark it *Auto* so every card on the board with exactly the properties of the card it
+was saved from gets it, now and whenever another card comes to have them, copy and paste a card's layout from the right-click menu, or apply it to every
 card on the board with exactly the same properties ("Apply to matching"), and each card gets a copy. An agent reads and writes layouts as the same YAML (`property.layout`, `property.set-layout`).
 See `docs/property-display-plan.md`.
 

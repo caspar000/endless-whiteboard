@@ -1,13 +1,13 @@
-import { getLayoutLibrary, replaceLayoutLibrary, setLayoutLibraryPersistence } from '@lifeboard/node-kit'
-import { pushVaultSetting } from '../server/serverVault'
+import { replaceLayoutLibrary } from '@lifeboard/node-kit'
 
 /**
- * The saved card layouts, kept like saved queries (`savedQueries.ts`): localStorage as the cache that
- * makes the first render right, the server vault as the truth once it answers.
+ * The old vault-wide list of saved card layouts. Saved layouts belong to a board now (node-kit's
+ * layoutLibrary.ts); this list is only read, so a board opened for the first time since can take the
+ * entries its cards still carry. localStorage is the cache, the server vault the truth once it answers.
  */
 const LAYOUTS_KEY = 'lifeboard:cardLayouts'
 
-/** Loads the cached library and starts persisting changes. Called from the composition root. */
+/** Loads the cached list. Called from the composition root. */
 export function loadCardLayouts(): void {
 	try {
 		const raw = localStorage.getItem(LAYOUTS_KEY)
@@ -15,26 +15,14 @@ export function loadCardLayouts(): void {
 	} catch {
 		// A malformed cache, or no DOM (vitest imports the composition root): start empty.
 	}
-	setLayoutLibraryPersistence((list) => {
-		cache(list)
-		pushVaultSetting('cardLayouts', list)
-	})
 }
 
-function cache(list: unknown): void {
+export function applyRemoteCardLayouts(remote: unknown): void {
+	if (remote === undefined) return
+	replaceLayoutLibrary(remote)
 	try {
-		localStorage.setItem(LAYOUTS_KEY, JSON.stringify(list))
+		localStorage.setItem(LAYOUTS_KEY, JSON.stringify(remote))
 	} catch {
 		// Private-mode Safari can throw on write; losing the cache across reloads is fine.
 	}
-}
-
-/** The server vault's list wins; this device's is what seeds a vault that has none. */
-export function applyRemoteCardLayouts(remote: unknown): void {
-	if (remote === undefined) {
-		pushVaultSetting('cardLayouts', getLayoutLibrary())
-		return
-	}
-	replaceLayoutLibrary(remote)
-	cache(getLayoutLibrary())
 }

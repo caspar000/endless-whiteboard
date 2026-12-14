@@ -174,8 +174,13 @@ export function matchingCards<T extends ShapeWithMeta & { id: string }>(shape: T
 	)
 }
 
+/** The ids of the properties a shape carries, sorted: what "exactly the same properties" compares. */
+export function propertyIdsOf(shape: ShapeWithMeta): string[] {
+	return Object.keys(readShapeProperties(shape)).sort()
+}
+
 function propertyIdsKey(shape: ShapeWithMeta): string {
-	return JSON.stringify(Object.keys(readShapeProperties(shape)).sort())
+	return JSON.stringify(propertyIdsOf(shape))
 }
 
 /** Copies `shape`'s layout onto every matching card on its page, as one undo step. */

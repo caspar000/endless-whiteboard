@@ -487,6 +487,29 @@ describe('drill-in pages', () => {
 		const drill = beginDrillIn(command({ id: 'test.live' }), liveOp)!
 		expect(drillInItems(drill, '').map((i) => i.title)).toEqual(['fresh'])
 	})
+
+	it('hands live choices the open board, so they can narrow to it', () => {
+		const board = { id: 'board' } as unknown as Editor
+		const seen: unknown[] = []
+		const boardOp = defineOperation({
+			id: 'test.board-live',
+			title: 'Board live',
+			description: 'd',
+			params: {
+				pick: {
+					type: 'string',
+					description: 'p',
+					required: true,
+					liveChoices: (editor) => (seen.push(editor), editor ? ['on this board'] : ['anywhere']),
+				},
+			},
+			run: async () => ({ ok: true, data: null }),
+		})
+		const drill = beginDrillIn(command({ id: 'test.board-live' }), boardOp)!
+		expect(drillInItems(drill, '', board).map((i) => i.title)).toEqual(['on this board'])
+		expect(drillInItems(drill, '').map((i) => i.title)).toEqual(['anywhere'])
+		expect(seen[0]).toBe(board)
+	})
 })
 
 describe('formatKbd', () => {

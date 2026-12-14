@@ -52,8 +52,11 @@ export interface ParamSpec {
 	 *
 	 * It is also the reason `subscribeToNodeDefinitions(invalidate)` below matters: the manifest is
 	 * re-announced when the node registry changes, so the enum a model is holding stays current.
+	 *
+	 * Given the open board's editor when the caller has one (the palette does), so a choice that only
+	 * makes sense on this board (a tree it shows) can be narrowed to it. The manifest has no board.
 	 */
-	liveChoices?: () => readonly string[]
+	liveChoices?: (editor?: Editor | null) => readonly string[]
 }
 
 export type Params = Readonly<Record<string, ParamSpec>>

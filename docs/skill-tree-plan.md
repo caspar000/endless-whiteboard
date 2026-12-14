@@ -66,7 +66,10 @@ syllabus whose file had no tree had nothing to hang. Decided with the user:
   goes with the last, a shared root with its last branch. Empty trees and old imports have no
   makers and never go this way. One syllabus making a tree shares its name with it (`treeNames.ts`
   pairs by `madeFrom` now, the old id-prefix rule kept for trees from before).
-- **Deleting a tree** (`skill.tree.delete`, ⌘K: Delete a skill tree, or × in Settings) leaves a
+- **Removing a tree from a board** (`skill.tree.remove`, ⌘K: Remove a skill tree from this board,
+  2026-12-14) deletes its header and the nodes no other view on the board shows, with `syncing` on
+  so the vault keeps them (`takeTreeOffBoard` in `treeSync.ts`).
+- **Deleting a tree** (`skill.tree.delete`, ⌘K: Delete a skill tree everywhere, or × in Settings) leaves a
   tombstone, as a deleted node does: `deleted`, no nodes, every node in `removed`. A board that shows
   it drops every shape of it, ones the vault never heard of included, and its header (`treeSync.ts`),
   so nothing can write it back. Trees made together with it and hung only from it (a shared root's

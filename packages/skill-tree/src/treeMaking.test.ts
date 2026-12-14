@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { registerTreeSource } from './sources'
-import { deleteTreeDefs, forgetMaker, getTreeDef, reconcile, replaceTreeDefs, resetTreeDefs, upsertNodeDef, upsertNodeDefs, type NodeDef } from './treeDefs'
+import { deleteTreeDefs, forgetMaker, removeNodeDef as deleteNode, getTreeDef, reconcile, replaceTreeDefs, resetTreeDefs, upsertNodeDef, upsertNodeDefs, type NodeDef } from './treeDefs'
 import { makeTrees } from './treeMaking'
 import type { DocNode, DocTree } from './treeYaml'
 import { rootOfTree, treeGraph, viewContents } from './views'
@@ -41,6 +41,15 @@ describe('making trees', () => {
 		expect(makeTrees(['test:b', 'test:c']).made).toEqual(['bc'])
 		expect(getTreeDef('bc')!.madeFrom).toEqual(['test:b', 'test:c'])
 		expect(makeTrees(['test:c'])).toEqual({ made: [], already: ['bc'] })
+	})
+
+	it('makes a tree again when every node of it has been deleted', () => {
+		makeTrees(['test:a'])
+		for (const id of ['a/root', 'a/one']) deleteNode('a', id)
+		expect(getTreeDef('a')!.nodes).toEqual([])
+		expect(makeTrees(['test:a'])).toEqual({ made: ['a'], already: [] })
+		expect(getTreeDef('a')!.nodes.map((n) => n.nodeId)).toEqual(['a/root', 'a/one'])
+		expect(getTreeDef('a')!.removed).toEqual([])
 	})
 
 	it('hangs several from a shared root, made from all of them', () => {

@@ -7,7 +7,7 @@ import type {
 	RegisteredOperation,
 } from '@lifeboard/node-kit'
 import { requiredParams } from '@lifeboard/node-kit'
-import type { TLShapeId } from '@lifeboard/canvas'
+import type { Editor, TLShapeId } from '@lifeboard/canvas'
 import type { BoardMeta } from '../boards/boardIndex'
 
 /**
@@ -549,7 +549,7 @@ export function drillInCrumbs(drill: DrillIn): string[] {
  * "Enter means the input" rule: every page then works the same way — arrow to a row, press Enter —
  * and the empty list keeps its one meaning, "nothing matches".
  */
-export function drillInItems(drill: DrillIn, needle: string): PaletteItem[] {
+export function drillInItems(drill: DrillIn, needle: string, editor: Editor | null = null): PaletteItem[] {
 	const param = currentParam(drill)
 	if (!param) return []
 	const { name, spec } = param
@@ -565,7 +565,7 @@ export function drillInItems(drill: DrillIn, needle: string): PaletteItem[] {
 
 	// `liveChoices` before `choices`: a set only knowable at runtime is the more specific answer, and
 	// a spec carrying both means the static list was the fallback.
-	const choices = spec.liveChoices?.() ?? spec.choices
+	const choices = spec.liveChoices?.(editor) ?? spec.choices
 	if (choices) {
 		return choices.filter((choice) => matches(needle, choice)).map((choice) => row(choice, choice))
 	}
@@ -620,11 +620,11 @@ export function expressionFooter(expression: ExpressionRows | undefined): string
  * What an empty drill-in page should say — which is a prompt, not a failure. A field page with
  * nothing typed has no rows yet, and "No matches" would read as though the answer were wrong.
  */
-export function drillInEmptyMessage(drill: DrillIn): string {
+export function drillInEmptyMessage(drill: DrillIn, editor: Editor | null = null): string {
 	const param = currentParam(drill)
 	if (!param) return 'No matches'
 	const { spec } = param
-	if (spec.liveChoices?.() ?? spec.choices) return 'No matches'
+	if (spec.liveChoices?.(editor) ?? spec.choices) return 'No matches'
 	return spec.description
 }
 

@@ -69,6 +69,11 @@ syllabus whose file had no tree had nothing to hang. Decided with the user:
 - **Removing a tree from a board** (`skill.tree.remove`, ⌘K: Remove a skill tree from this board,
   2026-12-14) deletes its header and the nodes no other view on the board shows, with `syncing` on
   so the vault keeps them (`takeTreeOffBoard` in `treeSync.ts`).
+  A node deleted along with its frame or group, or with its tree's header, is taken off the board the
+  same way (`settleDeletions`, decided once the deletion ends), and a header of that tree left behind
+  goes with it. Only a node deleted on its own is deleted from its tree. Before this, deleting a frame
+  emptied the tree in the vault; `makeTrees` now makes a tree with no nodes left again from its
+  syllabus, and `skill.tree.show` replaces a header with nothing drawn beside it.
 - **Deleting a tree** (`skill.tree.delete`, ⌘K: Delete a skill tree everywhere, or × in Settings) leaves a
   tombstone, as a deleted node does: `deleted`, no nodes, every node in `removed`. A board that shows
   it drops every shape of it, ones the vault never heard of included, and its header (`treeSync.ts`),

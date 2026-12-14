@@ -205,7 +205,7 @@ export function CommandPalette({
 		if (!open) return []
 		// Inside a drill-in the list is that page's answers and nothing else: the top-level modes are
 		// not reachable from here, and mixing them in would offer "New board" as a value for a URL.
-		if (drill) return drillInItems(drill, query)
+		if (drill) return drillInItems(drill, query, getContext().editor)
 		return buildPaletteItems({
 			query,
 			ctx: getContext(),
@@ -482,7 +482,7 @@ export function CommandPalette({
 						<div className="lb-palette__empty">Working…</div>
 					) : items.length === 0 ? (
 						<div className="lb-palette__empty">
-							{drill ? drillInEmptyMessage(drill) : emptyMessage(mode, hasBoard)}
+							{drill ? drillInEmptyMessage(drill, getContext().editor) : emptyMessage(mode, hasBoard)}
 						</div>
 					) : (
 						items.map((item, index) => {

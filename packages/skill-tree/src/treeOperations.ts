@@ -1,6 +1,6 @@
 import { defineOperation, fail, ok, type RegisteredOperation } from '@lifeboard/node-kit'
-import { createShapeId } from '@lifeboard/canvas'
-import { isSkill, MASTERY, type SkillShape } from './board'
+import { createShapeId, type Editor } from '@lifeboard/canvas'
+import { isSkill, isTree, MASTERY, type SkillShape } from './board'
 import { layoutFrom, layoutTree, treeHeader } from './tree/ops'
 import { getTreeDefs, updateTreeMeta } from './treeDefs'
 import { getTreePrefs } from './treePrefs'
@@ -14,6 +14,14 @@ import { treeGraph } from './views'
  */
 
 const treeChoices = () => treeLabels().map((t) => t.label)
+/** On a board, only the trees it shows: the ones it has a header for. */
+const boardTreeChoices = (editor?: Editor | null) => {
+	if (!editor) return treeChoices()
+	const shown = new Set(editor.getCurrentPageShapes().filter(isTree).map((h) => h.props.treeId))
+	return treeLabels()
+		.filter((t) => shown.has(t.tree.treeId))
+		.map((t) => t.label)
+}
 const noTree = (asked: string) => `No tree "${asked}". Trees: ${treeChoices().join(', ') || 'none yet'}.`
 
 const NO_BOARD = 'No board is open. Open a board and try again.'
@@ -55,12 +63,21 @@ export const treeOperations: readonly RegisteredOperation[] = [
 			const def = findTree(args.tree)
 			if (!def) return fail(noTree(args.tree))
 			if (args.root && !treeGraph(getTreeDefs()).nodes.has(args.root)) return fail(`No node "${args.root}" in the vault.`)
-			if (treeHeader(editor, def.treeId)) return fail(`This board already shows "${def.name || def.treeId}". Change its root in the header's editor instead.`)
+			if (!def.nodes.length) {
+				return fail(
+					`"${def.name || def.treeId}" has no nodes left to show. Make it again from its syllabus (Make a skill tree), or delete it everywhere.`
+				)
+			}
+			// A header with nothing on the board beside it is a leftover, not a tree shown: replaced.
+			const existing = treeHeader(editor, def.treeId)
+			const drawn = existing && editor.getCurrentPageShapes().some((s) => isSkill(s) && s.props.treeId === def.treeId)
+			if (drawn) return fail(`This board already shows "${def.name || def.treeId}". Change its root in the header's editor instead.`)
 			// Right of what is on the board, as Mastery goes, so it never lands on a list or a card.
 			const bounds = editor.getCurrentPageBounds()
 			const at = bounds ? { x: bounds.maxX + 400, y: bounds.minY } : editor.getViewportPageBounds().center
 			editor.run(() => {
 				editor.markHistoryStoppingPoint('show skill tree')
+				if (existing) editor.deleteShapes([existing.id])
 				editor.createShape({
 					id: createShapeId(),
 					type: 'node.skillTree',
@@ -139,7 +156,7 @@ export const treeOperations: readonly RegisteredOperation[] = [
 		description:
 			'Takes a skill tree off the open board: its header and the nodes only its view shows. The tree stays in the vault and on every other board, and its ticks stay. Showing it again brings it back. One undo step.',
 		params: {
-			tree: { type: 'string', description: 'The tree, by name or id.', required: true, liveChoices: treeChoices },
+			tree: { type: 'string', description: 'A tree the open board shows, by name or id.', required: true, liveChoices: boardTreeChoices },
 		},
 		run: async (ctx, args) => {
 			const editor = ctx.editor

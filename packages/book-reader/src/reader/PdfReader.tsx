@@ -11,7 +11,7 @@ import {
 } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { QUOTE_WIDTH, type NewQuote } from '../quote/createQuote'
-import { loadPdfjs } from '../pdfjs'
+import { openPdf } from '../pdfjs'
 import { PdfPage, type AreaFraction } from './PdfPage'
 import { decodeRects, encodeRects, rectsFromRange, type QuoteRect } from '../quote/rects'
 import { subscribeToReaderKeys, typingNow } from './keys'
@@ -101,11 +101,10 @@ export function PdfReader({
 	useEffect(() => {
 		let disposed = false
 		// v6 lifecycle: the loading task, not the document proxy, owns `destroy`.
-		let task: ReturnType<Awaited<ReturnType<typeof loadPdfjs>>['getDocument']> | null = null
+		let task: Awaited<ReturnType<typeof openPdf>> | null = null
 		void (async () => {
 			try {
-				const pdfjs = await loadPdfjs()
-				const loading = pdfjs.getDocument({ data: await file.arrayBuffer() })
+				const loading = await openPdf(await file.arrayBuffer())
 				task = loading
 				const next = await loading.promise
 				if (!disposed) setDoc(next)

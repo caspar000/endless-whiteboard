@@ -216,13 +216,25 @@ function pacingOf(editor: Editor, e: EditorElements): Pacing | null {
 		}
 	}
 
+	/**
+	 * Asked while a run was ending: what it last looked at may have changed since. A run that found
+	 * nothing to do clears `running` a moment after it returns, and a camera set in the same task (an
+	 * embed's, as it mounts) would otherwise have its shapes wait for the next change.
+	 */
+	let again = false
 	const kick = () => {
-		if (running || disposed) return
+		if (disposed) return
+		if (running) {
+			again = true
+			return
+		}
 		running = true
+		again = false
 		void run()
 			.catch((error) => console.error(error))
 			.finally(() => {
 				running = false
+				if (again) return kick()
 				// Nothing left to do: whoever waited for shapes to leave has what there was to have.
 				for (const resolve of waiting.splice(0)) resolve()
 			})

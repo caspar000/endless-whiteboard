@@ -59,6 +59,8 @@ async function person() {
 	const context = await browser.newContext({ viewport: { width: 1400, height: 900 } })
 	const page = await context.newPage()
 	await page.goto(`${BASE}/login`)
+	// The first account, made from the password the server was set up with (apps/server/src/accounts.ts).
+	await page.locator('input[name=username]').fill('owner')
 	await page.locator('input[name=password]').fill(PASSWORD)
 	await page.locator('button[type=submit]').click()
 	await page.locator('.tl-canvas, .lb-list__boards, .lb-list__empty').first().waitFor({ timeout: 30_000 })
@@ -145,6 +147,32 @@ try {
 		await openBoard(b)
 		const x = await shapeX(b, id)
 		if (x !== -200) throw new Error(`the shape is at ${x}`)
+	})
+
+	// More shapes than a board mounts in its first turn (`Pacing` in canvas-editor's shapeElements.ts):
+	// an embed sets its camera as it mounts, and a server board's embed once kept only that first turn.
+	await step('A embeds the board in a new one; the embed draws every shape of it', async () => {
+		await b.evaluate(() => {
+			const shapes = []
+			for (let i = 0; i < 300; i++) shapes.push({ type: 'geo', x: (i % 20) * 140, y: Math.floor(i / 20) * 140, props: { w: 100, h: 100 } })
+			window.editor.createShapes(shapes)
+		})
+		await openBoard(a)
+		await a.waitForFunction(() => window.editor.getCurrentPageShapeIds().size >= 300, null, { timeout: 10_000 })
+		const total = await shapeCount(a)
+		await a.goto(`${BASE}/#/`)
+		await a.getByRole('button', { name: 'New board' }).first().click()
+		await a.waitForFunction(() => window.editor?.getContainer().closest('.lb-board-host:not([data-hidden])'), null, { timeout: 30_000 })
+		await a.keyboard.press('ControlOrMeta+Shift+k')
+		await a.keyboard.type('Embed board')
+		await a.keyboard.press('Enter')
+		await a.keyboard.type(BOARD)
+		await a.keyboard.press('Enter')
+		const live = '.lb-board-host:not([data-hidden]) .lb-embed__live .tl-shape'
+		await a.waitForFunction(({ live, total }) => document.querySelectorAll(live).length >= total, { live, total }, { timeout: 15_000 }).catch(async () => {
+			throw new Error(`the embed drew ${await a.locator(live).count()} of ${total} shapes`)
+		})
+		return `${total} shapes`
 	})
 } catch {
 	// Reported by `step`; what each browser showed is saved for a look.

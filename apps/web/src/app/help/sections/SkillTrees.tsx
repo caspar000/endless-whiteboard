@@ -48,8 +48,12 @@ export function SkillTrees({ go }: SectionProps) {
 					A tree you make is on no board and under no pillar. <code>Show a skill tree on this board</code>{' '}
 					puts it on a board, to the right of what is there; Mastery's builder hangs it under a pillar.
 				</p>
+				<p>
+					<code>Remove a skill tree from this board</code> takes it off the open board only. The tree
+					stays in your vault and on every other board, and showing it again brings it back.
+				</p>
 				<p className="lb-help__aside">
-					<code>Delete a skill tree</code>, or × beside it in Settings, deletes it from your vault and from
+					<code>Delete a skill tree everywhere</code>, or × beside it in Settings, deletes it from your vault and from
 					every board that shows it, Mastery included, with the trees a shared root was made with. A tree
 					hung from it by hand stays, unhung. Ticks in syllabi stay. Deleting the last syllabus a tree was
 					made from deletes the tree too. Make it again and it comes back.

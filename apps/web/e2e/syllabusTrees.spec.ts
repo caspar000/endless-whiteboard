@@ -112,12 +112,20 @@ test('a syllabus arrives as lists, and its tree is made, shown and deleted when 
 	await openBoardFromSidebar(page, 'Life')
 	await expect.poll(() => countShapes(page, 'node.skill')).toBe(6)
 
-	// Shown when asked, and deleted from the board (and the vault) with one command.
+	// Shown when asked, taken off this board alone, and deleted from the vault with one command each.
+	const arrowsBefore = await countShapes(page, 'arrow')
 	await command(page, 'Show a skill tree on this board', 'Film Craft')
 	await expect.poll(() => skillNames(page)).toContain('Editing')
 	// Its root is as big as You, not as a skill node, so it isn't dwarfed by what grows from it.
 	await expect.poll(() => skillSizes(page)).toMatchObject({ Film: 380, Editing: 150, You: 380, Practical: 210 })
-	await command(page, 'Delete a skill tree', 'Film Craft')
+	await command(page, 'Remove a skill tree from this board', 'Film Craft')
+	await expect.poll(() => skillNames(page)).toEqual(['Mental', 'Physical', 'Practical', 'Social', 'Spiritual', 'You'])
+	await expect.poll(() => treeHeaders(page)).toBe(1)
+	await expect.poll(() => countShapes(page, 'arrow')).toBe(arrowsBefore)
+	// Still in the vault: shown again, it comes back whole.
+	await command(page, 'Show a skill tree on this board', 'Film Craft')
+	await expect.poll(() => skillNames(page)).toContain('Editing')
+	await command(page, 'Delete a skill tree everywhere', 'Film Craft')
 	await expect.poll(() => skillNames(page)).toEqual(['Mental', 'Physical', 'Practical', 'Social', 'Spiritual', 'You'])
 	await expect.poll(() => treeHeaders(page)).toBe(1)
 	// Re-calculating has nothing left of Film to stack.

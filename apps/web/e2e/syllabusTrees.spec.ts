@@ -114,10 +114,25 @@ test('a syllabus arrives as lists, and its tree is made, shown and deleted when 
 
 	// Shown when asked, taken off this board alone, and deleted from the vault with one command each.
 	const arrowsBefore = await countShapes(page, 'arrow')
+	// Removing offers only the trees this board shows: none of Film Craft's before it is shown.
+	const removable = async () => {
+		await page.keyboard.press('ControlOrMeta+k')
+		await page.locator(INPUT).fill('>Remove a skill tree from this board')
+		await expect(page.locator('.lb-palette__row--on')).toContainText('Remove a skill tree from this board')
+		await page.keyboard.press('Enter')
+		await expect(page.locator(ROWS).first()).toBeVisible()
+		const names = await page.locator(ROWS).allTextContents()
+		await page.keyboard.press('Escape')
+		await page.keyboard.press('Escape')
+		await expect(page.locator(PALETTE)).toBeHidden()
+		return names
+	}
+	expect(await removable()).not.toContainEqual(expect.stringContaining('Film Craft'))
 	await command(page, 'Show a skill tree on this board', 'Film Craft')
 	await expect.poll(() => skillNames(page)).toContain('Editing')
 	// Its root is as big as You, not as a skill node, so it isn't dwarfed by what grows from it.
 	await expect.poll(() => skillSizes(page)).toMatchObject({ Film: 380, Editing: 150, You: 380, Practical: 210 })
+	expect(await removable()).toContainEqual(expect.stringContaining('Film Craft'))
 	await command(page, 'Remove a skill tree from this board', 'Film Craft')
 	await expect.poll(() => skillNames(page)).toEqual(['Mental', 'Physical', 'Practical', 'Social', 'Spiritual', 'You'])
 	await expect.poll(() => treeHeaders(page)).toBe(1)

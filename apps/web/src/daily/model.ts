@@ -255,7 +255,7 @@ export interface LogList {
 	columns: LogColumn[]
 }
 
-export const DAILY_WIDGETS = ['header', 'block', 'tasks', 'physical', 'pick', 'focus', 'notes', 'reviewLink'] as const
+export const DAILY_WIDGETS = ['header', 'block', 'tasks', 'physical', 'fasting', 'pick', 'focus', 'notes', 'reviewLink'] as const
 export const REVIEW_WIDGETS = ['nextWeek', 'weeklyTasks', 'logs', 'habits', 'numbers', 'creative', 'reflection', 'picks'] as const
 export const MONTH_WIDGETS = ['monthPlan', 'monthGoals', 'monthWeeks', 'rotation', 'monthHabits', 'monthNumbers', 'monthLogs', 'monthPicks', 'monthReflection'] as const
 export type DailyWidgetType = (typeof DAILY_WIDGETS)[number]
@@ -304,6 +304,8 @@ export interface WidgetConfig {
 	/** Whether a physical block shows fasting and the food log. */
 	fasting?: boolean
 	food?: boolean
+	/** A fasting widget's goal, in hours. */
+	goalHours?: number
 	/** A daily pick's list (a source key) and the board its stamps are filed on. */
 	source?: string
 	board?: string
@@ -406,6 +408,11 @@ export interface DayPick {
 	impression: string
 }
 
+export interface Fast {
+	start: number
+	end?: number
+}
+
 export interface DayPage {
 	date: Day
 	/** Icon tasks, checklist items and focus tasks done that day, by id. */
@@ -416,6 +423,11 @@ export interface DayPage {
 	focusId?: string
 	/** A fasting kind's id, or '' for none. */
 	fasting: string
+	/**
+	 * The fast timed on the fasting widget, kept on the page of the day it was started: when it began and,
+	 * once it is over, when it ended (ms since the epoch). Later pages show it while it runs (`shownFast`).
+	 */
+	fast?: Fast
 	numbers: Record<string, number>
 	food: FoodPhoto[]
 	/** A pick widget's draw, by widget id. */
@@ -558,6 +570,8 @@ function readConfig(r: Record<string, unknown>): WidgetConfig {
 	if (Array.isArray(r.metricIds)) out.metricIds = strings(r.metricIds)
 	if (typeof r.fasting === 'boolean') out.fasting = r.fasting
 	if (typeof r.food === 'boolean') out.food = r.food
+	const goalHours = num(r.goalHours)
+	if (goalHours && goalHours > 0) out.goalHours = goalHours
 	if (typeof r.source === 'string') out.source = r.source
 	if (typeof r.board === 'string') out.board = r.board
 	if (Array.isArray(r.rows)) out.rows = list(r.rows, readRow)
@@ -702,6 +716,7 @@ export function readPage(r: Record<string, unknown>): DayPage | null {
 		lists: record(r.lists, (v) => list(v, readTask)),
 		...(str(r.focusId) ? { focusId: str(r.focusId) } : {}),
 		fasting: str(r.fasting),
+		...readFast(obj(r.fast)),
 		numbers: record(r.numbers, (v) => num(v) ?? null),
 		food: arr(r.food)
 			.map(obj)
@@ -710,6 +725,13 @@ export function readPage(r: Record<string, unknown>): DayPage | null {
 		picks: record(r.picks, (v) => readPick(obj(v))),
 		notes: record(r.notes, (v) => (typeof v === 'string' ? v : null)),
 	}
+}
+
+function readFast(r: Record<string, unknown>): { fast?: Fast } {
+	const start = num(r.start)
+	if (!start || start <= 0) return {}
+	const end = num(r.end)
+	return { fast: { start, ...(end !== undefined && end >= start ? { end } : {}) } }
 }
 
 const seven = (v: unknown): string[] => Array.from({ length: 7 }, (_, i) => str(arr(v)[i]))
@@ -1285,6 +1307,7 @@ export const WIDGET_SIZE: Record<WidgetType, { w: number; h: number }> = {
 	block: { w: 1, h: 2 },
 	tasks: { w: 1, h: 3 },
 	physical: { w: 1, h: 3 },
+	fasting: { w: 1, h: 3 },
 	pick: { w: 1, h: 3 },
 	focus: { w: 1, h: 3 },
 	notes: { w: 1, h: 2 },

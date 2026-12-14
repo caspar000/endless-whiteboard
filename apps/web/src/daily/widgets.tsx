@@ -8,6 +8,7 @@ import { createAssetBridge } from '../persistence/assetStore'
 import { usePlatform } from '../platform/PlatformContext'
 import { fetchServerAsset } from '../server/serverVault'
 import { useDaily } from './context'
+import { FastingWidget } from './FastingWidget'
 import {
 	WEEKDAYS,
 	WEEKDAY_LETTERS,
@@ -54,6 +55,7 @@ export const WIDGET_NAMES: Record<Widget['type'], string> = {
 	block: 'Task block',
 	tasks: 'TASKS',
 	physical: 'PHYSICAL',
+	fasting: 'FASTING',
 	pick: 'DAILY PICK',
 	focus: 'FOCUS OF THE DAY',
 	notes: 'NOTES',
@@ -103,6 +105,8 @@ export function DailyWidget({ widget }: { widget: Widget }) {
 			return <TasksWidget widget={widget} />
 		case 'physical':
 			return <PhysicalWidget widget={widget} />
+		case 'fasting':
+			return <FastingWidget widget={widget} />
 		case 'pick':
 			return <PickWidget widget={widget} />
 		case 'focus':

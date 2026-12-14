@@ -53,6 +53,7 @@ import {
 } from './model'
 import { updateSetup } from './store'
 import { useDaily } from './context'
+import { MAX_GOAL_HOURS, goalOf } from './fasting'
 import { PickSearch, widgetTitle } from './widgets'
 
 /*
@@ -80,7 +81,7 @@ const isReviewWidget = (widget: Widget): widget is Widget & { type: ReviewType }
 /** The tabs a widget has: one with nothing to set is left out. */
 function tabsOf(widget: Widget): RailTab<Tab>[] {
 	const contents =
-		widget.type === 'block' || widget.type === 'physical' || widget.type === 'pick' || widget.type === 'focus' || widget.type === 'tasks' || REVIEW_CONTENTS.includes(widget.type)
+		widget.type === 'block' || widget.type === 'physical' || widget.type === 'pick' || widget.type === 'focus' || widget.type === 'tasks' || widget.type === 'fasting' || REVIEW_CONTENTS.includes(widget.type)
 	const look = widget.type !== 'header'
 	return [contents && TABS.contents, TABS.layout, look && TABS.look].filter((t): t is RailTab<Tab> => !!t)
 }
@@ -159,6 +160,7 @@ export function Inspector({
 					<>
 						{(widget.type === 'block' || widget.type === 'physical') && <ContentsSection setup={setup} widget={widget} onChange={onChange} onEditTemplate={onEditTemplate} />}
 						{widget.type === 'physical' && <PhysicalSection setup={setup} widget={widget} set={set} />}
+						{widget.type === 'fasting' && <FastingSection widget={widget} set={set} />}
 						{widget.type === 'pick' && <PickSection widget={widget} boards={boards} set={set} />}
 						{widget.type === 'focus' && <FocusSection setup={setup} focus={focus} />}
 						{widget.type === 'tasks' && (
@@ -673,6 +675,41 @@ function PhysicalSection({ setup, widget, set }: { setup: DailySetup; widget: Wi
 				<SwitchRow label="Food log" desc="Photos of what was eaten." checked={widget.config.food !== false} onChange={(food) => set({ food })} />
 			</Sec>
 		</>
+	)
+}
+
+/** The goals the fasting app offers, to pick with one press. */
+const GOAL_PRESETS = [12, 16, 18, 20, 24, 36, 48, 72] as const
+
+function FastingSection({ widget, set }: { widget: Widget; set: (config: Partial<Widget['config']>) => void }) {
+	const goal = goalOf(widget.config.goalHours)
+	return (
+		<Sec title="Goal" count={`${goal}h`}>
+			<div className="lb-daily-insp__chips" role="group" aria-label="Goal">
+				{GOAL_PRESETS.map((hours) => (
+					<button key={hours} type="button" className="lb-daily-lib__chip lb-daily-insp__chip" aria-pressed={goal === hours} onClick={() => set({ goalHours: hours })}>
+						{hours}h
+					</button>
+				))}
+			</div>
+			<label className="lb-daily-row">
+				<input
+					className="lb-daily-input lb-daily-input--number"
+					type="number"
+					inputMode="decimal"
+					min={1}
+					max={MAX_GOAL_HOURS}
+					step="any"
+					aria-label="Goal in hours"
+					value={goal}
+					onChange={(e) => {
+						const hours = Number(e.target.value)
+						if (Number.isFinite(hours) && hours > 0) set({ goalHours: Math.min(MAX_GOAL_HOURS, hours) })
+					}}
+				/>
+				<span className="lb-daily-lib__desc">hours. The ring fills once over the goal, or once a day for a longer one.</span>
+			</label>
+		</Sec>
 	)
 }
 

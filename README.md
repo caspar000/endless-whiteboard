@@ -151,7 +151,7 @@ choosing the page from the route (`#/journal`, `#/journal/<day>`, `#/journal/wee
 still open). The **daily page** (DARK-17) is
 a page a day: an A5 sheet built from widgets on a 2 × 12 grid (the date and week cycle, blocks of icon
 tasks to cross out, the day's tasks, the focus of the day, physical numbers, fasting and food photos, a
-daily pick, notes), with the week across the top. The Library and Inspector edit the layout, and share
+fasting timer, a daily pick, notes), with the week across the top. The Library and Inspector edit the layout, and share
 their parts: the Inspector (DARK-21) uses the Library's `Rail` of tabs (Contents, Layout, Look, or with
 nothing selected Areas, Week, Numbers), its cards, rows and fields, and its `lb-daily-lib__*` styles; Done leaves
 the page alone to fill in or print. The **weekly review** and the **monthly review** are the same screen
@@ -179,7 +179,12 @@ per week (`dailyWeeks`, by Monday) and a plan per month (`dailyMonths`, by its f
 files like a board's pictures, so both clean-ups that delete unused files read the daily pages too
 (`boards/deleteBoard.ts`, the server's `gc.ts`). The daily pick draws from any item source with a seed
 of the date, so every device draws the same, and files its stamps on a board through the kit's
-`ItemStamps.stamp` (`itemMarks.ts`), which the randomizer implements, so neither imports the other.
+`ItemStamps.stamp` (`itemMarks.ts`), which the randomizer implements, so neither imports the other. The fasting timer
+(DARK-20, `daily/fasting.ts`) keeps a fast on the page of the day it was started (`DayPage.fast`, its start
+and end in milliseconds), and a later page shows one still running into it (`shownFast`, a week back at
+most). Its ring follows the fasting app's (github.com/caspar000/fasting-app): the zones' colours by the
+hour, a lap per goal or per day, drawn as conic gradients masked to a ring so it scales with its cell and
+prints in colour.
 
 ## Nodes & extensions
 

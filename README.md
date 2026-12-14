@@ -826,7 +826,9 @@ zoom multiplied back, so text stays sharp at any zoom; tldraw measures its eleme
 so the embed calls `updateViewportScreenBounds` itself. While an embed is entered the outer editor
 keeps `isFocused`: clearing it runs `editor.complete()` (`defaultSideEffects`), which ends the editing
 that *is* the entering. `focusedEditorOf` tells the keymap and the palette which editor has the keys.
-At most six embeds are live (`liveBudget.ts`), the largest on screen first and none narrower than 200
+An embedded editor has no GPU layer: its scene is `disabled`, not `shown` false, which would tell
+the paced mount (`Pacing` in `shapeElements.ts`) the board is hidden and keep shapes off screen out of
+the page. At most six embeds are live (`liveBudget.ts`), the largest on screen first and none narrower than 200
 px, plus the one entered; an embedded editor's own embeds are always pictures, and a board can't show
 itself. A preview of a board leaves the live board out (`data-export-skip`) and shows the embed's
 picture under it.

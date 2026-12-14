@@ -10,7 +10,7 @@ import {
 	type BookFormat,
 } from './formats'
 import { openBook } from './openBook'
-import { loadPdfjs } from './pdfjs'
+import { openPdf } from './pdfjs'
 
 /** What a book file yields beyond its bytes. Empty string / 0 / null mean "not present". */
 export interface BookInfo {
@@ -51,9 +51,8 @@ async function extractRarInfo(file: File): Promise<BookInfo> {
 }
 
 async function extractPdfInfo(file: File): Promise<BookInfo> {
-	const pdfjs = await loadPdfjs()
 	// v6 lifecycle: `destroy` lives on the loading task, not the document proxy.
-	const task = pdfjs.getDocument({ data: await file.arrayBuffer() })
+	const task = await openPdf(await file.arrayBuffer())
 	const doc = await task.promise
 	try {
 		let title = ''

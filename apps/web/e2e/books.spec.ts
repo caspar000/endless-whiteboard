@@ -282,3 +282,65 @@ test.describe('comic books', () => {
 		await expect(reader).toBeHidden()
 	})
 })
+
+/**
+ * A one-page PDF whose page is a single red picture compressed as JPEG 2000, which is how scanned
+ * books store their pages. pdf.js 6 decodes JPEG 2000 (and JBIG2) with wasm it has to fetch, so a
+ * build that never tells it where that wasm lives draws such a page as plain white: on the card and
+ * in the reader. Generated with Pillow's JPEG 2000 writer around a hand-written PDF.
+ */
+const JPX_PDF_BASE64 =
+	'JVBERi0xLjUKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCAyMDAgMjAwXSAvUmVzb3VyY2VzIDw8IC9YT2JqZWN0IDw8IC9JbTAgNCAwIFIgPj4gPj4gL0NvbnRlbnRzIDUgMCBSID4+CmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9YT2JqZWN0IC9TdWJ0eXBlIC9JbWFnZSAvV2lkdGggMTYgL0hlaWdodCAxNiAvRmlsdGVyIC9KUFhEZWNvZGUgL0xlbmd0aCAyNTAgPj4Kc3RyZWFtCgAAAAxqUCAgDQqHCgAAABRmdHlwanAyIAAAAABqcDIgAAAALWpwMmgAAAAWaWhkcgAAABAAAAAQAAMHBwAAAAAAD2NvbHIBAAAAAAAQAAAArWpwMmP/T/9RAC8AAAAAABAAAAAQAAAAAAAAAAAAAAAQAAAAEAAAAAAAAAAAAAMHAQEHAQEHAQH/UgAMAAAAAQAEBAQAAf9cABBAQEhIUEhIUEhIUEhIUP9kACUAAUNyZWF0ZWQgYnkgT3BlbkpQRUcgdmVyc2lvbiAyLjUuNP+QAAoAAAAAACkAAf+Tz7QIBE/PtAgIn8+0CAifgICAgICAgICAgICA/9kKZW5kc3RyZWFtCmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMzAgPj4Kc3RyZWFtCnEgMjAwIDAgMCAyMDAgMCAwIGNtIC9JbTAgRG8gUQplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0NSAwMDAwMCBuIAowMDAwMDAwNjE3IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNjk3CiUlRU9GCg=='
+
+/** The colour at the middle of an image or canvas, as [r, g, b]. */
+function centrePixel(page: Page, selector: string): Promise<number[]> {
+	return page.evaluate(async (selector) => {
+		const source = document.querySelector(selector) as HTMLImageElement | HTMLCanvasElement | null
+		if (!source) throw new Error(`Nothing matches ${selector}`)
+		if (source instanceof HTMLImageElement) await source.decode()
+		const width = source instanceof HTMLImageElement ? source.naturalWidth : source.width
+		const height = source instanceof HTMLImageElement ? source.naturalHeight : source.height
+		const canvas = document.createElement('canvas')
+		canvas.width = width
+		canvas.height = height
+		const context = canvas.getContext('2d')!
+		context.drawImage(source, 0, 0)
+		return [...context.getImageData(Math.floor(width / 2), Math.floor(height / 2), 1, 1).data.slice(0, 3)]
+	}, selector)
+}
+
+/** Red, give or take what JPEG does to it: plainly not the white of a page that failed to draw. */
+function isRed([r = 0, g = 255, b = 255]: number[]): boolean {
+	return r > 150 && g < 100 && b < 100
+}
+
+test.describe('scanned PDFs', () => {
+	test.beforeEach(async ({ page }) => {
+		await gotoFresh(page)
+		await skipFirstRunDemo(page)
+		await createBoard(page, 'Scans')
+		await openBoard(page, 'Scans')
+	})
+
+	test('a PDF whose pages are JPEG 2000 scans draws them, on the card and in the reader', async ({
+		page,
+	}) => {
+		await page.evaluate(async (base64) => {
+			const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+			const file = new File([bytes], 'Scanned.pdf', { type: 'application/pdf' })
+			const editor = (
+				window as unknown as { editor: { putExternalContent(input: unknown): Promise<void> } }
+			).editor
+			await editor.putExternalContent({ type: 'files', files: [file], point: { x: 250, y: 200 } })
+		}, JPX_PDF_BASE64)
+
+		const cover = '.lb-board-host:not([data-hidden]) .lb-book__cover'
+		await expect(page.locator(cover)).toBeVisible()
+		expect(isRed(await centrePixel(page, cover))).toBe(true)
+
+		await openReader(page)
+		const pdfPage = '.lb-reader .lb-reader__pdf-page'
+		await expect(page.locator(pdfPage).first()).toBeVisible()
+		await expect.poll(async () => isRed(await centrePixel(page, pdfPage))).toBe(true)
+	})
+})

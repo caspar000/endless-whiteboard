@@ -14,9 +14,9 @@ import type { ServerBoard, Vault } from './vault.ts'
 const BOARD_ID = /^[A-Za-z0-9-]{1,64}$/
 const MAX_NAME = 200
 /**
- * The largest file a board can hold here. Above the app's own limit for files dropped on a board
- * (`MAX_IMPORT_BYTES`, 64 MB), because boards arriving from elsewhere bring bigger ones: a Freeform
- * board's books (apps/freeform-import) run past 100 MB.
+ * The largest file a board can hold here. Above the app's own limit for most files dropped on a board
+ * (`MAX_IMPORT_BYTES`, 64 MB), because books run past 100 MB: a dropped book may be this large
+ * (`bookFileImport.maxBytes`), and so are a Freeform board's books (apps/freeform-import).
  */
 const MAX_ASSET_BYTES = 200 * 1024 * 1024
 /** A board's records without its files; the largest real board is well under this. */

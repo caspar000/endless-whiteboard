@@ -35,7 +35,8 @@ export class ImageAtlas {
 	 * exact one is made. Numbers, not the keys: every picture on screen is looked up every frame, and
 	 * a text line's key is the whole line.
 	 */
-	private readonly entries = new Map<number, { latest: AtlasEntry; byPhase: Map<string, AtlasEntry> }>()
+	/** Each picture's rasters by scale, then by phase (`phase`): numbers, as a key made of strings cost most of a zoom's frame. */
+	private readonly entries = new Map<number, { latest: AtlasEntry; byScale: Map<number, Map<number, AtlasEntry>> }>()
 	private readonly ids = new Map<string, number>()
 	private readonly idOfImage = new WeakMap<GpuImage, number>()
 	private shelfY = 0
@@ -70,7 +71,7 @@ export class ImageAtlas {
 
 	/** The picture rastered at exactly this scale and phase. */
 	get(image: GpuImage, scale: number, fx: number, fy: number): AtlasEntry | undefined {
-		return this.entries.get(this.id(image))?.byPhase.get(phase(scale, fx, fy))
+		return this.entries.get(this.id(image))?.byScale.get(scale)?.get(phase(fx, fy))
 	}
 
 	/** The picture as last rastered, at whatever scale and phase. */
@@ -135,8 +136,10 @@ export class ImageAtlas {
 		const rasters = this.entries.get(id)
 		if (rasters) {
 			rasters.latest = entry
-			rasters.byPhase.set(phase(scale, fx, fy), entry)
-		} else this.entries.set(id, { latest: entry, byPhase: new Map([[phase(scale, fx, fy), entry]]) })
+			const phases = rasters.byScale.get(scale)
+			if (phases) phases.set(phase(fx, fy), entry)
+			else rasters.byScale.set(scale, new Map([[phase(fx, fy), entry]]))
+		} else this.entries.set(id, { latest: entry, byScale: new Map([[scale, new Map([[phase(fx, fy), entry]])]]) })
 		return entry
 	}
 
@@ -205,7 +208,8 @@ export class ImageAtlas {
 	}
 }
 
-const phase = (scale: number, fx: number, fy: number) => `${scale}|${fx}|${fy}`
+/** A sub-pixel position as one number: `fx` and `fy` come in quarter-pixel steps of 1/4096 (`GpuRenderer.placeImages`). */
+const phase = (fx: number, fy: number) => Math.round(fx * 4096) * 8192 + Math.round(fy * 4096)
 
 let raster: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null = null
 /**

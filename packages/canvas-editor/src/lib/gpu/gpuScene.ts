@@ -364,13 +364,27 @@ export class GpuScene {
 			return this.drawn.get()
 		})
 		this.strokeGeometry = editor.store.createComputedCache('gpu stroke geometry', (shape: TLShape) => {
+			const prims = this.primitives.get(shape.id)
+			// Nothing to cut: the same empty answer at every zoom, so its chunks aren't worked out again either.
+			if (!prims?.some((p) => p.kind === 'stroke')) return NO_GEOMETRY
+			const tolerance = this.tolerance.get()
+			let cuts = cutsOf.get(prims)
+			const kept = cuts?.get(tolerance)
+			if (kept) {
+				cuts!.delete(tolerance)
+				cuts!.set(tolerance, kept)
+				return kept
+			}
 			const out: Float32Array[] = []
-			for (const p of this.primitives.get(shape.id) ?? []) {
+			for (const p of prims) {
 				if (p.kind !== 'stroke') continue
-				let lines = flattenPath(p.d, this.tolerance.get())
+				let lines = flattenPath(p.d, tolerance)
 				if (p.dash) lines = dashPolylines(lines, p.dash.array, p.dash.offset)
 				out.push(new Float32Array(strokeTriangles(lines)))
 			}
+			if (!cuts) cutsOf.set(prims, (cuts = new Map()))
+			cuts.set(tolerance, out)
+			if (cuts.size > KEPT_CUTS) cuts.delete(cuts.keys().next().value!)
 			return out
 		})
 		this.chunks = editor.store.createComputedCache('gpu chunks', (shape: TLShape) => {
@@ -379,7 +393,11 @@ export class GpuScene {
 			const opacity = this.opacity.get(shape.id) ?? 1
 			// The transform's scale, for widths; offsets keep their length of 1 at the edge.
 			const scale = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) || 1
-			const geometry = this.strokeGeometry.get(shape.id) ?? []
+			const geometry = this.strokeGeometry.get(shape.id) ?? NO_GEOMETRY
+			// Curves cut at a zoom they were drawn at before, for a shape that hasn't moved since: the
+			// chunks made from them then, the same arrays, which the renderer still holds.
+			const made = geometry.length ? chunksOf.get(geometry) : undefined
+			if (made && made.prims === prims && made.opacity === opacity && sameTransform(made.m, m)) return made.out
 			const out: Chunk[] = []
 			const box = (): Box => ({ x: Infinity, y: Infinity, maxX: -Infinity, maxY: -Infinity })
 			const push = (kind: 'rect' | 'stroke', data: Float32Array) => {
@@ -435,6 +453,7 @@ export class GpuScene {
 				push('stroke', data)
 			}
 			for (const chunk of out) chunk.box = chunkBox(chunk)
+			if (geometry.length) chunksOf.set(geometry, { prims, m: [m.a, m.b, m.c, m.d, m.e, m.f], opacity, out })
 			return out
 		})
 		this.frame = computed('gpu frame', () => {
@@ -610,6 +629,19 @@ export class GpuScene {
 
 const TRANSPARENT = [0, 0, 0, 0] as const
 const EMPTY: ReadonlySet<TLShapeId> = new Set()
+
+/**
+ * A shape's curves as cut for each of the last few zoom levels (powers of two) it was drawn at, by its
+ * primitives: crossing a power of two cut every curve on the board again, 40–50 ms a crossing on a
+ * board of 800 arrows, and a zoom in and back out crossed each one twice. Kept, the way back finds them.
+ */
+const cutsOf = new WeakMap<readonly GpuPrimitive[], Map<number, Float32Array[]>>()
+const KEPT_CUTS = 3
+const NO_GEOMETRY: Float32Array[] = []
+/** The chunks made from a shape's cut curves, and what else they were made from. */
+const chunksOf = new WeakMap<Float32Array[], { prims: readonly GpuPrimitive[]; m: readonly number[]; opacity: number; out: Chunk[] }>()
+const sameTransform = (a: readonly number[], m: { a: number; b: number; c: number; d: number; e: number; f: number }) =>
+	a[0] === m.a && a[1] === m.b && a[2] === m.c && a[3] === m.d && a[4] === m.e && a[5] === m.f
 /** The z-order rule's grid, in page units. */
 const CELL = 512
 /**

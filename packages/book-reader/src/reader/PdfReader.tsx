@@ -241,25 +241,6 @@ export function PdfReader({
 	}, [size, viewMode, firstAspect, zoom])
 
 	/**
-	 * Draw the pages around this one while nothing is happening, so the next turn has nothing to
-	 * wait for. Re-runs on every page change, which is what keeps the buffer ahead of you.
-	 *
-	 * Not in scrolling mode: that already renders a window of pages as real elements, and prefetching
-	 * on top of it would be the same work twice.
-	 */
-	useEffect(() => {
-		if (!doc || !pageCount || pageWidth <= 0 || viewMode === 'scroll') return
-		if (settings.preloadPages <= 0) return
-		return prefetchAround(cacheRef.current, doc, {
-			page,
-			pageCount,
-			radius: settings.preloadPages,
-			width: pageWidth,
-			scale: settings.renderScale,
-		})
-	}, [doc, page, pageCount, pageWidth, viewMode, settings.preloadPages, settings.renderScale])
-
-	/**
 	 * Highlights indexed by page, decoded once rather than per render of each page: a book with
 	 * three hundred quotes would otherwise re-parse all of them every time you turn a page.
 	 */
@@ -339,12 +320,37 @@ export function PdfReader({
 	 * The turn ends on `animationend`, but not every turn gets one — a tab backgrounded mid-slide
 	 * never finishes its animation, and coming back to a page frozen half off the screen would be
 	 * worse than no animation at all. This is the floor under that.
+	 *
+	 * Measured from the turn's own length plus a margin: a fixed 600ms cut every turn slower than
+	 * that short, and took a 580ms one off the screen whenever a frame came late.
 	 */
 	useEffect(() => {
 		if (!outgoing) return
-		const timer = setTimeout(() => setOutgoing(null), 600)
+		const timer = setTimeout(() => setOutgoing(null), settings.turnMs + 400)
 		return () => clearTimeout(timer)
-	}, [outgoing])
+	}, [outgoing, settings.turnMs])
+
+	const turning = outgoing !== null
+	/**
+	 * Draw the pages around these while nothing is happening, so the next turn has nothing to wait
+	 * for. Re-runs on every page change, which is what keeps the buffer ahead of you.
+	 *
+	 * Not during a turn: drawing a page can hold up the screen for hundreds of milliseconds (a
+	 * scanned photo page does), and the turn is the one moment that shows. Not in scrolling mode
+	 * either: that already renders a window of pages as real elements, and prefetching on top of it
+	 * would be the same work twice.
+	 */
+	useEffect(() => {
+		if (!doc || !pageCount || pageWidth <= 0 || viewMode === 'scroll' || turning) return
+		if (settings.preloadPages <= 0) return
+		return prefetchAround(cacheRef.current, doc, {
+			visible: visiblePages,
+			pageCount,
+			radius: settings.preloadPages,
+			width: pageWidth,
+			scale: settings.renderScale,
+		})
+	}, [doc, visiblePages, pageCount, pageWidth, viewMode, turning, settings.preloadPages, settings.renderScale])
 
 	/**
 	 * The turn is set up *during* the render that changes the page, not in an effect afterwards.

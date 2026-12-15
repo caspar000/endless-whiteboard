@@ -21,4 +21,10 @@ export type TLSvgOptions = {
 	 * task, which is quicker and keeps the page busy for as long as it takes.
 	 */
 	pace?: () => Promise<void>
+	/**
+	 * How many pixels a unit of the board becomes in the finished picture, for a picture made smaller
+	 * than the board (a board's preview): pictures on the board go in at that size rather than their
+	 * own. Without it they go in whole, as an export the user asked for wants them.
+	 */
+	pictureScale?: number
 }

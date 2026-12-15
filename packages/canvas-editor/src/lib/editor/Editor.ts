@@ -9606,6 +9606,7 @@ export class Editor extends EventEmitter<TLEventMap> {
 
 		const exportDefPromisesById = new Map<string, Promise<void>>()
 		const exportContext: SvgExportContext = {
+			pictureScale: opts.pictureScale,
 			addExportDef: (def: SvgExportDef) => {
 				if (exportDefPromisesById.has(def.key)) return
 				const promise = (async () => {

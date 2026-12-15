@@ -67,6 +67,8 @@ export function onThumbnailSaved(listener: ThumbnailListener): () => void {
 
 /** Long edge in device pixels. Cards are ~260px wide, so this stays crisp on a 2× display. */
 const THUMB_LONG_EDGE = 600
+/** Pixels per unit of the exported SVG in the stored preview. */
+const PREVIEW_PIXEL_RATIO = 2
 /**
  * At most this many shapes go into a preview. Exporting costs by the shape (400 notes took ~950 ms of
  * blocked page, 120 took ~290 ms), and at a card's size the rest are specks.
@@ -256,6 +258,8 @@ export async function saveBoardThumbnail(
 						// Clamped: a board whose content is tiny would otherwise be upscaled enormously.
 						scale: Math.min(scale, 2),
 						pace,
+						// Pictures at the size the preview draws them (`getSvgAsImage` below doubles it).
+						pictureScale: Math.min(scale, 2) * PREVIEW_PIXEL_RATIO,
 					})
 				)
 			)
@@ -264,7 +268,7 @@ export async function saveBoardThumbnail(
 			// has been put back in its theme.
 			await new Promise((resolve) => setTimeout(resolve, 0))
 			await whenQuiet(QUIET_FOR_A_BUSY_STEP_MS, signal)
-			const blob = await getSvgAsImage(svg, editor.environment.isSafari, { type: 'webp', quality: 0.7, scale: 2 })
+			const blob = await getSvgAsImage(svg, editor.environment.isSafari, { type: 'webp', quality: 0.7, scale: PREVIEW_PIXEL_RATIO })
 			if (!blob) throw Error('Could not draw the image')
 			await storeBoardThumbnail(kv, boardId, theme, blob)
 			for (const listener of drawnListeners) listener(boardId, theme, blob)

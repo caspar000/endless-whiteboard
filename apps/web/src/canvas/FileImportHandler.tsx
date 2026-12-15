@@ -37,7 +37,7 @@ export function FileImportHandler() {
 					rest.push(file)
 					continue
 				}
-				if (file.size > MAX_IMPORT_BYTES) {
+				if (file.size > (fileImport.maxBytes ?? MAX_IMPORT_BYTES)) {
 					toasts.addToast({ title: 'Too large to import', description: file.name, severity: 'error' })
 					continue
 				}

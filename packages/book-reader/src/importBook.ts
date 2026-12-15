@@ -20,6 +20,8 @@ import { BOOK_FILE_SUFFIXES, detectBookFormat, titleFromFileName, type BookForma
  */
 export const bookFileImport: FileImport = {
 	extensions: BOOK_FILE_SUFFIXES,
+	// Books are stored as they are, so they can go up to the server's limit for one file.
+	maxBytes: 200 * 1024 * 1024,
 	async onFile({ editor, file, point }) {
 		const format = detectBookFormat(file.name)
 		if (!format) return

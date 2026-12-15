@@ -2773,12 +2773,18 @@ div.lb-sidebar__moves {
 /*
  * An inactive mounted board: an open tab that isn't the current one, or a closed tab still
  * draining its pending write (see DRAIN_MS in app/App.tsx). Still mounted so tldraw's throttled
- * write can land, but invisible and inert. `visibility: hidden` rather than `display: none` — the
- * latter would collapse the canvas to zero size and make tldraw recompute its viewport.
+ * write can land, but out of the page's layout. Kept laid out (`visibility: hidden`), five hidden
+ * tabs grew the page by 150–300 MB per round of tab switches and never gave it back. The editor
+ * keeps its last viewport while its container has no box, and measures text elsewhere (Editor's
+ * `updateViewportScreenBounds`, TextManager). A preview drawn from a hidden board lays it out, still
+ * invisible, while it reads it (`data-laid-out`, persistence/thumbnails.ts).
  */
 .lb-board-host[data-hidden] {
 	visibility: hidden;
 	pointer-events: none;
+}
+.lb-board-host[data-hidden]:not([data-laid-out]) {
+	display: none;
 }
 .lb-board__loading {
 	display: grid;

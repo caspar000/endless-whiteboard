@@ -233,9 +233,9 @@ const frameTree = (page: Page, withHeader: boolean) =>
 	}, withHeader)
 
 const deleteFrame = (page: Page) =>
-	page.evaluate(() =>
-		(window as unknown as { editor: { deleteShapes(ids: string[]): void } }).editor.deleteShapes(['shape:e2e-frame'])
-	)
+	page.evaluate(() => {
+		;(window as unknown as { editor: { deleteShapes(ids: string[]): void } }).editor.deleteShapes(['shape:e2e-frame'])
+	})
 
 test('deleting the frame a tree is in takes the tree off the board, and Show puts it back', async ({ page }) => {
 	await gotoFresh(page)

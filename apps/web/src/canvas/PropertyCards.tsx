@@ -133,6 +133,9 @@ function PropertyCard({ editor, target }: { editor: Editor; target: CardTarget }
 		const el = ref.current
 		if (!el) return
 		const report = () => {
+			// Not laid out (its board is in a hidden tab, `display: none`): it measures as nothing, and a
+			// lane would close up over it and write the moves. What it measured last stands.
+			if (el.getClientRects().length === 0) return
 			setPropertyCardHeight(target.id, el.offsetHeight || null)
 			setCardBox(target.id, { x: target.x - el.offsetWidth / 2, y: target.y + el.offsetTop, w: el.offsetWidth, h: el.offsetHeight })
 		}

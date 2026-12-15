@@ -19,7 +19,8 @@ import { serverPreviewVersion } from '../server/serverVault'
  * The two steps that can't be split, redrawing the board in the other theme and turning the finished
  * SVG into pixels, wait for a quiet moment each.
  *
- * A hidden board is hidden with `visibility: hidden` on its host (`.lb-board-host[data-hidden]`), which
+ * A hidden board is out of layout (`display: none` on `.lb-board-host[data-hidden]`), so it is laid
+ * out again, still `visibility: hidden`, while the preview reads it (`laidOut`). That hidden visibility
  * every shape inherits and a copy of one would carry: the exporter makes each shape visible for the
  * moment it reads it (canvas-editor's `exportShapeFromDom`). Without that, previews came out as empty
  * paper.
@@ -109,6 +110,22 @@ async function inTheme<T>(editor: Editor, theme: ResolvedTheme, signal: AbortSig
 	} finally {
 		signal?.removeEventListener('abort', restore)
 		restore()
+	}
+}
+
+/**
+ * Runs `read` with the board laid out. A hidden tab's board is `display: none` (styles.css), which
+ * leaves its shapes without the sizes and styles a picture copies; for the length of the export it is
+ * laid out again, still invisible.
+ */
+async function laidOut<T>(editor: Editor, read: () => Promise<T>): Promise<T> {
+	const host = editor.getContainer().closest<HTMLElement>('.lb-board-host[data-hidden]')
+	if (!host) return read()
+	host.setAttribute('data-laid-out', '')
+	try {
+		return await read()
+	} finally {
+		host.removeAttribute('data-laid-out')
 	}
 }
 
@@ -232,13 +249,15 @@ export async function saveBoardThumbnail(
 		const pace = backgroundPace(signal)
 		for (const theme of themes) {
 			const svg = await inTheme(editor, theme, signal, () =>
-				editor.getSvg(shapes, {
-					background: true,
-					padding: 32,
-					// Clamped: a board whose content is tiny would otherwise be upscaled enormously.
-					scale: Math.min(scale, 2),
-					pace,
-				})
+				laidOut(editor, () =>
+					editor.getSvg(shapes, {
+						background: true,
+						padding: 32,
+						// Clamped: a board whose content is tiny would otherwise be upscaled enormously.
+						scale: Math.min(scale, 2),
+						pace,
+					})
+				)
 			)
 			if (!svg) continue
 			// The SVG becomes pixels in one piece, fonts and all: in a task of its own, after the board

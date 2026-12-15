@@ -161,4 +161,28 @@ test.describe('the journal', () => {
 		await page.goto('/#/journal')
 		await expect(page.locator('.lb-daily-week__cyclebtn')).toContainText('W4 · Kendo')
 	})
+
+	test('the Life page fills in every week since the birthday', async ({ page }) => {
+		await gotoSettled(page)
+		await page.goto('/#/journal')
+		await page.getByRole('navigation', { name: 'Journal' }).getByRole('button', { name: 'Life' }).click()
+
+		// 90 years of 52 weeks, none filled in until there is a birthday.
+		const weeks = page.locator('.lb-life__week')
+		await expect(weeks).toHaveCount(90 * 52)
+		await expect(page.locator('.lb-life__week[data-state="past"]')).toHaveCount(0)
+
+		// Born ten years and a day ago: ten rows filled, and the first week of the eleventh is this one.
+		const now = new Date()
+		const born = new Date(now.getFullYear() - 10, now.getMonth(), now.getDate() - 1)
+		const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+		await page.getByLabel('Birthday').fill(day(born))
+		await expect(page.locator('.lb-life__week[data-state="past"]')).toHaveCount(10 * 52)
+		await expect(page.locator('.lb-life__week[data-state="now"]')).toHaveCount(1)
+		await expect(page).toHaveURL(/#\/journal\/life$/)
+
+		// Kept after a reload.
+		await page.reload()
+		await expect(page.locator('.lb-life__week[data-state="past"]')).toHaveCount(10 * 52)
+	})
 })

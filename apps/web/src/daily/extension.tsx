@@ -25,6 +25,7 @@ const commands: Command[] = [
 	{ id: 'view.journal-weeks', title: 'Open all weekly reviews', group: 'Navigate', run: () => go({ view: 'daily', page: 'weeks' }) },
 	{ id: 'view.journal-month', title: 'Open this month’s review', group: 'Navigate', run: () => go({ view: 'daily', day: monthOf(today()), page: 'month' }) },
 	{ id: 'view.journal-months', title: 'Open all monthly reviews', group: 'Navigate', run: () => go({ view: 'daily', page: 'months' }) },
+	{ id: 'view.journal-life', title: 'Open your life in weeks', group: 'Navigate', run: () => go({ view: 'daily', page: 'life' }) },
 	{
 		id: 'journal.settings',
 		title: 'Edit journal areas and week cycles',
@@ -58,7 +59,7 @@ export const journalExtension: Extension = {
 	icon: CalendarDays,
 	description: 'A page a day built from widgets, a weekly review and a monthly review, with evenings that rotate through the areas you choose.',
 	details: [
-		'Each day is an A5 page of widgets: tasks, numbers, fasting, food photos, the day’s focus and notes. The weekly and the monthly reviews are A4 pages built the same way, written from the days.',
+		'Each day is an A5 page of widgets: tasks, numbers, fasting, food photos, the day’s focus and notes. The weekly and the monthly reviews are A4 pages built the same way, written from the days. Life shows a 90-year life in weeks, filled in from your birthday.',
 		'Areas are the parts of life you give your evenings to. A week cycle is a set of areas: give a week a cycle and its days take those areas in turn. Pick each week’s cycle from the week strip on the daily page, or a month ahead in the monthly review.',
 		'Switching the journal off hides it from the sidebar and ⌘K. Nothing written in it is deleted.',
 	],

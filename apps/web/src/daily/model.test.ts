@@ -36,6 +36,9 @@ import {
 	readMonth,
 	readPage,
 	readSetup,
+	addYears,
+	lifeWeek,
+	lifeWeekStart,
 	readWeek,
 	recentPicks,
 	REVIEW_GRID,
@@ -573,5 +576,28 @@ describe('the reviews’ layouts', () => {
 		expect(month.map((w) => w.type).sort()).toEqual([...MONTH_WIDGETS].sort())
 		for (const w of month) expect(fits(month, w, REVIEW_GRID, w.id)).toBe(true)
 		for (const w of review) expect(fits(review, w, REVIEW_GRID, w.id)).toBe(true)
+	})
+})
+
+describe('life in weeks', () => {
+	it('counts the years of your age and the weeks from the last birthday', () => {
+		expect(lifeWeek('1990-06-15', '1990-06-14')).toBeNull()
+		expect(lifeWeek('1990-06-15', '1990-06-15')).toEqual({ year: 0, week: 0 })
+		expect(lifeWeek('1990-06-15', '1990-06-22')).toEqual({ year: 0, week: 1 })
+		expect(lifeWeek('1990-06-15', '2026-06-14')).toEqual({ year: 35, week: 51 })
+		expect(lifeWeek('1990-06-15', '2026-06-15')).toEqual({ year: 36, week: 0 })
+		expect(lifeWeek('1990-06-15', '2026-12-15')).toEqual({ year: 36, week: 26 })
+	})
+	it('puts the last day or two of a year in its week 52, and a 29 February birthday on 1 March', () => {
+		expect(lifeWeek('2000-01-01', '2000-12-30')).toEqual({ year: 0, week: 51 })
+		expect(lifeWeek('2000-01-01', '2000-12-31')).toEqual({ year: 0, week: 51 })
+		expect(addYears('2000-02-29', 1)).toBe('2001-03-01')
+		expect(lifeWeek('2000-02-29', '2001-02-28')).toEqual({ year: 0, week: 51 })
+		expect(lifeWeek('2000-02-29', '2001-03-01')).toEqual({ year: 1, week: 0 })
+		expect(lifeWeekStart('1990-06-15', 36, 26)).toBe('2026-12-14')
+	})
+	it('keeps the birthday in the setup', () => {
+		expect(readSetup({ ...defaultSetup('2026-01-05'), birthday: '1990-06-15' })?.birthday).toBe('1990-06-15')
+		expect(readSetup({ ...defaultSetup('2026-01-05'), birthday: 'soon' })?.birthday).toBeUndefined()
 	})
 })

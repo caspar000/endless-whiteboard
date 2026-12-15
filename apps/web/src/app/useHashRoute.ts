@@ -29,14 +29,14 @@ export type Route =
 	| { view: 'board'; boardId: string; seedDemo?: boolean }
 	/**
 	 * The journal: `#/journal` is today's daily page (DARK-17) and `#/journal/2026-11-24` a day's,
-	 * `#/journal/weeks` the list of weekly reviews and `#/journal/week/2026-11-23` the review of that
-	 * day's week. A link to a day is worth sending. The view keeps the name it had when the daily page
+	 * `#/journal/weeks` the list of weekly reviews, `#/journal/week/2026-11-23` the review of that
+	 * day's week and `#/journal/life` your life in weeks. A link to a day is worth sending. The view keeps the name it had when the daily page
 	 * was all there was.
 	 */
 	| { view: 'daily'; day?: string; page?: JournalPage }
 
-/** A journal page that isn't a day's: the list of weeks or of months, or one week's or month's review. */
-export type JournalPage = 'weeks' | 'week' | 'months' | 'month'
+/** A journal page that isn't a day's: the list of weeks or of months, one week's or month's review, or your life in weeks. */
+export type JournalPage = 'weeks' | 'week' | 'months' | 'month' | 'life'
 
 function parseHash(hash: string): Route {
 	if (hash === '#/settings') return { view: 'settings' }
@@ -55,7 +55,7 @@ function parseHash(hash: string): Route {
 	const help = /^#\/help\/([a-z-]+)$/.exec(hash)
 	if (help) return { view: 'help', section: help[1]! }
 	if (hash === '#/journal' || hash === '#/daily') return { view: 'daily' }
-	if (hash === '#/journal/weeks' || hash === '#/journal/months') return { view: 'daily', page: hash === '#/journal/weeks' ? 'weeks' : 'months' }
+	if (hash === '#/journal/weeks' || hash === '#/journal/months' || hash === '#/journal/life') return { view: 'daily', page: hash.slice('#/journal/'.length) as 'weeks' | 'months' | 'life' }
 	const journal = /^#\/journal\/(?:(week|month)\/)?(\d{4}-\d{2}-\d{2})$/.exec(hash)
 	if (journal) return journal[1] ? { view: 'daily', day: journal[2]!, page: journal[1] as 'week' | 'month' } : { view: 'daily', day: journal[2]! }
 	// Links from when the journal was the daily page alone, which an installed app's shortcut still is.
@@ -78,7 +78,7 @@ export function toHash(route: Route): string {
 	}
 	if (route.view === 'help') return route.section ? `#/help/${route.section}` : '#/help'
 	if (route.view === 'daily') {
-		if (route.page === 'weeks' || route.page === 'months') return `#/journal/${route.page}`
+		if (route.page === 'weeks' || route.page === 'months' || route.page === 'life') return `#/journal/${route.page}`
 		if (!route.day) return '#/journal'
 		return route.page ? `#/journal/${route.page}/${route.day}` : `#/journal/${route.day}`
 	}

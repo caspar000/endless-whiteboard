@@ -16960,6 +16960,10 @@ button.lb-props__eye:hover {
 	padding: 0;
 	display: flex;
 	flex-direction: column;
+	gap: 4px;
+}
+.lb-track__works {
+	margin-top: 4px;
 }
 /* The outline scrolls inside the card; the canvas lets it while the card is being edited. */
 .lb-track__list {

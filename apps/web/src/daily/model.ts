@@ -133,6 +133,40 @@ export function weekRange(week: Day): string {
 	return `${first.getDate()} ${MONTHS[first.getMonth()]} ${first.getFullYear()} – ${end}`
 }
 
+/* ------------------------------------------------------------------------------------------ life */
+
+/** The Life page's span: a row per year of a 90-year life, a column per week of the year. */
+export const LIFE_YEARS = 90
+export const LIFE_WEEKS = 52
+
+/** The same day `n` years on. A 29 February falls on 1 March in a year without one. */
+export function addYears(day: Day, n: number): Day {
+	const date = toDate(day)
+	return dayOf(new Date(date.getFullYear() + n, date.getMonth(), date.getDate(), 12))
+}
+
+/** Whole days from `from` to `to`. */
+export function daysBetween(from: Day, to: Day): number {
+	return Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000)
+}
+
+/**
+ * Where a day falls on the Life page: the year of your age it is in, and the week of that year, counted
+ * from the birthday. A year is 52 weeks and a day or two, so those last days are in its week 52.
+ * `null` before you were born.
+ */
+export function lifeWeek(birthday: Day, day: Day): { year: number; week: number } | null {
+	if (day < birthday) return null
+	let year = toDate(day).getFullYear() - toDate(birthday).getFullYear()
+	if (addYears(birthday, year) > day) year--
+	return { year, week: Math.min(LIFE_WEEKS - 1, Math.floor(daysBetween(addYears(birthday, year), day) / 7)) }
+}
+
+/** The first day of a week on the Life page: `week` weeks after the birthday `year` years on. */
+export function lifeWeekStart(birthday: Day, year: number, week: number): Day {
+	return addDays(addYears(birthday, year), week * 7)
+}
+
 /* ----------------------------------------------------------------------------------------- setup */
 
 /** Something you rotate through: Music, Game dev, Art, Family, Rest. */
@@ -367,6 +401,8 @@ export interface DailySetup {
 	reviewDay: number
 	/** Tasks left unticked show on the next page. */
 	carryTasks: boolean
+	/** The day you were born, which the Life page counts its weeks from. */
+	birthday?: Day
 }
 
 /** The daily page: an A5 sheet, two columns of twelve rows. */
@@ -680,6 +716,7 @@ export function readSetup(raw: unknown): DailySetup | null {
 		review: newest(reviewLayouts),
 		reviewDay: reviewDay !== undefined && reviewDay >= 0 && reviewDay <= 6 ? Math.round(reviewDay) : 6,
 		carryTasks: r.carryTasks !== false,
+		...(isDay(r.birthday) ? { birthday: r.birthday } : {}),
 	}
 }
 

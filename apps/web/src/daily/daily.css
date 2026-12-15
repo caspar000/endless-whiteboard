@@ -3941,3 +3941,98 @@ a.lb-daily-chip {
 	text-decoration: none;
 	color: var(--lb-text-dim);
 }
+
+/* ---------------------------------------------------------------------------- life in weeks */
+
+/*
+ * A 90-year life, a row per year and a box per week, on the paper the lists are drawn on. The boxes are
+ * whole pixels: a fraction of one rounds differently row to row, and the gaps between rows go uneven.
+ */
+.lb-life {
+	--life-cell: 10px;
+	--life-gap: 3px;
+}
+.lb-life__page {
+	width: auto;
+	max-width: 100%;
+}
+.lb-life__born {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.lb-life__born .lb-daily-input {
+	width: auto;
+}
+.lb-life__hint {
+	max-width: calc(52 * (var(--life-cell) + var(--life-gap)));
+	margin: 0 0 12px auto;
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: var(--lb-accent-tint);
+	color: var(--lb-text);
+}
+.lb-life__axis {
+	margin: 0 0 4px 34px;
+	font-size: 12px;
+}
+.lb-life__grid {
+	display: grid;
+	grid-template-columns: 34px repeat(52, var(--life-cell));
+	grid-auto-rows: var(--life-cell);
+	gap: var(--life-gap);
+	align-items: center;
+	justify-content: center;
+}
+.lb-life__row {
+	display: contents;
+}
+.lb-life__label {
+	color: var(--lb-text-dim);
+	font-size: 10px;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	white-space: nowrap;
+}
+.lb-life__label--corner {
+	font-size: 11px;
+}
+.lb-life__label--year {
+	padding-right: 4px;
+	text-align: right;
+}
+.lb-life__week {
+	height: 100%;
+	border: 1px solid var(--lb-text-faint);
+	border-radius: 2px;
+}
+.lb-life__week[data-state='past'] {
+	border-color: var(--lb-text);
+	background: var(--lb-text);
+}
+.lb-life__week[data-state='now'] {
+	border-color: var(--lb-accent);
+	background: var(--lb-accent);
+	box-shadow: 0 0 0 2px var(--lb-accent-tint);
+}
+@media (max-width: 900px) {
+	.lb-life {
+		--life-cell: 7px;
+		--life-gap: 2px;
+	}
+}
+@media (max-width: 767px) {
+	.lb-life {
+		--life-cell: 4px;
+		--life-gap: 1px;
+	}
+	.lb-life__week {
+		border-radius: 0;
+	}
+	.lb-life__label {
+		font-size: 8px;
+	}
+	.lb-life__axis {
+		margin-left: 0;
+	}
+}

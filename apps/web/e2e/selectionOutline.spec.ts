@@ -3,7 +3,7 @@ import { createBoard, createNote, gotoFresh, openBoard, skipFirstRunDemo } from 
 
 /**
  * The selected shapes' outlines are drawn on one 2D canvas (SelectionIndicatorsCanvas.tsx). Once
- * nothing is selected it must be empty: it used to clear under the last outline's transform, which
+ * nothing is selected it must be empty (now sized to nothing): it used to clear under the last outline's transform, which
  * left that shape's top and left edges on the board, standing still while the board moved.
  */
 
@@ -12,6 +12,8 @@ const inked = (page: Page) =>
 	page.evaluate(() => {
 		const canvas = document.querySelector('.lb-board-host:not([data-hidden]) canvas.tl-overlays__canvas') as HTMLCanvasElement | null
 		if (!canvas) return -1
+		// Emptied by being sized to nothing (which gives its memory back): no ink.
+		if (!canvas.width || !canvas.height) return 0
 		const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
 		let n = 0
 		for (let i = 3; i < data.length; i += 4) if (data[i]) n++

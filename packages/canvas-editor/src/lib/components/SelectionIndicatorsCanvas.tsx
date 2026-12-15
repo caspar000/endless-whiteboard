@@ -25,15 +25,16 @@ export function SelectionIndicatorsCanvas({ ids }: { ids: TLShapeId[] }) {
 		() => {
 			const canvas = rCanvas.current
 			if (!canvas) return
-			// Nothing selected: cleared once, without reading the camera, so a pan doesn't clear it again on
+			// Nothing selected: emptied once, without reading the camera, so a pan doesn't empty it again on
 			// every frame. A 2D canvas waits for the GPU once it's busy, which on a big board on the GPU
-			// layer stopped the page for a fifth of a second in a pan. The transform goes back to identity
-			// first: the last outline's is still set, and cleared under it only the part of the canvas right
-			// of and below that shape's corner went, leaving its top and left edges behind.
+			// layer stopped the page for a fifth of a second in a pan.
+			// Emptied by sizing it to nothing, which also gives back its memory: kept at the screen's size, it
+			// held 77 MB on a large screen for as long as the board was open, on every board ever selected in.
 			if (!ids.length) {
-				const ctx = canvas.getContext('2d')
-				ctx?.setTransform(1, 0, 0, 1, 0, 0)
-				ctx?.clearRect(0, 0, canvas.width, canvas.height)
+				if (canvas.width || canvas.height) {
+					canvas.width = 0
+					canvas.height = 0
+				}
 				return
 			}
 			const { w, h } = editor.getViewportScreenBounds()

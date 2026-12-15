@@ -10,7 +10,7 @@ export interface JournalTarget {
 }
 
 /** The journal's pages, at the start of every one's top bar. */
-export function JournalSwitch({ at, onGo }: { at: 'day' | 'week' | 'month'; onGo: (to: JournalTarget) => void }) {
+export function JournalSwitch({ at, onGo }: { at: 'day' | 'week' | 'month' | 'life'; onGo: (to: JournalTarget) => void }) {
 	return (
 		<nav className="lb-daily-seg lb-journal-switch lb-daily-noprint" aria-label="Journal">
 			<button type="button" aria-current={at === 'day' ? 'page' : undefined} onClick={() => onGo({})}>
@@ -21,6 +21,9 @@ export function JournalSwitch({ at, onGo }: { at: 'day' | 'week' | 'month'; onGo
 			</button>
 			<button type="button" aria-current={at === 'month' ? 'page' : undefined} onClick={() => onGo({ page: 'months' })}>
 				Month
+			</button>
+			<button type="button" aria-current={at === 'life' ? 'page' : undefined} onClick={() => onGo({ page: 'life' })}>
+				Life
 			</button>
 		</nav>
 	)

@@ -11,8 +11,9 @@ export function Daily(_props: SectionProps) {
 				<p>
 					<strong>Journal</strong> in the sidebar (or ⌘K → <em>Open today’s daily page</em>) opens today’s
 					page in a tab of its own, beside the boards': an A5 sheet with the week running across the top.
-					<strong> Day</strong>, <strong>Week</strong> and <strong>Month</strong> at the start of the top
-					bar switch between the daily page, the weekly reviews and the monthly ones. The arrows and <strong>Today</strong>{' '}
+					<strong> Day</strong>, <strong>Week</strong>, <strong>Month</strong> and <strong>Life</strong> at the
+					start of the top bar switch between the daily page, the weekly reviews, the monthly ones and your
+					life in weeks. The arrows and <strong>Today</strong>{' '}
 					move between days, and each day in the week strip shows its focus and how much of it is done.
 					Every day has its own page, kept in your vault, so it follows you to every device.
 				</p>
@@ -163,6 +164,16 @@ export function Daily(_props: SectionProps) {
 					under the one you set a month ago; a month’s goals show on the creative cards of its weekly
 					reviews. <strong>Next month</strong> gives each of the coming month’s weeks its cycle.{' '}
 					<strong>Finish review</strong> marks the month as reviewed in the list.
+				</p>
+			</Section>
+
+			<Section title="Your life in weeks">
+				<p>
+					<strong>Life</strong> in the switch (⌘K → <em>Open your life in weeks</em>) shows a 90-year life
+					as a grid: a row for each year of your age and a box for each of its 52 weeks, counted from your
+					birthday. Enter the day you were born under <strong>Born</strong>, and every week since is filled
+					in, with this week in the accent colour. Hover a box for its dates. The birthday is kept with the
+					journal's setup in your vault.
 				</p>
 			</Section>
 		</>

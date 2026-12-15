@@ -95,6 +95,11 @@ export interface FileImport {
 	 * suffix is what the user can actually see.
 	 */
 	extensions: readonly string[]
+	/**
+	 * The largest file this import takes, in bytes. Leave it out for the app's limit on dropped files
+	 * (64 MiB); larger files are turned away with a toast.
+	 */
+	maxBytes?: number
 	/** Creates whatever shapes the file becomes. Errors are caught and toasted by the app. */
 	onFile(ctx: FileImportContext): Promise<void>
 }

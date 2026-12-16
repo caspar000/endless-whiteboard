@@ -111,7 +111,8 @@ function GpuCanvas({ compare }: { compare: boolean }) {
 			if (linkTimer) clearTimeout(linkTimer)
 			linkTimer = null
 			if (renderer) return
-			const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false, alpha: true })
+			// No depth buffer: nothing is depth-tested, and at the screen's size it was 77 MB of memory.
+			const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false, alpha: true, depth: false })
 			if (!gl || gl.isContextLost()) return
 			try {
 				const wanted = scene.wanted.__unsafe__getWithoutCapture()
@@ -238,6 +239,12 @@ function GpuCanvas({ compare }: { compare: boolean }) {
 			// Wanted before its programs were linked: made now, waiting for the rest of it.
 			if (on && !renderer) start()
 			canvas.style.display = on ? '' : 'none'
+			// Off, it holds no screen-sized buffers (a colour buffer and the browser's spares, 77 MB each at
+			// a large screen's size); `draw` sizes it again before it next draws.
+			if (!on && canvas.width > 1) {
+				canvas.width = 1
+				canvas.height = 1
+			}
 			const up = on && renderer !== null
 			if (scene.layerUp.__unsafe__getWithoutCapture() !== up) scene.layerUp.set(up)
 			if (on) schedule()

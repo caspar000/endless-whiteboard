@@ -15,6 +15,7 @@ import {
 	useValue,
 	getGpuSnapshots,
 	type GpuPrimitive,
+	type SvgExportContext,
 } from '@lifeboard/canvas-editor'
 import { useEffect, useState } from 'react'
 import { HyperlinkButton } from '../shared/HyperlinkButton'
@@ -206,14 +207,18 @@ export class ImageShapeUtil extends BaseBoxShapeUtil<TLImageShape> {
 		return <rect width={toDomPrecision(shape.props.w)} height={toDomPrecision(shape.props.h)} />
 	}
 
-	override async toSvg(shape: TLImageShape) {
+	override async toSvg(shape: TLImageShape, ctx: SvgExportContext) {
 		const g = document.createElementNS('http://www.w3.org/2000/svg', 'g')
 		const asset = shape.props.assetId ? this.editor.getAsset(shape.props.assetId) : null
 
-		let src =
-			(await this.editor.resolveAssetUrl(shape.props.assetId, { shouldResolveToOriginal: true })) ||
-			asset?.props.src ||
-			''
+		// A picture that ends up smaller than the board (a preview) takes the picture at the size it is
+		// drawn there, the copy the board itself shows at that size: a preview of a board of photos took
+		// every one whole, and turning that into pixels held the page for half a second.
+		const assetW = asset && 'w' in asset.props ? asset.props.w : 0
+		const resolveAs = ctx.pictureScale && assetW
+			? { screenScale: (shape.props.w * ctx.pictureScale) / (assetW * this.editor.getInstanceState().devicePixelRatio) }
+			: { shouldResolveToOriginal: true }
+		let src = (await this.editor.resolveAssetUrl(shape.props.assetId, resolveAs)) || asset?.props.src || ''
 		if (src && !src.startsWith('data:')) {
 			// An exported SVG can't load anything: remote images, and the `blob:` URLs an app's asset
 			// store resolves to (Lifeboard's does), go in as data URIs.

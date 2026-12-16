@@ -100,6 +100,7 @@ import { PI2, approximately, areAnglesCompatible, clamp, pointInPolygon } from '
 import { ReadonlySharedStyleMap, SharedStyle, SharedStyleMap } from '../utils/SharedStylesMap'
 import { WeakMapCache } from '../utils/WeakMapCache'
 import { dataUrlToFile } from '../utils/assets'
+import { isLaidOut } from '../utils/dom'
 import { getIncrementedName } from '../utils/getIncrementedName'
 import { getReorderingShapesChanges } from '../utils/reorderShapes'
 import {
@@ -3640,6 +3641,9 @@ export class Editor extends EventEmitter<TLEventMap> {
 		const container = this.getContainer()
 
 		if (!container) return this
+		// Not laid out (`display: none` further up, as a board in a hidden tab is): no box to measure, and
+		// taking its zeros for the viewport would cull every shape. The last viewport stands.
+		if (!isLaidOut(container)) return this
 		const rect = container.getBoundingClientRect()
 		const screenBounds = new Box2d(
 			rect.left || rect.x,
@@ -9602,6 +9606,7 @@ export class Editor extends EventEmitter<TLEventMap> {
 
 		const exportDefPromisesById = new Map<string, Promise<void>>()
 		const exportContext: SvgExportContext = {
+			pictureScale: opts.pictureScale,
 			addExportDef: (def: SvgExportDef) => {
 				if (exportDefPromisesById.has(def.key)) return
 				const promise = (async () => {

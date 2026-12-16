@@ -12,8 +12,7 @@ export function branchProgress(editor: Editor, nodeId: string): { trees: number;
 	const graph = treeGraph(boardTrees(editor))
 	const below = [...reachFrom(graph, nodeId)].filter((id) => !AGGREGATE_KINDS.includes(graph.nodes.get(id)!.def.kind))
 	const trees = new Set(below.map((id) => graph.nodes.get(id)!.treeId))
-	const statuses = new Map([...trees].flatMap((treeId) => [...treeStatus(editor, treeId)]))
-	const unlocked = below.filter((id) => statuses.get(id)?.state === 'unlocked').length
+	const unlocked = below.filter((id) => treeStatus(editor, graph.nodes.get(id)!.treeId).get(id)?.state === 'unlocked').length
 	return { trees: trees.size, total: below.length, unlocked, done: below.length > 0 && unlocked === below.length }
 }
 

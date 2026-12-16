@@ -84,3 +84,11 @@ export function releasePointerCapture(
 
 /** @public */
 export const stopEventPropagation = (e: any) => e.stopPropagation()
+
+/**
+ * Whether an element is laid out: not under `display: none`, as a board in a hidden tab is. A browser
+ * without `checkVisibility` (Safari before 17.4, jsdom) is taken to lay it out, as it always was.
+ */
+export function isLaidOut(element: Element): boolean {
+	return typeof element.checkVisibility !== 'function' || element.checkVisibility()
+}

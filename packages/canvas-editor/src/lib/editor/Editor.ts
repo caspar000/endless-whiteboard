@@ -1129,11 +1129,27 @@ export class Editor extends EventEmitter<TLEventMap> {
 		return this
 	}
 
-	/** Takes the keyboard away from the editor. @public */
-	blur({ blurContainer = true }: { blurContainer?: boolean } = {}): this {
+	/**
+	 * Takes the keyboard away from the editor. Losing it ends what the editor was doing (an edit, a
+	 * gesture), unless `keepInteraction`: for an editor still in view beside the one that has the keyboard,
+	 * whose open edit should be there when the keyboard comes back. @public
+	 */
+	blur({ blurContainer = true, keepInteraction = false }: { blurContainer?: boolean; keepInteraction?: boolean } = {}): this {
 		if (blurContainer) this.getContainer().blur()
-		this.updateInstanceState({ isFocused: false })
+		this._blurKeepsInteraction = keepInteraction
+		try {
+			this.updateInstanceState({ isFocused: false })
+		} finally {
+			this._blurKeepsInteraction = false
+		}
 		return this
+	}
+
+	private _blurKeepsInteraction = false
+
+	/** Whether the blur under way leaves the interaction as it is (`blur`'s `keepInteraction`). @public */
+	isBlurKeepingInteraction(): boolean {
+		return this._blurKeepsInteraction
 	}
 
 	/**

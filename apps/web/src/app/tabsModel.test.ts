@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
 	closeTabs,
+	duplicateTab,
+	homeTabs,
 	openBeside,
 	paneRects,
 	resizeSplit,
@@ -92,11 +94,25 @@ describe('followRoute', () => {
 		expect(state.activeId).toBe('n')
 	})
 
-	it('closes the New tab when its board is open elsewhere', () => {
+	it('opens a board open elsewhere in the New tab too', () => {
 		const withNew = openTab(three, { view: 'list' }, { id: 'n' })
 		const state = followRoute(withNew, board('A'))
-		expect(state.tabs.map((tab) => tab.id)).toEqual(['a', 'b', 'c'])
-		expect(state.activeId).toBe('a')
+		expect(routes(state)).toEqual([board('A'), board('B'), board('C'), board('A')])
+		expect(state.activeId).toBe('n')
+	})
+
+	it('closes a New tab that picks the journal open elsewhere', () => {
+		const withDaily = openTab(three, { view: 'daily' }, { id: 'j' })
+		const withNew = openTab(withDaily, { view: 'list' }, { id: 'n' })
+		const state = followRoute(withNew, { view: 'daily', day: '2026-12-01' })
+		expect(state.tabs.map((tab) => tab.id)).toEqual(['a', 'b', 'c', 'j'])
+		expect(state.activeId).toBe('j')
+	})
+
+	it('stays on the tab on screen when its board is open in another too', () => {
+		const twice = duplicateTab(three, 'b', { newId: 'b2' })
+		expect(followRoute(twice, board('B'))).toBe(twice)
+		expect(followRoute({ ...twice, activeId: 'a' }, board('B')).activeId).toBe('b')
 	})
 
 	it('keeps a New tab on the home screen, and leaves a board tab for All Boards', () => {
@@ -229,8 +245,45 @@ describe('splits', () => {
 		const picked = followRoute(withNew, board('D'))
 		expect(picked.splits).toEqual([{ tabs: ['a', 'n'], size: 50 }])
 		expect(picked.tabs.find((tab) => tab.id === 'n')!.route).toEqual(board('D'))
-		// Picking a board open in another tab closes the New tab, and its split with it.
-		expect(followRoute(withNew, board('C'))).toMatchObject({ activeId: 'c', splits: [] })
+		// A board open in another tab opens in the pane too.
+		expect(followRoute(withNew, board('C'))).toMatchObject({ activeId: 'n', splits: [{ tabs: ['a', 'n'], size: 50 }] })
+	})
+
+	it('opens a board beside its own tab in a second tab', () => {
+		const state = openBeside(three, 'b', board('B'), 'b2')
+		expect(state.splits).toEqual([{ tabs: ['b', 'b2'], size: 50 }])
+		expect(state.activeId).toBe('b2')
+		expect(routes(state)).toEqual([board('A'), board('B'), board('B'), board('C')])
+		// The journal beside its own tab stays as it is.
+		const daily = openTab(three, { view: 'daily' }, { id: 'j' })
+		expect(openBeside(daily, 'j', { view: 'daily' })).toBe(daily)
+	})
+
+	it('duplicates a tab next to it, or beside it in a split', () => {
+		const next = duplicateTab(three, 'a', { newId: 'a2' })
+		expect(ids(next)).toEqual(['a', 'a2', 'b', 'c'])
+		expect(next.activeId).toBe('a2')
+		const beside = duplicateTab(three, 'c', { beside: true, newId: 'c2' })
+		expect(beside.splits).toEqual([{ tabs: ['c', 'c2'], size: 50 }])
+		expect(beside.activeId).toBe('c2')
+		// After a split, not inside it.
+		const split = splitTabs(three, 'a', 'b')
+		expect(ids(duplicateTab(split, 'a', { newId: 'a2' }))).toEqual(['a', 'b', 'a2', 'c'])
+		expect(duplicateTab(openTab(three, { view: 'list' }, { id: 'n' }), 'n')).toMatchObject({ activeId: 'n' })
+	})
+
+	it('keeps a board’s home tab while it is open, and hands it to the first tab left', () => {
+		const twice = duplicateTab(three, 'b', { newId: 'b2' })
+		expect(homeTabs(twice, new Map()).get('B')).toBe('b')
+		const moved = moveTab(twice, 'b', 3)
+		expect(homeTabs(moved, new Map([['B', 'b']])).get('B')).toBe('b')
+		expect(homeTabs(moved, new Map()).get('B')).toBe('b2')
+		expect(homeTabs(closeTabs(twice, ['b']), new Map([['B', 'b']])).get('B')).toBe('b2')
+	})
+
+	it('reads a board saved in two tabs', () => {
+		const raw = JSON.stringify({ tabs: [{ id: 'a', route: board('A') }, { id: 'a2', route: board('A') }], activeId: 'a2' })
+		expect(parseTabs(raw)).toMatchObject({ activeId: 'a2', tabs: [{ id: 'a' }, { id: 'a2' }] })
 	})
 
 	it('reads saved splits, dropping the broken and keeping their tabs together', () => {

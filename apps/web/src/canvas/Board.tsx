@@ -6,6 +6,7 @@ import {
 	clearAgentActivity,
 	boardKindOf,
 	fireBoardOpen,
+	setBoardOf,
 	getBoardKind,
 	holdBoardToKind,
 	installAutoLayouts,
@@ -31,6 +32,8 @@ import {
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
 	Tldraw,
+	CameraRecordType,
+	TLINSTANCE_ID,
 	createShapeId,
 	createTLStore,
 	defaultBindingUtils,
@@ -97,6 +100,9 @@ import { closeLayoutEditor, getLayoutEditorTarget, openLayoutEditor } from './la
 import { deselectHiddenShapes, getShapeVisibility } from './relationVisibility'
 import { TraceLayer, TraceShapeWrapper } from './TraceLayer'
 import { followSelectionWhileTracing, isTracing, stopTracing } from './tracing'
+import { fillFromSource, mirrorDocument } from './boardEmbed/mirrorStore'
+import { openBoardStore } from './boardEmbed/openBoards'
+import { frontEditor, givesWayTo } from './frontEditor'
 import { createNodeTools } from './nodeTools'
 import { setTldrawUi } from './tldrawUi'
 import { nodeComponents, nodeUiOverrides } from './uiOverrides'
@@ -298,7 +304,8 @@ function PropertiesPanel() {
 		[editor]
 	)
 	const tab = useValue('lifeboard:properties-tab', () => getPropertiesTab(), [])
-	if (!shape) return null
+	const front = useValue(frontEditor)
+	if (!shape || givesWayTo(editor, front)) return null
 	return (
 		<PropertiesPopover
 			shape={shape}
@@ -317,7 +324,8 @@ function PropertiesPanel() {
 function LayoutEditorPanel() {
 	const editor = useEditor()
 	const ids = useValue('lifeboard:layout-editor-target', () => getLayoutEditorTarget(), [])
-	if (!ids) return null
+	const front = useValue(frontEditor)
+	if (!ids || givesWayTo(editor, front)) return null
 	return <LayoutYamlEditor key={ids.join(',')} editor={editor} shapeIds={ids} onClose={closeLayoutEditor} />
 }
 
@@ -388,6 +396,51 @@ function SyncedBoard(props: BoardProps) {
 	return <BoardCanvas {...props} store={canvasStore!} shapeUtils={shapeUtils} sync={sync} />
 }
 
+/**
+ * A board in a second tab (app/tabsModel.ts's `homeTabs`): an editor of its own, with its own camera,
+ * selection and undo, on a copy of the store of the board's editor in its first tab. What is done here
+ * goes back to that store, which saves it as its own edits; what changes there arrives here. The same
+ * copy a live embed works on (boardEmbed/mirrorStore.ts).
+ *
+ * Waits for that editor, which the shell mounts with this one.
+ */
+export function BoardCopy(props: Pick<BoardProps, 'board' | 'onEditor'>) {
+	const source = useValue('lifeboard:board-copy-source', () => openBoardStore(props.board.id), [props.board.id])
+	return source ? <BoardCopyOf {...props} source={source} /> : <OpeningBoard />
+}
+
+function BoardCopyOf({ source, ...props }: Pick<BoardProps, 'board' | 'onEditor'> & { source: TLStore }) {
+	const platform = usePlatform()
+	const schemaVersion = useSyncExternalStore(subscribeToNodeDefinitions, getNodeTypesVersion)
+	const shapeUtils = useMemo(buildBoardShapeUtils, [schemaVersion])
+	const storeShapeUtils = useMemo(() => buildStoreShapeUtils(shapeUtils), [shapeUtils])
+	const assets = useMemo(() => createLifeboardAssetStore(platform.blobs, fetchServerAsset), [platform])
+	const copy = useMemo(() => {
+		const store = createTLStore({ shapeUtils: storeShapeUtils, bindingUtils: defaultBindingUtils, migrations: STORE_MIGRATIONS, assets })
+		fillFromSource(source, store)
+		return store
+	}, [source, storeShapeUtils, assets])
+	const readonly = props.board.role === 'view'
+	useLayoutEffect(() => {
+		// Again, for anything that changed between the copy and now.
+		fillFromSource(source, copy)
+		return mirrorDocument(source, copy, { writeBack: !readonly })
+	}, [source, copy, readonly])
+	const store = useMemo(() => ({ status: 'not-synced' as const, store: copy }), [copy])
+	// Opens on the page and the view the first tab shows.
+	const startAt = useCallback(
+		(editor: Editor) => {
+			const pageId = source.get(TLINSTANCE_ID)?.currentPageId
+			if (!pageId || !editor.getPage(pageId)) return
+			editor.setCurrentPage(pageId)
+			const camera = source.get(CameraRecordType.createId(pageId))
+			if (camera) editor.setCamera({ x: camera.x, y: camera.y, z: camera.z }, { immediate: true })
+		},
+		[source]
+	)
+	return <BoardCanvas {...props} store={store} shapeUtils={shapeUtils} copyOf={startAt} />
+}
+
 /** A server board's status in its corner, drawn again as its standing changes; the board isn't. */
 function BoardSyncPill({ sync }: { sync: Signal<SyncState> }) {
 	return <SyncStatusPill {...useValue(sync)} />
@@ -435,7 +488,13 @@ const BoardCanvas = memo(function BoardCanvas({
 	store,
 	shapeUtils: givenShapeUtils,
 	sync,
+	copyOf,
 }: BoardProps & {
+	/**
+	 * Set for a second view of a board open in another tab (`BoardCopy`), and called as its editor mounts.
+	 * The board's own editor does what is done once per board: saving, hooks, uploads, its kind's rules.
+	 */
+	copyOf?: (editor: Editor) => void
 	/** A synced board's store. Without one the board persists to IndexedDB itself. */
 	store?: TLStoreWithStatus
 	/** A synced board's standing with the server, for the status in its corner. */
@@ -589,6 +648,25 @@ const BoardCanvas = memo(function BoardCanvas({
 				colorScheme="dark"
 				maxAssetSize={MAX_IMPORT_BYTES}
 				onMount={(editor) => {
+					/** A second view of the board: only what belongs to the view, not to the board. */
+					const mountCopy = (editor: Editor) => {
+						setBoardOf(editor, board.id)
+						copyOf!(editor)
+						onEditor?.(editor)
+						const stops = [
+							deselectHiddenShapes(editor),
+							followSelectionWhileTracing(editor),
+							installPhoneMode(editor),
+							trackToolKinds(editor),
+						]
+						return () => {
+							editorRef.current = null
+							if (w.editor === editor) delete w.editor
+							onEditor?.(null)
+							stops.forEach((stop) => stop())
+							closeQuickLook(editor, { animate: false })
+						}
+					}
 					// The pending snapshot has now been loaded and is being persisted by tldraw, so
 					// drop it — otherwise reopening the board would replay the import.
 					if (restore.snapshot) void clearPendingRestore(platform.kv, board.id)
@@ -603,6 +681,7 @@ const BoardCanvas = memo(function BoardCanvas({
 					// refuses its edits anyway; this stops them being made.
 					if (board.role === 'view') editor.updateInstanceState({ isReadonly: true })
 					setEditor(editor)
+					if (copyOf) return mountCopy(editor)
 					onEditor?.(editor)
 
 					// Seed only a genuinely empty board: the demo route can be revisited (reload,

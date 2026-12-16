@@ -4,9 +4,9 @@ import type { JournalPage, Route } from './useHashRoute'
  * The tab strip's tabs as plain data and pure transitions, without React or the router.
  *
  * A tab holds the route it shows: a board, the journal (with the page it was on), or the home screen,
- * which is what a New tab shows until a board is picked in it. A board is open in at most one tab, since
- * there is one editor per board, and so is the journal. `activeId` is the tab on screen, or `null` on
- * a page outside the strip: the pinned All Boards, Settings or Help.
+ * which is what a New tab shows until a board is picked in it. A board can be open in several tabs, each
+ * with its own view of it (`homeTabs`); the journal is open in one at most. `activeId` is the tab on
+ * screen, or `null` on a page outside the strip: the pinned All Boards, Settings or Help.
  *
  * A split shows several tabs at once, as oritask's do (after Zen): its first tab in the left column,
  * the others stacked in the right one, `size` being the left column's share of the width in percent.
@@ -54,7 +54,10 @@ export function tabRouteOf(route: Route): TabRoute | null {
 	return null
 }
 
-/** Whether two routes are the same page for a tab: the same board, or both the journal. */
+/**
+ * Whether two routes are the same page for a tab: the same board, or both the journal. A link or a click
+ * on a board shows the tab already open on it, rather than opening another.
+ */
 const samePage = (a: TabRoute, b: TabRoute) =>
 	a.view === 'board' ? b.view === 'board' && a.boardId === b.boardId : a.view === 'daily' && b.view === 'daily'
 
@@ -98,7 +101,7 @@ export function parseTabs(raw: string | null): TabsState {
 	try {
 		const saved: unknown = JSON.parse(raw ?? 'null')
 		if (Array.isArray(saved)) {
-			const ids = saved.filter((id): id is string => typeof id === 'string')
+			const ids = [...new Set(saved.filter((id): id is string => typeof id === 'string'))]
 			return tidy({
 				tabs: ids.map((id) => ({
 					id: newTabId(),
@@ -126,13 +129,16 @@ export function parseTabs(raw: string | null): TabsState {
 }
 
 /**
- * What every saved state must be: one tab per board and one for the journal, each tab in one split at most,
+ * What every saved state must be: one tab for the journal at most, each tab in one split at most,
  * splits of two or more tabs that are open, and each split's tabs together in the row, in its order.
  */
 function tidy(state: TabsState): TabsState {
-	const tabs = state.tabs.filter(
-		(tab, i) => tab.route.view === 'list' || state.tabs.findIndex((other) => samePage(other.route, tab.route)) === i
-	)
+	const ids = new Set<string>()
+	const tabs = state.tabs.filter((tab, i) => {
+		if (ids.has(tab.id)) return false
+		ids.add(tab.id)
+		return tab.route.view !== 'daily' || state.tabs.findIndex((other) => other.route.view === 'daily') === i
+	})
 	const open = new Set(tabs.map((tab) => tab.id))
 	const taken = new Set<string>()
 	const splits: TabSplit[] = []
@@ -170,8 +176,10 @@ export function openTab(state: TabsState, route: TabRoute, { background = false,
 /**
  * The tabs after the app moved to `route`, by whatever way: a tab's click, a link, back and forward.
  *
- * - A board or the daily page becomes the active tab. In a New tab, the page opens in that tab (in its
- *   split's pane), unless it is already open in another, which is then shown and the New tab closed.
+ * - A board or the daily page becomes the active tab: the one on screen when it shows that page, else the
+ *   first tab open on it. In a New tab, the page opens in that tab (in its split's pane), even a board
+ *   open in another tab, which is how a board gets a second tab. The journal has one tab: a New tab
+ *   that picks it closes, and the journal's tab is shown.
  * - The home screen keeps a New tab active, if one is; otherwise it is the pinned All Boards, and so are
  *   Settings and Help: no tab is active.
  */
@@ -182,9 +190,10 @@ export function followRoute(state: TabsState, route: Route): TabsState {
 		if (route.view === 'list' && active?.route.view === 'list') return state
 		return activateTab(state, null)
 	}
-	const open = state.tabs.find((tab) => samePage(tab.route, target))
+	const open =
+		active && samePage(active.route, target) ? active : state.tabs.find((tab) => samePage(tab.route, target))
 	if (active?.route.view === 'list') {
-		if (!open) return setRoute(state, active.id, target)
+		if (!open || target.view === 'board') return setRoute(state, active.id, target)
 		const closed = { ...closeTabs(state, [active.id]), activeId: open.id }
 		return setRoute(closed, open.id, target)
 	}
@@ -287,14 +296,35 @@ export function splitTabs(state: TabsState, left: string, right: string): TabsSt
 /**
  * Shows `route` beside tab `besideId`: in a new split, or at the bottom of the right column of the split
  * `besideId` is in. The tab already open on that page is shown there rather than a second one, and the
- * new pane is focused.
+ * new pane is focused. A board beside its own tab opens in a second tab, so the two sides can show
+ * different parts of it; the journal beside its own tab stays as it is.
  */
 export function openBeside(state: TabsState, besideId: string, route: TabRoute, id = newTabId()): TabsState {
-	if (!state.tabs.some((tab) => tab.id === besideId)) return state
-	const open = route.view === 'list' ? undefined : state.tabs.find((tab) => samePage(tab.route, route))
-	if (open?.id === besideId) return activateTab(state, besideId)
+	const beside = state.tabs.find((tab) => tab.id === besideId)
+	if (!beside) return state
+	const open =
+		route.view === 'list' ? undefined : state.tabs.find((tab) => tab.id !== besideId && samePage(tab.route, route))
+	if (!open && route.view === 'daily' && beside.route.view === 'daily') return activateTab(state, besideId)
 	const paneId = open?.id ?? id
-	const withTab = open ? state : { ...state, tabs: [...state.tabs, { id: paneId, route }] }
+	return placeBeside(open ? state : { ...state, tabs: [...state.tabs, { id: paneId, route }] }, besideId, paneId)
+}
+
+/**
+ * Opens a second tab on what tab `id` shows, focused: beside it in a split, or next to it in the row.
+ * Only a board's tab has a second one; for others this changes nothing.
+ */
+export function duplicateTab(state: TabsState, id: string, { beside = false, newId = newTabId() } = {}): TabsState {
+	const tab = state.tabs.find((one) => one.id === id)
+	if (tab?.route.view !== 'board') return state
+	const copy = { id: newId, route: tab.route }
+	if (beside) return placeBeside({ ...state, tabs: [...state.tabs, copy] }, id, newId)
+	const block = blockOf(state, id)
+	const at = Math.max(...block.map((one) => state.tabs.indexOf(one))) + 1
+	return { ...state, tabs: [...state.tabs.slice(0, at), copy, ...state.tabs.slice(at)], activeId: newId }
+}
+
+/** Puts open tab `paneId` beside `besideId`, as `openBeside` does, and focuses it. */
+function placeBeside(withTab: TabsState, besideId: string, paneId: string): TabsState {
 	const split = splitOf(withTab, besideId)
 	if (!split) return { ...splitTabs(withTab, besideId, paneId), activeId: paneId }
 	if (split.tabs.includes(paneId)) return activateTab(withTab, paneId)
@@ -360,6 +390,24 @@ function dropTabs(state: TabsState, drop: (boardId: string) => boolean): TabsSta
 		activeId: tabs.some((tab) => tab.id === state.activeId) ? state.activeId : null,
 		splits: withoutTabs(state.splits, new Set(gone.map((tab) => tab.id))),
 	}
+}
+
+/**
+ * For each board open in a tab, the tab its own editor is shown in. A board open in several tabs shows a
+ * copy of that editor's board in the others (canvas/Board.tsx's `BoardCopy`), each with its own camera
+ * and selection. A board keeps its home tab while that tab is open, so reordering the row moves no view;
+ * one that has none (new, or its home tab closed) takes its first tab in the row.
+ */
+export function homeTabs(state: TabsState, previous: ReadonlyMap<string, string>): Map<string, string> {
+	const homes = new Map<string, string>()
+	for (const tab of state.tabs) {
+		const boardId = boardIdOf(tab)
+		if (boardId === null || homes.has(boardId)) continue
+		const kept = previous.get(boardId)
+		const keeps = kept !== undefined && state.tabs.some((one) => one.id === kept && boardIdOf(one) === boardId)
+		homes.set(boardId, keeps ? kept : tab.id)
+	}
+	return homes
 }
 
 /** Most recently shown first, with `id` moved to the front. */

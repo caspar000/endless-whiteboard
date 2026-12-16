@@ -80,7 +80,12 @@ middle-click a board to open it in a tab behind. Drag a label to move it, right-
 the others or those to its right, or to **split** it with another tab: the two side by side as cards,
 the first on the left and any more stacked on the right (⌥-click a board to open it beside), with a
 line between them to resize. A split is one label in the row; the focused pane is the tab in front, and
-its board takes the keys while the other keeps drawing. Boards keep their editors through every change
+its board takes the keys while the other keeps drawing, and keeps an open edit (a book being read)
+open. A board can be open in several tabs: **Duplicate tab** and **Duplicate beside** on a tab's menu,
+⌥-click on the board in front, or picking an open board in a New tab. Its first tab has the board's
+editor; each other tab gets an editor of its own on a live copy of that one's store
+(`BoardCopy` in `canvas/Board.tsx`, the copy board embeds use), so each has its own camera and
+selection while edits go to the one board. Boards keep their editors through every change
 of a split, since panes are placed by position (`app/SplitPanes.tsx`). The tabs are per window (`sessionStorage`) and copied to `localStorage`, so the app opened again
 starts with the last window's tabs, on the page it last showed (`restoreLastPlace` in `app/useTabs.ts`), and a
 server board where this device last looked at it (`canvas/boardCamera.ts`; a local board has that from tldraw); only the eight

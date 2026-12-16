@@ -106,27 +106,58 @@ export async function rasterize(
 }
 
 /**
- * Fills the cache around the page you are on, one page at a time and only when the browser is idle.
+ * The pages worth drawing ahead of time, best first, `radius` of them on each side.
  *
- * Order matters: nearest first, and the page *ahead* before the one behind, because that is the one
- * you are about to want. One at a time and idle-scheduled because this must never be the reason the
- * page you are actually looking at is slow to appear — a prefetch that competes with the visible
- * render has made the problem worse, not better.
+ * Counted in turns rather than pages: the next turn's pages come first, then the previous turn's,
+ * then outwards. In a spread that puts both pages of the next spread before either page of the one
+ * behind, which a page-by-page count around the left page does not.
+ */
+export function pagesAround(visible: readonly number[], pageCount: number, radius: number): number[] {
+	if (!visible.length) return []
+	const first = Math.min(...visible)
+	const last = Math.max(...visible)
+	const step = last - first + 1
+	const wanted: number[] = []
+	for (let turn = 0; turn * step < radius; turn++) {
+		for (let i = 1; i <= step; i++) wanted.push(last + turn * step + i)
+		for (let i = 1; i <= step; i++) wanted.push(first - turn * step - i)
+	}
+	return wanted.filter((page) => page >= 1 && page <= pageCount)
+}
+
+/**
+ * Fills the cache around the pages on screen, one page at a time and only when the browser is idle.
+ *
+ * Order matters: see `pagesAround`. One at a time and idle-scheduled because this must never be the
+ * reason the page you are actually looking at is slow to appear — a prefetch that competes with the
+ * visible render has made the problem worse, not better.
+ *
+ * It stops when the cache is full. Going on would make room by dropping the least recently used
+ * pages, which are the nearest ones it drew first: on a large screen, where only four pages fit,
+ * every turn found the pages it needed already thrown out and drew them while the page turned.
  */
 export function prefetchAround(
 	cache: PageCache,
 	doc: PDFDocumentProxy,
-	options: { page: number; pageCount: number; radius: number; width: number; scale: number }
+	options: { visible: readonly number[]; pageCount: number; radius: number; width: number; scale: number }
 ): () => void {
-	const { page, pageCount, radius, width, scale } = options
+	const { visible, pageCount, radius, width, scale } = options
 	let cancelled = false
 	let handle: number | undefined
 
-	const wanted: number[] = []
-	for (let distance = 1; distance <= radius; distance++) {
-		for (const candidate of [page + distance, page - distance]) {
-			if (candidate >= 1 && candidate <= pageCount) wanted.push(candidate)
-		}
+	const wanted = pagesAround(visible, pageCount, radius)
+	// The pages this pass keeps in the cache, starting with the ones on screen, and the largest
+	// of them so far, used as the price of the next one.
+	let held = visible.length
+	let pagePixels = 0
+	const note = (page: CachedPage) => {
+		pagePixels = Math.max(pagePixels, page.canvas.width * page.canvas.height)
+	}
+	// `get` rather than `has` throughout: it also marks the page as recently used, so pages this
+	// pass keeps are never the ones a later `put` evicts first.
+	for (const pageNumber of visible) {
+		const shown = cache.get(pageNumber, width, scale)
+		if (shown) note(shown)
 	}
 
 	const idle = (run: () => void) => {
@@ -138,13 +169,18 @@ export function prefetchAround(
 		if (cancelled) return
 		const pageNumber = wanted.shift()
 		if (pageNumber === undefined) return
-		if (cache.has(pageNumber, width, scale)) {
+		if (pagePixels && (held + 1) * pagePixels > BUDGET_PIXELS) return
+		held++
+		const cached = cache.get(pageNumber, width, scale)
+		if (cached) {
+			note(cached)
 			next()
 			return
 		}
 		void rasterize(doc, pageNumber, width, scale)
 			.then((rendered) => {
 				if (cancelled || !rendered) return
+				note(rendered)
 				cache.put(pageNumber, width, scale, rendered)
 			})
 			.catch(() => {

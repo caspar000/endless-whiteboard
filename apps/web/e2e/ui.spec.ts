@@ -142,11 +142,11 @@ test.describe('canvas chrome', () => {
 		await createBoard(page, 'Third')
 		await expect(labels).toHaveText(['First', 'Second', 'Third'])
 
-		// A board already open in another tab is shown there, and the New tab goes.
+		// A board already open in another tab opens in the New tab too: a second tab on it.
 		await strip.getByRole('button', { name: 'New tab' }).click()
 		await page.locator('.lb-list__board', { hasText: 'First' }).getByText('First').click()
 		await expect(front).toHaveText('First')
-		await expect(labels).toHaveText(['First', 'Second', 'Third'])
+		await expect(labels).toHaveText(['First', 'Second', 'Third', 'First'])
 	})
 
 	test('a tab dragged along the row moves there, and keeps its place through a reload', async ({ page }) => {

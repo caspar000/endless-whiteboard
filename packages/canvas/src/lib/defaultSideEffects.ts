@@ -8,7 +8,7 @@ export function registerDefaultSideEffects(editor: Editor) {
 					editor.getContainer().focus()
 					editor.updateViewportScreenBounds()
 				} else {
-					editor.complete() // stop any interaction
+					if (!editor.isBlurKeepingInteraction()) editor.complete() // stop any interaction
 					editor.getContainer().blur() // blur the container
 					editor.updateViewportScreenBounds()
 				}

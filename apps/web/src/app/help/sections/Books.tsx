@@ -265,6 +265,12 @@ export function Books({ go }: SectionProps) {
 					at that passage.
 				</p>
 				<p className="lb-help__aside">
+					To read and arrange at the same time, right-click the board's tab and choose{' '}
+					<strong>Duplicate beside</strong>. The board opens a second time in a split, with its own view:
+					read in one pane and move the cards around in the other. The book stays open while you work
+					in the other pane.
+				</p>
+				<p className="lb-help__aside">
 					The relation is <strong>hidden</strong>: a reading session makes a column of quotes, and a
 					line from every one of them back to the book would say what each card already says. Tables
 					and rollups count it exactly the same, and "All relations" — or the eye button on one you

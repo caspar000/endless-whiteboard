@@ -5,7 +5,8 @@ import { configureGpuSnapshotCache, getGpuScene, getGpuSnapshots, getRendererMod
 import { getBoard, listBoards, markDemoSeeded, wasDemoSeeded, type BoardMeta } from '../boards/boardIndex'
 import { markPendingBoardKind } from '../boards/pendingKind'
 import { deleteIfUntouched, hasContent, markUntouched, snapshotHasContent } from '../boards/untouchedBoards'
-import { Board } from '../canvas/Board'
+import { Board, BoardCopy } from '../canvas/Board'
+import { frontEditor } from '../canvas/frontEditor'
 import { BoardLookHost } from './boardLook/BoardLookPicker'
 import { assetUploadActivityAt } from '../persistence/assetStore'
 import {
@@ -50,6 +51,7 @@ import {
 	boardIds,
 	closeTabs,
 	followRoute,
+	homeTabs,
 	openBeside,
 	openTab,
 	paneRects,
@@ -218,6 +220,28 @@ const BoardSlot = memo(
 		before.onEditor === after.onEditor
 )
 
+/** A board in a second tab (`BoardCopy`), drawn again on the same terms as `BoardSlot`. */
+const CopySlot = memo(
+	function CopySlot({
+		board,
+		tabId,
+		onEditor,
+	}: {
+		board: BoardMeta
+		tabId: string
+		onEditor: (tabId: string, board: BoardMeta, editor: Editor | null) => void
+	}) {
+		const report = useCallback((editor: Editor | null) => onEditor(tabId, board, editor), [tabId, board, onEditor])
+		return <BoardCopy board={board} onEditor={report} />
+	},
+	(before, after) =>
+		before.board.id === after.board.id &&
+		before.board.vault === after.board.vault &&
+		before.board.role === after.board.role &&
+		before.tabId === after.tabId &&
+		before.onEditor === after.onEditor
+)
+
 /**
  * The app shell. The page runs edge to edge and every piece of chrome floats over it as its own
  * rounded surface: the sidebar on the left, the open boards as folder labels along the top (on a
@@ -250,15 +274,43 @@ export function App() {
 	 * layout has room for one page. Its panes are all shown, the active tab being the focused one.
 	 */
 	const split = phone ? undefined : splitOf(tabs, tabs.activeId)
-	/** The boards on screen: the split's, or the one the route shows. */
-	const visibleBoardIds = split
-		? visibleTabs(tabs).flatMap((tab) => boardIdOf(tab) ?? [])
+	/**
+	 * The tab each board's own editor shows in. A board open in more tabs shows a copy in each of the
+	 * others (`BoardCopy`), on that editor's store.
+	 */
+	const homesRef = useRef(new Map<string, string>())
+	const homes = homeTabs(tabs, homesRef.current)
+	homesRef.current = homes
+	const isCopy = (tab: Tab) => {
+		const id = boardIdOf(tab)
+		return id !== null && homes.has(id) && homes.get(id) !== tab.id
+	}
+	const active = activeTab(tabs)
+	/** The tab of the copy in front, when the board in front is shown by one. */
+	const activeCopyTab =
+		route.view === 'board' && active && boardIdOf(active) === route.boardId && isCopy(active) ? active.id : null
+	/** The boards on screen, each by its own editor (`copyTab` null) or by a copy in a tab: the split's, or the route's. */
+	const onScreen = split
+		? visibleTabs(tabs).flatMap((tab) => {
+				const boardId = boardIdOf(tab)
+				return boardId ? [{ boardId, copyTab: isCopy(tab) ? tab.id : null }] : []
+			})
 		: route.view === 'board'
-			? [route.boardId]
+			? [{ boardId: route.boardId, copyTab: activeCopyTab }]
 			: []
+	/** The boards on screen, by whichever view. */
+	const visibleBoardIds = [...new Set(onScreen.map((view) => view.boardId))]
 	const visibleKey = visibleBoardIds.join(' ')
 	const visibleBoardsRef = useRef(visibleBoardIds)
 	visibleBoardsRef.current = visibleBoardIds
+	/** The boards whose own editor is on screen, and the copies that are. */
+	const shownOwn = onScreen.flatMap((view) => (view.copyTab ? [] : [view.boardId]))
+	const shownOwnRef = useRef(shownOwn)
+	shownOwnRef.current = shownOwn
+	const shownCopies = onScreen.flatMap((view) => view.copyTab ?? [])
+	const shownCopiesRef = useRef(shownCopies)
+	shownCopiesRef.current = shownCopies
+	const viewKey = onScreen.map((view) => view.copyTab ?? view.boardId).join(' ')
 	/** The page area, which the split's divider measures; and the divider's share while it is dragged. */
 	const contentRef = useRef<HTMLDivElement>(null)
 	const [splitDraft, setSplitDraft] = useState<number | null>(null)
@@ -328,6 +380,11 @@ export function App() {
 
 	/** Live editors by board id, for commands, moves and drawing previews of boards off screen. */
 	const editors = useRef(new Map<string, Editor>())
+	/** The editors of boards' second tabs, by tab id. */
+	const copies = useRef(new Map<string, { boardId: string; editor: Editor }>())
+	/** Copies' tabs shown this session: a copy mounts the first time its tab is, as a board does. */
+	const warmCopies = useRef(new Set<string>())
+	const allEditors = () => [...editors.current.values(), ...[...copies.current.values()].map((copy) => copy.editor)]
 
 	/**
 	 * The board the idle redraw below is exporting right now, so its drain waits for it, and so it draws
@@ -362,7 +419,7 @@ export function App() {
 	const themeRef = useRef(theme)
 	themeRef.current = theme
 	useEffect(() => {
-		for (const editor of editors.current.values()) {
+		for (const editor of allEditors()) {
 			editor.user.updateUserPreferences({ colorScheme: theme })
 		}
 	}, [theme])
@@ -383,14 +440,15 @@ export function App() {
 	/** A board in a split's pane is clear of the tabs and the sidebar already: only its own dock covers it. */
 	const splitRef = useRef(split)
 	splitRef.current = split
-	const insetsFor = (boardId: string) =>
-		splitRef.current && visibleBoardsRef.current.includes(boardId)
-			? { top: 0, right: 0, bottom: CHROME.dock, left: 0 }
-			: safeInsetsRef.current
+	const insetsOf = (inPane: boolean) =>
+		splitRef.current && inPane ? { top: 0, right: 0, bottom: CHROME.dock, left: 0 } : safeInsetsRef.current
+	const insetsFor = (boardId: string) => insetsOf(shownOwnRef.current.includes(boardId))
+	const insetsForCopy = (tabId: string) => insetsOf(shownCopiesRef.current.includes(tabId))
 	useEffect(() => {
 		for (const [id, editor] of editors.current) editor.setSafeInsets(insetsFor(id))
+		for (const [tabId, copy] of copies.current) copy.editor.setSafeInsets(insetsForCopy(tabId))
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [safeInsets.left, safeInsets.right, visibleKey, !!split])
+	}, [safeInsets.left, safeInsets.right, viewKey, !!split])
 
 	/**
 	 * Grid and snapping (see canvasPrefs.ts).
@@ -404,7 +462,7 @@ export function App() {
 	const snapRef = useRef(canvasPrefs.snapToGrid)
 	snapRef.current = canvasPrefs.snapToGrid
 	useEffect(() => {
-		for (const editor of editors.current.values()) {
+		for (const editor of allEditors()) {
 			editor.updateInstanceState({ isGridMode: canvasPrefs.snapToGrid })
 		}
 	}, [canvasPrefs.snapToGrid])
@@ -424,20 +482,25 @@ export function App() {
 	 * anyway. The blur side keeps its default, which also calls `editor.complete()` — a board being
 	 * hidden mid-gesture should not keep a half-drawn arrow live.
 	 *
-	 * `keepEditing` is the exception, and the palette is what needs it. `blur()` is two things at once:
-	 * clearing the flag, and completing the current interaction — which in the editing state means
+	 * Two exceptions keep the interaction: the palette (`keepEditing`), and the other panes of a split.
+	 * Losing the flag completes the current interaction, which in the editing state means
 	 * `setEditingShape(null)`. That is right for a board being hidden and wrong for one merely being
-	 * talked over: opening the palette would end whatever was being edited underneath it, and a node
-	 * whose editor is a whole surface — the book reader — would vanish at ⌘K. Only the flag gates
-	 * tldraw's document listeners, so clearing just the flag is the whole of what the palette needs.
+	 * talked over or worked beside: opening the palette, or clicking into the next pane, would end
+	 * whatever was being edited, and a node whose editor is a whole surface (the book reader) would
+	 * close. Only the flag gates tldraw's document listeners, so `keepInteraction` clears just that.
 	 */
-	const focusOnly = (activeId: string | null, keepEditing = false) => {
+	const focusOnly = (activeEditor: Editor | null, keepEditing = false) => {
 		// An embed being worked inside is left with its board, unless the palette is only open over it.
 		const entered = getEnteredEmbed()
-		if (entered && !keepEditing && entered.outer !== (activeId ? editors.current.get(activeId) : undefined)) {
+		if (entered && !keepEditing && entered.outer !== activeEditor) {
 			entered.outer.setEditingShape(null)
 		}
-		for (const [id, editor] of editors.current) {
+		if (activeEditor) frontEditor.set(activeEditor)
+		const inView = new Set([
+			...shownOwnRef.current.flatMap((id) => editors.current.get(id) ?? []),
+			...shownCopiesRef.current.flatMap((id) => copies.current.get(id)?.editor ?? []),
+		])
+		for (const editor of allEditors()) {
 			/*
 			 * Inside an embed the keyboard is its board's (canvas/boardEmbed/LiveBoard.tsx). The board around
 			 * it keeps its own flag: an editor that loses it completes what it was doing, and what it is
@@ -445,12 +508,12 @@ export function App() {
 			 */
 			const focused = focusedEditorOf(editor)
 			if (focused !== editor) {
-				if (id !== activeId || keepEditing) focused.updateInstanceState({ isFocused: false })
+				if (editor !== activeEditor || keepEditing) focused.updateInstanceState({ isFocused: false })
 				else if (!focused.getIsFocused()) focused.focus({ focusContainer: false })
 				continue
 			}
-			if (id !== activeId) {
-				if (keepEditing) editor.updateInstanceState({ isFocused: false })
+			if (editor !== activeEditor) {
+				if (keepEditing || inView.has(editor)) editor.blur({ blurContainer: false, keepInteraction: true })
 				else editor.blur()
 				continue
 			}
@@ -524,12 +587,13 @@ export function App() {
 	// (the debug/test seam) pointed at the *active* board rather than whichever mounted last.
 	useEffect(() => {
 		if (route.view !== 'board') return
-		const editor = editors.current.get(route.boardId)
+		const editor = activeEditorNow()
 		if (editor) {
 			;(window as unknown as { editor?: Editor }).editor = editor
 			editor.focus()
 		}
-	}, [route])
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [route, activeCopyTab])
 
 	// First run with no boards at all → seed the demo board so the app explains itself.
 	//
@@ -585,7 +649,8 @@ export function App() {
 			const embedded = tab.route.boardId
 			const target = document.elementFromPoint(x, y)
 			if (!target) return
-			for (const [boardId, editor] of editors.current) {
+			const views = [...editors.current, ...[...copies.current.values()].map((copy) => [copy.boardId, copy.editor] as const)]
+			for (const [boardId, editor] of views) {
 				if (!editor.getContainer().contains(target)) continue
 				const current = api.boards.find((b) => b.id === boardId)
 				if (embeddableBoards(api.boards, current).some((b) => b.id === embedded)) {
@@ -686,9 +751,13 @@ export function App() {
 	 */
 	const closeTabsById = useCallback(
 		(ids: readonly string[]) => {
+			const kept = tabs.tabs.filter((tab) => !ids.includes(tab.id))
 			for (const tab of tabs.tabs) {
 				const id = boardIdOf(tab)
 				if (!id || !ids.includes(tab.id)) continue
+				warmCopies.current.delete(tab.id)
+				// A board still open in another tab keeps its editor.
+				if (kept.some((other) => boardIdOf(other) === id)) continue
 				// Only a mounted editor can hold a pending write, so only warm tabs need the drain.
 				const meta = api.boards.find((b) => b.id === id)
 				if (meta && warm.current.has(id)) beginDrain(meta)
@@ -919,12 +988,22 @@ export function App() {
 	// apply this too, and needs the *current* active board rather than the one at its render.
 	const activeBoardIdRef = useRef(activeBoardId)
 	activeBoardIdRef.current = activeBoardId
+	const activeCopyRef = useRef(activeCopyTab)
+	activeCopyRef.current = activeCopyTab
+	/** The editor of the board in front: its own, or the copy in its tab. */
+	const activeEditorNow = (): Editor | null => {
+		const boardId = activeBoardIdRef.current
+		if (!boardId) return null
+		const copyTab = activeCopyRef.current
+		return (copyTab ? copies.current.get(copyTab)?.editor : editors.current.get(boardId)) ?? null
+	}
 
 	// The GPU layer follows the board on screen (docs/gpu-renderer-plan.md): the others, hidden behind
 	// it, give their WebGL context back.
 	useEffect(() => {
-		for (const [id, editor] of editors.current) getGpuScene(editor).shown.set(visibleBoardsRef.current.includes(id))
-	}, [visibleKey])
+		for (const [id, editor] of editors.current) getGpuScene(editor).shown.set(shownOwnRef.current.includes(id))
+		for (const [tabId, copy] of copies.current) getGpuScene(copy.editor).shown.set(shownCopiesRef.current.includes(tabId))
+	}, [viewKey])
 
 	/*
 	 * Redraws the previews of boards that changed since their last one, one board at a time and never
@@ -964,9 +1043,8 @@ export function App() {
 	// The board an operation acts on when it is given no boardId — read at invoke time through the
 	// ref, never captured, for the same reason `getCommandContext` is a callback rather than a value.
 	useEffect(() => {
-		setAgentEditorSource(() =>
-			activeBoardIdRef.current ? (editors.current.get(activeBoardIdRef.current) ?? null) : null
-		)
+		setAgentEditorSource(activeEditorNow)
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [])
 
 	/**
@@ -983,7 +1061,7 @@ export function App() {
 	boardsRef.current = api.boards
 	const syncAgentContext = useCallback(() => {
 		const boardId = activeBoardIdRef.current
-		const editor = boardId ? editors.current.get(boardId) : null
+		const editor = activeEditorNow()
 		if (!boardId || !editor) {
 			watchBoard(null)
 			return
@@ -993,10 +1071,11 @@ export function App() {
 			name: boardsRef.current.find((board) => board.id === boardId)?.name ?? 'untitled',
 			editor,
 		})
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [])
 
 	// The tab-change half. The mount half is in `onEditor` below.
-	useEffect(syncAgentContext, [activeBoardId, api.boards, syncAgentContext])
+	useEffect(syncAgentContext, [activeBoardId, activeCopyTab, api.boards, syncAgentContext])
 
 	useEffect(() => {
 		// An open palette counts as "no board has focus", and this is the whole of the palette's focus
@@ -1004,11 +1083,13 @@ export function App() {
 		// blur every letter typed into the palette would also switch the canvas tool underneath it.
 		// Closing restores focus by itself — this effect runs on every render, including that one.
 		// `keepEditing`, because the palette is a thing you open *over* your work, not instead of it.
-		focusOnly(paletteOpen ? null : activeBoardId, paletteOpen)
+		focusOnly(paletteOpen ? null : activeEditorNow(), paletteOpen)
 		// Leaving the board view for the home screen blurs everything, which is right: a keystroke
 		// aimed at the board list must not reach a board that happens to still be mounted behind it.
 	})
 	for (const id of visibleBoardIds) warm.current.add(id)
+	for (const id of shownCopies) warmCopies.current.add(id)
+	for (const id of [...warmCopies.current]) if (!tabs.tabs.some((tab) => tab.id === id && isCopy(tab))) warmCopies.current.delete(id)
 
 	// Only the boards most recently shown stay mounted. One past them unmounts as a closed tab does,
 	// through the drain, and mounts again when its tab is shown.
@@ -1031,7 +1112,7 @@ export function App() {
 	 */
 	const getCommandContext = useCallback(
 		(): CommandContext => ({
-			editor: activeBoardId ? focusedEditorOrNull(editors.current.get(activeBoardId)) : null,
+			editor: focusedEditorOrNull(activeEditorNow() ?? undefined),
 			view: route.view,
 		}),
 		[activeBoardId, route.view]
@@ -1079,8 +1160,8 @@ export function App() {
 			void adoptStoredThumbnail(editor, areStoredThumbnailsCurrent(platform.kv, listed))
 			// Only the board on screen may bring up a GPU layer: a tab open behind it is
 			// hidden with `visibility`, keeps its size, and would hold a WebGL context.
-			getGpuScene(editor).shown.set(visibleBoardsRef.current.includes(board.id))
-			focusOnly(activeBoardIdRef.current)
+			getGpuScene(editor).shown.set(shownOwnRef.current.includes(board.id))
+			focusOnly(activeEditorNow())
 			// The agent panel's context, for a board that mounted after its tab was
 			// chosen. `syncAgentContext` ignores this when another board is on screen.
 			syncAgentContext()
@@ -1090,6 +1171,7 @@ export function App() {
 			editor.updateInstanceState({ isGridMode: snapRef.current })
 			editor.setSafeInsets(insetsFor(board.id))
 		} else {
+			if (frontEditor.get() === editors.current.get(board.id)) frontEditor.set(null)
 			editors.current.delete(board.id)
 			setOpenBoardStore(board.id, null)
 			if (drawingThumbnail.current === board.id) stopDrawingThumbnail.current?.()
@@ -1098,6 +1180,28 @@ export function App() {
 	}
 	const onBoardEditor = useCallback((board: BoardMeta, editor: Editor | null) => onBoardEditorNow.current(board, editor), [])
 
+	/** A copy's editor arriving or leaving, told the same things as a board's own. */
+	const onCopyEditorNow = useRef<(tabId: string, board: BoardMeta, editor: Editor | null) => void>(() => {})
+	onCopyEditorNow.current = (tabId, board, editor) => {
+		if (editor) {
+			copies.current.set(tabId, { boardId: board.id, editor })
+			getGpuScene(editor).shown.set(shownCopiesRef.current.includes(tabId))
+			focusOnly(activeEditorNow())
+			syncAgentContext()
+			editor.user.updateUserPreferences({ colorScheme: themeRef.current })
+			editor.updateInstanceState({ isGridMode: snapRef.current })
+			editor.setSafeInsets(insetsForCopy(tabId))
+		} else {
+			if (frontEditor.get() === copies.current.get(tabId)?.editor) frontEditor.set(null)
+			copies.current.delete(tabId)
+			syncAgentContext()
+		}
+	}
+	const onCopyEditor = useCallback(
+		(tabId: string, board: BoardMeta, editor: Editor | null) => onCopyEditorNow.current(tabId, board, editor),
+		[]
+	)
+
 	// Everything that must stay mounted: open tabs that have been shown at least once, plus closed
 	// tabs still draining. Keys are board ids, so a board moving between the two groups keeps its
 	// editor instance — remounting would create a fresh sync client and lose the pending write.
@@ -1105,7 +1209,7 @@ export function App() {
 	const mounted: BoardMeta[] = []
 	const seen = new Set<string>()
 	for (const id of boardIds(tabs)) {
-		if (!warm.current.has(id)) continue
+		if (!warm.current.has(id) || seen.has(id)) continue
 		const meta = byId.get(id)
 		if (meta) {
 			mounted.push(meta)
@@ -1117,7 +1221,7 @@ export function App() {
 	// The split's panes: where each tab sits, and the tab each visible board is shown in.
 	const rects = split ? paneRects(split, splitDraft ?? split.size) : null
 	const paneTabs = split ? visibleTabs(tabs) : []
-	const paneOfBoard = new Map(paneTabs.flatMap((tab) => (boardIdOf(tab) ? [[boardIdOf(tab)!, tab] as const] : [])))
+	const paneOfBoard = new Map(paneTabs.flatMap((tab) => (boardIdOf(tab) && !isCopy(tab) ? [[boardIdOf(tab)!, tab] as const] : [])))
 	/** A press or the focus going into a pane makes its tab the focused one. */
 	const paneProps = (tab: Tab) => ({
 		style: paneStyle(rects!.get(tab.id)!),
@@ -1162,7 +1266,7 @@ export function App() {
 							key={board.id}
 							className={pane ? `lb-board-host ${paneClass(pane)}` : 'lb-board-host'}
 							{...(pane ? paneProps(pane) : {})}
-							{...(visibleBoardIds.includes(board.id) ? {} : { 'data-hidden': 'true' })}
+							{...(shownOwn.includes(board.id) ? {} : { 'data-hidden': 'true' })}
 						>
 							<BoardSlot
 								board={board}
@@ -1174,6 +1278,23 @@ export function App() {
 								onEditor={onBoardEditor}
 							/>
 						</div>
+						)
+					})}
+
+					{/* Boards' second tabs, each a copy of its board's own editor. */}
+					{tabs.tabs.map((tab) => {
+						const meta = isCopy(tab) && warmCopies.current.has(tab.id) ? byId.get(boardIdOf(tab)!) : undefined
+						if (!meta) return null
+						const pane = rects?.has(tab.id) ? tab : undefined
+						return (
+							<div
+								key={`copy:${tab.id}`}
+								className={pane ? `lb-board-host ${paneClass(pane)}` : 'lb-board-host'}
+								{...(pane ? paneProps(pane) : {})}
+								{...(shownCopies.includes(tab.id) ? {} : { 'data-hidden': 'true' })}
+							>
+								<CopySlot board={meta} tabId={tab.id} onEditor={onCopyEditor} />
+							</div>
 						)
 					})}
 
@@ -1291,7 +1412,7 @@ export function App() {
 				{phone ? (
 					<BoardPill
 						boards={api.boards}
-						tabs={tabs.tabs.flatMap((tab) => boardIdOf(tab) ?? (tab.route.view === 'daily' ? [DAILY_TAB] : []))}
+						tabs={[...new Set(tabs.tabs.flatMap((tab) => boardIdOf(tab) ?? (tab.route.view === 'daily' ? [DAILY_TAB] : [])))]}
 						home={route.view === 'list'}
 						daily={route.view === 'daily'}
 						activeBoardId={activeBoardId}

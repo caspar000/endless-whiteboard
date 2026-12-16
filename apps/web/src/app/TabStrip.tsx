@@ -2,7 +2,7 @@ import { CalendarDays, Columns2, LayoutGrid, Plus, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { isSharedWithMe, type BoardMeta } from '../boards/boardIndex'
 import { BoardBadgeButton } from './boardLook/BoardBadge'
-import { moveTab, otherTabIds, rowEntries, splitOf, splitTabs, tabIdsAfter, unsplit, type RowEntry, type Tab, type TabsState } from './tabsModel'
+import { duplicateTab, moveTab, newTabId, otherTabIds, rowEntries, splitOf, splitTabs, tabIdsAfter, unsplit, type RowEntry, type Tab, type TabsState } from './tabsModel'
 
 /**
  * A label's side: one S-shaped slope from the label's foot up to the window edge, in the label's own
@@ -253,7 +253,7 @@ export function TabStrip({
 			onClose([tab.id])
 		},
 		onContextMenu: openMenu(tab),
-		onDoubleClick: () => active && tab.id === tabs.activeId && board && !isSharedWithMe(board) && setRenaming(board.id),
+		onDoubleClick: () => active && tab.id === tabs.activeId && board && !isSharedWithMe(board) && setRenaming(tab.id),
 		onKeyDown: (e: KeyboardEvent) => {
 			if (renaming === null && (e.key === 'Enter' || e.key === ' ')) {
 				e.preventDefault()
@@ -269,7 +269,7 @@ export function TabStrip({
 		return (
 			<>
 				<TabIcon tab={tab} board={board} />
-				{board && renaming === board.id ? (
+				{board && renaming === tab.id ? (
 					<form
 						className="lb-tabs__rename"
 						// A click in the field is not a click on the label, which would bring a tab behind to the front.
@@ -312,6 +312,13 @@ export function TabStrip({
 		)
 	}
 
+	/** Opens a second tab on `tab`'s board and shows it, its address being the same board's. */
+	const duplicate = (tab: Tab, beside: boolean) => {
+		const newId = newTabId()
+		onChange((state) => duplicateTab(state, tab.id, { beside, newId }))
+		onSelect({ ...tab, id: newId })
+	}
+
 	const menuFor = (tab: Tab, page: 'main' | 'split') => {
 		const board = boardOf(tab)
 		const others = otherTabIds(tabs, tab.id)
@@ -336,7 +343,14 @@ export function TabStrip({
 			<>
 				{board && !isSharedWithMe(board) && (
 					// In its label where it is: bringing it to the front would hand the focus to its board.
-					<TabMenuItem onPick={() => setRenaming(board.id)}>Rename board</TabMenuItem>
+					<TabMenuItem onPick={() => setRenaming(tab.id)}>Rename board</TabMenuItem>
+				)}
+				{board && (
+					<>
+						{/* A second tab on the board, with its own view of it: to read in one and work in the other. */}
+						<TabMenuItem onPick={() => duplicate(tab, false)}>Duplicate tab</TabMenuItem>
+						<TabMenuItem onPick={() => duplicate(tab, true)}>Duplicate beside</TabMenuItem>
+					</>
 				)}
 				{splitOf(tabs, tab.id) ? (
 					<TabMenuItem onPick={() => onChange((state) => unsplit(state, tab.id))}>Exit split</TabMenuItem>

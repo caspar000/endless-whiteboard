@@ -1,5 +1,6 @@
 import { BoxModel, TLDefaultHorizontalAlignStyle } from '@tldraw/tlschema'
 import { uniqueId } from '../../utils/uniqueId'
+import { isLaidOut } from '../../utils/dom'
 import { Editor } from '../Editor'
 
 const fixNewLines = /\r?\n|\r/g
@@ -47,6 +48,27 @@ export class TextManager {
 	 */
 	private measureBox: HTMLElement | null = null
 
+	/** Where text is measured while the container isn't laid out (see `getTextElement`). */
+	private detachedBox: HTMLElement | null = null
+
+	private getDetachedBox(container: HTMLElement): HTMLElement {
+		let box = this.detachedBox
+		if (!box?.isConnected) {
+			const host = document.createElement('div')
+			host.setAttribute('aria-hidden', 'true')
+			host.style.cssText = 'position:fixed;left:-100000px;top:0;width:0;height:0;overflow:hidden;contain:strict;visibility:hidden;pointer-events:none'
+			box = document.createElement('div')
+			box.className = 'tl-text-measure-box'
+			host.appendChild(box)
+			document.body.appendChild(host)
+			this.detachedBox = box
+			this.editor.disposables.add(() => host.remove())
+		}
+		// Kept in step: the theme's class changes while the board is hidden.
+		box.parentElement!.className = container.className
+		return box
+	}
+
 	private getTextElement() {
 		const container = this.editor.getContainer()
 		if (this.measureBox?.parentElement !== container) {
@@ -54,9 +76,13 @@ export class TextManager {
 			this.measureBox.className = 'tl-text-measure-box'
 			container.appendChild(this.measureBox)
 		}
+		// A container that isn't laid out (a board in a hidden tab is `display: none`) measures everything
+		// as nothing. Measured instead in a box of the page's own, under an element with the container's
+		// classes, which is where the fonts' and the theme's variables come from.
+		const box = isLaidOut(container) ? this.measureBox : this.getDetachedBox(container)
 
 		const elm = document.createElement('div')
-		this.measureBox.replaceChildren(elm)
+		box.replaceChildren(elm)
 
 		elm.id = `__textMeasure_${uniqueId()}`
 		elm.classList.add('tl-text')

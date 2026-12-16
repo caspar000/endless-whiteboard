@@ -11,4 +11,6 @@ export interface SvgExportContext {
 	 * key. If multiple defs come with the same key, only one will be added.
 	 */
 	addExportDef(def: SvgExportDef): void
+	/** Pixels a unit of the board becomes in the finished picture, when it says (`TLSvgOptions.pictureScale`). */
+	readonly pictureScale?: number
 }

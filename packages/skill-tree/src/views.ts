@@ -43,7 +43,20 @@ export function rootOfTree(nodes: readonly Pick<NodeDef, 'nodeId' | 'kind' | 're
 	return (nodes.find((n) => n.kind === 'root' || n.kind === 'mastery') ?? loose[0] ?? nodes[0])?.nodeId ?? ''
 }
 
+/**
+ * Graphs already built, by the trees they were built from. The vault's trees are one atom value until
+ * they change, and a board with a big tree asks for its graph from every node and every line: built
+ * afresh each time, that was the largest part of opening one. Callers only read a graph.
+ */
+const graphs = new WeakMap<TreeDefs, TreeGraph>()
+
 export function treeGraph(trees: TreeDefs): TreeGraph {
+	let graph = graphs.get(trees)
+	if (!graph) graphs.set(trees, (graph = buildGraph(trees)))
+	return graph
+}
+
+function buildGraph(trees: TreeDefs): TreeGraph {
 	const nodes = new Map<string, { treeId: string; def: NodeDef }>()
 	const prerequisites: GraphEdge[] = []
 	const loose: GraphEdge[] = []
@@ -75,8 +88,7 @@ export function treeGraph(trees: TreeDefs): TreeGraph {
 
 /** Every node a view starting at `start` shows: it, and everything reachable through any edge. */
 export function reachFrom(graph: TreeGraph, start: string): Set<string> {
-	const out = new Map<string, string[]>()
-	for (const e of [...graph.prerequisites, ...graph.mounts, ...graph.loose]) out.set(e.from, [...(out.get(e.from) ?? []), e.to])
+	const out = edgesFrom(graph)
 	const seen = new Set<string>()
 	if (!graph.nodes.has(start)) return seen
 	const queue = [start]
@@ -89,6 +101,23 @@ export function reachFrom(graph: TreeGraph, start: string): Set<string> {
 		}
 	}
 	return seen
+}
+
+const outgoing = new WeakMap<TreeGraph, Map<string, string[]>>()
+
+/** Each node's outgoing edges, once per graph. */
+function edgesFrom(graph: TreeGraph): Map<string, string[]> {
+	let out = outgoing.get(graph)
+	if (!out) {
+		out = new Map()
+		for (const e of [...graph.prerequisites, ...graph.mounts, ...graph.loose]) {
+			const list = out.get(e.from)
+			if (list) list.push(e.to)
+			else out.set(e.from, [e.to])
+		}
+		outgoing.set(graph, out)
+	}
+	return out
 }
 
 /** Where a header's view starts: its chosen root, else its tree's root. */

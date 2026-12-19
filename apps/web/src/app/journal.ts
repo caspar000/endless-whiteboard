@@ -1,4 +1,4 @@
-import { dailyMonths, dailyPages, dailySetup, dailyWeeks, journalLayouts } from '@lifeboard/journal'
+import { dailyMonths, dailyPages, dailySetup, dailyWeeks, journalLayouts, journalSheets } from '@lifeboard/journal'
 import { vaultCache, type VaultStore } from './vaultCache'
 
 /** The journal's records, kept as the feeds are (`vaultCache.ts`): the only copy there is, the vault's. */
@@ -8,6 +8,7 @@ const VAULT = vaultCache('daily', [
 	{ key: 'dailyPages', cacheKey: 'lifeboard:dailyPages', get: dailyPages.get, replace: dailyPages.replace, listen: dailyPages.setPersistence },
 	{ key: 'dailyWeeks', cacheKey: 'lifeboard:dailyWeeks', get: dailyWeeks.get, replace: dailyWeeks.replace, listen: dailyWeeks.setPersistence },
 	{ key: 'dailyMonths', cacheKey: 'lifeboard:dailyMonths', get: dailyMonths.get, replace: dailyMonths.replace, listen: dailyMonths.setPersistence },
+	{ key: 'journalSheets', cacheKey: 'lifeboard:journalSheets', get: journalSheets.get, replace: journalSheets.replace, listen: journalSheets.setPersistence },
 ] as VaultStore[])
 
 export const loadJournal = VAULT.load

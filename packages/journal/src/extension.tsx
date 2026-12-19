@@ -3,6 +3,7 @@ import { CalendarDays } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { monthOf, pagePhotoHashes, today, weekOf } from './model'
 import { JOURNAL_PAGE_ID, journalHash, type JournalTarget } from './route'
+import { journalSheets, sheetHashes } from './sheets'
 import { dailyPages } from './store'
 
 export const JOURNAL_EXTENSION_ID = 'lifeboard.journal'
@@ -64,7 +65,7 @@ export const journalExtension: Extension = {
 	],
 	nodes: [],
 	pages: [{ id: JOURNAL_PAGE_ID, aliases: ['daily'], label: 'Journal', icon: CalendarDays, count: () => new Date().getDate(), Component: JournalScreen }],
-	usedFiles: () => pagePhotoHashes(Object.values(dailyPages.get())),
+	usedFiles: () => [...pagePhotoHashes(Object.values(dailyPages.get())), ...sheetHashes(Object.values(journalSheets.get()))],
 	commands,
 	settings: { title: 'Areas, cycles and numbers', Component: JournalSettingsPanel },
 }

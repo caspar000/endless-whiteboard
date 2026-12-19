@@ -3,6 +3,8 @@ import { Book } from './Book'
 import { useJournalData } from './journalData'
 import type { SheetNav } from './route'
 import { LIFE_WEEKS, LIFE_YEARS, addDays, isDay, lifeWeek, lifeWeekStart, longDay, today, type Day } from './model'
+import { Paper, PaperButtons, PaperProvider } from './Paper'
+import { LIFE_SHEET } from './sheets'
 import { updateSetup } from './store'
 
 const COLUMNS = Array.from({ length: LIFE_WEEKS }, (_, i) => i)
@@ -103,6 +105,7 @@ export function LifeScreen({ at, onAt, onNavigate }: SheetNav) {
 	)
 
 	return (
+		<PaperProvider sheet={LIFE_SHEET} page={at} pages={2} locked={false}>
 		<div className="lb-journal lb-daily lb-life">
 			<header className="lb-daily__top">
 				<div className="lb-daily__when">
@@ -111,12 +114,16 @@ export function LifeScreen({ at, onAt, onNavigate }: SheetNav) {
 						{TOTAL.toLocaleString()} weeks in {LIFE_YEARS} years
 					</span>
 				</div>
+				<div className="lb-daily__actions">
+					<PaperButtons />
+				</div>
 			</header>
 			<div className="lb-daily__body">
 				<Book at="life" onGo={onNavigate} pages={2} page={at} onPage={onAt}>
-					{(page) => (page === 0 ? words : grid)}
+					{(page) => <Paper page={page}>{page === 0 ? words : grid}</Paper>}
 				</Book>
 			</div>
 		</div>
+		</PaperProvider>
 	)
 }

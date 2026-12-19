@@ -9,7 +9,9 @@ import type { JournalTarget, SheetNav } from './route'
 import { PAGE_GRID, dayOfYear, pagesOf, WEEKDAYS, addDays, addMonths, focusOf, isDay, layoutFor, longDay, monthName, monthOf, monthState, newestMonth, pageFor, reviewState, sameWidgets, shortDay, today, weekNumber, weekOf, weekRange, weekday, weeksOfMonth, type Day, type DayPage, type PageKind, type Widget } from './model'
 import { MonthWidget } from './monthWidgets'
 import { SaveDialog } from './SaveDialog'
+import { Paper, PaperButtons, PaperProvider } from './Paper'
 import { SheetPage } from './SheetPage'
+import { daySheet, monthSheet, weekSheet } from './sheets'
 import { WeekStrip } from './WeekStrip'
 import { ReviewWidget } from './reviewWidgets'
 import { dailyMonths, dailyPages, dailyWeeks, getSetup, layoutDraft, updateMonth, updatePage, updateWeek, type LayoutDraft } from './store'
@@ -116,6 +118,7 @@ export function DailyScreen({ day: routeDay, kind: mode = 'daily', boards, at, o
 		else updateMonth(month, ({ reviewed: _, ...m }) => (on ? { ...m, reviewed: now } : m))
 	}
 	const monthWeeks = weeksOfMonth(month)
+	const sheet = mode === 'daily' ? daySheet(day) : review ? weekSheet(week) : monthSheet(month)
 
 	// Changes to a page left some other way than through the screen (the browser's Back, a link) are
 	// asked about as soon as they are noticed.
@@ -138,6 +141,7 @@ export function DailyScreen({ day: routeDay, kind: mode = 'daily', boards, at, o
 
 	return (
 		<DailyContext.Provider value={context}>
+			<PaperProvider sheet={sheet} page={at} pages={pagesOf(mode)} locked={editing}>
 			<div className={`lb-journal lb-daily lb-daily--${mode} ${editing ? 'lb-daily--editing' : 'lb-daily--clean'}`} data-panel={editor.panel} data-sheet={editing && editor.sheet ? '' : undefined} ref={root}>
 				<header className="lb-daily__top">
 					<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label={`Previous ${unit}`} onClick={() => onNavigate(step(-1))}>
@@ -212,6 +216,7 @@ export function DailyScreen({ day: routeDay, kind: mode = 'daily', boards, at, o
 								)}
 							</>
 						)}
+						<PaperButtons />
 						{editing && ownDraft && (
 							<button type="button" className="lb-daily-btn lb-daily-btn--save" onClick={() => layoutDraft.set(null)}>
 								Discard changes
@@ -242,11 +247,16 @@ export function DailyScreen({ day: routeDay, kind: mode = 'daily', boards, at, o
 						canPast={(direction) => direction < 0 || !atEnd}
 						numberOf={mode === 'daily' ? (p) => dayOfYear(day) * 2 - 1 + p : undefined}
 					>
-						{(p) => <SheetPage key={`${mode}:${pageDay}`} page={p} {...editor.pageProps} render={(w) => (mode === 'daily' ? <DailyWidget widget={w} /> : review ? <ReviewWidget widget={w} /> : <MonthWidget widget={w} />)} />}
+						{(p) => (
+							<Paper key={pageDay} page={p}>
+								<SheetPage page={p} {...editor.pageProps} render={(w) => (mode === 'daily' ? <DailyWidget widget={w} /> : review ? <ReviewWidget widget={w} /> : <MonthWidget widget={w} />)} />
+							</Paper>
+						)}
 					</Book>
 				</EditorBody>
 				{question && draft && <SaveDialog kind={draft.kind} day={draft.day} onAnswer={answer} onCancel={keepEditing} stray={stray} />}
 			</div>
+			</PaperProvider>
 		</DailyContext.Provider>
 	)
 }

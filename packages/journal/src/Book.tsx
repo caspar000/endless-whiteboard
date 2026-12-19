@@ -45,7 +45,8 @@ export function pagesInView(page: number, pages: number, single: boolean): numbe
 	return single ? [at] : [at - (at % 2), at - (at % 2) + 1]
 }
 
-const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+/** Whether a key pressed here is being typed into something. */
+export const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 
 /**
  * The notebook, open: two facing pages in a leather cover with cloth bookmarks along its top, or one page

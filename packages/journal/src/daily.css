@@ -3131,7 +3131,7 @@
 /* The list of weeks, or of months: a line over a line, written on the paper. */
 .lb-week-page {
 	position: relative;
-	padding: 0 6px;
+	padding: 16px 22px 30px;
 }
 .lb-week-page .lb-nb__title {
 	margin-bottom: 8px;

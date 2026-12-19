@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import type { ResolvedTheme } from '@lifeboard/node-kit'
+import { useCallback, useEffect, useState } from 'react'
 
 /**
  * The app's colour theme.
@@ -31,23 +32,8 @@ export function loadTheme(): Theme {
 
 const DARK_QUERY = '(prefers-color-scheme: dark)'
 
-export type ResolvedTheme = 'light' | 'dark'
-
-/** The theme on screen now: `<html data-theme>`, which is always resolved. Dark is the default. */
-export function getResolvedTheme(): ResolvedTheme {
-	return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
-}
-
-function subscribeToResolvedTheme(onChange: () => void): () => void {
-	const observer = new MutationObserver(onChange)
-	observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-	return () => observer.disconnect()
-}
-
-/** The theme on screen, for components that draw or pick something per theme. */
-export function useResolvedTheme(): ResolvedTheme {
-	return useSyncExternalStore(subscribeToResolvedTheme, getResolvedTheme)
-}
+// The theme on screen is the kit's, so extensions can read it too.
+export { getResolvedTheme, useResolvedTheme, type ResolvedTheme } from '@lifeboard/node-kit'
 
 function resolve(theme: Theme): ResolvedTheme {
 	if (theme !== 'system') return theme

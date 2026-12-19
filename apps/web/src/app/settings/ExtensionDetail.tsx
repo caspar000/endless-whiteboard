@@ -58,6 +58,10 @@ export function ExtensionDetail({ id, onBack }: { id: string; onBack: () => void
 
 	const groups: { title: string; items: Contribution[] }[] = [
 		{
+			title: 'Pages',
+			items: (ext.pages ?? []).map((page) => ({ label: page.label, icon: page.icon })),
+		},
+		{
 			// A kind of board changes what a whole board is (its dock, what it may hold), which is more than
 			// anything else here does; named by what makes one.
 			title: 'Kinds of board',

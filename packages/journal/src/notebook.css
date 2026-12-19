@@ -1,0 +1,959 @@
+/*
+ * The notebook: an open traveler's notebook with a leather cover, cloth bookmarks along its top and
+ * dotted paper. Its paper, dots and words are the app's tokens, so it follows the theme; the leather and
+ * the rust ink are its own, with a shade for each theme.
+ */
+
+:root,
+[data-lb-theme='dark'] {
+	--nb-cover: #3a2c24;
+	--nb-cover-edge: #241a15;
+	--nb-stitch: rgb(220 180 140 / 22%);
+	--nb-ink: #dc9468;
+	--nb-paper: #111114;
+	/* The back of a page as it turns. */
+	--nb-paper-back: #1d1d22;
+	--nb-dot: #33333c;
+	--nb-gutter: rgb(0 0 0 / 42%);
+	--nb-tape: rgb(245 196 81 / 24%);
+	/* Words on a bookmark's cloth. */
+	--nb-on-cloth: #141416;
+}
+:root[data-theme='light'],
+[data-lb-theme='light'] {
+	--nb-cover: #8a6148;
+	--nb-cover-edge: #6d4a35;
+	--nb-stitch: rgb(255 236 214 / 38%);
+	--nb-ink: #9c4420;
+	--nb-paper: #faf9f6;
+	--nb-paper-back: #eceae4;
+	--nb-dot: #d3d0c9;
+	--nb-gutter: rgb(40 30 20 / 15%);
+	--nb-tape: rgb(222 190 110 / 48%);
+	--nb-on-cloth: #fff;
+}
+.lb-journal {
+	--nb-serif: 'Literata Variable', Literata, Georgia, 'Times New Roman', serif;
+	/* The distance between two dots, which what is written lines up with. */
+	--nb-pitch: 16px;
+}
+
+.lb-nb__frame {
+	display: flex;
+	flex: 1;
+	align-items: flex-start;
+	justify-content: center;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+.lb-nb__sizer {
+	position: relative;
+	flex: none;
+}
+.lb-nb {
+	position: absolute;
+	top: 0;
+	left: 0;
+	transform-origin: top left;
+	font-size: 12px;
+}
+
+/* The bookmarks: cloth strips standing out of the top, the open one longer. */
+.lb-nb__marks {
+	display: flex;
+	align-items: flex-end;
+	gap: 5px;
+	height: 38px;
+	padding: 0 26px;
+}
+.lb-nb__mark {
+	--cloth: var(--lb-text-dim);
+	height: 27px;
+	padding: 5px 13px 0;
+	border: 0;
+	border-radius: 5px 5px 0 0;
+	background: color-mix(in srgb, var(--cloth) 30%, var(--lb-bg));
+	color: var(--lb-text);
+	font: inherit;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 16px;
+	cursor: pointer;
+	transition:
+		height 140ms ease-out,
+		background 140ms ease-out;
+}
+.lb-nb__mark:hover {
+	height: 31px;
+	background: color-mix(in srgb, var(--cloth) 45%, var(--lb-bg));
+}
+.lb-nb__mark[aria-current='page'] {
+	height: 37px;
+	padding-top: 8px;
+	background: var(--cloth);
+	color: var(--nb-on-cloth);
+}
+.lb-nb__mark[data-mark='quests'] {
+	--cloth: var(--nb-ink);
+	margin-right: auto;
+}
+.lb-nb__mark[data-mark='day'] {
+	--cloth: var(--lb-accent);
+}
+.lb-nb__mark[data-mark='week'] {
+	--cloth: var(--lb-money);
+}
+.lb-nb__mark[data-mark='month'] {
+	--cloth: var(--lb-star);
+}
+
+.lb-nb__cover {
+	position: relative;
+	width: fit-content;
+	padding: 9px;
+	border-radius: 13px;
+	background: linear-gradient(180deg, color-mix(in srgb, var(--nb-cover) 92%, #fff), var(--nb-cover) 12%, var(--nb-cover-edge));
+	box-shadow: var(--lb-shadow-2);
+}
+.lb-nb__cover::before {
+	content: '';
+	position: absolute;
+	inset: 3px;
+	border: 1px dashed var(--nb-stitch);
+	border-radius: 10px;
+	pointer-events: none;
+}
+.lb-nb__spread {
+	position: relative;
+	display: flex;
+}
+.lb-nb__page {
+	position: relative;
+	flex: none;
+	width: var(--page-w);
+	height: var(--page-h);
+	background-color: var(--nb-paper);
+	background-image: radial-gradient(circle, var(--nb-dot) 1px, transparent 1.3px);
+	background-position: -8px -8px;
+	background-size: var(--nb-pitch) var(--nb-pitch);
+	overflow: hidden;
+}
+.lb-nb__page[data-side='left'] {
+	border-radius: 7px 2px 2px 7px;
+}
+.lb-nb__page[data-side='right'] {
+	border-radius: 2px 7px 7px 2px;
+}
+/* The fold's shadow, over the paper and under what is on it. */
+.lb-nb__page::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 30px;
+	pointer-events: none;
+}
+.lb-nb__page[data-side='left']::before {
+	right: 0;
+	background: linear-gradient(to left, var(--nb-gutter), transparent);
+}
+.lb-nb__page[data-side='right']::before {
+	left: 0;
+	background: linear-gradient(to right, var(--nb-gutter), transparent);
+}
+.lb-nb__number {
+	position: absolute;
+	bottom: 8px;
+	color: var(--lb-text-faint);
+	font-family: var(--nb-serif);
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+	line-height: 16px;
+}
+.lb-nb__page[data-side='left'] .lb-nb__number {
+	left: 18px;
+}
+.lb-nb__page[data-side='right'] .lb-nb__number {
+	right: 18px;
+}
+/* A page's corner, which turns it. Over the page's foot, where nothing is laid out. */
+.lb-nb__corner {
+	position: absolute;
+	bottom: 9px;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 30px;
+	border: 0;
+	background: none;
+	color: var(--lb-text-dim);
+	cursor: pointer;
+	opacity: 0.55;
+	transition: opacity 120ms;
+}
+.lb-nb__corner:hover,
+.lb-nb__corner:focus-visible {
+	color: var(--nb-ink);
+	opacity: 1;
+}
+.lb-nb__corner[data-side='left'] {
+	left: 50px;
+}
+.lb-nb__corner[data-side='right'] {
+	right: 50px;
+}
+.lb-nb__title {
+	margin: 0;
+	color: var(--lb-text);
+	font-family: var(--nb-serif);
+	font-size: 25px;
+	font-weight: 600;
+	line-height: 32px;
+	text-wrap: balance;
+}
+
+/* What is on a page, and on the paper round it. */
+.lb-nb__paper {
+	position: absolute;
+	inset: 0;
+	padding: 16px 16px 30px;
+	cursor: text;
+}
+.lb-nb__paper[data-locked] {
+	cursor: default;
+}
+.lb-nb__paper > :not(.lb-nb__item, .lb-nb__ink) {
+	cursor: auto;
+}
+.lb-nb__paper > .lb-daily-grid,
+.lb-nb__paper > .lb-nb__hint {
+	cursor: inherit;
+}
+.lb-nb__paper[data-locked] .lb-nb__item {
+	pointer-events: none;
+}
+.lb-daily-slot {
+	cursor: auto;
+}
+.lb-nb__hint {
+	position: absolute;
+	top: 32px;
+	left: 32px;
+	margin: 0;
+	color: var(--lb-text-faint);
+	font-family: var(--nb-serif);
+	font-size: 13px;
+	font-style: italic;
+	line-height: 16px;
+}
+/* Said on an empty page only. */
+.lb-nb__paper:has(.lb-daily-slot, .lb-life__grid, .lb-life__words) > .lb-nb__hint {
+	display: none;
+}
+
+.lb-nb__item {
+	position: absolute;
+	z-index: 1;
+}
+.lb-nb__text textarea {
+	display: block;
+	width: 100%;
+	min-height: var(--nb-pitch);
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 2px;
+	outline: 0;
+	background: none;
+	color: var(--lb-text);
+	caret-color: var(--nb-ink);
+	font-family: var(--nb-serif);
+	font-size: 13.5px;
+	line-height: var(--nb-pitch);
+	resize: none;
+	overflow: hidden;
+}
+.lb-nb__text:hover textarea,
+.lb-nb__text:focus-within textarea {
+	box-shadow: 0 0 0 4px color-mix(in srgb, var(--nb-ink) 9%, transparent);
+	background: color-mix(in srgb, var(--nb-ink) 9%, transparent);
+}
+
+/* An item's handles, out while it is pointed at or being changed. */
+.lb-nb__grip,
+.lb-nb__remove,
+.lb-nb__open {
+	position: absolute;
+	display: grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	padding: 0;
+	border: 1px solid var(--lb-border-strong);
+	border-radius: 50%;
+	background: var(--lb-surface);
+	color: var(--lb-text-dim);
+	cursor: pointer;
+	touch-action: none;
+}
+.lb-nb__grip {
+	top: -1px;
+	left: -23px;
+	border-radius: 5px;
+	cursor: grab;
+}
+.lb-nb__grip:active {
+	cursor: grabbing;
+}
+.lb-nb__remove {
+	top: -14px;
+	right: -10px;
+}
+.lb-nb__remove:hover {
+	border-color: var(--lb-danger);
+	color: var(--lb-danger);
+}
+.lb-nb__width {
+	position: absolute;
+	top: 50%;
+	right: -7px;
+	width: 6px;
+	height: 16px;
+	margin-top: -8px;
+	border-radius: 3px;
+	background: var(--nb-ink);
+	cursor: ew-resize;
+	touch-action: none;
+}
+.lb-nb__text :is(.lb-nb__grip, .lb-nb__width, .lb-nb__remove) {
+	opacity: 0;
+	transition: opacity 100ms;
+}
+.lb-nb__text:is(:hover, :focus-within) :is(.lb-nb__grip, .lb-nb__width, .lb-nb__remove) {
+	opacity: 1;
+}
+/* A finger's reach past what is drawn. */
+.lb-nb__grip::after,
+.lb-nb__remove::after,
+.lb-nb__open::after,
+.lb-nb__width::after,
+.lb-nb__corner-grip::after {
+	content: '';
+	position: absolute;
+	inset: -7px;
+}
+
+/* A picture, as a print taped on. */
+.lb-nb__photo {
+	margin: 0;
+	transform: rotate(var(--tilt, 0deg));
+	transition: transform 140ms ease-out;
+}
+.lb-nb__photo::before {
+	content: '';
+	position: absolute;
+	z-index: 1;
+	top: -14px;
+	left: 50%;
+	width: 62px;
+	height: 17px;
+	margin-left: -31px;
+	background: var(--nb-tape);
+	transform: rotate(-3deg);
+	pointer-events: none;
+}
+.lb-nb__print {
+	box-sizing: content-box;
+	margin: -7px -7px 0;
+	padding: 7px;
+	border-radius: 2px;
+	background: #f6f4ee;
+	box-shadow: 0 3px 10px rgb(0 0 0 / 28%);
+	cursor: pointer;
+}
+.lb-nb__photo:has(.lb-nb__caption) .lb-nb__print {
+	padding-bottom: 27px;
+}
+.lb-nb__photo[data-selected] .lb-nb__print {
+	outline: 2px solid var(--lb-accent);
+	cursor: move;
+	touch-action: none;
+}
+.lb-nb__photo:focus-visible {
+	outline: 2px solid var(--lb-accent);
+	outline-offset: 8px;
+}
+.lb-nb__print img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	user-select: none;
+}
+.lb-nb__waiting {
+	display: block;
+	height: 100%;
+	background: rgb(0 0 0 / 8%);
+}
+.lb-nb__caption {
+	position: absolute;
+	right: 0;
+	bottom: 4px;
+	left: 0;
+	width: 100%;
+	height: 20px;
+	padding: 0;
+	border: 0;
+	outline: 0;
+	background: none;
+	color: #38342e;
+	font-family: var(--nb-serif);
+	font-size: 12px;
+	font-style: italic;
+	text-align: center;
+	text-overflow: ellipsis;
+}
+.lb-nb__caption:read-only {
+	pointer-events: none;
+}
+.lb-nb__photo .lb-nb__remove {
+	top: 3px;
+	right: 3px;
+}
+.lb-nb__open {
+	top: 3px;
+	right: 27px;
+}
+.lb-nb__corner-grip {
+	position: absolute;
+	right: -9px;
+	bottom: -2px;
+	width: 11px;
+	height: 11px;
+	border: 2px solid var(--lb-accent);
+	border-radius: 3px;
+	background: var(--lb-surface);
+	cursor: nwse-resize;
+	touch-action: none;
+}
+
+.lb-nb__ink {
+	position: absolute;
+	z-index: 2;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	fill: none;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	pointer-events: none;
+}
+.lb-nb__ink[data-drawing] {
+	cursor: crosshair;
+	pointer-events: auto;
+	touch-action: none;
+}
+.lb-nb__ink[data-eraser] {
+	cursor: cell;
+}
+/* With a pen in hand, a finger scrolls. */
+.lb-nb__ink[data-pen] {
+	touch-action: pan-x pan-y;
+}
+
+.lb-nb__pens {
+	position: fixed;
+	z-index: 30;
+	bottom: calc(var(--fl-safe-bottom, 0px) + 14px);
+	left: 50%;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 6px;
+	border-radius: 18px;
+	background: var(--lb-surface);
+	box-shadow: var(--fl-ring), var(--fl-shadow);
+	transform: translateX(-50%);
+}
+.lb-nb__pens > [role='group'] {
+	display: flex;
+	padding-right: 4px;
+	margin-right: 2px;
+	border-right: 1px solid var(--lb-border);
+}
+.lb-nb__pen {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	border-radius: 11px;
+	background: none;
+	color: var(--lb-text);
+	cursor: pointer;
+}
+.lb-nb__pen:hover:not(:disabled) {
+	background: var(--lb-surface-hover);
+}
+.lb-nb__pen:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+.lb-nb__pen[aria-pressed='true'] {
+	background: var(--lb-accent-tint);
+	box-shadow: inset 0 0 0 1.5px var(--lb-accent);
+}
+.lb-nb__pen > span {
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+}
+.lb-nb__pen > .lb-nb__nib {
+	background: currentColor;
+}
+
+/* ------------------------------------------------------------------------------------- quests */
+
+/* The ribbon to the tracked quest, out of the bottom of the notebook between its pages. */
+.lb-nb__ribbon {
+	position: absolute;
+	bottom: -33px;
+	left: calc(50% - 9px);
+	display: flex;
+	align-items: flex-end;
+	height: 42px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text-dim);
+	font: inherit;
+	font-size: 12px;
+	line-height: 20px;
+	cursor: pointer;
+}
+.lb-nb__ribbon::before {
+	content: '';
+	flex: none;
+	width: 18px;
+	height: 42px;
+	margin-right: 9px;
+	background: var(--lb-danger);
+	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+.lb-nb__ribbon span {
+	max-width: 260px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.lb-nb__ribbon:hover {
+	color: var(--lb-text);
+}
+
+.lb-quest-page {
+	max-height: 100%;
+	padding: 8px 14px 0 8px;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+/* The archive has no paper round it. */
+.lb-nb__page > .lb-quest-page {
+	max-height: calc(100% - 30px);
+	padding: 24px 24px 0;
+}
+.lb-nb__paper:has(.lb-quest-page) > .lb-nb__hint {
+	display: none;
+}
+.lb-quest-page > .lb-quest-heading {
+	margin-top: 24px;
+}
+.lb-quest-page > .lb-quest-heading:first-child {
+	margin-top: 8px;
+}
+.lb-quest-heading {
+	margin: 0 0 8px;
+	color: var(--nb-ink);
+	font-family: var(--nb-serif);
+	font-size: 15px;
+	font-style: italic;
+	font-weight: 400;
+	line-height: 16px;
+}
+.lb-quest-none {
+	margin: 0;
+	color: var(--lb-text-dim);
+	line-height: 16px;
+}
+.lb-quest-list,
+.lb-quest-lines {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.lb-quest-row,
+.lb-quest-over,
+.lb-quest-add {
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.lb-quest-row {
+	position: relative;
+	display: block;
+	padding-bottom: 14px;
+}
+.lb-quest-row__top {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+}
+.lb-quest-row__top strong {
+	min-width: 0;
+	overflow-wrap: anywhere;
+	font-family: var(--nb-serif);
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 18px;
+}
+.lb-quest-row__top span,
+.lb-quest-row__next {
+	color: var(--lb-text-dim);
+	font-variant-numeric: tabular-nums;
+	line-height: 16px;
+	white-space: nowrap;
+}
+.lb-quest-row__next {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* The tracked quest's ribbon, beside its name. */
+.lb-quest-row[data-tracked]::before {
+	content: '';
+	position: absolute;
+	top: 2px;
+	left: -8px;
+	width: 5px;
+	height: 14px;
+	background: var(--lb-danger);
+	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+.lb-quest-row:hover strong,
+.lb-quest-over:hover span:first-child,
+.lb-quest-add:hover {
+	color: var(--nb-ink);
+}
+.lb-quest-over {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 10px;
+	color: var(--lb-text-dim);
+	font-family: var(--nb-serif);
+	font-size: 13.5px;
+	line-height: 18px;
+}
+.lb-quest-add {
+	width: auto;
+	color: var(--lb-text-dim);
+	line-height: 16px;
+}
+
+.lb-quest-stamp {
+	display: inline-flex;
+	flex: none;
+	align-items: baseline;
+	gap: 5px;
+	padding: 0 6px;
+	border: 1.5px solid;
+	border-radius: 3px;
+	color: var(--lb-text-dim);
+	font-family: var(--lb-font, system-ui, sans-serif);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 15px;
+	transform: rotate(-4deg);
+}
+.lb-quest-stamp small {
+	font-size: 10px;
+	font-weight: 500;
+}
+.lb-quest-stamp[data-state='done'] {
+	color: var(--lb-money);
+}
+.lb-quest-stamp[data-state='failed'] {
+	color: var(--lb-danger);
+}
+
+/* A quest's own parts, written straight onto the paper. */
+.lb-quest-title {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 8px 14px 0 8px;
+	overflow: hidden;
+}
+.lb-quest-title__top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-right: 4px;
+}
+.lb-quest-kind {
+	margin-left: -4px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--nb-ink);
+	font-family: var(--nb-serif);
+	font-size: 13px;
+	font-style: italic;
+	line-height: 16px;
+	cursor: pointer;
+}
+.lb-quest-kind:disabled {
+	opacity: 1;
+}
+.lb-quest-kind option {
+	background: var(--lb-surface);
+	color: var(--lb-text);
+	font-style: normal;
+}
+/* Clear of the words, which start at the edge. */
+.lb-quest .lb-daily-slot__grip {
+	left: -9px;
+}
+.lb-quest-part {
+	padding: 6px 14px 4px 8px;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+.lb-quest-field {
+	display: block;
+	flex: 1;
+	width: 100%;
+	min-width: 0;
+	min-height: 16px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 2px;
+	outline: 0;
+	background: none;
+	color: var(--lb-text);
+	caret-color: var(--nb-ink);
+	font-family: var(--nb-serif);
+	font-size: 13.5px;
+	line-height: 16px;
+	resize: none;
+	overflow: hidden;
+}
+.lb-quest-field.lb-nb__title {
+	flex: none;
+	font-size: 25px;
+	line-height: 32px;
+}
+.lb-quest-field::placeholder,
+.lb-quest-new input::placeholder {
+	color: var(--lb-text-faint);
+	opacity: 1;
+}
+.lb-quest-field:focus-visible,
+.lb-quest-new input:focus-visible {
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--nb-ink) 9%, transparent);
+	background: color-mix(in srgb, var(--nb-ink) 9%, transparent);
+}
+.lb-quest-text {
+	margin: 0;
+	font-family: var(--nb-serif);
+	font-size: 13.5px;
+	line-height: 16px;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+	cursor: text;
+}
+.lb-quest-text::first-letter {
+	float: left;
+	padding: 4px 7px 0 0;
+	color: var(--nb-ink);
+	font-size: 44px;
+	font-weight: 600;
+	line-height: 34px;
+}
+
+.lb-quest-line {
+	position: relative;
+	display: flex;
+	align-items: flex-start;
+	gap: 9px;
+	margin-bottom: 8px;
+}
+.lb-quest-box {
+	position: relative;
+	flex: none;
+	width: 13px;
+	height: 13px;
+	margin: 1.5px 0 0;
+	border: 1.4px solid var(--lb-text-dim);
+	border-radius: 3px;
+	background: none;
+	appearance: none;
+	cursor: pointer;
+}
+.lb-quest-box::before {
+	content: '';
+	position: absolute;
+	inset: -6px;
+}
+.lb-quest-box:checked::after {
+	content: '';
+	position: absolute;
+	top: -4px;
+	left: 2px;
+	width: 5px;
+	height: 10px;
+	border: solid var(--nb-ink);
+	border-width: 0 2px 2px 0;
+	transform: rotate(38deg);
+}
+.lb-quest-box:focus-visible {
+	outline: 2px solid var(--lb-accent);
+	outline-offset: 2px;
+}
+.lb-quest-line[data-done] .lb-quest-field {
+	color: var(--lb-text-dim);
+	text-decoration: line-through;
+	text-decoration-color: var(--nb-ink);
+}
+.lb-quest-line__note {
+	flex: none;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text-dim);
+	font: inherit;
+	font-size: 11px;
+	line-height: 16px;
+	white-space: nowrap;
+}
+button.lb-quest-line__note {
+	font-style: italic;
+	cursor: pointer;
+}
+.lb-quest-line__remove {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 16px;
+	height: 16px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text-dim);
+	cursor: pointer;
+}
+.lb-quest-line__remove:hover {
+	color: var(--lb-danger);
+}
+/* What changes a line is out while it is pointed at or written in. */
+.lb-quest-line :is(.lb-quest-line__remove, button.lb-quest-line__note[aria-pressed='false']) {
+	opacity: 0;
+}
+.lb-quest-line:is(:hover, :focus-within) :is(.lb-quest-line__remove, button.lb-quest-line__note) {
+	opacity: 1;
+}
+.lb-quest-new {
+	display: flex;
+	gap: 9px;
+	color: var(--lb-text-dim);
+	line-height: 16px;
+}
+.lb-quest-new > span {
+	width: 13px;
+	text-align: center;
+}
+.lb-quest-new input {
+	flex: 1;
+	min-width: 0;
+	height: 16px;
+	padding: 0;
+	border: 0;
+	border-radius: 2px;
+	outline: 0;
+	background: none;
+	color: var(--lb-text);
+	caret-color: var(--nb-ink);
+	font-family: var(--nb-serif);
+	font-size: 13.5px;
+}
+.lb-quest-state {
+	appearance: auto;
+}
+.lb-quest-delete {
+	border-color: var(--lb-danger);
+	color: var(--lb-danger);
+}
+
+/* The page being turned, over everything. */
+.lb-nb-curl {
+	position: fixed;
+	z-index: 40;
+	pointer-events: none;
+}
+
+@media (max-width: 767px) {
+	.lb-nb__tool {
+		flex: none !important;
+		width: 40px;
+		padding: 0 !important;
+	}
+	.lb-nb__tool > span {
+		display: none;
+	}
+	.lb-nb__pens {
+		max-width: calc(100vw - 12px);
+		gap: 0;
+		padding: 5px;
+	}
+	.lb-nb__pen {
+		width: clamp(20px, 6.2vw, 34px);
+	}
+	.lb-nb__pens .lb-daily-btn {
+		padding: 0 9px;
+	}
+	/* Where you already are needs no way there, and the bar has no room. */
+	.lb-journal .lb-daily__top .lb-daily-linkbtn:disabled {
+		display: none;
+	}
+	.lb-nb__pens .lb-daily-btn svg {
+		display: none;
+	}
+	.lb-nb__frame {
+		flex: none;
+		overflow: visible;
+	}
+	.lb-nb__marks {
+		gap: 4px;
+		padding: 0 12px;
+	}
+	.lb-nb__corner {
+		width: 64px;
+		height: 44px;
+		bottom: 2px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.lb-nb__mark {
+		transition: none;
+	}
+}

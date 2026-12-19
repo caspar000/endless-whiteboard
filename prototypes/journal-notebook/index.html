@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Journal notebook mockup</title></head><body>
+<style>
+:root{--bg:#111114;--surface:#17171a;--line:#26262c;--line2:#3a3a44;--text:#ececed;--dim:#9a9aa4;--faint:#6b6b75;--accent:#6c8cff;--green:#3dd68c;--star:#f5c451;--red:#e5484d;--ink:#dc9468;--cover:#3a2c24;--dot:#33333c;--tape:rgb(245 196 81 / 22%);--sh:0 10px 34px rgb(0 0 0 / 55%);--gut:rgb(0 0 0 / 45%)}
+@media (prefers-color-scheme:light){:root{--bg:#f5f5f7;--surface:#fff;--line:#e0e0e5;--line2:#c9c9d1;--text:#1c1c1f;--dim:#5c5c66;--faint:#777781;--accent:#3b5bdb;--green:#0f7a52;--star:#b8820a;--red:#c92a2a;--ink:#9c4420;--cover:#8a6148;--dot:#cdcdd6;--tape:rgb(222 190 110 / 45%);--sh:0 10px 30px rgb(20 22 40 / 18%);--gut:rgb(20 22 40 / 13%)}}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:712px;margin:0 auto;color:var(--text);font:13px/16px -apple-system,BlinkMacSystemFont,Inter,'Segoe UI',system-ui,sans-serif;padding-bottom:44px}
+.marks{display:flex;gap:5px;padding:0 26px;height:38px;align-items:flex-end}
+.marks button{height:27px;padding:5px 12px 0;border-radius:6px 6px 0 0;background:color-mix(in srgb,var(--c) 26%,var(--bg));color:var(--text);font-size:12px;font-weight:600}
+.marks button[aria-current=page]{height:37px;padding-top:8px;background:var(--c);color:#111}
+.marks .gap{flex:1}
+@media (prefers-color-scheme:light){.marks button[aria-current=page]{color:#fff}}
+.cover{position:relative;background:var(--cover);border-radius:12px;padding:7px;box-shadow:var(--sh)}
+.spread{display:none}.spread.on{display:flex}
+.page{position:relative;flex:1 1 0;min-width:0;aspect-ratio:110/210;padding:24px 22px 30px;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:16px 16px;background-position:-2px 4px;overflow:hidden}
+.page.l{border-radius:7px 0 0 7px}.page.r{border-radius:0 7px 7px 0}
+.page.l::after,.page.r::after{content:'';position:absolute;inset:0 0 0 auto;width:34px;background:linear-gradient(to left,var(--gut),transparent);pointer-events:none}
+.page.r::after{inset:0 auto 0 0;background:linear-gradient(to right,var(--gut),transparent)}
+.no{position:absolute;bottom:11px;font-size:11px;color:var(--faint)}.l .no{left:22px}.r .no{right:22px}
+.serif{font-family:Literata,Georgia,'Times New Roman',serif}
+h1,h2,p,ul{margin:0}ul{padding:0;list-style:none}
+h1{font:600 25px/32px Literata,Georgia,serif;text-wrap:balance}
+h2{font:italic 400 15px/16px Literata,Georgia,serif;color:var(--ink);margin:24px 0 8px}
+.kind{font:italic 13px/16px Literata,Georgia,serif;color:var(--ink)}
+.q{display:block;width:100%;padding:0 0 16px}
+.q b{display:flex;gap:8px;justify-content:space-between;font:600 15px/16px Literata,Georgia,serif}
+.q b span{font:12px/16px -apple-system,system-ui,sans-serif;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.q em{display:block;font-style:normal;color:var(--dim);font-size:12px;line-height:16px;margin-top:2px}
+button.q:hover b{color:var(--ink)}
+.ob li,.ob button{display:flex;gap:9px;align-items:flex-start;width:100%}.ob li{margin-bottom:8px}
+.box{flex:none;width:13px;height:13px;margin-top:1.5px;border:1.4px solid var(--dim);border-radius:3px;position:relative}
+.done .box::after{content:'';position:absolute;left:1px;top:-3px;width:5px;height:10px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(38deg)}
+.done .t{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--ink)}
+.opt{color:var(--dim);font-style:italic}
+.drop::first-letter{float:left;font:600 44px/34px Literata,Georgia,serif;padding:4px 7px 0 0;color:var(--ink)}
+.body{font-family:Literata,Georgia,serif;font-size:13.5px;line-height:16px}
+.stamp{flex:none;border:1.5px solid;border-radius:3px;padding:0 5px;font-size:11px;line-height:14px;font-weight:600;transform:rotate(-4deg)}
+.fin{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px;font-family:Literata,Georgia,serif;color:var(--dim)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.card h3{margin:0 0 7px;font-size:12px;line-height:16px;font-weight:650}
+.tape{position:relative;display:block;margin:0 auto}.tape::before{content:'';position:absolute;z-index:1;top:-8px;left:50%;width:62px;height:17px;margin-left:-31px;background:var(--tape);transform:rotate(-3deg)}
+.photo{width:172px;padding:7px 7px 22px;background:#f6f4ee;border-radius:2px;box-shadow:0 3px 10px rgb(0 0 0 / 28%);transform:rotate(2deg);color:#38342e;font:italic 12px/15px Literata,Georgia,serif;text-align:center}
+.photo svg{display:block;width:100%;margin-bottom:5px}
+.ribbon{position:absolute;bottom:-33px;left:calc(50% - 9px);width:18px;height:42px;background:var(--red);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);z-index:3}
+.rl{position:absolute;bottom:-33px;left:calc(50% + 18px);font-size:12px;color:var(--dim)}
+.tiles{display:flex;gap:7px}.tile{position:relative;width:44px;height:44px;border:1px solid var(--line2);border-radius:9px;display:grid;place-items:center}
+.tile svg{width:21px}.tile.x::after{content:'';position:absolute;inset:6px;background:linear-gradient(45deg,transparent 47%,var(--text) 47% 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,var(--text) 47% 53%,transparent 53%)}
+.nums{display:flex;justify-content:space-between}.nums b{display:block;font-size:18px;line-height:24px;font-variant-numeric:tabular-nums}.nums span{color:var(--dim);font-size:12px}
+@media (max-width:560px){.spread.on{overflow-x:auto;scroll-snap-type:x mandatory}.page{flex:0 0 100%;scroll-snap-align:start}.marks{padding:0 10px;gap:3px}.marks button{padding-left:9px;padding-right:9px}}
+</style>
+<div class="wrap">
+<nav class="marks" aria-label="Bookmarks">
+<button data-go="contents" style="--c:var(--ink)">Quests</button><span class="gap"></span>
+<button data-go="day" style="--c:var(--accent)">Day</button><button data-go="week" style="--c:var(--green)">Week</button><button data-go="month" style="--c:var(--star)">Month</button><button data-go="life" style="--c:var(--dim)">Life</button>
+</nav>
+<div class="cover">
+<section class="spread" id="contents">
+<div class="page l"><h1>Quests</h1>
+<h2>Main quests</h2>
+<button class="q" data-go="quest"><b>Find a new flat <span>3 of 6</span></b><em>Next: see the flat on the hill again, by daylight</em></button>
+<div class="q"><b>Finish the game demo <span>5 of 9</span></b><em>Next: record the sound for the first room</em></div>
+<h2 style="margin-top:8px">Side quests</h2>
+<div class="q"><b>Repair the old bicycle <span>1 of 4</span></b><em>Next: find a rear wheel that fits</em></div>
+<div class="q"><b>Bake a proper rye loaf <span>2 of 3</span></b><em>Next: try a longer second rise</em></div>
+<div class="q"><b>Map the family tree <span>0 of 2</span></b><em>Next: ask about the village name</em></div>
+<button style="color:var(--dim)">+ New quest</button><span class="no">1</span></div>
+<div class="page r"><h2 style="margin-top:8px">Errands</h2>
+<ul class="ob"><li class="done"><button data-tick><i class="box"></i><span class="t">Return the library books</span></button></li><li><button data-tick><i class="box"></i><span class="t">Renew the passport</span></button></li><li><button data-tick><i class="box"></i><span class="t">Buy guitar strings</span></button></li><li><button data-tick><i class="box"></i><span class="t">Take the winter coat to the tailor</span></button></li></ul>
+<button style="color:var(--dim)">+ New errand</button>
+<h2 style="margin-top:40px">Finished</h2>
+<div class="fin">Build the bookshelf <span class="stamp" style="color:var(--green)">Done</span></div>
+<div class="fin">Read all of Earthsea <span class="stamp" style="color:var(--green)">Done</span></div>
+<div class="fin">Get tickets to the premiere <span class="stamp" style="color:var(--red)">Failed</span></div>
+<div class="fin">Grow tomatoes indoors <span class="stamp" style="color:var(--dim)">Abandoned</span></div>
+<svg viewBox="0 0 280 120" fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:24px;right:24px;bottom:38px;width:calc(100% - 48px)" aria-label="Sketch of hills and a path"><path d="M4 92c30-34 52-46 78-20 20-40 48-62 78-22 18-20 44-22 62 8 20-8 38 4 54 32"/><path d="M128 116c-8-14 22-18 14-30s16-16 12-28" stroke-dasharray="5 5" stroke="var(--ink)"/><path d="M150 44l8 9m0-9l-8 9" stroke="var(--ink)" stroke-width="2.2"/><path d="M40 104v-15m-7 9l7-20 7 20zM62 110V98m-6 5l6-16 6 16zM232 106V92m-7 7l7-19 7 19z"/></svg>
+<span class="no">2</span></div></section>
+
+<section class="spread" id="quest">
+<div class="page l"><p class="kind">Main quest</p><h1>Find a new flat</h1>
+<p class="body drop" style="margin-top:12px">The lease ends in spring and the landlord will not renew it. Somewhere with morning light, room for a proper desk, and no more than half an hour from the river.</p>
+<h2>Objectives</h2>
+<ul class="ob"><li class="done"><button data-tick><i class="box"></i><span class="t">Work out what I can pay each month</span></button></li><li class="done"><button data-tick><i class="box"></i><span class="t">List the streets worth looking at</span></button></li><li class="done"><button data-tick><i class="box"></i><span class="t">See at least five flats</span></button></li><li><button data-tick><i class="box"></i><span class="t">See the flat on the hill again, by daylight</span></button></li><li><button data-tick><i class="box"></i><span class="t">Have someone read the contract</span></button></li><li><button data-tick><i class="box"></i><span class="t">Ask the neighbours about noise <span class="opt">(optional)</span></span></button></li></ul>
+<button style="color:var(--dim)">+ Next objective</button>
+<h2 style="margin-top:32px">Reward</h2><p class="body">A desk by the window, and the good chair I keep putting off.</p>
+<span class="no">3</span></div>
+<div class="page r"><p class="body">The flat on the hill is the best so far. The kitchen is small, but the main room gets the sun until three.</p>
+<svg viewBox="0 0 280 150" fill="none" stroke="var(--text)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="width:100%;margin:18px 0 14px" aria-label="Sketch of a floor plan"><path d="M12 10l254 3-2 126-250-2z"/><path d="M168 12l-1 50m0 26l1 50M168 76l96 1"/><path d="M36 6h74M36 15h74" stroke="var(--ink)"/><path d="M34 30l82-1 1 25-82 1z"/><path d="M66 62c4-6 16-6 19 0s-3 13-10 12-12-6-9-12z"/><path d="M167 62c12 2 22 10 25 26" stroke-dasharray="4 4"/><g fill="var(--dim)" stroke="none" font-family="Georgia,serif" font-style="italic" font-size="13"><text x="52" y="47">desk</text><text x="192" y="46">kitchen</text><text x="196" y="114">bed</text><text x="30" y="118">sun until 3</text></g></svg>
+<p class="body">Check the water pressure. Ask who pays for the boiler.</p>
+<div class="tape photo" style="margin-top:42px"><svg viewBox="0 0 158 112"><path fill="#b9c7cf" d="M0 0h158v112H0z"/><circle cx="118" cy="28" r="11" fill="#f3dfae"/><path fill="#8fa19b" d="M0 66c28-22 46-20 70-6s56-22 88-8v60H0z"/><path fill="#c98f6d" d="M16 60h30v52H16zM62 48h34v64H62zM112 64h30v48h-30z"/><path fill="#8d5a45" d="M12 60l19-15 19 15zM58 48l21-17 21 17zM108 64l19-13 19 13z"/><path fill="#f3e6c4" d="M23 70h7v9h-7zM34 70h7v9h-7zM69 59h8v10h-8zM82 59h8v10h-8zM69 78h8v10h-8zM120 74h7v9h-7z"/></svg>The view from the stairs</div>
+<span class="no">4</span></div></section>
+
+<section class="spread" id="day">
+<div class="page l"><h1>19 December</h1><p style="color:var(--dim);margin-bottom:14px">Saturday, week 51</p>
+<div class="card" style="margin-bottom:10px"><h3>Habits</h3><div class="tiles"><span class="tile x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg></span><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></span><span class="tile x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 6v14M12 6C10 4 6 4 3 5v13c3-1 7-1 9 2 2-3 6-3 9-2V5c-3-1-7-1-9 1z"/></svg></span><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3s7 7 7 11a7 7 0 0 1-14 0c0-4 7-11 7-11z"/></svg></span></div></div>
+<div class="card" style="margin-bottom:10px"><h3>Tasks</h3><ul class="ob"><li class="done"><button data-tick><i class="box"></i><span class="t">Water the plants</span></button></li><li><button data-tick><i class="box"></i><span class="t">Answer the two letters</span></button></li><li style="margin:0"><button data-tick><i class="box"></i><span class="t">Tidy the workbench</span></button></li></ul></div>
+<div class="card" style="margin-bottom:10px"><h3>Today’s focus: <span style="color:var(--accent)">Music</span></h3><ul class="ob"><li><button data-tick><i class="box"></i><span class="t">Music theory drill</span></button></li><li style="margin:0"><button data-tick><i class="box"></i><span class="t">Creative exploration</span></button></li></ul></div>
+<div class="card"><h3>Physical</h3><div class="nums"><div><b>72.4</b><span>Weight, kg</span></div><div><b>38</b><span>Pages read</span></div><div><b>25</b><span>Piano, min</span></div></div></div>
+<span class="no">706</span></div>
+<div class="page r"><p class="body" style="margin-top:8px">Snow since the morning, and the street went quiet. Walked to the river and back before breakfast.</p><p class="body" style="margin-top:16px">Practised the left hand alone for once. Slower, but it finally sounds even.</p>
+<p class="body" style="margin-top:16px;color:var(--faint)">Click anywhere to write<span style="border-left:1.5px solid var(--accent);margin-left:3px"></span></p><span class="no">707</span></div></section>
+
+<section class="spread" id="other"><div class="page l"><h1 id="ot"></h1><p class="body" style="margin-top:12px;color:var(--dim)">Not drawn in this mockup.</p></div><div class="page r"></div></section>
+<button class="ribbon" data-go="quest" aria-label="Go to the tracked quest"></button><button class="rl" data-go="quest">Tracked: Find a new flat</button>
+</div></div>
+<script>
+const go=id=>{const real=document.getElementById(id)?id:'other';if(real==='other')document.getElementById('ot').textContent=id[0].toUpperCase()+id.slice(1);
+document.querySelectorAll('.spread').forEach(s=>s.classList.toggle('on',s.id===real));
+document.querySelectorAll('.ribbon,.rl').forEach(r=>r.hidden=!(id==='quest'||id==='contents'));
+document.querySelectorAll('.marks button').forEach(b=>{const on=b.dataset.go===(id==='quest'?'contents':id);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')})};
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]'),t=e.target.closest('[data-tick]');if(g)go(g.dataset.go);if(t)t.parentElement.classList.toggle('done')});
+go(window.START||'quest');
+</script>
+</body></html>

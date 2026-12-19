@@ -14,9 +14,6 @@ const TABS_KEY = 'lifeboard:openTabs'
 /** The address last shown, for a new visit to open on (`restoreLastPlace`). */
 const PLACE_KEY = 'lifeboard:lastPlace'
 
-/** The daily page's entry in the phone's board pill, which lists board ids and this. */
-export const DAILY_TAB = 'daily'
-
 function readTabs(): TabsState {
 	try {
 		return parseTabs(sessionStorage.getItem(TABS_KEY) ?? localStorage.getItem(TABS_KEY))

@@ -1,32 +1,82 @@
 import { Section, type SectionProps } from '../kit'
 
 /**
- * The journal (the daily page, DARK-17, and the weekly and monthly reviews), from the user's side. No demo: it is a screen of its own, one click away in
- * the sidebar. Command names are the palette titles in `appCommands.ts`; change them together.
+ * The journal (quests, the daily page, DARK-17, and the weekly and monthly reviews), from the user's side.
+ * No demo: it is a screen of its own, one click away in the sidebar. Command names are the palette titles
+ * in the journal's `extension.tsx`; change them together.
  */
 export function Daily(_props: SectionProps) {
 	return (
 		<>
-			<Section title="A page a day">
+			<Section title="The notebook">
 				<p>
-					<strong>Journal</strong> in the sidebar (or ⌘K → <em>Open today’s daily page</em>) opens today’s
-					page in a tab of its own, beside the boards': an A5 sheet with the week running across the top.
-					<strong> Day</strong>, <strong>Week</strong>, <strong>Month</strong> and <strong>Life</strong> at the
-					start of the top bar switch between the daily page, the weekly reviews, the monthly ones and your
-					life in weeks. The arrows and <strong>Today</strong>{' '}
-					move between days, and each day in the week strip shows its focus and how much of it is done.
-					Every day has its own page, kept in your vault, so it follows you to every device.
+					<strong>Journal</strong> in the sidebar (or ⌘K → <em>Open today’s daily page</em>) opens a
+					notebook in a tab of its own, beside the boards’. It lies open at two facing pages, and on a phone
+					at one. The bookmarks along its top go to your <strong>Quests</strong>, to today’s page, to this
+					week’s review, to this month’s and to your life in weeks. <kbd>←</kbd> and <kbd>→</kbd>, or the
+					arrows at the pages’ lower corners, turn the page. It is kept in your vault, so it follows you to
+					every device.
 				</p>
 				<p>
-					The page is built from widgets, as a dashboard is. After <strong>Edit layout</strong>,
+					Click any empty paper to write there. Writing sits on the dots and belongs to that page alone.
+					Point at it for its handles: one to move it, one for its width, and an × to remove it.
+				</p>
+				<p>
+					<strong>Picture</strong> in the top bar tapes a picture to the page; you can also drop one on the
+					paper or paste it. Press a picture to move it, change its size, write a caption or see it full
+					size. <strong>Draw</strong> brings out the pens: six inks, three nibs, an eraser that takes out
+					whole strokes, and Undo. Draw with a pen, a finger or the mouse. Once you have used a pen, a
+					finger scrolls the page instead.
+				</p>
+			</Section>
+
+			<Section title="Quests">
+				<p>
+					A <strong>quest</strong> is something to keep track of that doesn’t fit a syllabus or a skill tree:
+					finding a flat, repairing a bicycle. Quests are apart from the rest of the journal. Nothing of them
+					shows on a day or in a review, and nothing from those shows here.
+				</p>
+				<p>
+					The <strong>Quests</strong> bookmark (⌘K → <em>Open quests</em>) opens the contents: your main and
+					side quests on the left, each with how far it is and what comes next, and your errands and
+					finished quests on the right. Start one with <em>New main quest</em>, <em>New side quest</em> or ⌘K →{' '}
+					<em>New quest</em>.
+				</p>
+				<p>
+					Every quest has two pages of its own. The left one has its title, what it is about, its objectives
+					and its reward, and the right one is open paper. Add objectives as you learn them, and mark one as{' '}
+					<em>optional</em> to leave it out of the count. A ticked objective stays, crossed out with its date.
+					Ticking the last one doesn’t finish the quest: you do, by setting it to <em>Done</em>,{' '}
+					<em>Failed</em> or <em>Abandoned</em> in the top bar. It keeps its pages, with a stamp on them, and
+					setting it back to <em>Active</em> takes it up again. Turning the page goes to the next quest.{' '}
+					<strong>Edit layout</strong> moves its parts around, for that quest alone.
+				</p>
+				<p>
+					<strong>Track</strong> puts a red ribbon at one quest, which goes to it from anywhere in Quests
+					(⌘K → <em>Open the tracked quest</em>).
+				</p>
+				<p>
+					An <strong>errand</strong> is one line (⌘K → <em>New errand</em>). Tick it and it stays crossed out
+					until you leave the page, and then it is in the <strong>Archive</strong> with the day it was done.
+					Untick it there to bring it back. The archive also has every finished quest.
+				</p>
+			</Section>
+
+			<Section title="A page a day">
+				<p>
+					A day has two facing pages, with the week running across the top. The arrows and{' '}
+					<strong>Today</strong> move between days, and each day in the week strip shows its focus and how
+					much of it is done.
+				</p>
+				<p>
+					The pages are built from widgets, as a dashboard is, with open paper wherever there is none. After <strong>Edit layout</strong>,
 					the Library on the left holds them, grouped by what they are for: drag one onto a free cell, or
 					press <em>Add</em> to put it in the first gap. A widget already on the page says <em>On page</em>;
 					press that to select it, and Add still puts another on the page. Drag a widget by its grip to move it, and drag its bottom edge (or use the Inspector) to
 					change its height. Select one to change it in the Inspector on the right, drawn as the Library is:{' '}
 					<em>Contents</em> holds its template and tasks, <em>Layout</em> a map of the page with its height
 					and arrows that move it a cell at a time, and <em>Look</em> its name, icon grid and heading.{' '}
-					<em>Remove from layout</em> stays at the bottom, and asks first. <strong>Print</strong> prints the
-					page on one A5 sheet.
+					<em>Remove from layout</em> stays at the bottom, and asks first.
 				</p>
 				<p>
 					On a narrower window the page has one panel beside it, and a switch over it picks the Library or
@@ -56,7 +106,7 @@ export function Daily(_props: SectionProps) {
 					you change its tasks on a page in the Inspector: from then on they are that block’s own, and{' '}
 					<em>Reset to template</em> undoes it. To change a template itself, press it in the Library’s{' '}
 					<em>Templates</em> section (or press <em>Edit template</em> in the Inspector): its editor shows the
-					block as it prints, switches its icon tasks on and off, orders them and holds its checklist, and the
+					block as it looks, switches its icon tasks on and off, orders them and holds its checklist, and the
 					change reaches every block that follows it at once. The arrow at the top goes back to the list. Deleting a template leaves its blocks as they were,
 					and <em>Save as template</em> makes one from a block’s own tasks.
 				</p>
@@ -111,15 +161,15 @@ export function Daily(_props: SectionProps) {
 
 			<Section title="The weekly review">
 				<p>
-					<strong>Week</strong>, in the switch at the start of the journal’s top bar, lists every week
-					newest first (⌘K → <em>Open all weekly reviews</em>): its cycle, how much of its habits was
-					done, the first thing you wrote about it, and whether it was reviewed. A week opens its{' '}
-					<strong>review</strong> (⌘K → <em>Open this week’s review</em>, or <em>Weekly review</em> on
-					the daily page). The review day, Sunday unless you change it, is when it is due, and has a
+					The <strong>Week</strong> bookmark opens this week’s review (⌘K →{' '}
+					<em>Open this week’s review</em>, or <em>Weekly review</em> on the daily page).{' '}
+					<strong>All weeks</strong> lists every week newest first (⌘K → <em>Open all weekly reviews</em>):
+					its cycle, how much of its habits was done, the first thing you wrote about it, and whether it was
+					reviewed. The review day, Sunday unless you change it, is when it is due, and has a
 					star in the week strip.
 				</p>
 				<p>
-					The review is an A4 page built from widgets, as the daily page is. <strong>Next week</strong>{' '}
+					The review is four pages built from widgets, as the daily page is. <strong>Next week</strong>{' '}
 					sets the coming week’s cycle and what each evening goes to, picked from a list.{' '}
 					<strong>Weekly tasks</strong> takes next week’s tasks and lists what this week leaves behind
 					to keep or drop: its own tasks not done, and day tasks carried for a week or more. The rest
@@ -138,15 +188,15 @@ export function Daily(_props: SectionProps) {
 					selects one, and the Inspector changes what it shows, its place and its height.{' '}
 					<strong>Save…</strong> asks the same question too: <em>Only this review</em>, or{' '}
 					<em>This and all future reviews</em>. Reviews from before a change keep the layout and the
-					questions they were written with. On a phone the review’s widgets are a column.
+					questions they were written with.
 				</p>
 			</Section>
 
 			<Section title="The monthly review">
 				<p>
-					<strong>Month</strong> in the switch lists every month, newest first (⌘K →{' '}
-					<em>Open all monthly reviews</em>), and a month opens its review (⌘K →{' '}
-					<em>Open this month’s review</em>). A week belongs to the month its Thursday is in, so
+					The <strong>Month</strong> bookmark opens this month’s review (⌘K →{' '}
+					<em>Open this month’s review</em>), and <strong>All months</strong> lists them, newest first (⌘K →{' '}
+					<em>Open all monthly reviews</em>). A week belongs to the month its Thursday is in, so
 					every week is in one month and a month has four or five.
 				</p>
 				<p>
@@ -169,7 +219,7 @@ export function Daily(_props: SectionProps) {
 
 			<Section title="Your life in weeks">
 				<p>
-					<strong>Life</strong> in the switch (⌘K → <em>Open your life in weeks</em>) shows a 90-year life
+					The <strong>Life</strong> bookmark (⌘K → <em>Open your life in weeks</em>) shows a 90-year life
 					as a grid: a row for each year of your age and a box for each of its 52 weeks, counted from your
 					birthday. Enter the day you were born under <strong>Born</strong>, and every week since is filled
 					in, with this week in the accent colour. Hover a box for its dates. The birthday is kept with the

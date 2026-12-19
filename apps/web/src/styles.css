@@ -776,6 +776,7 @@ button {
 	padding-top: 24px;
 }
 .lb-pane .lb-daily {
+	grid-column: 1 / -1;
 	padding-left: var(--fl-edge);
 }
 .lb-split-divider {

@@ -21,9 +21,8 @@
 
 /* ------------------------------------------------------------------------------ top bar */
 
-/* Only the body gives up height; squeezed, the bar and the week would slide under each other. */
-.lb-daily__top,
-.lb-daily-week {
+/* Only the body gives up height; squeezed, the bar would slide under it. */
+.lb-daily__top {
 	flex: none;
 }
 
@@ -136,105 +135,6 @@
 .lb-daily-linkbtn:disabled {
 	opacity: 0.4;
 	cursor: default;
-}
-
-/* ------------------------------------------------------------------------------- the week */
-
-.lb-daily-week {
-	display: flex;
-	align-items: stretch;
-	gap: 10px;
-	padding: 10px;
-	border: 1px solid var(--lb-border);
-	border-radius: 18px;
-	background: var(--lb-bg-raised);
-}
-.lb-daily-week__cycle {
-	position: relative;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	gap: 4px;
-	min-width: 230px;
-	padding: 0 4px;
-}
-.lb-daily-week__cyclebtn {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	padding: 6px 10px;
-	border: 1px solid var(--lb-border);
-	border-radius: 999px;
-	background: var(--lb-surface);
-	color: var(--lb-text);
-	font: inherit;
-	cursor: pointer;
-	white-space: nowrap;
-}
-.lb-daily-week__days {
-	display: grid;
-	grid-template-columns: repeat(7, minmax(0, 1fr));
-	gap: 8px;
-	flex: 1;
-	min-width: 0;
-}
-.lb-daily-day {
-	display: flex;
-	flex-direction: column;
-	justify-content: space-between;
-	gap: 6px;
-	min-width: 0;
-	padding: 8px 10px;
-	border: 1px solid var(--lb-border);
-	border-radius: 12px;
-	background: var(--lb-surface);
-	color: var(--lb-text);
-	font: inherit;
-	text-align: left;
-	cursor: pointer;
-}
-.lb-daily-day:hover {
-	background: var(--lb-surface-hover);
-}
-.lb-daily-day[aria-pressed='true'] {
-	border-color: var(--lb-accent);
-	box-shadow: 0 0 0 1px var(--lb-accent);
-}
-.lb-daily-day__top,
-.lb-daily-day__bottom {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 4px;
-	font-size: 10px;
-	font-weight: 600;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	white-space: nowrap;
-	overflow: hidden;
-}
-.lb-daily-day__num {
-	font-size: 20px;
-	font-weight: 600;
-	letter-spacing: 0;
-}
-.lb-daily-ring {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	letter-spacing: 0;
-	font-weight: 500;
-}
-.lb-daily-ring circle {
-	fill: none;
-	stroke-width: 2.5;
-}
-.lb-daily-ring__track {
-	stroke: var(--lb-border-strong);
-}
-.lb-daily-ring__value {
-	stroke: var(--lb-accent);
-	stroke-linecap: round;
 }
 
 .lb-daily-pop {
@@ -3024,11 +2924,6 @@
 	border-color: var(--lb-accent);
 	color: var(--lb-accent);
 }
-.lb-daily-day__star {
-	margin-left: 4px;
-	color: var(--lb-star);
-	vertical-align: -1px;
-}
 
 .lb-week-state {
 	padding: 1px 6px;
@@ -3098,11 +2993,6 @@
 .lb-daily-btn[aria-pressed='true'] {
 	border-color: var(--lb-accent);
 	color: var(--lb-accent);
-}
-.lb-daily-day__star {
-	margin-left: 4px;
-	color: var(--lb-star);
-	vertical-align: -1px;
 }
 
 .lb-week-state {
@@ -3192,12 +3082,9 @@
 	.lb-daily--daily.lb-daily--editing .lb-daily__body {
 		grid-template-columns: 250px minmax(0, 1fr) 270px;
 	}
-	.lb-daily-week__cycle {
-		min-width: 170px;
-	}
 }
 /*
- * A tablet or a narrow window: the week over two rows, and while editing the page beside one panel at a
+ * A tablet or a narrow window: while editing, the page beside one panel at a
  * time, the Library or the Inspector, picked in the switch above it. Too short a window scrolls rather
  * than squeezing the page.
  */
@@ -3205,22 +3092,8 @@
 	.lb-daily {
 		overflow-y: auto;
 	}
-	.lb-daily-week {
-		flex-direction: column;
-	}
-	.lb-daily-week__cycle {
-		flex-direction: row;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px;
-		min-width: 0;
-	}
-	.lb-daily-week__days {
-		grid-template-columns: repeat(7, minmax(64px, 1fr));
-		overflow-x: auto;
-	}
 	.lb-daily__body {
-		min-height: 460px;
+		min-height: 560px;
 	}
 	/* As specific as the editing rules above, and after them, so it wins for both pages. */
 	.lb-daily.lb-daily--editing .lb-daily__body {
@@ -3252,7 +3125,7 @@
 
 /*
  * A phone (the app's 767px, docs/mobile-plan.md): the page clears the floating top bar itself, the date
- * and its arrows take the first row and the actions the second, the week fits seven narrow cells, and
+ * and its arrows take the first row and the actions the second, and
  * the page is as wide as the screen, which scrolls.
  */
 @media (max-width: 767px) {
@@ -3417,65 +3290,9 @@
 		text-align: center;
 	}
 
-	.lb-daily-week {
-		gap: 8px;
-		padding: 8px;
-		border-radius: 14px;
-	}
-	.lb-daily-week__cyclebtn {
-		min-width: 0;
-		overflow: hidden;
-	}
-	.lb-daily-week__cyclebtn > span {
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-	.lb-daily-week__cyclebtn > strong,
-	.lb-daily-week__cyclebtn > svg {
-		flex: none;
-	}
-	.lb-daily-week__cycle > .lb-daily-faint {
-		flex: none;
-		font-size: 12px;
-	}
 	.lb-daily-pop {
 		width: min(280px, calc(100vw - 48px));
 	}
-	.lb-daily-week__days {
-		grid-template-columns: repeat(7, minmax(0, 1fr));
-		gap: 4px;
-		overflow: visible;
-	}
-	.lb-daily-day {
-		align-items: center;
-		gap: 2px;
-		padding: 6px 2px 5px;
-		border-radius: 10px;
-		border-bottom: 3px solid var(--area, var(--lb-border));
-		text-align: center;
-	}
-	.lb-daily-day__top,
-	.lb-daily-day__bottom {
-		flex-direction: column;
-		justify-content: center;
-		gap: 2px;
-	}
-	/* The area's name and the percentage don't fit: the area is the cell's coloured foot, the ring stays. */
-	.lb-daily-day__top > :not(:first-child),
-	.lb-daily-ring .lb-daily-faint {
-		display: none;
-	}
-	.lb-daily-day__num {
-		font-size: 16px;
-	}
-	/* "· Today" doesn't fit a seventh of the screen: today's date is in the accent instead. */
-	.lb-daily-day__today {
-		display: none;
-	}
-	.lb-daily-day[data-today] .lb-daily-day__num {
-		color: var(--lb-accent);
-	}
-
 	.lb-daily__body {
 		flex: none;
 	}

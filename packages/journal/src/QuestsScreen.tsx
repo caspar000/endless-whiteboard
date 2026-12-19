@@ -8,7 +8,8 @@ import { Line, NewLine, Stamp } from './questWidgets'
 import { activeQuests, addErrand, addQuest, doneErrands, endedQuests, errandAsked, journalErrands, nextObjective, openErrands, questName, questProgress, tickErrand, type Errand, type Quest, type QuestKind } from './quests'
 import type { SheetNav } from './route'
 import { QUESTS_SHEET } from './sheets'
-import { useQuests, useRibbon } from './useQuests'
+import { questTabs } from './tabs'
+import { useQuests } from './useQuests'
 
 /** How many finished quests the contents names before the archive has the rest. */
 const FINISHED_SHOWN = 6
@@ -25,7 +26,6 @@ export function QuestsScreen({ archive, at, onAt, onNavigate }: SheetNav & { arc
 	useEffect(() => {
 		if (asked && !archive) errandAsked.set(false)
 	}, [asked, archive])
-	const ribbon = useRibbon(onNavigate)
 	const ended = endedQuests(quests)
 	const done = doneErrands(errands)
 	const going = all.length - ended.length
@@ -117,6 +117,31 @@ export function QuestsScreen({ archive, at, onAt, onNavigate }: SheetNav & { arc
 
 	const first = all[0]
 	const count = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`
+	const head = (
+		<header className="lb-daily__top">
+			<div className="lb-daily__when">
+				<strong>{archive ? 'Archive' : 'Quests'}</strong>
+				<span className="lb-daily-faint">{archive ? `${count(done.length, 'errand')} done · ${count(ended.length, 'quest')} finished` : `${going} going on`}</span>
+			</div>
+			<div className="lb-daily__actions">
+				<PaperButtons />
+				<button type="button" className="lb-daily-btn" onClick={() => onNavigate({ page: archive ? 'quests' : 'archive' })}>
+					{archive ? (
+						'All quests'
+					) : (
+						<>
+							<Archive size={14} aria-hidden="true" /> Archive
+						</>
+					)}
+				</button>
+				{!archive && (
+					<button type="button" className="lb-daily-btn lb-daily-btn--primary" onClick={() => start('main')}>
+						<Plus size={14} aria-hidden="true" /> New quest
+					</button>
+				)}
+			</div>
+		</header>
+	)
 	const book = (
 		<Book
 			at="quests"
@@ -127,7 +152,8 @@ export function QuestsScreen({ archive, at, onAt, onNavigate }: SheetNav & { arc
 			onPast={(direction) => (direction < 0 ? onNavigate({ page: 'quests' }, true) : archive ? first && open(first.questId) : onNavigate({ page: 'archive' }))}
 			canPast={(direction) => (direction < 0 ? archive : !archive || !!first)}
 			numberOf={(p) => p + (archive ? 3 : 1)}
-			ribbon={ribbon}
+			head={head}
+			index={questTabs(all)}
 		>
 			{(page) =>
 				archive ? (
@@ -145,29 +171,6 @@ export function QuestsScreen({ archive, at, onAt, onNavigate }: SheetNav & { arc
 	return (
 		<PaperProvider sheet={QUESTS_SHEET} page={at} pages={2} locked={archive}>
 			<div className="lb-journal lb-daily lb-quest lb-daily--clean">
-				<header className="lb-daily__top">
-					<div className="lb-daily__when">
-						<strong>{archive ? 'Archive' : 'Quests'}</strong>
-						<span className="lb-daily-faint">{archive ? `${count(done.length, 'errand')} done · ${count(ended.length, 'quest')} finished` : `${going} going on`}</span>
-					</div>
-					<div className="lb-daily__actions">
-						<PaperButtons />
-						<button type="button" className="lb-daily-btn" onClick={() => onNavigate({ page: archive ? 'quests' : 'archive' })}>
-							{archive ? (
-								'All quests'
-							) : (
-								<>
-									<Archive size={14} aria-hidden="true" /> Archive
-								</>
-							)}
-						</button>
-						{!archive && (
-							<button type="button" className="lb-daily-btn lb-daily-btn--primary" onClick={() => start('main')}>
-								<Plus size={14} aria-hidden="true" /> New quest
-							</button>
-						)}
-					</div>
-				</header>
 				<div className="lb-daily__body">{book}</div>
 			</div>
 		</PaperProvider>

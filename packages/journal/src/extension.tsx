@@ -83,7 +83,7 @@ export const journalExtension: Extension = {
 	details: [
 		'Each day has two facing pages of widgets: tasks, numbers, fasting, food photos, the day’s focus and notes. The weekly and the monthly reviews are built the same way and written from the days. Life shows a 90-year life in weeks, filled in from your birthday. Any empty paper can be written on, drawn on or have a picture taped to it.',
 		'Quests are for things that don’t fit a syllabus or a skill tree. A main or a side quest has pages of its own with its objectives and its reward, and an errand is one line that goes to an archive once it is ticked. Quests stay apart from your days and reviews.',
-		'Areas are the parts of life you give your evenings to. A week cycle is a set of areas: give a week a cycle and its days take those areas in turn. Pick each week’s cycle from the week strip on the daily page, or a month ahead in the monthly review.',
+		'Areas are the parts of life you give your evenings to. A week cycle is a set of areas: give a week a cycle and its days take those areas in turn. Pick each week’s cycle beside its daily pages, or a month ahead in the monthly review.',
 		'Switching the journal off hides it from the sidebar and ⌘K. Nothing written in it is deleted.',
 	],
 	nodes: [],

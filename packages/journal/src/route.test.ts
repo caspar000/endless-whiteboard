@@ -21,7 +21,7 @@ describe('the journal’s addresses', () => {
 		expect(parseJournalPath('not/a-day')).toEqual({})
 	})
 
-	it('turns the pages towards the end or back, by bookmark and then by date', () => {
+	it('turns the pages towards the end or back, by section and then by date', () => {
 		expect(compareTargets({ day: '2026-11-24' }, { day: '2026-11-25' })).toBe(1)
 		expect(compareTargets({ day: '2026-11-24' }, { day: '2026-11-23' })).toBe(-1)
 		expect(compareTargets({ day: '2026-11-24' }, { page: 'week' })).toBe(1)

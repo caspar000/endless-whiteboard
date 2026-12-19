@@ -22,6 +22,37 @@ const shot = async (page: Page, name: string) => {
 	if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` })
 }
 
+test('the notebook keeps its size and place in every section, wide or narrow', async ({ page }) => {
+	await openJournal(page)
+	const marks = page.getByRole('navigation', { name: 'Journal' })
+	for (const [width, height] of [[1440, 900], [1000, 800]] as const) {
+		await page.setViewportSize({ width, height })
+		const boxes = new Set<string>()
+		for (const name of ['Quests', 'Day', 'Week', 'Month', 'Life']) {
+			const mark = marks.getByRole('button', { name, exact: true })
+			await mark.click()
+			await expect(mark).toHaveAttribute('aria-current', 'page')
+			const { x, y, width: w, height: h } = (await page.locator('.lb-nb__spread').boundingBox())!
+			boxes.add([x, y, w, h].map(Math.round).join(' '))
+			await shot(page, `${name}-${width}`)
+		}
+		expect([...boxes]).toHaveLength(1)
+	}
+})
+
+test('the tabs on the right edge go to the pages next to this one', async ({ page }) => {
+	await openJournal(page)
+	const days = page.getByRole('group', { name: 'Days of the week' })
+	await expect(days.getByRole('button')).toHaveCount(7)
+	const monday = days.getByRole('button', { name: /^Monday/ })
+	await monday.click()
+	await expect(monday).toHaveAttribute('aria-current', 'page')
+	await expect(page.locator('.lb-daily__when')).toContainText('Monday')
+	// A month still to come has nothing to review.
+	await page.getByRole('navigation', { name: 'Journal' }).getByRole('button', { name: 'Month' }).click()
+	await expect(page.getByRole('group', { name: 'Months of the year' }).getByRole('button')).toHaveCount(12)
+})
+
 test('a click on the paper writes there, on that page alone', async ({ page }) => {
 	await openJournal(page)
 	await expect(right(page)).toContainText('Click anywhere to write')
@@ -152,7 +183,7 @@ test('a quest is started, tracked, written round and finished, and nothing of it
 	await expect(page.locator('.lb-daily__when')).toContainText('1 of 2 done')
 	await shot(page, 'quest')
 
-	// The contents names it, with how far it is and what is next; the ribbon goes back to it.
+	// The contents names it, with how far it is and what is next; its tab goes back to it.
 	await page.getByRole('button', { name: 'All quests' }).click()
 	const row = page.getByRole('button', { name: /^Find a new flat/ })
 	await expect(row).toContainText('1 of 2')
@@ -168,10 +199,11 @@ test('a quest is started, tracked, written round and finished, and nothing of it
 	await page.getByRole('button', { name: 'Previous page' }).click()
 	await expect(page.getByLabel('Quest title')).toHaveValue('Find a new flat')
 
-	// Finished, it keeps its spread with a stamp, and the ribbon is gone.
+	// Finished, it keeps its spread with a stamp, and is tracked no more.
 	await page.getByLabel('Where the quest stands').selectOption('done')
 	await expect(page.locator('.lb-quest-stamp')).toContainText('Done')
-	await expect(page.locator('.lb-nb__ribbon')).toHaveCount(0)
+	await expect(page.getByRole('button', { name: 'Quest: Find a new flat' })).toBeVisible()
+	await expect(page.getByRole('button', { name: /^Tracked: / })).toHaveCount(0)
 	await page.reload()
 	await expect(page.getByLabel('Writing on the page')).toHaveValue(/best so far/)
 	await expect(objectives.getByRole('checkbox', { name: 'Work out the budget' })).toBeChecked()

@@ -158,8 +158,11 @@ sidebar row and a tab), switched off in Settings → Extensions like the others,
 row and commands and keeps its data. It has no node types, so the app registers it rather than
 `SHIPPED_EXTENSIONS`. Its page there edits the areas, week cycles and numbers (`JournalSettings.tsx`, the
 Inspector's `PageSettings`). It sits beside the boards rather than on one, as an open traveler's notebook
-(`Book.tsx`): two facing 110 × 210 mm pages in a cover, one page on a phone, with a bookmark each for
-Quests, Day, Week, Month and Life. `JournalScreen.tsx` chooses the sheet from the route (`#/journal`,
+(`Book.tsx`): two loose 110 × 210 mm pages side by side, one page on a phone, with tabs on the left edge for
+Quests, Day, Week, Month and Life and on the right edge for the pages next to this one (`tabs.tsx`). What the
+pages are of and what can be done with them (`head`) is beside them too, or in rows of a fixed height over them
+in a window under 980 px, so the notebook is the same size in every section. Keep it that way: nothing a
+section adds round the pages may take room from them. `JournalScreen.tsx` chooses the sheet from the route (`#/journal`,
 `#/journal/<day>`, `week`, `week/<day>`, `weeks`, `month`, `month/<day>`, `months`, `life`, `quests`,
 `quests/archive`, `quest/<id>`; the `#/daily…` links from before still open). Turning a page (`turn.tsx`)
 draws the spread being left with snapdom and curls that picture off with the book reader's `PageCurl`;
@@ -180,7 +183,7 @@ archive are `QuestsScreen.tsx`, a quest's spread `QuestScreen.tsx`.
 age and a box per week, filled in from the birthday kept in the journal's setup (`lifeWeek` in `model.ts`). The **daily page** (DARK-17) is
 two facing pages a day, built from widgets on a grid of 2 × 12 cells a page (the date and week cycle, blocks of icon
 tasks to cross out, the day's tasks, the focus of the day, physical numbers, fasting and food photos, a
-fasting timer, a daily pick, notes), with the week across the top. The Library and Inspector edit the layout, and share
+fasting timer, a daily pick, notes), with the week's days as tabs. The Library and Inspector edit the layout, and share
 their parts: the Inspector (DARK-21) uses the Library's `Rail` of tabs (Contents, Layout, Look, or with
 nothing selected Areas, Week, Numbers), its cards, rows and fields, and its `lb-daily-lib__*` styles; Done leaves
 the page alone to fill in. The **weekly review** and the **monthly review** are the same screen

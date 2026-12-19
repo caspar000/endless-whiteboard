@@ -72,6 +72,7 @@ export {
 	type ShapeCreateContext,
 } from './hooks'
 export { boardIdOf, setBoardOf } from './boards'
+export { getResolvedTheme, useResolvedTheme, type ResolvedTheme } from './theme'
 
 // The user's keymap, layered over the table's defaults. `Command.kbd` is the default; this decides
 // what a key actually does, and is the only place a chord becomes a command id.

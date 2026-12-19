@@ -1,11 +1,11 @@
-import type { JournalPage, Route } from './useHashRoute'
+import type { Route } from './useHashRoute'
 
 /**
  * The tab strip's tabs as plain data and pure transitions, without React or the router.
  *
- * A tab holds the route it shows: a board, the journal (with the page it was on), or the home screen,
- * which is what a New tab shows until a board is picked in it. A board can be open in several tabs, each
- * with its own view of it (`homeTabs`); the journal is open in one at most. `activeId` is the tab on
+ * A tab holds the route it shows: a board, an extension's page (the journal, with the place in it), or the
+ * home screen, which is what a New tab shows until a board is picked in it. A board can be open in several
+ * tabs, each with its own view of it (`homeTabs`); an extension's page is open in one at most. `activeId` is the tab on
  * screen, or `null` on a page outside the strip: the pinned All Boards, Settings or Help.
  *
  * A split shows several tabs at once, as oritask's do (after Zen): its first tab in the left column,
@@ -15,7 +15,7 @@ import type { JournalPage, Route } from './useHashRoute'
 export type TabRoute =
 	| { view: 'list' }
 	| { view: 'board'; boardId: string }
-	| { view: 'daily'; day?: string; page?: JournalPage }
+	| { view: 'page'; page: string; path: string }
 
 export interface Tab {
 	id: string
@@ -47,19 +47,18 @@ export function newTabId(): string {
 /** The route a tab keeps for `route`, or null for one that has no tab (Settings, Help). */
 export function tabRouteOf(route: Route): TabRoute | null {
 	if (route.view === 'board') return { view: 'board', boardId: route.boardId }
-	if (route.view === 'daily') {
-		const { day, page } = route
-		return { view: 'daily', ...(day && { day }), ...(page && { page }) }
-	}
+	if (route.view === 'page') return { view: 'page', page: route.page, path: route.path }
 	return null
 }
 
 /**
- * Whether two routes are the same page for a tab: the same board, or both the journal. A link or a click
+ * Whether two routes are the same page for a tab: the same board, or the same extension's page. A link or a click
  * on a board shows the tab already open on it, rather than opening another.
  */
 const samePage = (a: TabRoute, b: TabRoute) =>
-	a.view === 'board' ? b.view === 'board' && a.boardId === b.boardId : a.view === 'daily' && b.view === 'daily'
+	a.view === 'board'
+		? b.view === 'board' && a.boardId === b.boardId
+		: a.view === 'page' && b.view === 'page' && a.page === b.page
 
 const sameRoute = (a: TabRoute, b: TabRoute) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -78,17 +77,20 @@ export function visibleTabs(state: TabsState): Tab[] {
 	return ids.flatMap((id) => state.tabs.find((tab) => tab.id === id) ?? [])
 }
 
-/** A saved tab's route, or `null` for one that doesn't read. A tab saved on the old review opens its week's. */
+/**
+ * A saved tab's route, or `null` for one that doesn't read. The journal's was saved as `daily`, with its
+ * day and page apart, before it was an extension's page.
+ */
 const readTabRoute = (value: unknown): TabRoute | null => {
-	const route = value as Partial<{ view: string; boardId: unknown; day: unknown; page: unknown; review: unknown }> | null
+	const route = value as Partial<{ view: string; boardId: unknown; page: unknown; path: unknown; day: unknown; review: unknown }> | null
 	if (route?.view === 'list') return { view: 'list' }
 	if (route?.view === 'board') return typeof route.boardId === 'string' ? { view: 'board', boardId: route.boardId } : null
+	if (route?.view === 'page') return typeof route.page === 'string' ? { view: 'page', page: route.page, path: typeof route.path === 'string' ? route.path : '' } : null
 	if (route?.view !== 'daily') return null
-	const day = typeof route.day === 'string' ? route.day : undefined
-	if (route.page === 'weeks' || route.page === 'months' || route.page === 'life') return { view: 'daily', page: route.page }
-	if (!day) return { view: 'daily' }
-	if (route.page === 'month') return { view: 'daily', day, page: 'month' }
-	return route.page === 'week' || route.review === true ? { view: 'daily', day, page: 'week' } : { view: 'daily', day }
+	const day = typeof route.day === 'string' ? route.day : ''
+	const page = route.review === true ? 'week' : route.page
+	const path = page === 'weeks' || page === 'months' || page === 'life' ? page : day && (page === 'week' || page === 'month') ? `${page}/${day}` : day
+	return { view: 'page', page: 'journal', path }
 }
 
 const clampSize = (size: number) => Math.min(100 - MIN_SPLIT_SIZE, Math.max(MIN_SPLIT_SIZE, size))
@@ -105,7 +107,7 @@ export function parseTabs(raw: string | null): TabsState {
 			return tidy({
 				tabs: ids.map((id) => ({
 					id: newTabId(),
-					route: id === 'daily' ? { view: 'daily' } : { view: 'board', boardId: id },
+					route: id === 'daily' ? { view: 'page', page: 'journal', path: '' } : { view: 'board', boardId: id },
 				})),
 				activeId: null,
 				splits: [],
@@ -129,7 +131,7 @@ export function parseTabs(raw: string | null): TabsState {
 }
 
 /**
- * What every saved state must be: one tab for the journal at most, each tab in one split at most,
+ * What every saved state must be: one tab for an extension's page at most, each tab in one split at most,
  * splits of two or more tabs that are open, and each split's tabs together in the row, in its order.
  */
 function tidy(state: TabsState): TabsState {
@@ -137,7 +139,7 @@ function tidy(state: TabsState): TabsState {
 	const tabs = state.tabs.filter((tab, i) => {
 		if (ids.has(tab.id)) return false
 		ids.add(tab.id)
-		return tab.route.view !== 'daily' || state.tabs.findIndex((other) => other.route.view === 'daily') === i
+		return tab.route.view !== 'page' || state.tabs.findIndex((other) => samePage(other.route, tab.route)) === i
 	})
 	const open = new Set(tabs.map((tab) => tab.id))
 	const taken = new Set<string>()
@@ -176,10 +178,10 @@ export function openTab(state: TabsState, route: TabRoute, { background = false,
 /**
  * The tabs after the app moved to `route`, by whatever way: a tab's click, a link, back and forward.
  *
- * - A board or the daily page becomes the active tab: the one on screen when it shows that page, else the
+ * - A board or an extension's page becomes the active tab: the one on screen when it shows that page, else the
  *   first tab open on it. In a New tab, the page opens in that tab (in its split's pane), even a board
- *   open in another tab, which is how a board gets a second tab. The journal has one tab: a New tab
- *   that picks it closes, and the journal's tab is shown.
+ *   open in another tab, which is how a board gets a second tab. An extension's page has one tab: a New
+ *   tab that picks it closes, and the page's own tab is shown.
  * - The home screen keeps a New tab active, if one is; otherwise it is the pinned All Boards, and so are
  *   Settings and Help: no tab is active.
  */
@@ -297,14 +299,14 @@ export function splitTabs(state: TabsState, left: string, right: string): TabsSt
  * Shows `route` beside tab `besideId`: in a new split, or at the bottom of the right column of the split
  * `besideId` is in. The tab already open on that page is shown there rather than a second one, and the
  * new pane is focused. A board beside its own tab opens in a second tab, so the two sides can show
- * different parts of it; the journal beside its own tab stays as it is.
+ * different parts of it; an extension's page beside its own tab stays as it is.
  */
 export function openBeside(state: TabsState, besideId: string, route: TabRoute, id = newTabId()): TabsState {
 	const beside = state.tabs.find((tab) => tab.id === besideId)
 	if (!beside) return state
 	const open =
 		route.view === 'list' ? undefined : state.tabs.find((tab) => tab.id !== besideId && samePage(tab.route, route))
-	if (!open && route.view === 'daily' && beside.route.view === 'daily') return activateTab(state, besideId)
+	if (!open && route.view === 'page' && samePage(beside.route, route)) return activateTab(state, besideId)
 	const paneId = open?.id ?? id
 	return placeBeside(open ? state : { ...state, tabs: [...state.tabs, { id: paneId, route }] }, besideId, paneId)
 }

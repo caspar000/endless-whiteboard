@@ -1,8 +1,8 @@
-import { CalendarDays, ChevronDown, LayoutGrid, Pencil, Plus, X } from 'lucide-react'
+import { getExtensionPage } from '@lifeboard/node-kit'
+import { ChevronDown, LayoutGrid, Pencil, Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { isSharedWithMe, type BoardMeta } from '../boards/boardIndex'
 import { BoardBadge, BoardBadgeButton } from './boardLook/BoardBadge'
-import { DAILY_TAB } from './useTabs'
 import { useStaggerIn } from './useStaggerIn'
 
 /**
@@ -16,25 +16,31 @@ import { useStaggerIn } from './useStaggerIn'
 export function BoardPill({
 	boards,
 	tabs,
+	pages,
 	home,
-	daily,
+	activePage,
 	activeBoardId,
 	onSelect,
-	onDaily,
+	onPage,
+	onClosePage,
 	onClose,
 	onNew,
 	onAllBoards,
 	onRename,
 }: {
 	boards: readonly BoardMeta[]
+	/** The boards open in tabs, by id. */
 	tabs: readonly string[]
+	/** The extensions' pages open in tabs (the journal), by id. Listed before the boards. */
+	pages: readonly string[]
 	/** On the home screen, where All Boards is the page you are on. */
 	home: boolean
-	/** On the daily page (DARK-17), whose tab sits in the list beside the boards'. */
-	daily: boolean
+	/** The extension's page on screen, if one is. */
+	activePage: string | null
 	activeBoardId: string | null
 	onSelect: (board: BoardMeta) => void
-	onDaily: () => void
+	onPage: (id: string) => void
+	onClosePage: (id: string) => void
 	onClose: (id: string) => void
 	onNew: () => void
 	onAllBoards: () => void
@@ -46,7 +52,8 @@ export function BoardPill({
 	const stagger = useStaggerIn(open)
 	const byId = new Map(boards.map((board) => [board.id, board]))
 	const openBoards = tabs.flatMap((id) => byId.get(id) ?? [])
-	const dailyOpen = tabs.includes(DAILY_TAB)
+	const openPages = pages.flatMap((id) => getExtensionPage(id)?.page ?? [])
+	const page = activePage ? getExtensionPage(activePage)?.page : undefined
 	const active = activeBoardId ? byId.get(activeBoardId) : undefined
 
 	// A press anywhere else puts the list away, like a menu, and so does Escape. On the document, not the
@@ -84,31 +91,31 @@ export function BoardPill({
 				onClick={() => setOpen((was) => !was)}
 			>
 				{active && <BoardBadge board={active} className="lb-pill__badge" />}
-				{daily && <CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" />}
-				<span className="lb-pill__name">{active?.name ?? (daily ? 'Journal' : home ? 'All Boards' : 'Boards')}</span>
+				{page && <page.icon size={16} strokeWidth={1.75} aria-hidden="true" />}
+				<span className="lb-pill__name">{active?.name ?? page?.label ?? (home ? 'All Boards' : 'Boards')}</span>
 				<ChevronDown size={16} strokeWidth={2} aria-hidden="true" />
 			</button>
 
 			{open && (
 				<div className="lb-pill__menu lb-float" role="menu" aria-label="Open boards">
 					<div className={`lb-pill__list ${stagger}`}>
-						{dailyOpen && (
-							<div className={daily ? 'lb-pill__row lb-pill__row--active' : 'lb-pill__row'}>
-								<CalendarDays className="lb-pill__badge" size={18} strokeWidth={1.75} aria-hidden="true" />
+						{openPages.map((one) => (
+							<div key={one.id} className={one === page ? 'lb-pill__row lb-pill__row--active' : 'lb-pill__row'}>
+								<one.icon className="lb-pill__badge" size={18} strokeWidth={1.75} aria-hidden="true" />
 								<button
 									type="button"
 									role="menuitem"
 									className="lb-pill__open"
-									aria-current={daily ? 'page' : undefined}
-									onClick={pick(onDaily)}
+									aria-current={one === page ? 'page' : undefined}
+									onClick={pick(() => onPage(one.id))}
 								>
-									Journal
+									{one.label}
 								</button>
-								<button type="button" className="lb-icon-btn lb-pill__close" aria-label="Close Journal" onClick={() => onClose(DAILY_TAB)}>
+								<button type="button" className="lb-icon-btn lb-pill__close" aria-label={`Close ${one.label}`} onClick={() => onClosePage(one.id)}>
 									<X size={16} strokeWidth={1.75} aria-hidden="true" />
 								</button>
 							</div>
-						)}
+						))}
 						{openBoards.map((board) => (
 							<div
 								key={board.id}

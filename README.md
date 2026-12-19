@@ -153,25 +153,39 @@ neighbours in reading order. A frame counts as one slide. <kbd>Esc</kbd> or a cl
 the camera back. Holding Space still pans. A node type sets how far it zooms with
 `NodeDefinition.quickLook` (see `apps/web/src/canvas/quickLook.ts`).
 
-**Journal** (`src/daily/`, the view is still `daily`) — an extension the app registers itself
-(`daily/extension.tsx`: no node types, so it is not in `SHIPPED_EXTENSIONS`), switched off in Settings
-→ Extensions like the others, which hides its sidebar row and commands and keeps its data. Its page
-there edits the areas, week cycles and numbers (`JournalSettings.tsx`, the Inspector's
-`PageSettings`). It sits beside the boards rather than on one, with a
-Day / Week / Month / Life switch (`journalNav.tsx`) at the start of each page's top bar and `JournalScreen.tsx`
-choosing the page from the route (`#/journal`, `#/journal/<day>`, `#/journal/weeks`,
-`#/journal/week/<day>`, `#/journal/months`, `#/journal/month/<day>`, `#/journal/life`; the `#/daily…`
-links from before still open). **Life** (`LifeScreen.tsx`) is a 90-year life in weeks, a row per year of
+**Journal** (`packages/journal`) — an extension with a page of its own (`Extension.pages`: a route, a
+sidebar row and a tab), switched off in Settings → Extensions like the others, which hides its sidebar
+row and commands and keeps its data. It has no node types, so the app registers it rather than
+`SHIPPED_EXTENSIONS`. Its page there edits the areas, week cycles and numbers (`JournalSettings.tsx`, the
+Inspector's `PageSettings`). It sits beside the boards rather than on one, as an open traveler's notebook
+(`Book.tsx`): two facing 110 × 210 mm pages in a cover, one page on a phone, with a bookmark each for
+Quests, Day, Week, Month and Life. `JournalScreen.tsx` chooses the sheet from the route (`#/journal`,
+`#/journal/<day>`, `week`, `week/<day>`, `weeks`, `month`, `month/<day>`, `months`, `life`, `quests`,
+`quests/archive`, `quest/<id>`; the `#/daily…` links from before still open). Turning a page (`turn.tsx`)
+draws the spread being left with snapdom and curls that picture off with the book reader's `PageCurl`;
+when it can't be drawn within 400 ms the page turns without it.
+
+Any paper between the widgets can be written on, drawn on or have a picture taped to it (`Paper.tsx`).
+That is kept per sheet in `journalSheets` (`sheets.ts`, keyed `day:<date>`, `week:<Monday>`,
+`month:<first day>`, `quest:<id>`, `life` or `quests`), apart from the sheet's own record, so a tab still
+running an older app can't drop it. Pictures and drawings are files in the asset store, a drawing as JSON
+strokes (`ink.ts`), so `usedFiles` and the server's `gc.ts` both read these records.
+
+**Quests** (`quests.ts`) share the notebook with the dated pages and nothing else: no quest shows on a day
+or in a review. `journalQuests` has a record per quest (kind, objectives, reward, state, tracked, and its
+own spread's widgets, saved as they are changed) and `journalErrands` one per errand. The contents and the
+archive are `QuestsScreen.tsx`, a quest's spread `QuestScreen.tsx`.
+
+**Life** (`LifeScreen.tsx`) is a 90-year life in weeks, a row per year of
 age and a box per week, filled in from the birthday kept in the journal's setup (`lifeWeek` in `model.ts`). The **daily page** (DARK-17) is
-a page a day: an A5 sheet built from widgets on a 2 × 12 grid (the date and week cycle, blocks of icon
+two facing pages a day, built from widgets on a grid of 2 × 12 cells a page (the date and week cycle, blocks of icon
 tasks to cross out, the day's tasks, the focus of the day, physical numbers, fasting and food photos, a
 fasting timer, a daily pick, notes), with the week across the top. The Library and Inspector edit the layout, and share
 their parts: the Inspector (DARK-21) uses the Library's `Rail` of tabs (Contents, Layout, Look, or with
 nothing selected Areas, Week, Numbers), its cards, rows and fields, and its `lb-daily-lib__*` styles; Done leaves
-the page alone to fill in or print. The **weekly review** and the **monthly review** are the same screen
-(`DailyScreen` with `kind` `review` or `month`): an A4 sheet on a 3 × 12 grid whose widgets
-(`reviewWidgets.tsx`, `monthWidgets.tsx`) are edited with the same Library and Inspector, and on a phone
-drawn as a column. Finish sets `reviewed` on the week's or the month's plan, which `WeekList.tsx` lists
+the page alone to fill in. The **weekly review** and the **monthly review** are the same screen
+(`DailyScreen` with `kind` `review` or `month`): four pages, two spreads, whose widgets
+(`reviewWidgets.tsx`, `monthWidgets.tsx`) are edited with the same Library and Inspector. Finish sets `reviewed` on the week's or the month's plan, which `WeekList.tsx` lists
 them by. Each weekly review reads the one before it: the last question's answer comes back with whether
 it was done (`answers.followed`), and an area's empty goal shows last week's next. A week belongs to the
 month its Thursday is in (`weeksOfMonth`), and the monthly review is written from its weeks: their
@@ -179,7 +193,9 @@ reviews side by side, a habit calendar, numbers by week, the rotation check, and
 of the month to come (`MonthPlan.goals`, shown on that month's weekly creative cards).
 Nothing about it is fixed in the code: the areas, the week cycles (chosen by hand each week), the numbers,
 the kinds of fast, the icon tasks, the block templates, the log lists and every layout are one `dailySetup`
-record, and `defaultSetup` is only where a vault starts. Changes made on a page wait in a draft
+record, and `defaultSetup` is only where a vault starts. The notebook's layouts are a record of their own
+(`journalLayouts`): a vault from before it shows the setup's old ones put on the new pages (`notebook.ts`),
+and the setup keeps those untouched. Changes made on a page wait in a draft
 (`layoutDraft`, in memory) until Save asks, as a calendar does about a repeating event, whether they are
 for *only this page* (a layout kept for that day alone, `withPageLayout`) or *this and all future pages*
 (`withLayoutFrom`, which also carries the changes into layouts saved for later days, field by field,
@@ -194,11 +210,10 @@ files like a board's pictures, so both clean-ups that delete unused files read t
 (`boards/deleteBoard.ts`, the server's `gc.ts`). The daily pick draws from any item source with a seed
 of the date, so every device draws the same, and files its stamps on a board through the kit's
 `ItemStamps.stamp` (`itemMarks.ts`), which the randomizer implements, so neither imports the other. The fasting timer
-(DARK-20, `daily/fasting.ts`) keeps a fast on the page of the day it was started (`DayPage.fast`, its start
+(DARK-20, `fasting.ts`) keeps a fast on the page of the day it was started (`DayPage.fast`, its start
 and end in milliseconds), and a later page shows one still running into it (`shownFast`, a week back at
 most). Its ring follows the fasting app's (github.com/caspar000/fasting-app): the zones' colours by the
-hour, a lap per goal or per day, drawn as conic gradients masked to a ring so it scales with its cell and
-prints in colour.
+hour, a lap per goal or per day, drawn as conic gradients masked to a ring so it scales with its cell.
 
 ## Nodes & extensions
 
@@ -217,7 +232,7 @@ and the user can toggle in **Settings → Extensions**:
 | **Feeds** (`@lifeboard/feeds`) | `node.feed` | YouTube channels and RSS feeds in one card, newest first, filed under categories you make: chips across the top show everything or one category. Sources, categories and what you've watched live in your vault, each a board's (DARK-14): every card on that board agrees, and another board has its own. Those from before are copied to each board with a feed card as it opens (`claimFeeds`), and a feed several boards follow is read once for all (`refresh.ts`). A video opens on YouTube in a new tab (or plays in the card) and is marked watched; its dot marks it by hand. Open cards read their sources every quarter of an hour through the server (`apps/server/src/externalText.ts`, since YouTube sends no CORS headers), which refuses any address that isn't on the internet. Each platform is a provider (`providers/registry.ts`); Reddit and X are listed as coming soon. Feeds is also a source for the randomizer (`randomizerSource.ts`): a board's feeds, or one of its categories, never one channel alone. | — |
 | **Randomizer** (`@lifeboard/randomizer`) | `node.randomizer` | A card that picks at random from whatever it is given, and waits for that until it has it: a list typed into it (double-click, one per line, anything at all) or another extension's source, such as a feed's videos or a syllabus's works (/mu/core's albums). Sources are the kit's (`registerItemSource`, `node-kit/src/itemSources.ts`), so the card never imports one and no source needs the randomizer: any extension offers lists there and any card reads them, and turning one off leaves the rest working. A source's entries can carry weights (a weighted ranking's), and then the draw goes by them. Shuffle flips the cover like a departure board, a clack per flap, longer the longer the list but never past five seconds, and the title rattles through letter tiles to the pick. Stamp what you have heard, seen or read: Liked and Disliked leave the shuffle, Unsure stays, each a dated postmark on the cover. Where a shuffle lands costs no undo entry; a stamp is an ordinary edit. A source's items are stored on the card only once stamped or given a cover. Everything stamped is also kept in the vault (`stamped.ts`, kept up from each board a randomizer is open on), each stamp on the board it was given on (DARK-14), and offered as a source on that board, a list per source and stamp: Liked on /mu/core, Unsure on /mu/core. The global lists from before (Everything I liked) are gone: a randomizer, ranking or backlog set to one is moved onto its board's list of everything stamped there, as the board opens (`scopeToBoard`). An item ranked on a Ranking Tiers card that nobody stamped is stamped Liked, under the ranking's own card key and its board, and every randomizer card on that board counts that stamp among its own (`withRankings`): out of the shuffle, on the cover, never stored on the card. An item already stamped keeps its stamp. A card drawing from a ranking leaves those stamps out (`ItemSource.ranked`): its items are ranked on purpose. Stamps are postmarks 80% of the cover. The window is square unless the card is set to another shape (`aspect`, DARK-13), and a cover still loading shows a placeholder, never the last picture. | — |
 | **Ranking Tiers** (`@lifeboard/ranking-tiers`) | `node.ranking` | The items of any source sorted into tiers you name ("Heavy rotation" to "Rarely" by default, each with a colour and an icon; Settings changes what new cards start with). What you stamped on a randomizer (Liked, Unsure, Disliked) and haven't put in a tier waits in a rank queue, newest first, with a switch per stamp for what it shows (`splitUnranked`); the never stamped wait in a rail on the left, searchable. A cover keeps its stamp wherever it moves; one nobody stamped is stamped Liked when first ranked, which the other extensions hear (`itemRanked`). Each tier takes a background, a border and an icon from its ⋯ menu (`tierLook.tsx`). The card draws as banded rows of same-size covers that wrap, or as a bookcase (`ShelfView.tsx`, DARK-14 design 1A): a shelf a tier with a brass nameplate, the queue as a record crate on top, a full shelf folding into a "+N" stack. Covers dragged or moved with the arrow keys. Any one tier is offered to the board's randomizers; with weighted shuffle on, each tier has a weight (a die, 1 to 5), its odds and a bar of its share, and the whole ranking is offered too, its entries carrying those weights. Rankings are vault data (`rankings`), each a board's (`boardId`, claimed by the board showing it when it opens); the card holds only its ranking's id. Each ranking chooses its covers' shape and stamp badges. | — |
-| **Journal** (`apps/web/src/daily`) | — | A page a day, weekly and monthly reviews, and your life in weeks, beside the boards (sidebar → Journal). Its Settings page holds the areas you rotate through, the week cycles made of them, the numbers you track and the review day. | — |
+| **Journal** (`packages/journal`) | — | A notebook beside the boards (sidebar → Journal): quests and errands, two pages a day, weekly and monthly reviews, and your life in weeks, with paper to write on, draw on and tape pictures to. Its Settings page holds the areas you rotate through, the week cycles made of them, the numbers you track and the review day. | — |
 | **Backlog** (`@lifeboard/backlog`) | `node.backlog` | Media you mean to get to, from anywhere: typed, a cover dragged from another card (the kit's `setDraggedItem`), or a whole source kept as one collection, a square stack the size of an album, listing what the source holds now. A syllabus track's card dropped on it adds its track (`ItemSource.fromShape`, the node's `drop` spec) and goes back where it was. A backlog set to Music or Film (`media`) searches online from its + (`lookup.ts`, through `NetworkBridge`, no API keys): albums in iTunes and MusicBrainz, which answer a browser themselves, and Deezer through the server's text proxy; films in Wikidata (its search matches a title in any language) with the poster from the film's Wikipedia article. MusicBrainz turns away about half its callers when busy, so it is tried up to four times, a second apart, and results show as each service answers. Each backlog is a source itself, collections opened out. Vault data (`backlogs`), each a board's (DARK-14): only cards on its board are offered it. | — |
 
 Turning an extension off removes its tools, menu entries and shortcuts; **its shapes stay on your
@@ -265,7 +280,6 @@ apps/web/                 the app (Vite + React 19 + TS strict, PWA)
   src/app/CommandPalette.tsx  ⌘K, as a view over the command registry
   src/boards/             board index, delete sequencing, first-run demo
   src/canvas/             <Board> wrapper, dotted paper, toolbar, selection toolbar, debug badge
-  src/daily/              the journal (daily page, weekly and monthly reviews): model.ts is the data and its rules, the rest the screens
   src/canvas/insertNode.ts  placing a node, + the "Add <node>" commands generated from the registry
   src/extensions.ts       the composition root — which extensions this build ships, and their toggles
   src/platform/           PlatformAdapter (the entire future Tauri port surface)
@@ -287,6 +301,7 @@ packages/syllabus/        @lifeboard/syllabus — syllabus items, tracks, Up nex
 packages/zettelkasten/    @lifeboard/zettelkasten — a Zettelkasten box: Luhmann's ids, the stack, the table layout, links and the index, the chain, the graph
 packages/feeds/           @lifeboard/feeds — YouTube and RSS feeds in a card, your own categories, a provider per platform
   src/three/               the roll: solids, physics, keyframes, the scene. Loaded on first throw only
+packages/journal/         @lifeboard/journal — the notebook: quests.ts and model.ts are the data and its rules, the rest the screens
 packages/randomizer/      @lifeboard/randomizer — the randomizer card: lists, the split-flap shuffle and its sounds, stamps
 packages/ranking-tiers/   @lifeboard/ranking-tiers — tiers for any source's items, weighted for a randomizer if you want
 packages/backlog/         @lifeboard/backlog — one card gathering media from any source, and a source itself

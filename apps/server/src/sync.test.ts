@@ -353,6 +353,15 @@ describe('board index', () => {
 		expect((await put('dailyWeeks', { '2026-11-23': { cycleId: 'w1' } })).statusCode).toBe(400)
 		expect((await put('dailyMonths', { '2026-11-01': { month: '2026-11-01', goals: {} } })).statusCode).toBe(204)
 		expect((await put('dailyMonths', { '2026-11-01': { goals: {} } })).statusCode).toBe(400)
+		// The notebook's layouts and what is on its paper.
+		expect((await put('journalLayouts', { daily: [], review: [], month: [] })).statusCode).toBe(204)
+		expect((await put('journalLayouts', null)).statusCode).toBe(204)
+		expect((await put('journalLayouts', { review: [] })).statusCode).toBe(400)
+		expect((await put('journalSheets', { 'day:2026-11-24': { sheet: 'day:2026-11-24', items: [], ink: {} } })).statusCode).toBe(204)
+		expect((await put('journalSheets', { 'day:2026-11-24': { items: [] } })).statusCode).toBe(400)
+		expect((await put('journalQuests', { q1: { questId: 'q1', title: 'Find a new flat' } })).statusCode).toBe(204)
+		expect((await put('journalQuests', { q1: { title: 'Find a new flat' } })).statusCode).toBe(400)
+		expect((await put('journalErrands', { e1: { errandId: 'e1', text: 'Buy strings' } })).statusCode).toBe(204)
 		const patch = await app.inject({
 			method: 'PATCH',
 			url: '/api/vault/settings/dailyPages',
@@ -549,6 +558,14 @@ describe('asset GC', () => {
 		expect(assets.has(photo)).toBe(true)
 		vault.setSetting('default', 'dailyPages', {})
 		expect(collectGarbage(vault, fakeRooms as unknown as Rooms, assets)).toEqual({ deleted: 1 })
+
+		// So are a notebook sheet's pictures and drawings.
+		const [taped, drawn] = [file('a picture on the paper'), file('a drawing')]
+		for (const h of [taped, drawn]) utimesSync(join(dir, 'assets', h), twoDaysAgo, twoDaysAgo)
+		vault.setSetting('default', 'journalSheets', { life: { sheet: 'life', items: [{ kind: 'photo', hash: taped }, { kind: 'text', text: 'Words' }], ink: { 1: drawn } } })
+		expect(collectGarbage(vault, fakeRooms as unknown as Rooms, assets)).toEqual({ deleted: 0 })
+		vault.setSetting('default', 'journalSheets', {})
+		expect(collectGarbage(vault, fakeRooms as unknown as Rooms, assets)).toEqual({ deleted: 2 })
 
 		// An image still uploading means nothing can be said about what is referenced.
 		const pending = { readSnapshot: () => ({ store: { a: { typeName: 'asset', props: { src: '' } } }, schema: {} }) }

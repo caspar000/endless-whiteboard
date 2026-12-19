@@ -1,3 +1,4 @@
+import { getExtensionPage } from '@lifeboard/node-kit'
 import { useCallback, useEffect, useState } from 'react'
 
 /**
@@ -28,15 +29,10 @@ export type Route =
 	| { view: 'help'; section?: string }
 	| { view: 'board'; boardId: string; seedDemo?: boolean }
 	/**
-	 * The journal: `#/journal` is today's daily page (DARK-17) and `#/journal/2026-11-24` a day's,
-	 * `#/journal/weeks` the list of weekly reviews, `#/journal/week/2026-11-23` the review of that
-	 * day's week and `#/journal/life` your life in weeks. A link to a day is worth sending. The view keeps the name it had when the daily page
-	 * was all there was.
+	 * A page an extension adds (`Extension.pages`): `#/journal` is the journal's, and everything after it
+	 * is `path`, which only the page reads. `#/journal/2026-11-24` is a day worth sending someone.
 	 */
-	| { view: 'daily'; day?: string; page?: JournalPage }
-
-/** A journal page that isn't a day's: the list of weeks or of months, one week's or month's review, or your life in weeks. */
-export type JournalPage = 'weeks' | 'week' | 'months' | 'month' | 'life'
+	| { view: 'page'; page: string; path: string }
 
 function parseHash(hash: string): Route {
 	if (hash === '#/settings') return { view: 'settings' }
@@ -54,15 +50,12 @@ function parseHash(hash: string): Route {
 	// knowing what the sections are, and an unknown one simply falls back to the overview.
 	const help = /^#\/help\/([a-z-]+)$/.exec(hash)
 	if (help) return { view: 'help', section: help[1]! }
-	if (hash === '#/journal' || hash === '#/daily') return { view: 'daily' }
-	if (hash === '#/journal/weeks' || hash === '#/journal/months' || hash === '#/journal/life') return { view: 'daily', page: hash.slice('#/journal/'.length) as 'weeks' | 'months' | 'life' }
-	const journal = /^#\/journal\/(?:(week|month)\/)?(\d{4}-\d{2}-\d{2})$/.exec(hash)
-	if (journal) return journal[1] ? { view: 'daily', day: journal[2]!, page: journal[1] as 'week' | 'month' } : { view: 'daily', day: journal[2]! }
-	// Links from when the journal was the daily page alone, which an installed app's shortcut still is.
-	const daily = /^#\/daily\/(\d{4}-\d{2}-\d{2})(\/review)?$/.exec(hash)
-	if (daily) return daily[2] ? { view: 'daily', day: daily[1]!, page: 'week' } : { view: 'daily', day: daily[1]! }
 	const match = /^#\/board\/([^?]+)(\?.*)?$/.exec(hash)
-	if (!match) return { view: 'list' }
+	if (!match) {
+		const named = /^#\/([a-z][a-z0-9-]*)(?:\/(.*))?$/.exec(hash)
+		const found = named && getExtensionPage(named[1]!)
+		return found ? { view: 'page', page: found.page.id, path: named[2] ?? '' } : { view: 'list' }
+	}
 	const boardId = decodeURIComponent(match[1]!)
 	const seedDemo = new URLSearchParams(match[2] ?? '').get('demo') === '1'
 	return seedDemo ? { view: 'board', boardId, seedDemo } : { view: 'board', boardId }
@@ -77,11 +70,7 @@ export function toHash(route: Route): string {
 			: `#/settings/${route.tab}`
 	}
 	if (route.view === 'help') return route.section ? `#/help/${route.section}` : '#/help'
-	if (route.view === 'daily') {
-		if (route.page === 'weeks' || route.page === 'months' || route.page === 'life') return `#/journal/${route.page}`
-		if (!route.day) return '#/journal'
-		return route.page ? `#/journal/${route.page}/${route.day}` : `#/journal/${route.day}`
-	}
+	if (route.view === 'page') return route.path ? `#/${route.page}/${route.path}` : `#/${route.page}`
 	const suffix = route.seedDemo ? '?demo=1' : ''
 	return `#/board/${encodeURIComponent(route.boardId)}${suffix}`
 }

@@ -1,4 +1,5 @@
-import { CalendarDays, Columns2, LayoutGrid, Plus, X } from 'lucide-react'
+import { getExtensionPage } from '@lifeboard/node-kit'
+import { Columns2, LayoutGrid, Plus, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { isSharedWithMe, type BoardMeta } from '../boards/boardIndex'
 import { BoardBadgeButton } from './boardLook/BoardBadge'
@@ -124,13 +125,13 @@ function useTabDrag(onMove: (id: string, index: number) => void, onDropBelow: (i
 
 /** What a tab's label says. */
 function tabName(tab: Tab, board: BoardMeta | null | undefined) {
-	return board ? board.name : tab.route.view === 'daily' ? 'Journal' : 'New tab'
+	return board ? board.name : tab.route.view === 'page' ? (getExtensionPage(tab.route.page)?.page.label ?? 'Page') : 'New tab'
 }
 
-/** A tab's icon: its board's colour square, or the daily page's or a New tab's glyph. */
+/** A tab's icon: its board's colour square, or the glyph of an extension's page or a New tab. */
 function TabIcon({ tab, board }: { tab: Tab; board: BoardMeta | null | undefined }) {
 	if (board) return <BoardBadgeButton board={board} className="lb-tabs__thumb" />
-	const Icon = tab.route.view === 'daily' ? CalendarDays : LayoutGrid
+	const Icon = (tab.route.view === 'page' && getExtensionPage(tab.route.page)?.page.icon) || LayoutGrid
 	return <Icon className="lb-tabs__icon" size={16} strokeWidth={1.75} aria-hidden="true" />
 }
 
@@ -139,7 +140,7 @@ function TabIcon({ tab, board }: { tab: Tab; board: BoardMeta | null | undefined
  * pinned "All Boards" label that leads home. Shown on every screen, so a board is one click away from
  * Settings or Help too; there no label is in front.
  *
- * A tab is a board, the daily page, or a New tab, which shows the home screen until a board is picked
+ * A tab is a board, an extension's page (the journal), or a New tab, which shows the home screen until a board is picked
  * there (`tabsModel.ts`). A split is one label holding its tabs side by side, as oritask's split is one
  * box the size of a tab: click a name to focus its pane.
  *

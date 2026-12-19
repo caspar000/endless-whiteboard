@@ -15,8 +15,8 @@ import { loadCardLayouts } from './app/cardLayouts'
 import { loadSkillIndex } from './app/skillIndex'
 import { loadFeeds } from './app/feeds'
 import { loadCollections } from './app/collections'
-import { loadDaily } from './daily/store'
-import { journalExtension } from './daily/extension'
+import { journalExtension } from '@lifeboard/journal'
+import { loadJournal } from './app/journal'
 import { installIconBridge } from './app/boardLook/iconBridge'
 import { installBoardEmbedView } from './canvas/boardEmbed'
 import { registerNodeCommands } from './canvas/insertNode'
@@ -35,8 +35,8 @@ import { pushVaultSetting } from './server/serverVault'
  */
 registerShippedExtensions()
 
-// The journal is the app's own: it has no node types, so the server, which reads SHIPPED_EXTENSIONS
-// for the board schema, needs nothing of it.
+// Not in SHIPPED_EXTENSIONS, which the server reads for the board schema: the journal has a page and no
+// node types.
 registerExtension(journalExtension)
 
 // The board icons, lent to extensions (a skill node wears one). Installed before anything renders.
@@ -77,7 +77,7 @@ loadCardLayouts()
 loadSkillIndex()
 loadFeeds()
 loadCollections()
-loadDaily()
+loadJournal()
 
 /*
  * The user's keymap, over the defaults the table declares.

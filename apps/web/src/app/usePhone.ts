@@ -1,19 +1,6 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect } from 'react'
 
-/** Where the phone layout starts (docs/mobile-plan.md); styles.css uses the same width. */
-export const PHONE_QUERY = '(max-width: 767px)'
-
-/** Whether the window is phone-sized, live. */
-export function usePhone(): boolean {
-	return useSyncExternalStore(
-		(onChange) => {
-			const query = window.matchMedia(PHONE_QUERY)
-			query.addEventListener('change', onChange)
-			return () => query.removeEventListener('change', onChange)
-		},
-		() => window.matchMedia(PHONE_QUERY).matches
-	)
-}
+export { PHONE_QUERY, usePhone } from '@lifeboard/node-kit'
 
 /**
  * Keeps `--lb-keyboard` on the document at how much of the window the on-screen keyboard covers, so a

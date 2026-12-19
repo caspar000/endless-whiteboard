@@ -72,6 +72,7 @@ export {
 	type ShapeCreateContext,
 } from './hooks'
 export { boardIdOf, setBoardOf } from './boards'
+export { getResolvedTheme, useResolvedTheme, type ResolvedTheme } from './theme'
 
 // The user's keymap, layered over the table's defaults. `Command.kbd` is the default; this decides
 // what a key actually does, and is the only place a chord becomes a command id.
@@ -221,7 +222,10 @@ export {
 	extensionClipboardHooks,
 	fileImportFor,
 	getExtension,
+	getExtensionFiles,
+	getExtensionPage,
 	getExtensions,
+	getVisibleExtensionPages,
 	getTextExtensions,
 	getVisibleCanvasOverlays,
 	isShapeHiddenByExtension,
@@ -229,6 +233,8 @@ export {
 	subscribeToCanvasOverlays,
 	type CanvasOverlay,
 	type Extension,
+	type ExtensionPage,
+	type ExtensionPageProps,
 	type ContentImport,
 	type ContentImportContext,
 	type FileImport,
@@ -265,6 +271,9 @@ export {
 	emptyPropsMigrations,
 } from './migrations'
 export { NodeEditorPopover } from './NodeEditorPopover'
+export { ImageLightbox } from './ImageLightbox'
+export { PHONE_QUERY, usePhone } from './usePhone'
+export { PageCurl, type CurlSettings } from './PageCurl'
 // The one way a node hosts its property/collection strips — see the component's doc comment.
 export { NodeStrips } from './NodeStrips'
 

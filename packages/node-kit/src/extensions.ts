@@ -8,6 +8,8 @@ import {
 	type TLContent,
 	type TLShape,
 } from '@lifeboard/canvas'
+import type { LucideIcon } from 'lucide-react'
+import type { BoardSummary } from './boardBridge'
 import type { BoardKind } from './boardKinds'
 import { registerQuery, type NamedQuery } from './collections/namedQueries'
 import {
@@ -138,6 +140,39 @@ export interface CanvasOverlay {
 }
 
 /**
+ * A page an extension adds to the app, beside the boards: the journal is one. The app gives it an
+ * address (`#/<id>` and everything below it), a row in the sidebar and a tab, and draws `Component`
+ * there. Where in itself the page is (a day, a quest) is the rest of the address, which only the page
+ * reads and writes.
+ */
+export interface ExtensionPage {
+	/**
+	 * The first part of its address, and how its tab is saved, so it is public and lasting: `journal`
+	 * answers `#/journal`. Lowercase letters, digits and dashes.
+	 */
+	id: string
+	/** Its name in the sidebar and on its tab. */
+	label: string
+	icon: LucideIcon
+	/** First parts of addresses it had before, which still open it. */
+	aliases?: readonly string[]
+	/** What its sidebar row counts, as the boards' rows count boards. */
+	count?: () => number | string
+	/** The page itself. Wrap it in `lazy`: the app shows "Loading…" until it arrives. */
+	Component: ComponentType<ExtensionPageProps>
+}
+
+export interface ExtensionPageProps {
+	/** The address below the page's own, without the first slash: `week/2026-11-23`, or '' at its start. */
+	path: string
+	/** Goes to another place in the page, in the same tab. */
+	onNavigate: (path: string) => void
+	/** The boards the person has, for a page that names one. */
+	boards: readonly BoardSummary[]
+	onOpenBoard: (boardId: string) => void
+}
+
+/**
  * An extension is a named bag of contributions the app composes at startup — today that means node
  * definitions; later contribution kinds (store migrations, text-editor extensions, expression
  * functions) are added as optional fields, so existing extensions keep compiling.
@@ -214,6 +249,18 @@ export interface Extension {
 	 * async, and cannot re-enter each other.
 	 */
 	hooks?: BoardHooks
+	/**
+	 * Pages of its own, beside the boards: see {@link ExtensionPage}. Switched off, its row and commands
+	 * go, and a link to it says the extension is off.
+	 */
+	pages?: readonly ExtensionPage[]
+	/**
+	 * The asset files this extension's vault data uses, as hashes, for an extension that keeps pictures
+	 * outside any board. The app sends them to the server and keeps them when it deletes files nothing
+	 * uses, whether or not the extension is on. Read reactively, so read it from the stores' atoms. The
+	 * server does its own clean-up: a new kind of record has to be added to its `gc.ts` too.
+	 */
+	usedFiles?: () => Iterable<string>
 	/** Actions offered on a shape's context menu. Gated by enablement when the menu opens. */
 	actions?: readonly ShapeAction[]
 	/**
@@ -391,6 +438,25 @@ export interface TextExtensionContext {
 /** Every registered extension's text-editor additions, for a board's text options (see `textExtensions`). */
 export function getTextExtensions(context: TextExtensionContext): TipTapExtensions {
 	return [...extensions.values()].flatMap((ext) => ext.textExtensions?.(context) ?? [])
+}
+
+/** The page an address's first part names, by its id or an old one, whether or not its extension is on. */
+export function getExtensionPage(segment: string): { page: ExtensionPage; extension: Extension } | undefined {
+	for (const extension of extensions.values()) {
+		const page = extension.pages?.find((p) => p.id === segment || p.aliases?.includes(segment))
+		if (page) return { page, extension }
+	}
+	return undefined
+}
+
+/** The pages of the extensions that are on, in registration order. */
+export function getVisibleExtensionPages(): ExtensionPage[] {
+	return [...extensions.values()].filter((ext) => ext.pages?.length && isExtensionEnabled(ext.id)).flatMap((ext) => [...ext.pages!])
+}
+
+/** Every file the extensions' own data uses (`Extension.usedFiles`), switched-off ones' included. */
+export function getExtensionFiles(): Set<string> {
+	return new Set([...extensions.values()].flatMap((ext) => [...(ext.usedFiles?.() ?? [])]))
 }
 
 /** Registration order, which is also toolbar order for their nodes. */

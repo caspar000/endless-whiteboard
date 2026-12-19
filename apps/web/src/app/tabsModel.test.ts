@@ -23,6 +23,7 @@ import {
 } from './tabsModel'
 
 const board = (boardId: string) => ({ view: 'board' as const, boardId })
+const journal = (path = '') => ({ view: 'page' as const, page: 'journal', path })
 
 /** Tabs `a`, `b`, `c` on boards A, B, C, with `b` active. */
 const three: TabsState = {
@@ -40,7 +41,7 @@ const routes = (state: TabsState) => state.tabs.map((tab) => tab.route)
 describe('parseTabs', () => {
 	it('reads the old list of board ids', () => {
 		const state = parseTabs(JSON.stringify(['A', 'daily', 'B', 'A']))
-		expect(routes(state)).toEqual([board('A'), { view: 'daily' }, board('B')])
+		expect(routes(state)).toEqual([board('A'), journal(), board('B')])
 		expect(state.activeId).toBeNull()
 	})
 
@@ -56,14 +57,14 @@ describe('parseTabs', () => {
 
 	it('opens a tab saved on the old weekly review on its week', () => {
 		const raw = JSON.stringify({ tabs: [{ id: 'd', route: { view: 'daily', day: '2026-11-29', review: true } }], activeId: 'd' })
-		expect(parseTabs(raw).tabs[0]!.route).toEqual({ view: 'daily', day: '2026-11-29', page: 'week' })
+		expect(parseTabs(raw).tabs[0]!.route).toEqual(journal('week/2026-11-29'))
 	})
 
 	it('keeps a tab on a month’s review or on the list of months', () => {
 		// The journal has one tab, so each is read on its own.
 		const read = (route: object) => parseTabs(JSON.stringify({ tabs: [{ id: 'j', route }], activeId: 'j' })).tabs[0]!.route
-		expect(read({ view: 'daily', day: '2026-12-01', page: 'month' })).toEqual({ view: 'daily', day: '2026-12-01', page: 'month' })
-		expect(read({ view: 'daily', page: 'months' })).toEqual({ view: 'daily', page: 'months' })
+		expect(read({ view: 'daily', day: '2026-12-01', page: 'month' })).toEqual(journal('month/2026-12-01'))
+		expect(read({ view: 'daily', page: 'months' })).toEqual(journal('months'))
 	})
 
 	it('falls back to no tabs', () => {
@@ -102,9 +103,9 @@ describe('followRoute', () => {
 	})
 
 	it('closes a New tab that picks the journal open elsewhere', () => {
-		const withDaily = openTab(three, { view: 'daily' }, { id: 'j' })
+		const withDaily = openTab(three, journal(), { id: 'j' })
 		const withNew = openTab(withDaily, { view: 'list' }, { id: 'n' })
-		const state = followRoute(withNew, { view: 'daily', day: '2026-12-01' })
+		const state = followRoute(withNew, journal('2026-12-01'))
 		expect(state.tabs.map((tab) => tab.id)).toEqual(['a', 'b', 'c', 'j'])
 		expect(state.activeId).toBe('j')
 	})
@@ -123,10 +124,10 @@ describe('followRoute', () => {
 	})
 
 	it('remembers the page the journal was on', () => {
-		const daily = followRoute(three, { view: 'daily', day: '2026-11-24' })
-		const again = followRoute(daily, { view: 'daily', day: '2026-11-25', page: 'week' })
+		const daily = followRoute(three, journal('2026-11-24'))
+		const again = followRoute(daily, journal('week/2026-11-25'))
 		expect(again.tabs).toHaveLength(4)
-		expect(again.tabs.at(-1)!.route).toEqual({ view: 'daily', day: '2026-11-25', page: 'week' })
+		expect(again.tabs.at(-1)!.route).toEqual(journal('week/2026-11-25'))
 	})
 })
 
@@ -255,8 +256,8 @@ describe('splits', () => {
 		expect(state.activeId).toBe('b2')
 		expect(routes(state)).toEqual([board('A'), board('B'), board('B'), board('C')])
 		// The journal beside its own tab stays as it is.
-		const daily = openTab(three, { view: 'daily' }, { id: 'j' })
-		expect(openBeside(daily, 'j', { view: 'daily' })).toBe(daily)
+		const daily = openTab(three, journal(), { id: 'j' })
+		expect(openBeside(daily, 'j', journal())).toBe(daily)
 	})
 
 	it('duplicates a tab next to it, or beside it in a split', () => {

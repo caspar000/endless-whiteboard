@@ -1,5 +1,5 @@
 import { PageSettings, type PageTab } from './Inspector'
-import { useJournalData } from './journalNav'
+import { useJournalData } from './journalData'
 import './daily.css'
 
 const SECTIONS: { tab: PageTab; title: string }[] = [

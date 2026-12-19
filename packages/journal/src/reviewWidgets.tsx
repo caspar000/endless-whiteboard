@@ -93,7 +93,7 @@ function NextWeek({ widget }: { widget: Widget }) {
 								{c.name}
 							</button>
 						))}
-						<a className="lb-daily-chip lb-daily-noprint" href={JOURNAL_SETTINGS_HASH} title="Edit areas and cycles">
+						<a className="lb-daily-chip" href={JOURNAL_SETTINGS_HASH} title="Edit areas and cycles">
 							{setup.cycles.length ? 'Edit…' : 'Add cycles…'}
 						</a>
 					</div>
@@ -229,17 +229,17 @@ function WeeklyTasks({ widget }: { widget: Widget }) {
 								</option>
 							))}
 						</select>
-						<button type="button" className="lb-daily-iconbtn lb-daily-check__remove lb-daily-noprint" aria-label={`Remove ${t.text}`} onClick={() => set((list) => list.filter((x) => x.id !== t.id))}>
+						<button type="button" className="lb-daily-iconbtn lb-daily-check__remove" aria-label={`Remove ${t.text}`} onClick={() => set((list) => list.filter((x) => x.id !== t.id))}>
 							<X size={12} aria-hidden="true" />
 						</button>
 					</li>
 				))}
 			</ul>
-			<div className="lb-daily-addrow lb-daily-noprint">
+			<div className="lb-daily-addrow">
 				<input className="lb-daily-input" placeholder="New weekly task, press Enter" aria-label="New weekly task" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
 			</div>
 			{(left.length > 0 || stale.length > 0) && (
-				<div className="lb-review-left lb-daily-noprint">
+				<div className="lb-review-left">
 					<span className="lb-daily-label">Left over · keep it for next week, or drop it</span>
 					<ul>
 						{left.map((t) => (
@@ -311,7 +311,7 @@ function Logs({ widget }: { widget: Widget }) {
 												<input type="checkbox" checked={!!row.done} onChange={() => set(list.id, (r) => r.map((x) => (x.id === row.id ? { ...x, done: !x.done } : x)))} /> Done
 											</label>
 										)}
-										<button type="button" className="lb-daily-iconbtn lb-daily-noprint" aria-label={`Remove ${row.title}`} onClick={() => set(list.id, (r) => r.filter((x) => x.id !== row.id))}>
+										<button type="button" className="lb-daily-iconbtn" aria-label={`Remove ${row.title}`} onClick={() => set(list.id, (r) => r.filter((x) => x.id !== row.id))}>
 											<X size={11} aria-hidden="true" />
 										</button>
 									</li>
@@ -330,7 +330,7 @@ function LogAdd({ name, onAdd }: { name: string; onAdd: (title: string) => void 
 	const [text, setText] = useState('')
 	return (
 		<input
-			className="lb-daily-input lb-daily-noprint"
+			className="lb-daily-input"
 			placeholder={`Add to ${name}, press Enter`}
 			aria-label={`Add to ${name}`}
 			value={text}

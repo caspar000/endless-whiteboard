@@ -32,6 +32,8 @@
 	"dependencies": {
 		"@lifeboard/canvas": "workspace:*",
 		"@lifeboard/node-kit": "workspace:*",
+		"@fontsource-variable/literata": "5.3.0",
+		"@zumer/snapdom": "2.23.1",
 		"lucide-react": "^1.28.0"
 	}
 }

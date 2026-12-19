@@ -29,7 +29,7 @@ import {
 import { useId, useState, type ReactNode } from 'react'
 import type { BoardSummary } from '@lifeboard/node-kit'
 import { move } from './fields'
-import { Arrows, BadgeTag, ChecklistEditor, PrintPreview, Rail, Sec, Square, Strip, TaskTile, WIDGET_ICONS, widgetName, type RailTab } from './Library'
+import { Arrows, BadgeTag, ChecklistEditor, Rail, Sec, Square, Strip, TaskTile, WIDGET_ICONS, widgetName, type RailTab } from './Library'
 import { placeOf, templateSummary, widgetTone } from './libraryParts'
 import {
 	DAILY_WIDGETS,
@@ -450,7 +450,7 @@ function TemplateCard({
 	)
 }
 
-/** A block's icon tasks in their print order, and the ones not in it to add. */
+/** A block's icon tasks in order, and the ones not in it to add. */
 function IconTasksSection({ setup, contents, onChange }: { setup: DailySetup; contents: BlockContents; onChange: (contents: BlockContents) => void }) {
 	const [adding, setAdding] = useState(false)
 	const { iconTaskIds, items } = contents
@@ -645,10 +645,9 @@ function LookSection({ setup, widget, onChange, set }: { setup: DailySetup; widg
 							{side(widget.config.iconCols, 'column', (iconCols) => set({ iconCols }))}
 						</div>
 						<p className="lb-daily-lib__hint lb-daily-insp__hint">The icons grow or shrink to fill the grid. The checklist takes the room under it.</p>
-						<PrintPreview setup={setup} name={title} contents={widget.config.contents ?? template ?? { iconTaskIds: [], items: [] }} grid={{ rows: widget.config.iconRows, cols: widget.config.iconCols }} heading={!widget.config.hideTitle} />
 					</section>
 					<section className="lb-daily-lib__sec" aria-label="Heading">
-						<SwitchRow label="Show the heading" desc="Prints the name above the icons." checked={!widget.config.hideTitle} onChange={(shown) => set({ hideTitle: !shown })} />
+						<SwitchRow label="Show the heading" desc="The name above the icons." checked={!widget.config.hideTitle} onChange={(shown) => set({ hideTitle: !shown })} />
 					</section>
 				</>
 			)}

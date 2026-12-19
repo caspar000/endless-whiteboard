@@ -4,4 +4,4 @@
  */
 export { journalExtension } from './extension'
 export { defaultSetup } from './model'
-export { dailyMonths, dailyPages, dailySetup, dailyWeeks } from './store'
+export { dailyMonths, dailyPages, dailySetup, dailyWeeks, journalLayouts } from './store'

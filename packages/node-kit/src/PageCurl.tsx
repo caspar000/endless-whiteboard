@@ -1,6 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { curlRadius, drawAngledCurl } from './curl'
-import type { ReaderSettings } from './settings'
+
+/** How a page turns. The book reader's settings have these, and more. */
+export interface CurlSettings {
+	turnMs: number
+	/** How far the fold leans, in degrees. */
+	curlAngle: number
+	/** How tight the roll is, as a percentage of the page's width. */
+	curlRadius: number
+	pageShadow: boolean
+}
 
 /**
  * The page you are leaving, curling off the screen.
@@ -32,7 +41,7 @@ export function PageCurl({
 	height: number
 	back: boolean
 	paper: string
-	settings: ReaderSettings
+	settings: CurlSettings
 	onDone(): void
 }) {
 	const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -72,11 +81,7 @@ export function PageCurl({
 		let frame = 0
 		let start = 0
 
-		const step = (now: number) => {
-			if (!start) start = now
-			// Eased so the sheet leaves briskly and settles, rather than travelling at one speed.
-			const linear = Math.min(1, (now - start) / duration)
-			const progress = 1 - Math.pow(1 - linear, 3)
+		const draw = (progress: number) =>
 			drawAngledCurl(
 				ctx,
 				straighten,
@@ -89,6 +94,14 @@ export function PageCurl({
 				progress,
 				options
 			)
+
+		// Flat over the page at once, so the next one isn't seen before the turn begins.
+		draw(0)
+		const step = (now: number) => {
+			if (!start) start = now
+			// Eased so the sheet leaves briskly and settles, rather than travelling at one speed.
+			const linear = Math.min(1, (now - start) / duration)
+			draw(1 - Math.pow(1 - linear, 3))
 			if (linear < 1) frame = requestAnimationFrame(step)
 			else onDoneRef.current()
 		}
@@ -96,5 +109,5 @@ export function PageCurl({
 		return () => cancelAnimationFrame(frame)
 	}, [texture, textureWidth, textureHeight, width, height, back, paper, settings])
 
-	return <canvas className="lb-reader__curl" ref={canvasRef} style={{ width, height }} aria-hidden />
+	return <canvas className="lb-page-curl" ref={canvasRef} style={{ width, height }} aria-hidden />
 }

@@ -37,7 +37,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { CatalogueIcon, InlineIconPicker } from './icons'
 import { move } from './fields'
-import { WIDGET_GROUPS, previewColumns, repeats, templateBadge, templateSummary, templatesWith, toggleIconTask, toneOf, type Badge, type Tone } from './libraryParts'
+import { WIDGET_GROUPS, repeats, templateBadge, templateSummary, templatesWith, toggleIconTask, toneOf, type Badge, type Tone } from './libraryParts'
 import { newId, withoutTemplate, type BlockContents, type BlockTemplate, type DailySetup, type IconTask, type PageKind, type TaskText, type Widget, type WidgetType } from './model'
 import { updateSetup } from './store'
 import { WIDGET_NAMES } from './widgets'
@@ -590,53 +590,6 @@ export function Sec({ title, count, children }: { title: string; count?: ReactNo
 	)
 }
 
-/**
- * The block as it prints: ink on paper, one column wide. A block in the Inspector passes its own icon
- * grid, rows and columns as the page lays them out, and whether its heading shows.
- */
-export function PrintPreview({
-	setup,
-	name,
-	contents,
-	grid = {},
-	heading = true,
-}: {
-	setup: DailySetup
-	name: string
-	contents: BlockContents
-	grid?: { rows?: number; cols?: number }
-	heading?: boolean
-}) {
-	const tasks = contents.iconTaskIds.flatMap((id) => setup.iconTasks.find((t) => t.id === id) ?? [])
-	const cols = previewColumns(tasks.length, grid)
-	return (
-		<div className="lb-daily-lib__print" aria-label="Print preview">
-			{heading && <span className="lb-daily-lib__ptitle">{name.trim() || 'Untitled template'}</span>}
-			{tasks.length > 0 && (
-				<span className="lb-daily-lib__ptiles" style={cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}>
-					{tasks.map((t) => (
-						<span key={t.id} className="lb-daily-lib__ptile">
-							<span className="lb-daily-lib__pico">{t.icon ? <CatalogueIcon name={t.icon} size={20} strokeWidth={1.6} /> : t.name.slice(0, 1).toUpperCase()}</span>
-							<span className="lb-daily-lib__plab">{t.name}</span>
-						</span>
-					))}
-				</span>
-			)}
-			{contents.items.length > 0 && (
-				<span className="lb-daily-lib__pchecks">
-					{contents.items.map((item) => (
-						<span key={item.id} className="lb-daily-lib__pcheck">
-							<span className="lb-daily-lib__pbox" />
-							<span>{item.text}</span>
-						</span>
-					))}
-				</span>
-			)}
-			{!tasks.length && !contents.items.length && <span className="lb-daily-lib__pempty">Nothing to print yet</span>}
-		</div>
-	)
-}
-
 /** A delete that asks first, set apart at the end of an editor. */
 function DangerZone({ idle, question, consequence, confirmLabel, onDelete }: { idle: string; question: string; consequence: string; confirmLabel: string; onDelete: () => void }) {
 	const [confirming, setConfirming] = useState(false)
@@ -697,10 +650,6 @@ function TemplateEditor({ setup, widgets, id, onDeleted }: { setup: DailySetup; 
 					<p className="lb-daily-lib__hint">Edits change every block that follows it.</p>
 				</div>
 			</div>
-			<Sec title="Print preview">
-				<PrintPreview setup={setup} name={template.name} contents={template} />
-				<p className="lb-daily-lib__hint">As it prints on the A5 page, one column wide.</p>
-			</Sec>
 			<Sec title="Icon tasks" count={`${included.length} of ${setup.iconTasks.length}`}>
 				{setup.iconTasks.length ? (
 					<>
@@ -723,7 +672,7 @@ function TemplateEditor({ setup, widgets, id, onDeleted }: { setup: DailySetup; 
 				)}
 				{included.length > 0 && (
 					<>
-						<span className="lb-daily-lib__sublabel">Print order</span>
+						<span className="lb-daily-lib__sublabel">Order</span>
 						<ol className="lb-daily-lib__order">
 							{included.map((t, i) => (
 								<li key={t.id} className="lb-daily-lib__orow">
@@ -755,7 +704,7 @@ function TemplateEditor({ setup, widgets, id, onDeleted }: { setup: DailySetup; 
 					idBase={`lb-daily-new-${template.id}`}
 					items={template.items}
 					onChange={setItems}
-					empty="No checklist items. Add one to print a short checklist under the tiles."
+					empty="No checklist items. Add one, and it shows under the tiles."
 				/>
 			</Sec>
 			<DangerZone
@@ -886,7 +835,7 @@ function IconTaskEditor({ setup, id, onDeleted, onOpenTemplate }: { setup: Daily
 			</div>
 			<Sec title="Icon">
 				<InlineIconPicker value={task.icon} onPick={(name) => update({ icon: name ?? '' })} />
-				<p className="lb-daily-lib__hint">The tile prints in black line on every block that uses it. With no icon it shows the name’s first letter.</p>
+				<p className="lb-daily-lib__hint">Every block that uses it shows the tile. With no icon it shows the name’s first letter.</p>
 			</Sec>
 			<Sec title="Used in" count={uses.length}>
 				{uses.length ? (

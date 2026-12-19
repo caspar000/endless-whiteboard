@@ -2,6 +2,7 @@
 import { ChevronLeft, ChevronRight, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FoliateLocation, View } from 'foliate-js/view.js'
+import { PageCurl } from '@lifeboard/node-kit'
 import {
 	captureEpubPage,
 	createEpubPageCaptureCache,
@@ -9,7 +10,6 @@ import {
 } from './epubPageCapture'
 import { openBook } from '../openBook'
 import { FootnotePopover, type NoteAnchor } from './FootnotePopover'
-import { PageCurl } from './PageCurl'
 import { paintPage, visibleWindow, type PaintedPage } from './paintPage'
 import { ReaderFooter } from './ReaderFooter'
 import { fontFaceCss, fontStack } from './fonts'

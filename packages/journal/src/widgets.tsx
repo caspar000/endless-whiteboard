@@ -145,7 +145,7 @@ function HeaderWidget() {
 							{WEEKDAY_LETTERS[i]}
 						</button>
 					))}
-					<button type="button" className="lb-daily-chip lb-daily-noprint" onClick={() => openReview(reviewDay)} title="Open the weekly review">
+					<button type="button" className="lb-daily-chip" onClick={() => openReview(reviewDay)} title="Open the weekly review">
 						<CalendarDays size={12} aria-hidden="true" /> Review
 					</button>
 				</div>
@@ -157,12 +157,12 @@ function HeaderWidget() {
 							<strong style={{ color: area.color }}>{area.name.toUpperCase()}</strong>
 						</>
 					)}
-					<button type="button" className="lb-daily-iconbtn lb-daily-noprint" aria-label="Change today's focus" title="Change today's focus" onClick={() => setChoosing(!choosing)}>
+					<button type="button" className="lb-daily-iconbtn" aria-label="Change today's focus" title="Change today's focus" onClick={() => setChoosing(!choosing)}>
 						<Pencil size={12} aria-hidden="true" />
 					</button>
 				</p>
 				{choosing && (
-					<div className="lb-daily-chips lb-daily-noprint" role="group" aria-label="Today's focus">
+					<div className="lb-daily-chips" role="group" aria-label="Today's focus">
 						{setup.areas.map((a) => (
 							<button
 								key={a.id}
@@ -299,7 +299,7 @@ function Check({ done, text, onToggle, extra, onRemove }: { done: boolean; text:
 			</label>
 			{extra}
 			{onRemove && (
-				<button type="button" className="lb-daily-iconbtn lb-daily-check__remove lb-daily-noprint" aria-label={`Remove ${text}`} onClick={onRemove}>
+				<button type="button" className="lb-daily-iconbtn lb-daily-check__remove" aria-label={`Remove ${text}`} onClick={onRemove}>
 					<X size={12} aria-hidden="true" />
 				</button>
 			)}
@@ -354,7 +354,7 @@ function AddRow({ placeholder, onAdd }: { placeholder: string; onAdd: (text: str
 		setText('')
 	}
 	return (
-		<div className="lb-daily-addrow lb-daily-noprint">
+		<div className="lb-daily-addrow">
 			<input
 				className="lb-daily-input"
 				placeholder={placeholder}
@@ -497,7 +497,7 @@ function PhysicalWidget({ widget }: { widget: Widget }) {
 						Food log <span className="lb-daily-faint">{page.food.length ? `${page.food.length} photo${page.food.length === 1 ? '' : 's'}` : ''}</span>
 					</span>
 					<div className="lb-daily-food__row">
-						<button type="button" className="lb-daily-food__add lb-daily-noprint" aria-label="Add a food photo" title="Take or choose a photo" disabled={saving} onClick={() => camera.current?.click()}>
+						<button type="button" className="lb-daily-food__add" aria-label="Add a food photo" title="Take or choose a photo" disabled={saving} onClick={() => camera.current?.click()}>
 							<Camera size={16} aria-hidden="true" />
 						</button>
 						<input
@@ -517,7 +517,7 @@ function PhysicalWidget({ widget }: { widget: Widget }) {
 						))}
 					</div>
 					{refused && (
-						<p className="lb-daily-empty lb-daily-noprint" role="status">
+						<p className="lb-daily-empty" role="status">
 							{refused}
 						</p>
 					)}
@@ -542,7 +542,7 @@ function FoodPhoto({ hash, at, onRemove }: { hash: string; at: string; onRemove:
 			)}
 			{open && url && <ImageLightbox image={{ src: url, alt }} onClose={() => setOpen(false)} />}
 			<figcaption>{at}</figcaption>
-			<button type="button" className="lb-daily-food__remove lb-daily-noprint" aria-label={`Remove the photo from ${at}`} onClick={onRemove}>
+			<button type="button" className="lb-daily-food__remove" aria-label={`Remove the photo from ${at}`} onClick={onRemove}>
 				<X size={10} aria-hidden="true" />
 			</button>
 		</figure>
@@ -677,7 +677,7 @@ function PickWidget({ widget }: { widget: Widget }) {
 						value={pick.impression}
 						onChange={(e) => setPick({ ...pick, impression: e.target.value })}
 					/>
-					<div className="lb-daily-pick__foot lb-daily-noprint">
+					<div className="lb-daily-pick__foot">
 						<button type="button" className="lb-daily-linkbtn" onClick={another} disabled={entries.length < 2}>
 							<Shuffle size={12} aria-hidden="true" /> Another one
 						</button>
@@ -717,7 +717,7 @@ export function PickSearch({
 	const words = foldText(query).split(' ').filter(Boolean)
 	const found = words.length ? entries.filter((e) => words.every((w) => foldText(`${e.title} ${e.creator} ${e.year}`).includes(w))) : []
 	return (
-		<div className="lb-daily-picksearch lb-daily-noprint">
+		<div className="lb-daily-picksearch">
 			<div className="lb-daily-addrow">
 				<input
 					className="lb-daily-input"
@@ -828,7 +828,7 @@ function ReviewLinkWidget() {
 					{WEEKDAYS[setup.reviewDay]!.slice(0, 3)} {shortDay(reviewDay)} · {when}
 				</span>
 			</span>
-			<ArrowRight size={14} aria-hidden="true" className="lb-daily-noprint" />
+			<ArrowRight size={14} aria-hidden="true" />
 		</button>
 	)
 }

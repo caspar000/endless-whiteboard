@@ -10135,7 +10135,7 @@ button.lb-props__eye:hover {
  * The curling sheet. It sits over the page area and paints only the sheet being turned — the page
  * being turned *to* is the real element beneath, showing through everywhere the sheet has left.
  */
-.lb-reader__curl {
+.lb-page-curl {
 	position: absolute;
 	z-index: 2;
 	top: 0;

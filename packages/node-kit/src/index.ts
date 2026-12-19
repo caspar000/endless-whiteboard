@@ -272,6 +272,7 @@ export {
 export { NodeEditorPopover } from './NodeEditorPopover'
 export { ImageLightbox } from './ImageLightbox'
 export { PHONE_QUERY, usePhone } from './usePhone'
+export { PageCurl, type CurlSettings } from './PageCurl'
 // The one way a node hosts its property/collection strips — see the component's doc comment.
 export { NodeStrips } from './NodeStrips'
 

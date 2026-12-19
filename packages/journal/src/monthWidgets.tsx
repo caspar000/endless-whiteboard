@@ -153,7 +153,7 @@ function Weeks({ widget }: { widget: Widget }) {
 	const reviewed = weeks.filter((w) => plans[w]?.reviewed).length
 	return (
 		<Block title={widgetTitle(widget, setup.templates)} meta={`${reviewed} of ${weeks.length} reviewed · a week opens its review`}>
-			<ol className="lb-month-weeks" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
+			<ol className="lb-month-weeks">
 				{weeks.map((week) => {
 					const plan = plans[week]
 					const state = reviewState(plan, week, now)

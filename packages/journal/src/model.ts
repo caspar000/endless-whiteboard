@@ -145,6 +145,11 @@ export function addYears(day: Day, n: number): Day {
 	return dayOf(new Date(date.getFullYear() + n, date.getMonth(), date.getDate(), 12))
 }
 
+/** A day's number in its year, from 1. */
+export function dayOfYear(day: Day): number {
+	return daysBetween(`${day.slice(0, 4)}-01-01`, day) + 1
+}
+
 /** Whole days from `from` to `to`. */
 export function daysBetween(from: Day, to: Day): number {
 	return Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000)
@@ -297,7 +302,7 @@ export type ReviewWidgetType = (typeof REVIEW_WIDGETS)[number]
 export type MonthWidgetType = (typeof MONTH_WIDGETS)[number]
 export type WidgetType = DailyWidgetType | ReviewWidgetType | MonthWidgetType
 
-/** The journal's three pages that are built from widgets. */
+/** The journal's pages that are built from widgets. */
 export type PageKind = 'daily' | 'review' | 'month'
 export const PAGE_WIDGET_TYPES: Record<PageKind, readonly WidgetType[]> = { daily: DAILY_WIDGETS, review: REVIEW_WIDGETS, month: MONTH_WIDGETS }
 
@@ -403,11 +408,22 @@ export interface DailySetup {
 	birthday?: Day
 }
 
-/** The daily page: an A5 sheet, two columns of twelve rows. */
+/** The grids layouts were made on before the notebook: an A5 day, and an A4 review on its side. */
 export const DAILY_GRID = { cols: 2, rows: 12 } as const
-/** The weekly and the monthly review: an A4 sheet on its side, three columns of twelve rows. */
 export const REVIEW_GRID = { cols: 3, rows: 12 } as const
-export const PAGE_GRID: Record<PageKind, { cols: number; rows: number }> = { daily: DAILY_GRID, review: REVIEW_GRID, month: REVIEW_GRID }
+
+/** A notebook page: two columns of twelve rows. */
+export const PAGE_COLS = 2
+/** One grid over all of a sheet's pages, side by side: two pages for a day, four for a review. */
+export const PAGE_GRID: Record<PageKind, Grid> = {
+	daily: { cols: 4, rows: 12, page: PAGE_COLS },
+	review: { cols: 8, rows: 12, page: PAGE_COLS },
+	month: { cols: 8, rows: 12, page: PAGE_COLS },
+}
+/** How many pages a sheet has. */
+export const pagesOf = (kind: PageKind): number => PAGE_GRID[kind].cols / PAGE_COLS
+/** Which of them a widget is on, counted from 0. */
+export const pageAt = (widget: Pick<Widget, 'col'>): number => Math.floor(widget.col / PAGE_COLS)
 
 /* ------------------------------------------------------------------------------------ day pages */
 
@@ -657,16 +673,34 @@ const onPage = (widgets: Widget[], kind: PageKind): Widget[] => widgets.filter((
 /** The layout the days to come have: the last one made from a day on. */
 const newest = (layouts: readonly DailyLayout[]): Widget[] => layouts.filter((l) => !l.only).at(-1)?.widgets ?? []
 
+function readLayouts(raw: unknown, kind: PageKind): DailyLayout[] {
+	return arr(raw)
+		.map((l) => obj(l))
+		.filter((l) => isDay(l.from))
+		.map((l): DailyLayout => ({ from: l.from as Day, widgets: onPage(list(l.widgets, readWidget), kind), ...(l.only === true ? { only: true as const } : {}) }))
+		.sort((a, b) => a.from.localeCompare(b.from))
+}
+
+/**
+ * The notebook's layouts, on `PAGE_GRID`. They have a record of their own beside the setup: a device
+ * still on the version before the notebook reads and saves the setup's, which are on the old grids.
+ */
+export interface JournalLayouts {
+	daily: DailyLayout[]
+	review: DailyLayout[]
+	month: DailyLayout[]
+}
+
+export function readJournalLayouts(raw: unknown): JournalLayouts | null {
+	const r = obj(raw)
+	if (!Array.isArray(r.daily)) return null
+	return { daily: readLayouts(r.daily, 'daily'), review: readLayouts(r.review, 'review'), month: readLayouts(r.month, 'month') }
+}
+
 /** A stored setup, with whatever doesn't read left out. `null` when there is none. */
 export function readSetup(raw: unknown): DailySetup | null {
 	const r = obj(raw)
 	if (!Array.isArray(r.areas)) return null
-	const readLayouts = (raw: unknown, kind: PageKind): DailyLayout[] =>
-		arr(raw)
-			.map((l) => obj(l))
-			.filter((l) => isDay(l.from))
-			.map((l): DailyLayout => ({ from: l.from as Day, widgets: onPage(list(l.widgets, readWidget), kind), ...(l.only === true ? { only: true as const } : {}) }))
-			.sort((a, b) => a.from.localeCompare(b.from))
 	const layouts = readLayouts(r.layouts, 'daily')
 	// A setup from before the reviews' layouts were dated has the weekly review's one layout, with the
 	// rotation check on it: that layout is every week's so far, and the check starts the monthly review.
@@ -790,10 +824,10 @@ export function readMonth(r: Record<string, unknown>): MonthPlan | null {
 	return { month: r.month, goals: record(r.goals, text), reflection: record(r.reflection, text), answers: record(r.answers, text), ...(isDay(r.reviewed) ? { reviewed: r.reviewed } : {}) }
 }
 
-/** Every picture a page keeps, for the clean-ups that delete files nothing uses any more. */
 /** The hash of an `asset:<sha256>` address. */
 export const hashOfSrc = (src: string) => src.replace(/^asset:/, '')
 
+/** Every picture a page keeps, for the clean-ups that delete files nothing uses any more. */
 export function pagePhotoHashes(pages: Iterable<DayPage>): Set<string> {
 	const out = new Set<string>()
 	for (const page of pages) for (const photo of page.food) out.add(photo.hash)
@@ -913,25 +947,37 @@ export function applyChanges(target: readonly Widget[], before: readonly Widget[
 	return out
 }
 
-interface Grid {
+export interface Grid {
 	cols: number
 	rows: number
+	/** Columns to a page, where the grid runs over several: a widget stays on one of them. */
+	page?: number
 }
+/** The first column past the page `col` is on. */
+const pageEnd = (col: number, grid: Grid) => (grid.page ? Math.min(grid.cols, (Math.floor(col / grid.page) + 1) * grid.page) : grid.cols)
 
 const overlaps = (a: Pick<Widget, 'col' | 'row' | 'w' | 'h'>, b: Pick<Widget, 'col' | 'row' | 'w' | 'h'>) =>
 	a.col < b.col + b.w && b.col < a.col + a.w && a.row < b.row + b.h && b.row < a.row + a.h
 
-/** Whether a widget can sit there: on the grid, and over no other widget (`ignore` is the one moving). */
+/** Whether a widget can sit there: on one page of the grid, and over no other widget (`ignore` is the one moving). */
 export function fits(widgets: readonly Widget[], place: Pick<Widget, 'col' | 'row' | 'w' | 'h'>, grid: Grid, ignore?: string): boolean {
-	if (place.col < 0 || place.row < 0 || place.col + place.w > grid.cols || place.row + place.h > grid.rows) return false
+	if (place.col < 0 || place.row < 0 || place.col + place.w > pageEnd(place.col, grid) || place.row + place.h > grid.rows) return false
 	return widgets.every((w) => w.id === ignore || !overlaps(w, place))
 }
 
-/** The first place, row by row, a widget of that size fits: what the Library's + uses. */
-export function firstGap(widgets: readonly Widget[], size: { w: number; h: number }, grid: Grid): { col: number; row: number } | null {
-	for (let row = 0; row + size.h <= grid.rows; row++) {
-		for (let col = 0; col + size.w <= grid.cols; col++) {
-			if (fits(widgets, { col, row, ...size }, grid)) return { col, row }
+/**
+ * The first place a widget of that size fits, page by page and row by row: what the Library's + uses.
+ * `from` is the page to look at first, the one in view; the ones before it come last.
+ */
+export function firstGap(widgets: readonly Widget[], size: { w: number; h: number }, grid: Grid, from = 0): { col: number; row: number } | null {
+	const width = grid.page ?? grid.cols
+	const pages = Math.ceil(grid.cols / width)
+	for (let i = 0; i < pages; i++) {
+		const start = ((from + i) % pages) * width
+		for (let row = 0; row + size.h <= grid.rows; row++) {
+			for (let col = start; col + size.w <= pageEnd(start, grid); col++) {
+				if (fits(widgets, { col, row, ...size }, grid)) return { col, row }
+			}
 		}
 	}
 	return null
@@ -953,7 +999,7 @@ export function freeCells(widgets: readonly Widget[], grid: Grid): { col: number
  * cell down (at least one row), else `null`.
  */
 export function placeAt(widgets: readonly Widget[], cell: { col: number; row: number }, size: { w: number; h: number }, grid: Grid, ignore?: string): { col: number; row: number; w: number; h: number } | null {
-	const w = Math.min(size.w, grid.cols - cell.col)
+	const w = Math.min(size.w, pageEnd(cell.col, grid) - cell.col)
 	for (let h = size.h; h >= 1; h--) {
 		const place = { ...cell, w, h }
 		if (fits(widgets, place, grid, ignore)) return place
@@ -1329,23 +1375,23 @@ export const WIDGET_SIZE: Record<WidgetType, { w: number; h: number }> = {
 	focus: { w: 1, h: 3 },
 	notes: { w: 1, h: 2 },
 	reviewLink: { w: 1, h: 1 },
-	nextWeek: { w: 3, h: 2 },
-	weeklyTasks: { w: 1, h: 3 },
-	rotation: { w: 1, h: 3 },
-	logs: { w: 1, h: 2 },
-	habits: { w: 2, h: 3 },
-	numbers: { w: 1, h: 3 },
-	creative: { w: 2, h: 2 },
-	reflection: { w: 2, h: 2 },
-	picks: { w: 3, h: 2 },
-	monthPlan: { w: 1, h: 2 },
-	monthGoals: { w: 1, h: 3 },
-	monthWeeks: { w: 3, h: 3 },
-	monthHabits: { w: 2, h: 3 },
-	monthNumbers: { w: 2, h: 2 },
-	monthLogs: { w: 1, h: 2 },
-	monthPicks: { w: 1, h: 2 },
-	monthReflection: { w: 2, h: 2 },
+	nextWeek: { w: 2, h: 5 },
+	weeklyTasks: { w: 2, h: 4 },
+	rotation: { w: 2, h: 3 },
+	logs: { w: 2, h: 3 },
+	habits: { w: 2, h: 5 },
+	numbers: { w: 2, h: 2 },
+	creative: { w: 2, h: 3 },
+	reflection: { w: 2, h: 3 },
+	picks: { w: 2, h: 4 },
+	monthPlan: { w: 2, h: 2 },
+	monthGoals: { w: 2, h: 4 },
+	monthWeeks: { w: 2, h: 6 },
+	monthHabits: { w: 2, h: 5 },
+	monthNumbers: { w: 2, h: 3 },
+	monthLogs: { w: 2, h: 3 },
+	monthPicks: { w: 2, h: 2 },
+	monthReflection: { w: 2, h: 3 },
 }
 
 /**

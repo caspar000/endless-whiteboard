@@ -133,9 +133,8 @@ describe('a template’s editor', () => {
 		expect(draw.getAttribute('aria-pressed')).toBe('false')
 		fireEvent.click(draw)
 		expect(morning().iconTaskIds.length).toBe(before + 1)
-		expect(editor().getByRole('region', { name: 'Print preview' }).textContent).toContain('Draw')
 
-		// Last in the print order, then moved up one.
+		// Last in the order, then moved up one.
 		fireEvent.click(editor().getByRole('button', { name: 'Move Draw up' }))
 		const ids = morning().iconTaskIds
 		expect(current.iconTasks.find((t) => t.id === ids[ids.length - 2])?.name).toBe('Draw')

@@ -1,7 +1,8 @@
 import { Check } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { JournalSwitch, useJournalData } from './journalNav'
-import type { JournalTarget } from './route'
+import { Book, pagesInView } from './Book'
+import { useJournalData } from './journalData'
+import type { SheetNav } from './route'
 import {
 	WEEKDAYS,
 	cycleLabel,
@@ -28,7 +29,6 @@ import {
 	type TrackRow,
 	type WidgetType,
 } from './model'
-import './daily.css'
 
 /** One review in a list: when it was, what it was about, how much of its habits was done, and where it stands. */
 interface Row {
@@ -45,13 +45,19 @@ interface Row {
 	open: string
 }
 
-/** The reviews of a kind, newest first, on the paper the pages are drawn on. */
-function ReviewList({ at, title, unit, current, rows, onNavigate }: { at: 'week' | 'month'; title: string; unit: string; current: Day; rows: readonly Row[]; onNavigate: (to: JournalTarget) => void }) {
+/** How many reviews a page lists, and how many fit under the heading of the first. */
+const PER_PAGE = 10
+const FIRST_PAGE = 9
+
+/** The reviews of a kind, newest first, over as many pages as they need. */
+function ReviewList({ section, title, unit, current, rows, at, onAt, onNavigate }: SheetNav & { section: 'week' | 'month'; title: string; unit: string; current: Day; rows: readonly Row[] }) {
 	const reviewed = rows.filter((r) => r.state === 'done').length
+	const full = 1 + Math.ceil(Math.max(0, rows.length - FIRST_PAGE) / PER_PAGE)
+	const pages = full + (full % 2)
+	const onPage = (page: number) => (page ? rows.slice(FIRST_PAGE + (page - 1) * PER_PAGE, FIRST_PAGE + page * PER_PAGE) : rows.slice(0, FIRST_PAGE))
 	return (
-		<div className="lb-daily lb-week">
+		<div className="lb-journal lb-daily lb-week">
 			<header className="lb-daily__top">
-				<JournalSwitch at={at} onGo={onNavigate} />
 				<div className="lb-daily__when">
 					<strong>{title}</strong>
 					<span className="lb-daily-faint">
@@ -60,49 +66,50 @@ function ReviewList({ at, title, unit, current, rows, onNavigate }: { at: 'week'
 					</span>
 				</div>
 				<div className="lb-daily__actions">
-					<button type="button" className="lb-daily-btn lb-daily-btn--primary" onClick={() => onNavigate({ day: current, page: at })}>
+					<button type="button" className="lb-daily-btn lb-daily-btn--primary" onClick={() => onNavigate({ day: current, page: section })}>
 						This {unit}’s review
 					</button>
 				</div>
 			</header>
-			<div className="lb-week__body">
-				<main className="lb-week__page">
-					<ul className="lb-week-list">
-						{rows.map((row) => (
-							<li key={row.day}>
-								<button type="button" className="lb-week-row" data-state={row.state} onClick={() => onNavigate({ day: row.day, page: at })}>
-									<span className="lb-week-row__when">
-										<strong>{row.name}</strong>
-										<span className="lb-daily-faint">{row.when}</span>
-									</span>
-									<span className="lb-week-row__what">
-										<span>{row.what}</span>
-										<span className="lb-daily-faint lb-week-row__line">{row.line}</span>
-									</span>
-									<span className="lb-week-row__rate">
-										{row.rate !== null && (
-											<>
-												<strong>{Math.round(row.rate * 100)}%</strong>
-												<span className="lb-daily-faint">habits</span>
-											</>
-										)}
-									</span>
-									<span className="lb-week-state" data-state={row.state}>
-										{row.state === 'done' ? (
-											<>
-												<Check size={12} aria-hidden="true" /> Reviewed {shortDay(row.reviewed!)}
-											</>
-										) : row.state === 'open' ? (
-											row.open
-										) : (
-											'Not reviewed'
-										)}
-									</span>
-								</button>
-							</li>
-						))}
-					</ul>
-				</main>
+			<div className="lb-daily__body">
+				<Book at={section} onGo={onNavigate} pages={pages} page={pagesInView(at, pages, true)[0]!} onPage={onAt}>
+					{(page) => (
+						<div className="lb-week-page">
+							{page === 0 && <h2 className="lb-nb__title">{title}</h2>}
+							<ul className="lb-week-list">
+								{onPage(page).map((row) => (
+									<li key={row.day}>
+										<button type="button" className="lb-week-row" data-state={row.state} onClick={() => onNavigate({ day: row.day, page: section })}>
+											<span className="lb-week-row__top">
+												<strong>{row.name}</strong>
+												<span className="lb-daily-faint">{row.when}</span>
+												{row.rate !== null && (
+													<span className="lb-week-row__rate">
+														<strong>{Math.round(row.rate * 100)}%</strong> habits
+													</span>
+												)}
+											</span>
+											<span className="lb-week-row__what">
+												{row.what} <span className="lb-daily-faint">· {row.line}</span>
+											</span>
+											<span className="lb-week-state" data-state={row.state}>
+												{row.state === 'done' ? (
+													<>
+														<Check size={12} aria-hidden="true" /> Reviewed {shortDay(row.reviewed!)}
+													</>
+												) : row.state === 'open' ? (
+													row.open
+												) : (
+													'Not reviewed'
+												)}
+											</span>
+										</button>
+									</li>
+								))}
+							</ul>
+						</div>
+					)}
+				</Book>
 			</div>
 		</div>
 	)
@@ -112,7 +119,7 @@ function ReviewList({ at, title, unit, current, rows, onNavigate }: { at: 'week'
 const rateOver = (rows: readonly TrackRow[], pages: readonly (DayPage | undefined)[]) => (pages.some(Boolean) ? habitRate(rows, pages) : null)
 
 /** Every week's review, newest first. Each is read with the layout it had, so an old one says what it said. */
-export function WeekList({ onNavigate }: { onNavigate: (to: JournalTarget) => void }) {
+export function WeekList(nav: SheetNav) {
 	const { setup, pages, plans } = useJournalData()
 	const now = today()
 	const rows = journalWeeks(pages, plans, now).map((week): Row => {
@@ -133,11 +140,11 @@ export function WeekList({ onNavigate }: { onNavigate: (to: JournalTarget) => vo
 			open: `Open · due ${WEEKDAYS[setup.reviewDay]}`,
 		}
 	})
-	return <ReviewList at="week" title="Weekly reviews" unit="week" current={weekOf(now)} rows={rows} onNavigate={onNavigate} />
+	return <ReviewList section="week" title="Weekly reviews" unit="week" current={weekOf(now)} rows={rows} {...nav} />
 }
 
 /** Every month's review, newest first. */
-export function MonthList({ onNavigate }: { onNavigate: (to: JournalTarget) => void }) {
+export function MonthList(nav: SheetNav) {
 	const { setup, pages, plans, months } = useJournalData()
 	const now = today()
 	const rows = journalMonths(pages, plans, now).map((month): Row => {
@@ -161,5 +168,5 @@ export function MonthList({ onNavigate }: { onNavigate: (to: JournalTarget) => v
 			open: 'Open',
 		}
 	})
-	return <ReviewList at="month" title="Monthly reviews" unit="month" current={monthOf(now)} rows={rows} onNavigate={onNavigate} />
+	return <ReviewList section="month" title="Monthly reviews" unit="month" current={monthOf(now)} rows={rows} {...nav} />
 }

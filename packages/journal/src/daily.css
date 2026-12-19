@@ -1,6 +1,6 @@
 /*
- * The daily page (DARK-17). Its own file, loaded with the screen, so a board pays nothing for it.
- * Colours are the app's tokens only, so it follows the theme; printing turns the page to ink on paper.
+ * The journal's widgets, panels and lists (DARK-17). Loaded with the screen, so a board pays nothing for
+ * it. Colours are the app's tokens only, so it follows the theme. The notebook round them is notebook.css.
  */
 
 .lb-daily {
@@ -356,9 +356,6 @@
 }
 .lb-daily--editing .lb-daily__body {
 	grid-template-columns: 300px minmax(0, 1fr) 320px;
-}
-.lb-daily--wide .lb-daily__frame {
-	overflow-y: auto;
 }
 
 .lb-daily-panel {
@@ -1079,89 +1076,7 @@
 	line-height: 1.5;
 }
 
-/*
- * The print preview: the block as ink on paper in either theme, as the print rules at the end of this
- * file draw it, so these are paper's colours rather than the theme's.
- */
-.lb-daily-lib__print {
-	--paper: #f6f6f4;
-	--ink: #1a1a1e;
-	--ink-dim: #55555c;
-	--rule: #d6d6da;
-	display: grid;
-	gap: 12px;
-	padding: 16px;
-	border: 1px solid var(--lb-border);
-	border-radius: 10px;
-	background: var(--paper);
-	color: var(--ink);
-	box-shadow: var(--lb-shadow-1);
-}
-.lb-daily-lib__ptitle {
-	color: var(--ink-dim);
-	font-size: 10px;
-	font-weight: 700;
-	letter-spacing: 0.1em;
-	text-transform: uppercase;
-}
-.lb-daily-lib__ptiles {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
-	gap: 10px 6px;
-}
-.lb-daily-lib__ptile {
-	display: grid;
-	justify-items: center;
-	gap: 4px;
-	min-width: 0;
-	text-align: center;
-}
-.lb-daily-lib__pico {
-	display: grid;
-	place-items: center;
-	width: 38px;
-	height: 38px;
-	border: 1.25px solid var(--ink);
-	border-radius: 9px;
-	font-size: 15px;
-	font-weight: 600;
-}
-.lb-daily-lib__plab {
-	color: var(--ink-dim);
-	font-size: 10px;
-	line-height: 1.3;
-	overflow-wrap: anywhere;
-}
-.lb-daily-lib__pchecks {
-	display: grid;
-	gap: 6px;
-}
-.lb-daily-lib__pcheck {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding-bottom: 6px;
-	border-bottom: 1px solid var(--rule);
-	font-size: 11px;
-	overflow-wrap: anywhere;
-}
-.lb-daily-lib__pbox {
-	flex: none;
-	width: 11px;
-	height: 11px;
-	border: 1.25px solid var(--ink);
-	border-radius: 2px;
-}
-.lb-daily-lib__pempty {
-	padding: 12px;
-	border: 1px dashed var(--rule);
-	border-radius: 8px;
-	color: var(--ink-dim);
-	font-size: 11px;
-	text-align: center;
-}
-
-/* Icon tasks switched on and off, then their print order. */
+/* Icon tasks switched on and off, then their order. */
 .lb-daily-lib__chips {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1693,7 +1608,7 @@
 	color: var(--lb-text-faint);
 }
 
-/* Look: the name, the icon grid over its print preview, the heading. */
+/* Look: the name, the icon grid, the heading. */
 .lb-daily-insp__gridsel {
 	display: flex;
 	align-items: center;
@@ -1763,7 +1678,7 @@
 	border-radius: 3px;
 }
 
-/* Page settings: rows in a box, as the Library's print order. */
+/* Page settings: rows in a box, as the Library's order. */
 .lb-daily-insp__box {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
@@ -1961,47 +1876,8 @@
 
 /* ------------------------------------------------------------------------------- the page */
 
-.lb-daily__stage {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	min-width: 0;
-	min-height: 0;
-}
-.lb-daily__paper {
-	align-self: stretch;
-	margin: 0 0 6px;
-	font-size: 12px;
-	text-align: center;
-}
-.lb-daily__frame {
-	display: flex;
-	justify-content: center;
-	align-items: flex-start;
-	flex: 1;
-	align-self: stretch;
-	min-height: 0;
-	overflow: hidden;
-}
-.lb-daily__sizer {
-	position: relative;
-	flex: none;
-}
-.lb-daily-sheet {
-	position: absolute;
-	top: 0;
-	left: 0;
-	padding: 14px;
-	border: 1px solid var(--lb-border);
-	border-radius: 12px;
-	background-color: var(--lb-bg-raised);
-	background-image: radial-gradient(var(--lb-border-strong) 1px, transparent 1px);
-	background-size: 14px 14px;
-	transform-origin: top left;
-	box-shadow: var(--lb-shadow-1);
-	font-size: 12px;
-}
 .lb-daily-grid {
+	position: relative;
 	display: grid;
 	gap: 7px;
 	width: 100%;
@@ -2140,7 +2016,9 @@
 }
 .lb-daily-header__day {
 	margin: 0;
-	font-size: 30px;
+	font-family: var(--nb-serif);
+	font-size: 23px;
+	white-space: nowrap;
 	line-height: 1.1;
 	letter-spacing: -0.01em;
 }
@@ -2161,8 +2039,8 @@
 	gap: 2px;
 }
 .lb-daily-header__letter {
-	width: 22px;
-	height: 22px;
+	width: 19px;
+	height: 19px;
 	padding: 0;
 	border: 1px solid transparent;
 	border-radius: 50%;
@@ -2230,7 +2108,7 @@
 	overflow: hidden;
 }
 .lb-daily-seg button {
-	padding: 3px 8px;
+	padding: 3px 6px;
 	border: 0;
 	background: none;
 	color: var(--lb-text-dim);
@@ -2592,8 +2470,7 @@
 
 .lb-review-next {
 	display: grid;
-	grid-template-columns: 220px minmax(0, 1fr);
-	gap: 16px;
+	gap: 10px;
 }
 .lb-review-next__cycle,
 .lb-review-next__evenings {
@@ -2603,7 +2480,7 @@
 }
 .lb-review-next__days {
 	display: grid;
-	grid-template-columns: repeat(7, minmax(0, 1fr));
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 6px;
 }
 .lb-review-next__day {
@@ -2742,7 +2619,7 @@
 
 .lb-review-numbers {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
 	gap: 6px;
 	margin: 0;
 	padding: 0;
@@ -2809,7 +2686,7 @@
 
 .lb-review-picks {
 	display: grid;
-	grid-template-columns: repeat(7, minmax(0, 1fr));
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 8px;
 	margin: 0;
 	padding: 0;
@@ -3064,10 +2941,25 @@
 }
 
 /* The habit calendar: a column a day, the weeks told apart by a line before each Monday. */
+.lb-month-grid {
+	table-layout: fixed;
+}
 .lb-month-grid th,
 .lb-month-grid td {
-	padding: 1px 0;
+	padding: 2px 0;
 	line-height: 1.3;
+}
+.lb-month-grid thead th {
+	font-size: 7px;
+	letter-spacing: -0.03em;
+}
+.lb-month-grid tr > :first-child {
+	width: 62px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.lb-month-grid tr > :last-child {
+	width: 34px;
 }
 .lb-month-grid thead button {
 	padding: 0;
@@ -3084,7 +2976,8 @@
 	border-left: 1px solid var(--lb-border-strong);
 }
 .lb-month-grid tbody th {
-	padding-right: 6px;
+	padding-right: 4px;
+	font-size: 10px;
 	white-space: nowrap;
 }
 .lb-month-grid .lb-review-tick {
@@ -3122,16 +3015,6 @@
 
 /* ------------------------------------------------------------------- the journal's other pages */
 
-/* The switch between the journal's pages, first in every top bar. */
-.lb-journal-switch {
-	flex: none;
-	border-radius: var(--fl-radius-ctl);
-}
-.lb-journal-switch button {
-	height: 30px;
-	padding: 0 12px;
-	font-size: 13px;
-}
 .lb-daily-seg button[aria-current='page'] {
 	background: var(--lb-surface-2);
 	color: var(--lb-text);
@@ -3147,25 +3030,79 @@
 	vertical-align: -1px;
 }
 
-/* The list of weeks, on the paper the pages are drawn on. */
-.lb-week__body {
-	display: flex;
-	flex: 1;
-	min-height: 0;
+.lb-week-state {
+	padding: 1px 6px;
+	font-size: 10px;
 }
-.lb-week__page {
+
+/* The habit calendar: a column a day, the weeks told apart by a line before each Monday. */
+.lb-month-grid th,
+.lb-month-grid td {
+	padding: 1px 0;
+	line-height: 1.3;
+}
+.lb-month-grid thead button {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.lb-month-grid thead button:hover {
+	color: var(--lb-accent);
+}
+.lb-month-grid [data-monday] {
+	border-left: 1px solid var(--lb-border-strong);
+}
+.lb-month-grid tbody th {
+	padding-right: 4px;
+	font-size: 10px;
+	white-space: nowrap;
+}
+.lb-month-grid .lb-review-tick {
+	width: 7px;
+	height: 7px;
+}
+
+/* The month's picks, a cover each, edged in its stamp's colour. */
+.lb-month-picks {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+	gap: 4px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.lb-month-picks button {
+	display: block;
 	width: 100%;
-	max-width: 860px;
-	min-height: 0;
-	margin: 0 auto;
-	padding: 14px;
-	border: 1px solid var(--lb-border);
-	border-radius: 12px;
-	background-color: var(--lb-bg-raised);
-	background-image: radial-gradient(var(--lb-border-strong) 1px, transparent 1px);
-	background-size: 14px 14px;
-	box-shadow: var(--lb-shadow-1);
-	overflow-y: auto;
+	padding: 0;
+	border: 2px solid transparent;
+	border-radius: 6px;
+	background: none;
+	cursor: pointer;
+}
+.lb-month-picks button[data-stamped] {
+	border-color: currentColor;
+}
+.lb-month-picks .lb-daily-cover {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 1;
+}
+
+/* ------------------------------------------------------------------- the journal's other pages */
+
+.lb-daily-btn[aria-pressed='true'] {
+	border-color: var(--lb-accent);
+	color: var(--lb-accent);
+}
+.lb-daily-day__star {
+	margin-left: 4px;
+	color: var(--lb-star);
+	vertical-align: -1px;
 }
 
 .lb-week-state {
@@ -3191,85 +3128,62 @@
 	color: var(--lb-accent);
 }
 
-/* The list of weeks. */
+/* The list of weeks, or of months: a line over a line, written on the paper. */
+.lb-week-page {
+	position: relative;
+	padding: 0 6px;
+}
+.lb-week-page .lb-nb__title {
+	margin-bottom: 8px;
+}
 .lb-week-list {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 .lb-week-row {
 	display: grid;
-	grid-template-columns: 150px minmax(0, 1fr) 64px auto;
-	align-items: center;
-	gap: 14px;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 2px 8px;
 	width: 100%;
-	padding: 12px 14px;
-	border: 1px solid var(--lb-border);
-	border-radius: 12px;
-	background: var(--lb-surface);
+	height: 72px;
+	align-content: center;
+	padding: 0 4px;
+	border: 0;
+	border-bottom: 1px solid var(--lb-border);
+	background: none;
 	color: var(--lb-text);
 	font: inherit;
 	text-align: left;
 	cursor: pointer;
 }
-.lb-week-row:hover {
-	background: var(--lb-surface-hover);
+.lb-week-row:hover strong:first-child {
+	color: var(--nb-ink);
 }
-.lb-week-row > span {
+.lb-week-row__top {
 	display: flex;
-	flex-direction: column;
-	min-width: 0;
+	grid-column: 1 / -1;
+	align-items: baseline;
+	gap: 8px;
 }
-.lb-week-row__when strong {
-	font-size: 15px;
+.lb-week-row__top > strong {
+	font-family: var(--nb-serif);
+	font-size: 16px;
+	font-weight: 600;
 }
-.lb-week-row__line {
+.lb-week-row__rate {
+	margin-left: auto;
+	color: var(--lb-text-dim);
+}
+.lb-week-row__what {
+	align-self: center;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.lb-week-row__rate {
-	align-items: flex-end;
-}
-.lb-week-row__rate strong {
-	font-size: 16px;
-}
-.lb-week-row > .lb-week-state {
-	flex-direction: row;
-	justify-self: end;
-}
-
-/* A narrow window: the list scrolls with the page. */
-@media (max-width: 1024px) {
-	.lb-week__body {
-		flex: none;
-	}
-	.lb-week__page {
-		overflow: visible;
-	}
-}
-@media (max-width: 767px) {
-	.lb-week-row {
-		grid-template-columns: minmax(0, 1fr) auto;
-		gap: 6px 10px;
-	}
-	.lb-week-row__what {
-		grid-column: 1 / -1;
-		grid-row: 2;
-	}
-	.lb-week-row__rate {
-		display: none;
-	}
-	/* The switch takes a row of its own, over the date and its arrows. */
-	.lb-journal-switch {
-		width: 100%;
-	}
-	.lb-journal-switch button {
-		flex: 1;
-	}
+.lb-week-row .lb-week-state {
+	padding: 1px 8px;
+	font-size: 11px;
 }
 
 /* ----------------------------------------------------------------------------- narrow screens */
@@ -3313,7 +3227,7 @@
 		grid-template-columns: minmax(0, 1fr) 300px;
 		grid-template-rows: auto minmax(0, 1fr);
 	}
-	.lb-daily--editing .lb-daily__stage {
+	.lb-daily--editing .lb-nb__frame {
 		grid-column: 1;
 		grid-row: 1 / span 2;
 	}
@@ -3381,7 +3295,7 @@
 		grid-template-rows: none;
 		min-height: 0;
 	}
-	.lb-daily--editing .lb-daily__stage {
+	.lb-daily--editing .lb-nb__frame {
 		grid-row: auto;
 	}
 	.lb-daily--editing .lb-daily-btn--save {
@@ -3492,8 +3406,7 @@
 		height: 36px;
 		padding: 0 10px;
 	}
-	.lb-daily__actions .lb-daily-faint,
-	.lb-daily-btn--print {
+	.lb-daily__actions .lb-daily-faint {
 		display: none;
 	}
 	.lb-daily-iconbtn--box {
@@ -3563,77 +3476,8 @@
 		color: var(--lb-accent);
 	}
 
-	.lb-daily__paper {
-		display: none;
-	}
 	.lb-daily__body {
 		flex: none;
-	}
-	.lb-daily__frame {
-		flex: none;
-		min-height: 0;
-	}
-
-	/*
-	 * The A4 review would be a third of its size on a phone, too small to read or to write in. Here its
-	 * widgets are a column, each as tall as what is in it, in the order they have on the page. A widget
-	 * is moved with the Inspector's arrows.
-	 */
-	.lb-daily--wide .lb-daily__frame {
-		overflow: visible;
-	}
-	.lb-daily--wide .lb-daily__sizer,
-	.lb-daily--wide .lb-daily-sheet {
-		width: 100% !important;
-		height: auto !important;
-	}
-	.lb-daily--wide .lb-daily-sheet {
-		position: static;
-		transform: none !important;
-	}
-	.lb-daily--wide .lb-daily-grid {
-		display: flex;
-		flex-direction: column;
-		height: auto;
-	}
-	.lb-daily--wide .lb-daily-cell,
-	.lb-daily--wide .lb-daily-slot__grip,
-	.lb-daily--wide .lb-daily-slot__resize {
-		display: none;
-	}
-	/* The week's dates are in the strip under the top bar, so the bar keeps the week's number alone. */
-	.lb-daily--wide .lb-daily__when {
-		flex: none;
-	}
-	.lb-daily--wide .lb-daily__when .lb-daily-faint {
-		display: none;
-	}
-	.lb-review-next {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.lb-review-next__days,
-	.lb-review-picks {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-	.lb-review-reflection textarea {
-		min-height: 72px;
-	}
-	.lb-review-promised {
-		flex-wrap: wrap;
-	}
-	/* The grid keeps its days and totals; the weeks before are left to a wider screen. */
-	.lb-daily-slot[data-type='habits'] .lb-review-grid tr > :last-child {
-		display: none;
-	}
-	.lb-month-weeks {
-		grid-template-columns: minmax(0, 1fr) !important;
-	}
-	/* A month of days is wider than a phone: the calendar scrolls sideways in its block. */
-	.lb-daily-slot[data-type='monthHabits'] .lb-daily-block__body {
-		overflow-x: auto;
-	}
-	.lb-month-grid {
-		min-width: 620px;
 	}
 }
 
@@ -3657,50 +3501,6 @@
 	}
 	.lb-daily-lib__l2scroll {
 		animation: none !important;
-	}
-}
-
-/* -------------------------------------------------------------------------------- printing */
-
-@media print {
-	body * {
-		visibility: hidden;
-	}
-	.lb-daily-print,
-	.lb-daily-print * {
-		visibility: visible;
-	}
-	.lb-daily-print {
-		--lb-text: #111;
-		--lb-text-dim: #444;
-		--lb-text-faint: #777;
-		--lb-border: #bbb;
-		--lb-border-strong: #888;
-		--lb-surface: #fff;
-		--lb-surface-2: #eee;
-		--lb-bg-raised: #fff;
-		--lb-accent: #333;
-		--lb-accent-tint: #eee;
-		position: fixed !important;
-		inset: 0 auto auto 0 !important;
-		transform: none !important;
-		border: 0 !important;
-		border-radius: 0 !important;
-		box-shadow: none !important;
-		background: #fff !important;
-		color: #111;
-		print-color-adjust: exact;
-		-webkit-print-color-adjust: exact;
-	}
-	.lb-daily-noprint,
-	.lb-daily-cell,
-	.lb-daily-slot__grip,
-	.lb-daily-slot__resize {
-		display: none !important;
-	}
-	.lb-daily-input,
-	.lb-daily-notes {
-		border-color: transparent !important;
 	}
 }
 
@@ -3755,40 +3555,62 @@ a.lb-daily-chip {
 /* ---------------------------------------------------------------------------- life in weeks */
 
 /*
- * A 90-year life, a row per year and a box per week, on the paper the lists are drawn on. The boxes are
- * whole pixels: a fraction of one rounds differently row to row, and the gaps between rows go uneven.
+ * A 90-year life on one page, a row per year and a box per week. The boxes are whole pixels: a fraction
+ * of one rounds differently row to row, and the gaps between rows go uneven.
  */
 .lb-life {
-	--life-cell: 10px;
-	--life-gap: 3px;
+	--life-cell: 5px;
+	--life-gap: 2px;
 }
-.lb-life__page {
-	width: auto;
-	max-width: 100%;
+.lb-life__words {
+	position: relative;
+	padding: 0 6px;
+	font-family: var(--nb-serif);
+	font-size: 13px;
+	line-height: 16px;
+}
+.lb-life__words p {
+	margin: 16px 0;
 }
 .lb-life__born {
 	display: flex;
+	height: 32px;
 	align-items: center;
-	gap: 8px;
+	gap: 10px;
+	font-family: var(--lb-font);
 }
 .lb-life__born .lb-daily-input {
 	width: auto;
 }
-.lb-life__hint {
-	max-width: calc(52 * (var(--life-cell) + var(--life-gap)));
-	margin: 0 0 12px auto;
-	padding: 10px 12px;
-	border-radius: 8px;
-	background: var(--lb-accent-tint);
-	color: var(--lb-text);
+.lb-life__facts {
+	display: grid;
+	gap: 16px;
+	margin: 32px 0 0;
+}
+.lb-life__facts dt {
+	color: var(--nb-ink);
+	font-style: italic;
+}
+.lb-life__facts dd {
+	margin: 0;
+	font-size: 25px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 32px;
+}
+.lb-life__facts dd .lb-daily-faint {
+	font-size: 13px;
+	font-weight: 400;
 }
 .lb-life__axis {
-	margin: 0 0 4px 34px;
-	font-size: 12px;
+	position: relative;
+	margin: 0 0 4px 20px;
+	font-size: 10px;
 }
 .lb-life__grid {
+	position: relative;
 	display: grid;
-	grid-template-columns: 34px repeat(52, var(--life-cell));
+	grid-template-columns: 18px repeat(52, var(--life-cell));
 	grid-auto-rows: var(--life-cell);
 	gap: var(--life-gap);
 	align-items: center;
@@ -3799,50 +3621,25 @@ a.lb-daily-chip {
 }
 .lb-life__label {
 	color: var(--lb-text-dim);
-	font-size: 10px;
+	font-size: 8px;
 	font-variant-numeric: tabular-nums;
 	line-height: 1;
 	white-space: nowrap;
 }
-.lb-life__label--corner {
-	font-size: 11px;
-}
 .lb-life__label--year {
-	padding-right: 4px;
+	padding-right: 2px;
 	text-align: right;
 }
 .lb-life__week {
 	height: 100%;
-	border: 1px solid var(--lb-text-faint);
-	border-radius: 2px;
+	border-radius: 1px;
+	box-shadow: inset 0 0 0 1px var(--lb-text-faint);
 }
 .lb-life__week[data-state='past'] {
-	border-color: var(--lb-text);
 	background: var(--lb-text);
+	box-shadow: none;
 }
 .lb-life__week[data-state='now'] {
-	border-color: var(--lb-accent);
-	background: var(--lb-accent);
-	box-shadow: 0 0 0 2px var(--lb-accent-tint);
-}
-@media (max-width: 900px) {
-	.lb-life {
-		--life-cell: 7px;
-		--life-gap: 2px;
-	}
-}
-@media (max-width: 767px) {
-	.lb-life {
-		--life-cell: 4px;
-		--life-gap: 1px;
-	}
-	.lb-life__week {
-		border-radius: 0;
-	}
-	.lb-life__label {
-		font-size: 8px;
-	}
-	.lb-life__axis {
-		margin-left: 0;
-	}
+	background: var(--nb-ink);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--nb-ink) 35%, transparent);
 }

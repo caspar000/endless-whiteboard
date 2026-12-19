@@ -1,0 +1,243 @@
+/*
+ * The notebook: an open traveler's notebook with a leather cover, cloth bookmarks along its top and
+ * dotted paper. Its paper, dots and words are the app's tokens, so it follows the theme; the leather and
+ * the rust ink are its own, with a shade for each theme.
+ */
+
+:root,
+[data-lb-theme='dark'] {
+	--nb-cover: #3a2c24;
+	--nb-cover-edge: #241a15;
+	--nb-stitch: rgb(220 180 140 / 22%);
+	--nb-ink: #dc9468;
+	--nb-paper: #111114;
+	/* The back of a page as it turns. */
+	--nb-paper-back: #1d1d22;
+	--nb-dot: #33333c;
+	--nb-gutter: rgb(0 0 0 / 42%);
+	--nb-tape: rgb(245 196 81 / 24%);
+	/* Words on a bookmark's cloth. */
+	--nb-on-cloth: #141416;
+}
+:root[data-theme='light'],
+[data-lb-theme='light'] {
+	--nb-cover: #8a6148;
+	--nb-cover-edge: #6d4a35;
+	--nb-stitch: rgb(255 236 214 / 38%);
+	--nb-ink: #9c4420;
+	--nb-paper: #faf9f6;
+	--nb-paper-back: #eceae4;
+	--nb-dot: #d3d0c9;
+	--nb-gutter: rgb(40 30 20 / 15%);
+	--nb-tape: rgb(222 190 110 / 48%);
+	--nb-on-cloth: #fff;
+}
+.lb-journal {
+	--nb-serif: 'Literata Variable', Literata, Georgia, 'Times New Roman', serif;
+	/* The distance between two dots, which what is written lines up with. */
+	--nb-pitch: 16px;
+}
+
+.lb-nb__frame {
+	display: flex;
+	flex: 1;
+	align-items: flex-start;
+	justify-content: center;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+.lb-nb__sizer {
+	position: relative;
+	flex: none;
+}
+.lb-nb {
+	position: absolute;
+	top: 0;
+	left: 0;
+	transform-origin: top left;
+	font-size: 12px;
+}
+
+/* The bookmarks: cloth strips standing out of the top, the open one longer. */
+.lb-nb__marks {
+	display: flex;
+	align-items: flex-end;
+	gap: 5px;
+	height: 38px;
+	padding: 0 26px;
+}
+.lb-nb__mark {
+	--cloth: var(--lb-text-dim);
+	height: 27px;
+	padding: 5px 13px 0;
+	border: 0;
+	border-radius: 5px 5px 0 0;
+	background: color-mix(in srgb, var(--cloth) 30%, var(--lb-bg));
+	color: var(--lb-text);
+	font: inherit;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 16px;
+	cursor: pointer;
+	transition:
+		height 140ms ease-out,
+		background 140ms ease-out;
+}
+.lb-nb__mark:hover {
+	height: 31px;
+	background: color-mix(in srgb, var(--cloth) 45%, var(--lb-bg));
+}
+.lb-nb__mark[aria-current='page'] {
+	height: 37px;
+	padding-top: 8px;
+	background: var(--cloth);
+	color: var(--nb-on-cloth);
+}
+.lb-nb__mark[data-mark='quests'] {
+	--cloth: var(--nb-ink);
+	margin-right: auto;
+}
+.lb-nb__mark[data-mark='day'] {
+	--cloth: var(--lb-accent);
+}
+.lb-nb__mark[data-mark='week'] {
+	--cloth: var(--lb-money);
+}
+.lb-nb__mark[data-mark='month'] {
+	--cloth: var(--lb-star);
+}
+
+.lb-nb__cover {
+	position: relative;
+	width: fit-content;
+	padding: 9px;
+	border-radius: 13px;
+	background: linear-gradient(180deg, color-mix(in srgb, var(--nb-cover) 92%, #fff), var(--nb-cover) 12%, var(--nb-cover-edge));
+	box-shadow: var(--lb-shadow-2);
+}
+.lb-nb__cover::before {
+	content: '';
+	position: absolute;
+	inset: 3px;
+	border: 1px dashed var(--nb-stitch);
+	border-radius: 10px;
+	pointer-events: none;
+}
+.lb-nb__spread {
+	position: relative;
+	display: flex;
+}
+.lb-nb__page {
+	position: relative;
+	flex: none;
+	width: var(--page-w);
+	height: var(--page-h);
+	padding: 16px 16px 30px;
+	background-color: var(--nb-paper);
+	background-image: radial-gradient(circle, var(--nb-dot) 1px, transparent 1.3px);
+	background-position: -8px -8px;
+	background-size: var(--nb-pitch) var(--nb-pitch);
+	overflow: hidden;
+}
+.lb-nb__page[data-side='left'] {
+	border-radius: 7px 2px 2px 7px;
+}
+.lb-nb__page[data-side='right'] {
+	border-radius: 2px 7px 7px 2px;
+}
+/* The fold's shadow, over the paper and under what is on it. */
+.lb-nb__page::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 30px;
+	pointer-events: none;
+}
+.lb-nb__page[data-side='left']::before {
+	right: 0;
+	background: linear-gradient(to left, var(--nb-gutter), transparent);
+}
+.lb-nb__page[data-side='right']::before {
+	left: 0;
+	background: linear-gradient(to right, var(--nb-gutter), transparent);
+}
+.lb-nb__number {
+	position: absolute;
+	bottom: 8px;
+	color: var(--lb-text-faint);
+	font-family: var(--nb-serif);
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+	line-height: 16px;
+}
+.lb-nb__page[data-side='left'] .lb-nb__number {
+	left: 18px;
+}
+.lb-nb__page[data-side='right'] .lb-nb__number {
+	right: 18px;
+}
+/* A page's corner, which turns it. Over the page's foot, where nothing is laid out. */
+.lb-nb__corner {
+	position: absolute;
+	bottom: 9px;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 30px;
+	border: 0;
+	background: none;
+	color: var(--lb-text-dim);
+	cursor: pointer;
+	opacity: 0.55;
+	transition: opacity 120ms;
+}
+.lb-nb__corner:hover,
+.lb-nb__corner:focus-visible {
+	color: var(--nb-ink);
+	opacity: 1;
+}
+.lb-nb__corner[data-side='left'] {
+	left: 50px;
+}
+.lb-nb__corner[data-side='right'] {
+	right: 50px;
+}
+.lb-nb__title {
+	margin: 0;
+	color: var(--lb-text);
+	font-family: var(--nb-serif);
+	font-size: 25px;
+	font-weight: 600;
+	line-height: 32px;
+	text-wrap: balance;
+}
+
+/* The page being turned, over everything. */
+.lb-nb-curl {
+	position: fixed;
+	z-index: 40;
+	pointer-events: none;
+}
+
+@media (max-width: 767px) {
+	.lb-nb__frame {
+		flex: none;
+		overflow: visible;
+	}
+	.lb-nb__marks {
+		gap: 4px;
+		padding: 0 12px;
+	}
+	.lb-nb__corner {
+		width: 64px;
+		height: 44px;
+		bottom: 2px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.lb-nb__mark {
+		transition: none;
+	}
+}

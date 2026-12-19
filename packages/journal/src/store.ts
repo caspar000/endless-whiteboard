@@ -1,10 +1,11 @@
-import { atom } from '@lifeboard/canvas'
+import { atom, computed } from '@lifeboard/canvas'
 import { keyedStore } from '@lifeboard/node-kit'
 import {
 	defaultSetup,
 	editBase,
 	newMonth,
 	newWeek,
+	readJournalLayouts,
 	readMonth,
 	readPage,
 	readSetup,
@@ -13,33 +14,58 @@ import {
 	type DailySetup,
 	type Day,
 	type DayPage,
+	type JournalLayouts,
 	type MonthPlan,
 	type PageKind,
 	type WeekPlan,
 	type Widget,
 } from './model'
+import { layoutsFrom } from './notebook'
 
 /**
- * The daily page's data, kept in the vault as rankings and backlogs are (the app's `app/journal.ts`):
- * the only copy there is, saved the moment it changes and sent to the server for every device.
+ * The journal's data, kept in the vault as rankings and backlogs are (the app's `app/journal.ts`): the
+ * only copy there is, saved the moment it changes and sent to the server for every device.
  *
- * The setup is one record. A vault that has none yet shows `defaultSetup`, and keeps it from the first
- * change on.
+ * The setup is one record, and the notebook's layouts another (`JournalLayouts`). `getSetup` is the two
+ * together. A vault with no setup yet shows `defaultSetup`, and one with no notebook layouts shows the
+ * setup's own put on the notebook's pages; each is kept from the first change to it on.
  */
 
 const storedSetup = atom<DailySetup | null>('lifeboard:daily-setup', null)
+const storedLayouts = atom<JournalLayouts | null>('lifeboard:journal-layouts', null)
 /** What a vault with no setup of its own shows, made once so its ids and its first day stay put. */
 let fallback: DailySetup | null = null
 let persistSetup: ((value: unknown) => void) | null = null
+let persistLayouts: ((value: unknown) => void) | null = null
 
+const kept = () => storedSetup.get() ?? (fallback ??= defaultSetup(today()))
+const converted = computed('lifeboard:journal-layouts-converted', () => layoutsFrom(kept()))
+const shown = computed('lifeboard:journal-setup', (): DailySetup => {
+	const { daily, review, month } = storedLayouts.get() ?? converted.get()
+	return { ...kept(), layouts: daily, reviewLayouts: review, monthLayouts: month }
+})
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+/** Read through atoms, so a `useValue` follows it. */
 export function getSetup(): DailySetup {
-	return storedSetup.get() ?? (fallback ??= defaultSetup(today()))
+	return shown.get()
 }
 
 export function setSetup(next: DailySetup): void {
-	if (JSON.stringify(next) === JSON.stringify(storedSetup.get())) return
-	storedSetup.set(next)
-	persistSetup?.(next)
+	const before = getSetup()
+	const layoutsOf = (s: DailySetup): JournalLayouts => ({ daily: s.layouts, review: s.reviewLayouts, month: s.monthLayouts })
+	// The record itself keeps the layouts it had, which are on the old grids.
+	const { layouts, reviewLayouts, monthLayouts, review } = kept()
+	const setup: DailySetup = { ...next, layouts, reviewLayouts, monthLayouts, review }
+	if (!same(layoutsOf(next), layoutsOf(before))) {
+		storedLayouts.set(layoutsOf(next))
+		persistLayouts?.(layoutsOf(next))
+	}
+	if (!same(setup, storedSetup.get())) {
+		storedSetup.set(setup)
+		persistSetup?.(setup)
+	}
 }
 
 export function updateSetup(change: (setup: DailySetup) => DailySetup): void {
@@ -92,5 +118,11 @@ export const dailySetup = {
 	},
 }
 
-/** Read reactively: what `useValue` follows. */
-export const setupAtom = storedSetup
+/** The notebook's layouts, the same way. */
+export const journalLayouts = {
+	get: () => storedLayouts.get(),
+	replace: (raw: unknown) => storedLayouts.set(readJournalLayouts(raw)),
+	setPersistence: (listener: ((value: unknown) => void) | null) => {
+		persistLayouts = listener
+	},
+}

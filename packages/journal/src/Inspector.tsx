@@ -883,7 +883,7 @@ function PickChooser({ widget }: { widget: Widget }) {
 
 function FocusSection({ setup, focus }: { setup: DailySetup; focus: string }) {
 	const area = setup.areas.find((a) => a.id === focus)
-	if (!area) return <p className="lb-daily-lib__empty">No focus today. Set the week’s cycle from the week strip, or the day’s focus in the header.</p>
+	if (!area) return <p className="lb-daily-lib__empty">No focus today. Set the week’s cycle beside the pages, or the day’s focus in the header.</p>
 	return (
 		<Sec title={`${area.name} tasks`} count={area.tasks.length}>
 			<p className="lb-daily-lib__hint lb-daily-insp__hint">Shown on every {area.name} day.</p>
@@ -1180,7 +1180,7 @@ export function PageSettings({ setup, tab, inSettings = false }: { setup: DailyS
 								</option>
 							))}
 						</select>
-						<p className="lb-daily-lib__hint lb-daily-insp__hint">The day the week’s review is due. It has a star in the week strip.</p>
+						<p className="lb-daily-lib__hint lb-daily-insp__hint">The day the week’s review is due. It has a star on its tab.</p>
 					</section>
 				</>
 			)}

@@ -3,16 +3,17 @@ import { CalendarDays, Check, ChevronLeft, ChevronRight, Pencil } from 'lucide-r
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { BoardSummary } from '@lifeboard/node-kit'
 import { Book } from './Book'
+import { CyclePicker } from './CyclePicker'
 import { DailyContext, type DailyContextValue } from './context'
 import { EditorBody, useLayoutEditor, useSelectedInView } from './layoutEditor'
 import type { JournalTarget, SheetNav } from './route'
-import { PAGE_GRID, dayOfYear, pagesOf, WEEKDAYS, addDays, addMonths, focusOf, isDay, layoutFor, longDay, monthName, monthOf, monthState, newestMonth, pageFor, reviewState, sameWidgets, shortDay, today, weekNumber, weekOf, weekRange, weekday, weeksOfMonth, type Day, type DayPage, type PageKind, type Widget } from './model'
+import { PAGE_GRID, dayOfYear, pagesOf, WEEKDAYS, addDays, addMonths, dayTitle, focusOf, isDay, layoutFor, monthName, monthOf, monthState, newestMonth, pageFor, reviewState, sameWidgets, shortDay, today, weekNumber, weekOf, weekRange, weeksOfMonth, type Day, type DayPage, type PageKind, type Widget } from './model'
 import { MonthWidget } from './monthWidgets'
 import { SaveDialog } from './SaveDialog'
 import { Paper, PaperButtons, PaperProvider } from './Paper'
 import { SheetPage } from './SheetPage'
 import { daySheet, monthSheet, weekSheet } from './sheets'
-import { WeekStrip } from './WeekStrip'
+import { dayTabs, monthOfWeek, monthTabs, weekTabs } from './tabs'
 import { ReviewWidget } from './reviewWidgets'
 import { dailyMonths, dailyPages, dailyWeeks, getSetup, layoutDraft, updateMonth, updatePage, updateWeek, type LayoutDraft } from './store'
 import { DailyWidget } from './widgets'
@@ -29,8 +30,8 @@ export interface DailyScreenProps extends SheetNav {
 }
 
 /**
- * A day (DARK-17), a week's review or a month's: what it is of across the top, and its pages in the
- * notebook, between the Library and the Inspector while the layout is being edited.
+ * A day (DARK-17), a week's review or a month's: its pages in the notebook, between the Library and the
+ * Inspector while the layout is being edited.
  */
 export function DailyScreen({ day: routeDay, kind: mode = 'daily', boards, at, onAt, onNavigate: navigateNow, onOpenBoard }: DailyScreenProps) {
 	const day = routeDay && isDay(routeDay) ? routeDay : today()
@@ -104,7 +105,7 @@ export function DailyScreen({ day: routeDay, kind: mode = 'daily', boards, at, o
 	const reviewDay = addDays(week, setup.reviewDay)
 	const isToday = day === today()
 	const now = today()
-	// What the top bar steps by and says, for the page it is on.
+	// What the arrows step by and the title says, for the page it is on.
 	const unit = mode === 'daily' ? 'day' : review ? 'week' : 'month'
 	const step = (n: number) => targetOf(mode, mode === 'daily' ? addDays(day, n) : review ? addDays(week, 7 * n) : addMonths(month, n))
 	const latest = mode === 'daily' ? now : review ? weekOf(now) : monthOf(now)
@@ -139,106 +140,111 @@ export function DailyScreen({ day: routeDay, kind: mode = 'daily', boards, at, o
 		if (stray && draft) navigateNow(targetOf(draft.kind, draft.day))
 	}
 
+	const head = (
+		<header className="lb-daily__top">
+			<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label={`Previous ${unit}`} onClick={() => onNavigate(step(-1))}>
+				<ChevronLeft size={16} aria-hidden="true" />
+			</button>
+			<div className="lb-daily__when">
+				{mode === 'daily' ? (
+					<>
+						<strong>{dayTitle(day)}</strong>
+						<span className="lb-daily-faint">{[isToday && 'Today', `Week ${weekNumber(day)}`, day.slice(0, 4) !== now.slice(0, 4) && day.slice(0, 4)].filter(Boolean).join(' · ')}</span>
+					</>
+				) : review ? (
+					<>
+						<strong>Week {weekNumber(week)}</strong>
+						<span className="lb-daily-faint">{weekRange(week)}</span>
+					</>
+				) : (
+					<>
+						<strong>{monthName(month)}</strong>
+						<span className="lb-daily-faint">{monthWeeks.length ? `Weeks ${weekNumber(monthWeeks[0]!)}–${weekNumber(monthWeeks.at(-1)!)}` : ''}</span>
+					</>
+				)}
+			</div>
+			<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label={`Next ${unit}`} disabled={atEnd} onClick={() => onNavigate(step(1))}>
+				<ChevronRight size={16} aria-hidden="true" />
+			</button>
+			<button type="button" className="lb-daily-linkbtn" disabled={pageDay === latest} onClick={() => onNavigate(mode === 'daily' ? {} : targetOf(mode, latest))}>
+				{mode === 'daily' ? 'Today' : `This ${unit}`}
+			</button>
+			{mode !== 'daily' && (
+				<span className="lb-week-state" data-state={state}>
+					{state === 'done' ? (
+						<>
+							<Check size={12} aria-hidden="true" /> Reviewed {shortDay(reviewedOn!)}
+						</>
+					) : state === 'open' ? (
+						review ? `Open · due ${WEEKDAYS[setup.reviewDay]}` : 'Open'
+					) : (
+						'Not reviewed'
+					)}
+				</span>
+			)}
+			{editing && <span className="lb-daily-pill">{`Editing ${mode === 'daily' ? 'this page' : 'the review'}${ownDraft ? ' · not saved' : ''}`}</span>}
+			{editor.notice && (
+				<span className="lb-daily-notice" role="status">
+					{editor.notice}
+				</span>
+			)}
+			<div className="lb-daily__actions">
+				{mode !== 'month' && <CyclePicker setup={setup} week={week} />}
+				{mode === 'daily' ? (
+					<button type="button" className="lb-daily-btn" onClick={() => openReview(day)}>
+						{plan?.reviewed ? <Check size={14} aria-hidden="true" /> : <CalendarDays size={14} aria-hidden="true" />} Weekly review{' '}
+						<span className="lb-daily-faint">
+							{plan?.reviewed ? 'done' : `${WEEKDAYS[setup.reviewDay]!.slice(0, 3)} ${Number(reviewDay.slice(8))}`}
+						</span>
+					</button>
+				) : (
+					<>
+						<button type="button" className="lb-daily-btn" onClick={() => onNavigate({ page: review ? 'weeks' : 'months' })}>
+							All {unit}s
+						</button>
+						{reviewedOn ? (
+							<button type="button" className="lb-daily-btn" title={`Mark the ${unit} as not reviewed`} onClick={() => setReviewed(false)}>
+								Reopen
+							</button>
+						) : (
+							<button type="button" className="lb-daily-btn lb-daily-btn--primary" title={`Mark the ${unit} as reviewed in the list. It can still be changed.`} onClick={() => setReviewed(true)}>
+								<Check size={14} aria-hidden="true" /> Finish review
+							</button>
+						)}
+					</>
+				)}
+				<PaperButtons />
+				{editing && ownDraft && (
+					<button type="button" className="lb-daily-btn lb-daily-btn--save" onClick={() => layoutDraft.set(null)}>
+						Discard changes
+					</button>
+				)}
+				<button type="button" className={editing ? 'lb-daily-btn lb-daily-btn--primary lb-daily-btn--save' : 'lb-daily-btn lb-nb__tool'} aria-label={editing ? undefined : 'Edit layout'} onClick={finish}>
+					{editing ? (
+						ownDraft ? 'Save…' : 'Done'
+					) : (
+						<>
+							<Pencil size={13} aria-hidden="true" /> <span>Edit layout</span>
+						</>
+					)}
+				</button>
+			</div>
+		</header>
+	)
+	const index = mode === 'daily' ? dayTabs(setup, pages, plan, day) : review ? weekTabs(plans, monthOfWeek(week), week) : monthTabs(months, month, month)
+
 	return (
 		<DailyContext.Provider value={context}>
 			<PaperProvider sheet={sheet} page={at} pages={pagesOf(mode)} locked={editing}>
 			<div className={`lb-journal lb-daily lb-daily--${mode} ${editing ? 'lb-daily--editing' : 'lb-daily--clean'}`} data-panel={editor.panel} data-sheet={editing && editor.sheet ? '' : undefined} ref={root}>
-				<header className="lb-daily__top">
-					<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label={`Previous ${unit}`} onClick={() => onNavigate(step(-1))}>
-						<ChevronLeft size={16} aria-hidden="true" />
-					</button>
-					<div className="lb-daily__when">
-						{mode === 'daily' ? (
-							<>
-								<strong>
-									{WEEKDAYS[weekday(day)]!.slice(0, 3)} · {longDay(day)}
-								</strong>
-								<span className="lb-daily-faint">{isToday ? 'Today' : `Week ${weekNumber(day)}`}</span>
-							</>
-						) : review ? (
-							<>
-								<strong>Week {weekNumber(week)}</strong>
-								<span className="lb-daily-faint">{weekRange(week)}</span>
-							</>
-						) : (
-							<>
-								<strong>{monthName(month)}</strong>
-								<span className="lb-daily-faint">{monthWeeks.length ? `Weeks ${weekNumber(monthWeeks[0]!)}–${weekNumber(monthWeeks.at(-1)!)}` : ''}</span>
-							</>
-						)}
-					</div>
-					<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label={`Next ${unit}`} disabled={atEnd} onClick={() => onNavigate(step(1))}>
-						<ChevronRight size={16} aria-hidden="true" />
-					</button>
-					<button type="button" className="lb-daily-linkbtn" disabled={pageDay === latest} onClick={() => onNavigate(mode === 'daily' ? {} : targetOf(mode, latest))}>
-						{mode === 'daily' ? 'Today' : `This ${unit}`}
-					</button>
-					{mode !== 'daily' && (
-						<span className="lb-week-state" data-state={state}>
-							{state === 'done' ? (
-								<>
-									<Check size={12} aria-hidden="true" /> Reviewed {shortDay(reviewedOn!)}
-								</>
-							) : state === 'open' ? (
-								review ? `Open · due ${WEEKDAYS[setup.reviewDay]}` : 'Open'
-							) : (
-								'Not reviewed'
-							)}
-						</span>
-					)}
-					{editing && <span className="lb-daily-pill">{`Editing ${mode === 'daily' ? 'this page' : 'the review'}${ownDraft ? ' · not saved' : ''}`}</span>}
-					{editor.notice && (
-						<span className="lb-daily-notice" role="status">
-							{editor.notice}
-						</span>
-					)}
-					<div className="lb-daily__actions">
-						{mode === 'daily' ? (
-							<button type="button" className="lb-daily-btn" onClick={() => openReview(day)}>
-								{plan?.reviewed ? <Check size={14} aria-hidden="true" /> : <CalendarDays size={14} aria-hidden="true" />} Weekly review{' '}
-								<span className="lb-daily-faint">
-									{plan?.reviewed ? 'done' : `${WEEKDAYS[setup.reviewDay]!.slice(0, 3)} ${Number(reviewDay.slice(8))}`}
-								</span>
-							</button>
-						) : (
-							<>
-								<button type="button" className="lb-daily-btn" onClick={() => onNavigate({ page: review ? 'weeks' : 'months' })}>
-									All {unit}s
-								</button>
-								{reviewedOn ? (
-									<button type="button" className="lb-daily-btn" title={`Mark the ${unit} as not reviewed`} onClick={() => setReviewed(false)}>
-										Reopen
-									</button>
-								) : (
-									<button type="button" className="lb-daily-btn lb-daily-btn--primary" title={`Mark the ${unit} as reviewed in the list. It can still be changed.`} onClick={() => setReviewed(true)}>
-										<Check size={14} aria-hidden="true" /> Finish review
-									</button>
-								)}
-							</>
-						)}
-						<PaperButtons />
-						{editing && ownDraft && (
-							<button type="button" className="lb-daily-btn lb-daily-btn--save" onClick={() => layoutDraft.set(null)}>
-								Discard changes
-							</button>
-						)}
-						<button type="button" className={editing ? 'lb-daily-btn lb-daily-btn--primary lb-daily-btn--save' : 'lb-daily-btn lb-nb__tool'} aria-label={editing ? undefined : 'Edit layout'} onClick={finish}>
-							{editing ? (
-								ownDraft ? 'Save…' : 'Done'
-							) : (
-								<>
-									<Pencil size={13} aria-hidden="true" /> <span>Edit layout</span>
-								</>
-							)}
-						</button>
-					</div>
-				</header>
-
-				{mode !== 'month' && <WeekStrip setup={setup} week={week} day={review ? undefined : day} pages={pages} onDay={openDay} />}
+				{editing && head}
 
 				<EditorBody editor={editor} mode={mode} setup={setup} focus={focus} boards={boards} changed={!!ownDraft} onDone={finish} onDiscard={() => layoutDraft.set(null)}>
 					<Book
 						at={unit}
+						head={head}
+						index={index}
+						editing={editing}
 						onGo={onNavigate}
 						pages={pagesOf(mode)}
 						page={at}

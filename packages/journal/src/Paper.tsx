@@ -160,7 +160,7 @@ export function PaperProvider({ sheet, page, pages, locked, children }: { sheet:
 	)
 }
 
-/** The top bar's buttons for the paper: drawing on it, and putting a picture on it. */
+/** The buttons for the paper: drawing on it, and putting a picture on it. */
 export function PaperButtons() {
 	const { locked, drawing, setDrawing, addPhotos, notice } = usePaper()
 	const input = useRef<HTMLInputElement>(null)

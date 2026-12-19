@@ -6,6 +6,12 @@ skill tree.
 
 All five steps were built on 2026-12-19. Decisions agreed with the user the same day. The mockup is `prototypes/journal-notebook/index.html`.
 
+**Redesigned the same day.** The leather cover, the cloth bookmarks and the loose ribbon described below are
+gone. The notebook is two white sheets lying flat, as the PDF reader lays a spread, and it keeps one size in
+every section. The sections are tabs on its left edge. The week's days, the month's weeks, the year's months
+or the quests are tabs on its right edge, where a tracked quest comes first with a red ribbon on its tab. The
+title, the arrows and the tools are beside the pages, and over them in a narrow window.
+
 ## What was decided
 
 **The notebook**

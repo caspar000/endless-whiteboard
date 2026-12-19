@@ -16,9 +16,9 @@ test.describe('the journal', () => {
 		await gotoSettled(page)
 		await page.goto('/#/journal')
 
-		// The daily page, with a cell for every day of the week, the review day's included.
+		// The daily page, with a tab for every day of the week, the review day's included.
 		await expect(page.locator('.lb-daily--daily')).toBeVisible()
-		await expect(page.locator('.lb-daily-day')).toHaveCount(7)
+		await expect(page.locator('.lb-nb__tab')).toHaveCount(7)
 		// Something done today, for the review to find.
 		await page.getByRole('button', { name: 'Swim', exact: true }).click()
 
@@ -157,7 +157,7 @@ test.describe('the journal', () => {
 		await page.goto('/#/journal')
 		await page.getByRole('button', { name: /Change the week's cycle/ }).click()
 		await page.getByRole('button', { name: 'W4 · Kendo' }).click()
-		await expect(page.locator('.lb-daily-week__cyclebtn')).toContainText('W4 · Kendo')
+		await expect(page.locator('.lb-nb__cycle')).toContainText('W4 · Kendo')
 
 		// Switched off, the sidebar loses it and its link says so. Nothing is deleted.
 		await page.goto('/#/settings/extensions/lifeboard.journal')
@@ -168,7 +168,7 @@ test.describe('the journal', () => {
 		await page.getByRole('link', { name: 'Switch it on in Settings' }).click()
 		await page.getByLabel('Enable Journal').check()
 		await page.goto('/#/journal')
-		await expect(page.locator('.lb-daily-week__cyclebtn')).toContainText('W4 · Kendo')
+		await expect(page.locator('.lb-nb__cycle')).toContainText('W4 · Kendo')
 	})
 
 	test('the Life page fills in every week since the birthday', async ({ page }) => {

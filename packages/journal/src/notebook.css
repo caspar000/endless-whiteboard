@@ -1,36 +1,24 @@
 /*
- * The notebook: an open traveler's notebook with a leather cover, cloth bookmarks along its top and
- * dotted paper. Its paper, dots and words are the app's tokens, so it follows the theme; the leather and
- * the rust ink are its own, with a shade for each theme.
+ * The notebook: two loose sheets of dotted paper lying side by side, as the PDF reader lays a spread, with
+ * index tabs on their outer edges. The rust ink is its own, with a shade for each theme.
  */
 
 :root,
 [data-lb-theme='dark'] {
-	--nb-cover: #3a2c24;
-	--nb-cover-edge: #241a15;
-	--nb-stitch: rgb(220 180 140 / 22%);
 	--nb-ink: #dc9468;
-	--nb-paper: #111114;
+	--nb-paper: #17171a;
 	/* The back of a page as it turns. */
-	--nb-paper-back: #1d1d22;
-	--nb-dot: #33333c;
-	--nb-gutter: rgb(0 0 0 / 42%);
+	--nb-paper-back: #222227;
+	--nb-dot: #2b2b31;
 	--nb-tape: rgb(245 196 81 / 24%);
-	/* Words on a bookmark's cloth. */
-	--nb-on-cloth: #141416;
 }
 :root[data-theme='light'],
 [data-lb-theme='light'] {
-	--nb-cover: #8a6148;
-	--nb-cover-edge: #6d4a35;
-	--nb-stitch: rgb(255 236 214 / 38%);
 	--nb-ink: #9c4420;
-	--nb-paper: #faf9f6;
-	--nb-paper-back: #eceae4;
-	--nb-dot: #d3d0c9;
-	--nb-gutter: rgb(40 30 20 / 15%);
+	--nb-paper: #fff;
+	--nb-paper-back: #f3f3f5;
+	--nb-dot: #dedee3;
 	--nb-tape: rgb(222 190 110 / 48%);
-	--nb-on-cloth: #fff;
 }
 .lb-journal {
 	--nb-serif: 'Literata Variable', Literata, Georgia, 'Times New Roman', serif;
@@ -39,13 +27,15 @@
 }
 
 .lb-nb__frame {
+	min-width: 0;
+	min-height: 0;
+}
+.lb-nb__room {
 	display: flex;
-	flex: 1;
 	align-items: flex-start;
 	justify-content: center;
 	min-width: 0;
 	min-height: 0;
-	overflow: hidden;
 }
 .lb-nb__sizer {
 	position: relative;
@@ -58,110 +48,348 @@
 	transform-origin: top left;
 	font-size: 12px;
 }
-
-/* The bookmarks: cloth strips standing out of the top, the open one longer. */
-.lb-nb__marks {
-	display: flex;
-	align-items: flex-end;
-	gap: 5px;
-	height: 38px;
-	padding: 0 26px;
-}
-.lb-nb__mark {
-	--cloth: var(--lb-text-dim);
-	height: 27px;
-	padding: 5px 13px 0;
-	border: 0;
-	border-radius: 5px 5px 0 0;
-	background: color-mix(in srgb, var(--cloth) 30%, var(--lb-bg));
-	color: var(--lb-text);
-	font: inherit;
-	font-size: 12px;
-	font-weight: 600;
-	line-height: 16px;
-	cursor: pointer;
-	transition:
-		height 140ms ease-out,
-		background 140ms ease-out;
-}
-.lb-nb__mark:hover {
-	height: 31px;
-	background: color-mix(in srgb, var(--cloth) 45%, var(--lb-bg));
-}
-.lb-nb__mark[aria-current='page'] {
-	height: 37px;
-	padding-top: 8px;
-	background: var(--cloth);
-	color: var(--nb-on-cloth);
-}
-.lb-nb__mark[data-mark='quests'] {
-	--cloth: var(--nb-ink);
-	margin-right: auto;
-}
-.lb-nb__mark[data-mark='day'] {
-	--cloth: var(--lb-accent);
-}
-.lb-nb__mark[data-mark='week'] {
-	--cloth: var(--lb-money);
-}
-.lb-nb__mark[data-mark='month'] {
-	--cloth: var(--lb-star);
-}
-
-.lb-nb__cover {
-	position: relative;
-	width: fit-content;
-	padding: 9px;
-	border-radius: 13px;
-	background: linear-gradient(180deg, color-mix(in srgb, var(--nb-cover) 92%, #fff), var(--nb-cover) 12%, var(--nb-cover-edge));
-	box-shadow: var(--lb-shadow-2);
-}
-.lb-nb__cover::before {
-	content: '';
-	position: absolute;
-	inset: 3px;
-	border: 1px dashed var(--nb-stitch);
-	border-radius: 10px;
-	pointer-events: none;
-}
 .lb-nb__spread {
-	position: relative;
 	display: flex;
+	gap: var(--page-gap);
 }
 .lb-nb__page {
 	position: relative;
 	flex: none;
 	width: var(--page-w);
 	height: var(--page-h);
+	border-radius: 2px;
 	background-color: var(--nb-paper);
 	background-image: radial-gradient(circle, var(--nb-dot) 1px, transparent 1.3px);
 	background-position: -8px -8px;
 	background-size: var(--nb-pitch) var(--nb-pitch);
+	box-shadow: var(--lb-shadow-2);
 	overflow: hidden;
 }
-.lb-nb__page[data-side='left'] {
-	border-radius: 7px 2px 2px 7px;
+
+/*
+ * What is round the pages. With room for it, it is beside them: what they are of and the sections on the
+ * left, the pages next to this one on the right, each tab on the page's edge. Without, it is three rows
+ * over them. Either way it takes the same room in every section, which keeps the notebook one size.
+ */
+.lb-nb__side {
+	z-index: 2;
 }
-.lb-nb__page[data-side='right'] {
-	border-radius: 2px 7px 7px 2px;
+.lb-nb__mark,
+.lb-nb__tab {
+	border: 0;
+	background: color-mix(in srgb, var(--nb-paper) 55%, var(--lb-bg));
+	color: var(--lb-text);
+	font: inherit;
+	cursor: pointer;
 }
-/* The fold's shadow, over the paper and under what is on it. */
-.lb-nb__page::before {
+.lb-nb__mark {
+	height: 36px;
+	padding: 0 12px;
+	color: var(--lb-text-dim);
+	white-space: nowrap;
+}
+.lb-nb__mark:hover {
+	color: var(--lb-text);
+}
+.lb-nb__mark[aria-current='page'] {
+	background: var(--lb-accent);
+	color: var(--lb-on-accent);
+	font-weight: 600;
+}
+.lb-nb__mark:focus-visible,
+.lb-nb__tab:focus-visible {
+	outline: 2px solid var(--lb-accent);
+	outline-offset: -2px;
+}
+.lb-nb__mark[aria-current='page']:focus-visible {
+	outline-color: var(--lb-on-accent);
+	outline-offset: -4px;
+}
+.lb-nb__index {
+	position: relative;
+}
+.lb-nb__tab {
+	position: relative;
+	line-height: 1.3;
+}
+.lb-nb__tab[aria-current='page'] {
+	background: var(--nb-paper);
+	font-weight: 700;
+	cursor: default;
+}
+.lb-nb__tab:disabled {
+	color: var(--lb-text-faint);
+	cursor: default;
+}
+.lb-nb__tabname {
+	display: block;
+	overflow-wrap: anywhere;
+	font-variant-numeric: tabular-nums;
+}
+.lb-nb__tabname > svg {
+	margin-left: 4px;
+	color: var(--lb-star);
+	vertical-align: -1px;
+}
+.lb-nb__tab[data-mark='reviewed'] .lb-nb__tabname > svg {
+	color: var(--lb-accent);
+}
+.lb-nb__tabnote {
+	display: block;
+	overflow: hidden;
+	color: var(--lb-text-dim);
+	font-size: 11.5px;
+	font-weight: 400;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.lb-nb__tab:disabled .lb-nb__tabnote {
+	color: inherit;
+}
+.lb-nb__tabbar {
+	display: block;
+	height: 3px;
+	margin-top: 5px;
+	border-radius: 2px;
+	background: linear-gradient(var(--area, var(--lb-accent)) 0 0) 0 / var(--done) 100% no-repeat var(--lb-border);
+}
+/* The tracked quest's ribbon. */
+.lb-nb__tab[data-mark='tracked']::before {
 	content: '';
 	position: absolute;
 	top: 0;
+	right: 10px;
+	width: 7px;
+	height: 16px;
+	background: var(--lb-danger);
+	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+.lb-nb__tab[data-mark='tracked'] .lb-nb__tabname {
+	padding-right: 14px;
+}
+.lb-nb__cycle {
+	position: relative;
+	min-width: 0;
+}
+.lb-nb__cycle > .lb-daily-btn {
+	width: 100%;
+	justify-content: space-between;
+}
+.lb-nb__cycle > .lb-daily-btn > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.lb-nb__cycle svg {
+	flex: none;
+}
+/* A pen, a picture and a pencil say it; their titles do in words. */
+.lb-nb__side .lb-nb__tool > span {
+	display: none;
+}
+
+/* Beside the pages. */
+.lb-nb__frame[data-wide] {
+	display: grid;
+	grid-template-areas: 'side room index';
+	grid-template-columns: minmax(220px, 1fr) auto minmax(140px, 1fr);
+}
+.lb-nb__frame[data-wide] .lb-nb__room {
+	grid-area: room;
+}
+.lb-nb__frame[data-wide] .lb-nb__side {
+	position: relative;
+	display: flex;
+	grid-area: side;
+	flex-direction: column;
+	align-items: flex-end;
+}
+.lb-nb__frame[data-wide] .lb-daily__top {
+	display: grid;
+	grid-template-columns: auto auto 1fr;
+	align-content: start;
+	align-items: center;
+	gap: 6px;
+	flex: none;
+	width: 202px;
+	height: 148px;
+	min-height: 0;
+	margin-right: 18px;
+}
+.lb-nb__frame[data-wide] .lb-daily__when {
+	order: -1;
+	grid-column: 1 / -1;
+	gap: 3px;
+}
+.lb-nb__frame[data-wide] .lb-daily__when strong {
+	display: -webkit-box;
+	overflow: hidden;
+	font-size: 20px;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.lb-nb__frame[data-wide] .lb-daily__top > .lb-daily-linkbtn {
+	justify-self: start;
+	padding: 2px 6px;
+}
+.lb-nb__frame[data-wide] .lb-daily__top > .lb-week-state {
+	grid-column: 1 / -1;
+	justify-self: start;
+}
+.lb-nb__frame[data-wide] .lb-nb__marks {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 4px;
+}
+.lb-nb__frame[data-wide] .lb-nb__mark {
+	width: 78px;
+	border-radius: 8px 0 0 8px;
+	text-align: left;
+	transition: width 140ms ease-out;
+}
+.lb-nb__frame[data-wide] .lb-nb__mark:hover {
+	width: 84px;
+}
+.lb-nb__frame[data-wide] .lb-nb__mark[aria-current='page'] {
+	width: 92px;
+}
+/* What can be done, at the pages' foot: the tools in a row, and the buttons under them. */
+.lb-nb__frame[data-wide] .lb-daily__actions {
+	position: absolute;
+	right: 18px;
 	bottom: 0;
-	width: 30px;
-	pointer-events: none;
+	flex-wrap: wrap;
+	gap: 6px;
+	width: 202px;
 }
-.lb-nb__page[data-side='left']::before {
-	right: 0;
-	background: linear-gradient(to left, var(--nb-gutter), transparent);
+.lb-nb__frame[data-wide] .lb-daily__actions > :is(.lb-nb__cycle, .lb-daily-btn, .lb-daily-notice) {
+	flex: 1 0 100%;
+	min-width: 0;
+	justify-content: center;
 }
-.lb-nb__page[data-side='right']::before {
-	left: 0;
-	background: linear-gradient(to right, var(--nb-gutter), transparent);
+.lb-nb__frame[data-wide] .lb-daily__actions > .lb-nb__cycle {
+	order: -2;
 }
+.lb-nb__frame[data-wide] .lb-daily__actions > :is(.lb-nb__tool, .lb-daily-iconbtn) {
+	order: -1;
+	flex: none;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	color: var(--lb-text-dim);
+}
+.lb-nb__frame[data-wide] .lb-nb__tool:hover {
+	color: var(--lb-text);
+}
+.lb-nb__frame[data-wide] .lb-nb__tool[aria-pressed='true'] {
+	color: var(--lb-accent);
+}
+/* The picker is at the window's foot, so its list opens upwards. */
+.lb-nb__frame[data-wide] .lb-daily-pop {
+	top: auto;
+	bottom: calc(100% + 6px);
+}
+.lb-nb__frame[data-wide] .lb-nb__index {
+	display: flex;
+	grid-area: index;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 4px;
+	min-height: 0;
+	/* The scroll box keeps clear of the tabs' shadow. */
+	padding: 16px 12px 12px 0;
+	overflow: hidden auto;
+	scrollbar-width: none;
+}
+.lb-nb__frame[data-wide] .lb-nb__tab {
+	flex: none;
+	width: 112px;
+	min-height: 34px;
+	padding: 6px 12px;
+	border-radius: 0 8px 8px 0;
+	text-align: left;
+	transition: width 140ms ease-out;
+}
+.lb-nb__frame[data-wide] .lb-nb__tab:hover:not(:disabled) {
+	width: 118px;
+}
+.lb-nb__frame[data-wide] .lb-nb__tab[aria-current='page'] {
+	width: 128px;
+	box-shadow: 3px 3px 10px rgb(0 0 0 / 10%);
+}
+
+/* Over the pages. */
+.lb-nb__frame:not([data-wide]) {
+	display: grid;
+	grid-template-areas:
+		'head head'
+		'marks index'
+		'room room';
+	grid-template-columns: auto minmax(0, 1fr);
+	grid-template-rows: auto auto minmax(0, 1fr);
+	gap: var(--daily-gap);
+}
+.lb-nb__frame:not([data-wide]) .lb-nb__side {
+	display: contents;
+}
+.lb-nb__frame:not([data-wide]) .lb-daily__top {
+	z-index: 2;
+	grid-area: head;
+	height: 84px;
+}
+.lb-nb__frame:not([data-wide]) .lb-daily__actions {
+	flex-basis: 100%;
+	margin-left: 0;
+}
+.lb-nb__frame:not([data-wide]) .lb-nb__marks {
+	display: flex;
+	grid-area: marks;
+	gap: 2px;
+}
+.lb-nb__frame:not([data-wide]) .lb-nb__mark {
+	height: 40px;
+	border-radius: 10px;
+}
+.lb-nb__frame:not([data-wide]) .lb-nb__index {
+	display: flex;
+	grid-area: index;
+	gap: 4px;
+	height: 40px;
+	overflow: auto hidden;
+	scrollbar-width: none;
+}
+.lb-nb__frame:not([data-wide]) .lb-nb__tab {
+	flex: 1 0 auto;
+	max-width: 180px;
+	padding: 0 8px;
+	border-radius: 10px;
+	text-align: center;
+}
+.lb-nb__frame:not([data-wide]) .lb-nb__tab[aria-current='page'] {
+	box-shadow: inset 0 0 0 1.5px var(--lb-accent);
+}
+.lb-nb__frame:not([data-wide]) .lb-nb__tabname {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.lb-nb__frame:not([data-wide]) .lb-nb__tabnote {
+	display: none;
+}
+.lb-nb__frame:not([data-wide]) .lb-nb__room {
+	grid-area: room;
+}
+/* Being edited, the pages are alone between the panels, and the bar is over all three. */
+.lb-nb__frame[data-editing] {
+	grid-template-areas: 'room' !important;
+	grid-template-rows: minmax(0, 1fr) !important;
+	grid-template-columns: minmax(0, 1fr) !important;
+}
+
 .lb-nb__number {
 	position: absolute;
 	bottom: 8px;
@@ -180,7 +408,7 @@
 /* A page's corner, which turns it. Over the page's foot, where nothing is laid out. */
 .lb-nb__corner {
 	position: absolute;
-	bottom: 9px;
+	bottom: 0;
 	display: grid;
 	place-items: center;
 	width: 44px;
@@ -198,10 +426,10 @@
 	opacity: 1;
 }
 .lb-nb__corner[data-side='left'] {
-	left: 50px;
+	left: 40px;
 }
 .lb-nb__corner[data-side='right'] {
-	right: 50px;
+	right: 40px;
 }
 .lb-nb__title {
 	margin: 0;
@@ -516,42 +744,6 @@
 }
 
 /* ------------------------------------------------------------------------------------- quests */
-
-/* The ribbon to the tracked quest, out of the bottom of the notebook between its pages. */
-.lb-nb__ribbon {
-	position: absolute;
-	bottom: -33px;
-	left: calc(50% - 9px);
-	display: flex;
-	align-items: flex-end;
-	height: 42px;
-	padding: 0;
-	border: 0;
-	background: none;
-	color: var(--lb-text-dim);
-	font: inherit;
-	font-size: 12px;
-	line-height: 20px;
-	cursor: pointer;
-}
-.lb-nb__ribbon::before {
-	content: '';
-	flex: none;
-	width: 18px;
-	height: 42px;
-	margin-right: 9px;
-	background: var(--lb-danger);
-	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
-}
-.lb-nb__ribbon span {
-	max-width: 260px;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.lb-nb__ribbon:hover {
-	color: var(--lb-text);
-}
 
 .lb-quest-page {
 	max-height: 100%;
@@ -938,22 +1130,49 @@ button.lb-quest-line__note {
 	.lb-nb__pens .lb-daily-btn svg {
 		display: none;
 	}
-	.lb-nb__frame {
-		flex: none;
-		overflow: visible;
+	.lb-nb__frame:not([data-wide], [data-editing]) {
+		/* The sections first: the rows under them differ from one to the next, and they stay where they are. */
+		grid-template-areas: 'marks' 'head' 'index' 'room';
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: none;
 	}
-	.lb-nb__marks {
-		gap: 4px;
-		padding: 0 12px;
+	.lb-nb__frame:not([data-wide]) .lb-daily__top {
+		height: auto;
+	}
+	.lb-nb__frame:not([data-wide]) .lb-nb__mark {
+		flex: 1;
+		padding: 0;
+	}
+	.lb-nb__frame:not([data-wide]) .lb-nb__tab {
+		padding: 0 2px;
+		font-size: 12px;
+	}
+	.lb-nb__frame:not([data-wide]) .lb-nb__index {
+		gap: 3px;
+	}
+	.lb-nb__side .lb-daily__actions > .lb-daily-btn {
+		padding: 0 8px;
+		white-space: nowrap;
+	}
+	/* No row for an index with nothing in it: the page is as wide as the screen either way. */
+	.lb-nb__index:empty {
+		display: none !important;
+	}
+	.lb-daily__actions > .lb-nb__cycle {
+		flex: 1 0 100%;
+	}
+	.lb-daily__actions {
+		flex-wrap: wrap;
 	}
 	.lb-nb__corner {
 		width: 64px;
 		height: 44px;
-		bottom: 2px;
+		bottom: -7px;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.lb-nb__mark {
-		transition: none;
+	.lb-nb__mark,
+	.lb-nb__tab {
+		transition: none !important;
 	}
 }

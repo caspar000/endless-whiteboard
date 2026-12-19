@@ -104,22 +104,25 @@ export function LifeScreen({ at, onAt, onNavigate }: SheetNav) {
 		</div>
 	)
 
+	const head = (
+		<header className="lb-daily__top">
+			<div className="lb-daily__when">
+				<strong>Your life in weeks</strong>
+				<span className="lb-daily-faint">
+					{TOTAL.toLocaleString()} weeks in {LIFE_YEARS} years
+				</span>
+			</div>
+			<div className="lb-daily__actions">
+				<PaperButtons />
+			</div>
+		</header>
+	)
+
 	return (
 		<PaperProvider sheet={LIFE_SHEET} page={at} pages={2} locked={false}>
 		<div className="lb-journal lb-daily lb-life">
-			<header className="lb-daily__top">
-				<div className="lb-daily__when">
-					<strong>Your life in weeks</strong>
-					<span className="lb-daily-faint">
-						{TOTAL.toLocaleString()} weeks in {LIFE_YEARS} years
-					</span>
-				</div>
-				<div className="lb-daily__actions">
-					<PaperButtons />
-				</div>
-			</header>
 			<div className="lb-daily__body">
-				<Book at="life" onGo={onNavigate} pages={2} page={at} onPage={onAt}>
+				<Book at="life" head={head} onGo={onNavigate} pages={2} page={at} onPage={onAt}>
 					{(page) => <Paper page={page}>{page === 0 ? words : grid}</Paper>}
 				</Book>
 			</div>

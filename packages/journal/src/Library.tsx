@@ -13,6 +13,8 @@ import {
 	ChevronRight,
 	Columns3,
 	Dices,
+	Flag,
+	Gift,
 	Goal,
 	History,
 	Layers,
@@ -25,6 +27,7 @@ import {
 	PenLine,
 	Plus,
 	RotateCw,
+	ScrollText,
 	SquareCheck,
 	SquareCheckBig,
 	StickyNote,
@@ -38,7 +41,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { CatalogueIcon, InlineIconPicker } from './icons'
 import { move } from './fields'
 import { WIDGET_GROUPS, repeats, templateBadge, templateSummary, templatesWith, toggleIconTask, toneOf, type Badge, type Tone } from './libraryParts'
-import { newId, withoutTemplate, type BlockContents, type BlockTemplate, type DailySetup, type IconTask, type PageKind, type TaskText, type Widget, type WidgetType } from './model'
+import { newId, withoutTemplate, type BlockContents, type BlockTemplate, type DailySetup, type IconTask, type SheetKind, type TaskText, type Widget, type WidgetType } from './model'
 import { updateSetup } from './store'
 import { WIDGET_NAMES } from './widgets'
 
@@ -73,6 +76,10 @@ const DESCRIPTIONS: Record<WidgetType, string> = {
 	monthLogs: 'What the weeks logged, in one place',
 	monthPicks: 'The month’s draws and their stamps',
 	monthReflection: 'Your own questions for the month',
+	questTitle: 'Its name, and main or side',
+	questDescription: 'What it is about, and why',
+	questObjectives: 'The steps, added as you learn them',
+	questReward: 'What you get at the end of it',
 }
 
 export const WIDGET_ICONS: Record<WidgetType, LucideIcon> = {
@@ -101,6 +108,10 @@ export const WIDGET_ICONS: Record<WidgetType, LucideIcon> = {
 	monthLogs: NotebookText,
 	monthPicks: Dices,
 	monthReflection: MessageCircleQuestion,
+	questTitle: Flag,
+	questDescription: ScrollText,
+	questObjectives: ListChecks,
+	questReward: Gift,
 }
 
 type Section = 'widgets' | 'templates' | 'icons'
@@ -130,7 +141,7 @@ export function Library({
 	onSelect,
 	reveal,
 }: {
-	mode: PageKind
+	mode: SheetKind
 	setup: DailySetup
 	widgets: readonly Widget[]
 	onAdd: (payload: DragPayload & { kind: 'new' }) => boolean
@@ -207,8 +218,9 @@ export function Library({
 							<Move size={13} aria-hidden="true" /> Drag to the page
 						</span>
 					</header>
-					<Rail tabs={SECTIONS} value={section} onChange={setSection} label="Library sections" idBase="lb-daily-lib" />
-					<div className="lb-daily-lib__scroll" role="tabpanel" id="lb-daily-lib-panel" aria-labelledby={`lb-daily-lib-tab-${section}`}>
+					{/* Templates and icon tasks are the daily page's: a quest has widgets alone. */}
+					{mode !== 'quest' && <Rail tabs={SECTIONS} value={section} onChange={setSection} label="Library sections" idBase="lb-daily-lib" />}
+					<div className="lb-daily-lib__scroll" {...(mode === 'quest' ? {} : { role: 'tabpanel', id: 'lb-daily-lib-panel', 'aria-labelledby': `lb-daily-lib-tab-${section}` })}>
 						{section === 'widgets' && <WidgetList mode={mode} widgets={widgets} onAdd={onAdd} onSelect={onSelect} />}
 						{section === 'templates' && <TemplateList setup={setup} widgets={widgets} mode={mode} onAdd={onAdd} onOpen={drill} />}
 						{section === 'icons' && <IconTaskList setup={setup} onOpen={drill} />}
@@ -373,7 +385,7 @@ function WidgetList({
 	onAdd,
 	onSelect,
 }: {
-	mode: PageKind
+	mode: SheetKind
 	widgets: readonly Widget[]
 	onAdd: (payload: DragPayload & { kind: 'new' }) => boolean
 	onSelect: (id: string) => void
@@ -487,7 +499,7 @@ function TemplateList({
 }: {
 	setup: DailySetup
 	widgets: readonly Widget[]
-	mode: PageKind
+	mode: SheetKind
 	onAdd: (payload: DragPayload & { kind: 'new' }) => boolean
 	onOpen: (detail: Detail) => void
 }) {

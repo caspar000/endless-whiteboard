@@ -172,10 +172,10 @@ export function PaperButtons() {
 					{notice}
 				</span>
 			)}
-			<button type="button" className="lb-daily-btn lb-nb__tool" aria-pressed={drawing} title="Draw on the page with a pen, a finger or the mouse" onClick={() => setDrawing(!drawing)}>
+			<button type="button" className="lb-daily-btn lb-nb__tool" aria-label="Draw" aria-pressed={drawing} title="Draw on the page with a pen, a finger or the mouse" onClick={() => setDrawing(!drawing)}>
 				<PenLine size={14} aria-hidden="true" /> <span>Draw</span>
 			</button>
-			<button type="button" className="lb-daily-btn lb-nb__tool" title="Put a picture on the page. You can drop or paste one too" onClick={() => input.current?.click()}>
+			<button type="button" className="lb-daily-btn lb-nb__tool" aria-label="Picture" title="Put a picture on the page. You can drop or paste one too" onClick={() => input.current?.click()}>
 				<ImagePlus size={14} aria-hidden="true" /> <span>Picture</span>
 			</button>
 			<input
@@ -267,7 +267,7 @@ export function Paper({ page, children }: { page: number; children?: ReactNode }
 		return fresh && !here.some((i) => i.id === fresh.id) ? [...here, fresh] : here
 	}, [stored, page, fresh])
 
-	const isPaper = (target: EventTarget) => target === root.current || (target instanceof HTMLElement && target.matches('.lb-daily-grid, .lb-nb__hint'))
+	const isPaper = (target: EventTarget) => target === root.current || (target instanceof HTMLElement && target.matches('.lb-daily-grid, .lb-nb__hint, [data-paper]'))
 	const write = (clientX: number, clientY: number) => {
 		const paper = root.current!
 		const point = pointOn(paper, clientX, clientY)

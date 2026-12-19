@@ -177,6 +177,7 @@ describe('a randomizer connected to a YouTube channel', () => {
 		}
 		setAssetBridge({
 			store: async () => '',
+			storePhoto: async () => '',
 			getBlob: async () => null,
 			resolveUrl: (src) => new Promise((done) => waiting.set(src, [...(waiting.get(src) ?? []), done])),
 		})

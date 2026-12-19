@@ -3,12 +3,17 @@ import { compareTargets, journalPath, parseJournalPath, type JournalTarget } fro
 
 describe('the journal’s addresses', () => {
 	it('reads back what it writes', () => {
-		const places: JournalTarget[] = [{}, { day: '2026-11-24' }, { day: '2026-11-23', page: 'week' }, { day: '2026-12-01', page: 'month' }, { page: 'week' }, { page: 'month' }, { page: 'weeks' }, { page: 'months' }, { page: 'life' }]
+		const places: JournalTarget[] = [{}, { day: '2026-11-24' }, { day: '2026-11-23', page: 'week' }, { day: '2026-12-01', page: 'month' }, { page: 'week' }, { page: 'month' }, { page: 'weeks' }, { page: 'months' }, { page: 'life' }, { page: 'quests' }, { page: 'archive' }, { page: 'quest', quest: 'qabc123' }]
 		for (const place of places) expect(parseJournalPath(journalPath(place))).toEqual(place)
 	})
 
 	it('opens a weekly review linked to before the journal had pages', () => {
 		expect(parseJournalPath('2026-11-29/review')).toEqual({ day: '2026-11-29', page: 'week' })
+	})
+
+	it('opens the quests for a quest with no id', () => {
+		expect(journalPath({ page: 'quest' })).toBe('quests')
+		expect(compareTargets({}, { page: 'quests' })).toBe(-1)
 	})
 
 	it('is today for anything it can’t read', () => {

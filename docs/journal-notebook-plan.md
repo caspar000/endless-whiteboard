@@ -4,7 +4,7 @@ The Journal becomes an open traveler's notebook with two facing pages. Cloth boo
 Quests, Day, Week, Month and Life. Quests are new: things to keep track of that don't fit a syllabus or a
 skill tree.
 
-Decisions agreed with the user on 2026-12-19. The mockup is `prototypes/journal-notebook/index.html`.
+All five steps were built on 2026-12-19. Decisions agreed with the user the same day. The mockup is `prototypes/journal-notebook/index.html`.
 
 ## What was decided
 

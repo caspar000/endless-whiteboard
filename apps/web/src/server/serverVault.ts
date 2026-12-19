@@ -267,6 +267,8 @@ export type VaultSettingKey =
 	| 'dailyMonths'
 	| 'journalLayouts'
 	| 'journalSheets'
+	| 'journalQuests'
+	| 'journalErrands'
 
 export async function getVaultSettings(): Promise<Partial<Record<VaultSettingKey, unknown>>> {
 	return (await (await api('/vault/settings')).json()) as Partial<Record<VaultSettingKey, unknown>>

@@ -147,8 +147,8 @@ export const HELP_SECTIONS: HelpSection[] = [
 	{
 		id: 'daily',
 		label: 'The journal',
-		title: 'A page a day, and a review of each week and month',
-		lede: 'An A5 page for each day, built from widgets: blocks of recurring tasks to cross out, the day’s tasks, the focus your week cycle gives it, your body’s numbers and food, and a daily pick to listen to. Beside it, a review of each week and of each month: what the pages recorded, what you write about it, and the plan for the next.',
+		title: 'A notebook for your quests, your days and your reviews',
+		lede: 'An open notebook with bookmarks. Quests keeps track of things that don’t fit a syllabus or a skill tree. Each day has two pages built from widgets, each week and month has a review written from them, and any empty paper can be written on, drawn on or have a picture taped to it.',
 		group: 'Core ideas',
 		icon: <CalendarDays size={15} />,
 		Component: Daily,

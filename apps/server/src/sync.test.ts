@@ -359,6 +359,9 @@ describe('board index', () => {
 		expect((await put('journalLayouts', { review: [] })).statusCode).toBe(400)
 		expect((await put('journalSheets', { 'day:2026-11-24': { sheet: 'day:2026-11-24', items: [], ink: {} } })).statusCode).toBe(204)
 		expect((await put('journalSheets', { 'day:2026-11-24': { items: [] } })).statusCode).toBe(400)
+		expect((await put('journalQuests', { q1: { questId: 'q1', title: 'Find a new flat' } })).statusCode).toBe(204)
+		expect((await put('journalQuests', { q1: { title: 'Find a new flat' } })).statusCode).toBe(400)
+		expect((await put('journalErrands', { e1: { errandId: 'e1', text: 'Buy strings' } })).statusCode).toBe(204)
 		const patch = await app.inject({
 			method: 'PATCH',
 			url: '/api/vault/settings/dailyPages',

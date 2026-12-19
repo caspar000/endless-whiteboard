@@ -71,6 +71,10 @@ export const WIDGET_NAMES: Record<Widget['type'], string> = {
 	monthLogs: 'LOGS OF THE MONTH',
 	monthPicks: 'PICKS OF THE MONTH',
 	monthReflection: 'REFLECTION',
+	questTitle: 'Title',
+	questDescription: 'Description',
+	questObjectives: 'Objectives',
+	questReward: 'Reward',
 }
 
 /** A block's frame: its heading, a count on the right, and what it holds. */

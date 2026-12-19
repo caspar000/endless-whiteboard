@@ -2,6 +2,8 @@ import type { ExtensionPageProps } from '@lifeboard/node-kit'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { DailyScreen } from './DailyScreen'
 import { LifeScreen } from './LifeScreen'
+import { QuestScreen } from './QuestScreen'
+import { QuestsScreen } from './QuestsScreen'
 import { compareTargets, journalPath, parseJournalPath, type JournalTarget } from './route'
 import { TurnProvider, useTurn } from './turn'
 import { MonthList, WeekList } from './WeekList'
@@ -13,7 +15,7 @@ import './notebook.css'
 /** The last page of a sheet, however many it has. */
 const END = Number.MAX_SAFE_INTEGER
 
-/** The journal: one notebook with a day's pages, the weekly and the monthly reviews and their lists, and your life in weeks. */
+/** The journal: one notebook with your quests, a day's pages, the weekly and the monthly reviews and their lists, and your life in weeks. */
 export default function JournalScreen(props: ExtensionPageProps) {
 	return (
 		<TurnProvider>
@@ -46,8 +48,10 @@ function Notebook({ path, boards, onNavigate: navigate, onOpenBoard }: Extension
 		[turn, navigate]
 	)
 
-	const { day, page } = target
+	const { day, page, quest } = target
 	const sheet = { at, onAt, onNavigate }
+	if (page === 'quests' || page === 'archive') return <QuestsScreen key={page} archive={page === 'archive'} {...sheet} />
+	if (page === 'quest' && quest) return <QuestScreen key={quest} questId={quest} boards={boards} {...sheet} />
 	if (page === 'weeks') return <WeekList {...sheet} />
 	if (page === 'months') return <MonthList {...sheet} />
 	if (page === 'life') return <LifeScreen {...sheet} />

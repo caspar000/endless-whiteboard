@@ -15,6 +15,7 @@ const SCALE = { min: 0.3, max: 1.35 }
 
 /** The notebook's bookmarks, in its order. */
 export const BOOKMARKS = [
+	{ id: 'quests', label: 'Quests', to: { page: 'quests' } },
 	{ id: 'day', label: 'Day', to: {} },
 	{ id: 'week', label: 'Week', to: { page: 'week' } },
 	{ id: 'month', label: 'Month', to: { page: 'month' } },
@@ -36,6 +37,8 @@ export interface BookProps {
 	canPast?: (direction: Direction) => boolean
 	/** The number at a page's foot. */
 	numberOf?: (page: number) => ReactNode
+	/** A ribbon out of the bottom of the notebook, which goes somewhere: the tracked quest. */
+	ribbon?: { label: string; go: () => void }
 	children: (page: number) => ReactNode
 }
 
@@ -52,7 +55,7 @@ export const typing = (target: EventTarget | null) => target instanceof HTMLElem
  * The notebook, open: two facing pages in a leather cover with cloth bookmarks along its top, or one page
  * on a phone. It keeps a page's size on paper and is scaled to the room it has.
  */
-export function Book({ at, onGo, pages, page, onPage, onPast, canPast = () => !!onPast, numberOf = (p) => p + 1, children }: BookProps) {
+export function Book({ at, onGo, pages, page, onPage, onPast, canPast = () => !!onPast, numberOf = (p) => p + 1, ribbon, children }: BookProps) {
 	const single = usePhone()
 	const { spread, turn } = useTurn()
 	const frame = useRef<HTMLDivElement>(null)
@@ -124,6 +127,11 @@ export function Book({ at, onGo, pages, page, onPage, onPast, canPast = () => !!
 						</div>
 						{corner(-1)}
 						{corner(1)}
+						{ribbon && (
+							<button type="button" className="lb-nb__ribbon" onClick={ribbon.go}>
+								<span>{ribbon.label}</span>
+							</button>
+						)}
 					</div>
 				</div>
 			</div>

@@ -3,7 +3,7 @@ import { RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Inspector } from './Inspector'
 import { Library, type DragPayload } from './Library'
-import { WIDGET_SIZE, firstGap, fits, newId, pageAt, placeAt, type DailySetup, type Grid, type PageKind, type Widget, type WidgetConfig, type WidgetType } from './model'
+import { WIDGET_SIZE, firstGap, fits, newId, pageAt, placeAt, type DailySetup, type Grid, type SheetKind, type Widget, type WidgetConfig, type WidgetType } from './model'
 import type { SheetPageProps } from './SheetPage'
 
 /** Whether the last page was left with its layout being edited. Pages open to be used until then. */
@@ -157,7 +157,7 @@ export function useSelectedInView({ phone, sheet, selected }: LayoutEditor): Ref
 /** The notebook between the Library and the Inspector while its layout is edited, and alone otherwise. */
 export function EditorBody({ editor, mode, setup, focus, boards, changed, onDone, onDiscard, children }: {
 	editor: LayoutEditor
-	mode: PageKind
+	mode: SheetKind
 	setup: DailySetup
 	focus: string
 	boards: readonly BoardSummary[]
@@ -180,7 +180,7 @@ export function EditorBody({ editor, mode, setup, focus, boards, changed, onDone
 					{(
 						[
 							['library', 'Library'],
-							['inspector', widget ? 'Inspector' : 'Page settings'],
+							['inspector', widget || mode === 'quest' ? 'Inspector' : 'Page settings'],
 						] as const
 					).map(([id, label]) => (
 						<button key={id} type="button" role="tab" aria-selected={panel === id && (!phone || sheet)} onClick={() => editor.showPanel(id)}>
@@ -200,6 +200,7 @@ export function EditorBody({ editor, mode, setup, focus, boards, changed, onDone
 			<Library mode={mode} setup={setup} widgets={widgets} onAdd={(p) => editor.add(p)} onSelect={editor.select} reveal={reveal} />
 			{children}
 			<Inspector
+				mode={mode}
 				setup={setup}
 				widget={widget}
 				widgets={widgets}

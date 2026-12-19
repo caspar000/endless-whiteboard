@@ -222,12 +222,12 @@ export function DailyScreen({ day: routeDay, kind: mode = 'daily', boards, at, o
 								Discard changes
 							</button>
 						)}
-						<button type="button" className={editing ? 'lb-daily-btn lb-daily-btn--primary lb-daily-btn--save' : 'lb-daily-btn'} onClick={finish}>
+						<button type="button" className={editing ? 'lb-daily-btn lb-daily-btn--primary lb-daily-btn--save' : 'lb-daily-btn lb-nb__tool'} aria-label={editing ? undefined : 'Edit layout'} onClick={finish}>
 							{editing ? (
 								ownDraft ? 'Save…' : 'Done'
 							) : (
 								<>
-									<Pencil size={13} aria-hidden="true" /> Edit layout
+									<Pencil size={13} aria-hidden="true" /> <span>Edit layout</span>
 								</>
 							)}
 						</button>

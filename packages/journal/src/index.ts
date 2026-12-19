@@ -5,4 +5,5 @@
 export { journalExtension } from './extension'
 export { defaultSetup } from './model'
 export { dailyMonths, dailyPages, dailySetup, dailyWeeks, journalLayouts } from './store'
+export { journalErrands, journalQuests } from './quests'
 export { journalSheets } from './sheets'

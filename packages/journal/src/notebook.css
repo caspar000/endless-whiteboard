@@ -515,6 +515,395 @@
 	background: currentColor;
 }
 
+/* ------------------------------------------------------------------------------------- quests */
+
+/* The ribbon to the tracked quest, out of the bottom of the notebook between its pages. */
+.lb-nb__ribbon {
+	position: absolute;
+	bottom: -33px;
+	left: calc(50% - 9px);
+	display: flex;
+	align-items: flex-end;
+	height: 42px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text-dim);
+	font: inherit;
+	font-size: 12px;
+	line-height: 20px;
+	cursor: pointer;
+}
+.lb-nb__ribbon::before {
+	content: '';
+	flex: none;
+	width: 18px;
+	height: 42px;
+	margin-right: 9px;
+	background: var(--lb-danger);
+	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+.lb-nb__ribbon span {
+	max-width: 260px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.lb-nb__ribbon:hover {
+	color: var(--lb-text);
+}
+
+.lb-quest-page {
+	max-height: 100%;
+	padding: 8px 14px 0 8px;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+/* The archive has no paper round it. */
+.lb-nb__page > .lb-quest-page {
+	max-height: calc(100% - 30px);
+	padding: 24px 24px 0;
+}
+.lb-nb__paper:has(.lb-quest-page) > .lb-nb__hint {
+	display: none;
+}
+.lb-quest-page > .lb-quest-heading {
+	margin-top: 24px;
+}
+.lb-quest-page > .lb-quest-heading:first-child {
+	margin-top: 8px;
+}
+.lb-quest-heading {
+	margin: 0 0 8px;
+	color: var(--nb-ink);
+	font-family: var(--nb-serif);
+	font-size: 15px;
+	font-style: italic;
+	font-weight: 400;
+	line-height: 16px;
+}
+.lb-quest-none {
+	margin: 0;
+	color: var(--lb-text-dim);
+	line-height: 16px;
+}
+.lb-quest-list,
+.lb-quest-lines {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.lb-quest-row,
+.lb-quest-over,
+.lb-quest-add {
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.lb-quest-row {
+	position: relative;
+	display: block;
+	padding-bottom: 14px;
+}
+.lb-quest-row__top {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+}
+.lb-quest-row__top strong {
+	min-width: 0;
+	overflow-wrap: anywhere;
+	font-family: var(--nb-serif);
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 18px;
+}
+.lb-quest-row__top span,
+.lb-quest-row__next {
+	color: var(--lb-text-dim);
+	font-variant-numeric: tabular-nums;
+	line-height: 16px;
+	white-space: nowrap;
+}
+.lb-quest-row__next {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* The tracked quest's ribbon, beside its name. */
+.lb-quest-row[data-tracked]::before {
+	content: '';
+	position: absolute;
+	top: 2px;
+	left: -8px;
+	width: 5px;
+	height: 14px;
+	background: var(--lb-danger);
+	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+.lb-quest-row:hover strong,
+.lb-quest-over:hover span:first-child,
+.lb-quest-add:hover {
+	color: var(--nb-ink);
+}
+.lb-quest-over {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 10px;
+	color: var(--lb-text-dim);
+	font-family: var(--nb-serif);
+	font-size: 13.5px;
+	line-height: 18px;
+}
+.lb-quest-add {
+	width: auto;
+	color: var(--lb-text-dim);
+	line-height: 16px;
+}
+
+.lb-quest-stamp {
+	display: inline-flex;
+	flex: none;
+	align-items: baseline;
+	gap: 5px;
+	padding: 0 6px;
+	border: 1.5px solid;
+	border-radius: 3px;
+	color: var(--lb-text-dim);
+	font-family: var(--lb-font, system-ui, sans-serif);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 15px;
+	transform: rotate(-4deg);
+}
+.lb-quest-stamp small {
+	font-size: 10px;
+	font-weight: 500;
+}
+.lb-quest-stamp[data-state='done'] {
+	color: var(--lb-money);
+}
+.lb-quest-stamp[data-state='failed'] {
+	color: var(--lb-danger);
+}
+
+/* A quest's own parts, written straight onto the paper. */
+.lb-quest-title {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 8px 14px 0 8px;
+	overflow: hidden;
+}
+.lb-quest-title__top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-right: 4px;
+}
+.lb-quest-kind {
+	margin-left: -4px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--nb-ink);
+	font-family: var(--nb-serif);
+	font-size: 13px;
+	font-style: italic;
+	line-height: 16px;
+	cursor: pointer;
+}
+.lb-quest-kind:disabled {
+	opacity: 1;
+}
+.lb-quest-kind option {
+	background: var(--lb-surface);
+	color: var(--lb-text);
+	font-style: normal;
+}
+/* Clear of the words, which start at the edge. */
+.lb-quest .lb-daily-slot__grip {
+	left: -9px;
+}
+.lb-quest-part {
+	padding: 6px 14px 4px 8px;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+.lb-quest-field {
+	display: block;
+	flex: 1;
+	width: 100%;
+	min-width: 0;
+	min-height: 16px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 2px;
+	outline: 0;
+	background: none;
+	color: var(--lb-text);
+	caret-color: var(--nb-ink);
+	font-family: var(--nb-serif);
+	font-size: 13.5px;
+	line-height: 16px;
+	resize: none;
+	overflow: hidden;
+}
+.lb-quest-field.lb-nb__title {
+	flex: none;
+	font-size: 25px;
+	line-height: 32px;
+}
+.lb-quest-field::placeholder,
+.lb-quest-new input::placeholder {
+	color: var(--lb-text-faint);
+	opacity: 1;
+}
+.lb-quest-field:focus-visible,
+.lb-quest-new input:focus-visible {
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--nb-ink) 9%, transparent);
+	background: color-mix(in srgb, var(--nb-ink) 9%, transparent);
+}
+.lb-quest-text {
+	margin: 0;
+	font-family: var(--nb-serif);
+	font-size: 13.5px;
+	line-height: 16px;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+	cursor: text;
+}
+.lb-quest-text::first-letter {
+	float: left;
+	padding: 4px 7px 0 0;
+	color: var(--nb-ink);
+	font-size: 44px;
+	font-weight: 600;
+	line-height: 34px;
+}
+
+.lb-quest-line {
+	position: relative;
+	display: flex;
+	align-items: flex-start;
+	gap: 9px;
+	margin-bottom: 8px;
+}
+.lb-quest-box {
+	position: relative;
+	flex: none;
+	width: 13px;
+	height: 13px;
+	margin: 1.5px 0 0;
+	border: 1.4px solid var(--lb-text-dim);
+	border-radius: 3px;
+	background: none;
+	appearance: none;
+	cursor: pointer;
+}
+.lb-quest-box::before {
+	content: '';
+	position: absolute;
+	inset: -6px;
+}
+.lb-quest-box:checked::after {
+	content: '';
+	position: absolute;
+	top: -4px;
+	left: 2px;
+	width: 5px;
+	height: 10px;
+	border: solid var(--nb-ink);
+	border-width: 0 2px 2px 0;
+	transform: rotate(38deg);
+}
+.lb-quest-box:focus-visible {
+	outline: 2px solid var(--lb-accent);
+	outline-offset: 2px;
+}
+.lb-quest-line[data-done] .lb-quest-field {
+	color: var(--lb-text-dim);
+	text-decoration: line-through;
+	text-decoration-color: var(--nb-ink);
+}
+.lb-quest-line__note {
+	flex: none;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text-dim);
+	font: inherit;
+	font-size: 11px;
+	line-height: 16px;
+	white-space: nowrap;
+}
+button.lb-quest-line__note {
+	font-style: italic;
+	cursor: pointer;
+}
+.lb-quest-line__remove {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 16px;
+	height: 16px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text-dim);
+	cursor: pointer;
+}
+.lb-quest-line__remove:hover {
+	color: var(--lb-danger);
+}
+/* What changes a line is out while it is pointed at or written in. */
+.lb-quest-line :is(.lb-quest-line__remove, button.lb-quest-line__note[aria-pressed='false']) {
+	opacity: 0;
+}
+.lb-quest-line:is(:hover, :focus-within) :is(.lb-quest-line__remove, button.lb-quest-line__note) {
+	opacity: 1;
+}
+.lb-quest-new {
+	display: flex;
+	gap: 9px;
+	color: var(--lb-text-dim);
+	line-height: 16px;
+}
+.lb-quest-new > span {
+	width: 13px;
+	text-align: center;
+}
+.lb-quest-new input {
+	flex: 1;
+	min-width: 0;
+	height: 16px;
+	padding: 0;
+	border: 0;
+	border-radius: 2px;
+	outline: 0;
+	background: none;
+	color: var(--lb-text);
+	caret-color: var(--nb-ink);
+	font-family: var(--nb-serif);
+	font-size: 13.5px;
+}
+.lb-quest-state {
+	appearance: auto;
+}
+.lb-quest-delete {
+	border-color: var(--lb-danger);
+	color: var(--lb-danger);
+}
+
 /* The page being turned, over everything. */
 .lb-nb-curl {
 	position: fixed;
@@ -537,10 +926,14 @@
 		padding: 5px;
 	}
 	.lb-nb__pen {
-		width: clamp(25px, 7.2vw, 34px);
+		width: clamp(20px, 6.2vw, 34px);
 	}
 	.lb-nb__pens .lb-daily-btn {
 		padding: 0 9px;
+	}
+	/* Where you already are needs no way there, and the bar has no room. */
+	.lb-journal .lb-daily__top .lb-daily-linkbtn:disabled {
+		display: none;
 	}
 	.lb-nb__pens .lb-daily-btn svg {
 		display: none;

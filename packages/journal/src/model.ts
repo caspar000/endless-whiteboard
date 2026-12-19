@@ -1,7 +1,7 @@
 /**
- * The journal: the daily page (DARK-17), an A5 page a day built like a dashboard from widgets on a
- * grid, a weekly review, an A4 page built the same way and written from the week's pages, and a
- * monthly review written from the month's weeks.
+ * The journal's dated pages: the daily page (DARK-17), two facing pages a day built like a dashboard from
+ * widgets on a grid, a weekly review, four pages built the same way and written from the week's days, and
+ * a monthly review written from the month's weeks. Quests are apart from them (`quests.ts`).
  *
  * Four things are kept, all in the vault (`store.ts`):
  *
@@ -297,14 +297,18 @@ export interface LogList {
 export const DAILY_WIDGETS = ['header', 'block', 'tasks', 'physical', 'pick', 'focus', 'notes', 'reviewLink'] as const
 export const REVIEW_WIDGETS = ['nextWeek', 'weeklyTasks', 'logs', 'habits', 'numbers', 'creative', 'reflection', 'picks'] as const
 export const MONTH_WIDGETS = ['monthPlan', 'monthGoals', 'monthWeeks', 'rotation', 'monthHabits', 'monthNumbers', 'monthLogs', 'monthPicks', 'monthReflection'] as const
+export const QUEST_WIDGETS = ['questTitle', 'questDescription', 'questObjectives', 'questReward'] as const
 export type DailyWidgetType = (typeof DAILY_WIDGETS)[number]
 export type ReviewWidgetType = (typeof REVIEW_WIDGETS)[number]
 export type MonthWidgetType = (typeof MONTH_WIDGETS)[number]
-export type WidgetType = DailyWidgetType | ReviewWidgetType | MonthWidgetType
+export type QuestWidgetType = (typeof QUEST_WIDGETS)[number]
+export type WidgetType = DailyWidgetType | ReviewWidgetType | MonthWidgetType | QuestWidgetType
 
-/** The journal's pages that are built from widgets. */
+/** The journal's dated pages, whose layouts are the setup's. */
 export type PageKind = 'daily' | 'review' | 'month'
-export const PAGE_WIDGET_TYPES: Record<PageKind, readonly WidgetType[]> = { daily: DAILY_WIDGETS, review: REVIEW_WIDGETS, month: MONTH_WIDGETS }
+/** Every sheet that is built from widgets: a quest has a layout of its own (`quests.ts`). */
+export type SheetKind = PageKind | 'quest'
+export const PAGE_WIDGET_TYPES: Record<SheetKind, readonly WidgetType[]> = { daily: DAILY_WIDGETS, review: REVIEW_WIDGETS, month: MONTH_WIDGETS, quest: QUEST_WIDGETS }
 
 /** What a habit row or a number in the review counts. */
 export type TrackRef =
@@ -414,14 +418,15 @@ export const REVIEW_GRID = { cols: 3, rows: 12 } as const
 
 /** A notebook page: two columns of twelve rows. */
 export const PAGE_COLS = 2
-/** One grid over all of a sheet's pages, side by side: two pages for a day, four for a review. */
-export const PAGE_GRID: Record<PageKind, Grid> = {
+/** One grid over all of a sheet's pages, side by side: two pages for a day or a quest, four for a review. */
+export const PAGE_GRID: Record<SheetKind, Grid> = {
 	daily: { cols: 4, rows: 12, page: PAGE_COLS },
 	review: { cols: 8, rows: 12, page: PAGE_COLS },
 	month: { cols: 8, rows: 12, page: PAGE_COLS },
+	quest: { cols: 4, rows: 12, page: PAGE_COLS },
 }
 /** How many pages a sheet has. */
-export const pagesOf = (kind: PageKind): number => PAGE_GRID[kind].cols / PAGE_COLS
+export const pagesOf = (kind: SheetKind): number => PAGE_GRID[kind].cols / PAGE_COLS
 /** Which of them a widget is on, counted from 0. */
 export const pageAt = (widget: Pick<Widget, 'col'>): number => Math.floor(widget.col / PAGE_COLS)
 
@@ -648,7 +653,7 @@ export function fitTiles(
 	return sized(best.rows, best.cols)
 }
 
-const WIDGET_TYPES: readonly string[] = [...DAILY_WIDGETS, ...REVIEW_WIDGETS, ...MONTH_WIDGETS]
+const WIDGET_TYPES: readonly string[] = [...DAILY_WIDGETS, ...REVIEW_WIDGETS, ...MONTH_WIDGETS, ...QUEST_WIDGETS]
 
 function readWidget(r: Record<string, unknown>): Widget | null {
 	if (!str(r.id) || !WIDGET_TYPES.includes(str(r.type))) return null
@@ -668,7 +673,10 @@ function readWidget(r: Record<string, unknown>): Widget | null {
 const LOG_COLUMNS: readonly LogColumn[] = ['rating', 'pages', 'done']
 
 /** A layout's widgets that belong on its page: one moved to another page since is left out. */
-const onPage = (widgets: Widget[], kind: PageKind): Widget[] => widgets.filter((w) => PAGE_WIDGET_TYPES[kind].includes(w.type))
+const onPage = (widgets: Widget[], kind: SheetKind): Widget[] => widgets.filter((w) => PAGE_WIDGET_TYPES[kind].includes(w.type))
+
+/** A sheet's stored widgets, without the ones that don't read or don't belong on it. */
+export const readWidgets = (raw: unknown, kind: SheetKind): Widget[] => onPage(list(raw, readWidget), kind)
 
 /** The layout the days to come have: the last one made from a day on. */
 const newest = (layouts: readonly DailyLayout[]): Widget[] => layouts.filter((l) => !l.only).at(-1)?.widgets ?? []
@@ -677,7 +685,7 @@ function readLayouts(raw: unknown, kind: PageKind): DailyLayout[] {
 	return arr(raw)
 		.map((l) => obj(l))
 		.filter((l) => isDay(l.from))
-		.map((l): DailyLayout => ({ from: l.from as Day, widgets: onPage(list(l.widgets, readWidget), kind), ...(l.only === true ? { only: true as const } : {}) }))
+		.map((l): DailyLayout => ({ from: l.from as Day, widgets: readWidgets(l.widgets, kind), ...(l.only === true ? { only: true as const } : {}) }))
 		.sort((a, b) => a.from.localeCompare(b.from))
 }
 
@@ -1392,6 +1400,10 @@ export const WIDGET_SIZE: Record<WidgetType, { w: number; h: number }> = {
 	monthLogs: { w: 2, h: 3 },
 	monthPicks: { w: 2, h: 2 },
 	monthReflection: { w: 2, h: 3 },
+	questTitle: { w: 2, h: 2 },
+	questDescription: { w: 2, h: 3 },
+	questObjectives: { w: 2, h: 5 },
+	questReward: { w: 2, h: 2 },
 }
 
 /**

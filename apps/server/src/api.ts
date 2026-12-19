@@ -94,6 +94,8 @@ const KEYED_SETTINGS: Record<string, string> = {
 	dailyWeeks: 'week',
 	dailyMonths: 'month',
 	journalSheets: 'sheet',
+	journalQuests: 'questId',
+	journalErrands: 'errandId',
 }
 
 const VAULT_SETTINGS: Record<string, (value: unknown) => boolean> = {
@@ -158,6 +160,8 @@ const VAULT_SETTINGS: Record<string, (value: unknown) => boolean> = {
 	journalLayouts: (value) => value === null || (!!value && typeof value === 'object' && !Array.isArray(value) && Array.isArray((value as { daily?: unknown }).daily)),
 	// What is written, taped and drawn on the notebook's paper, a record per sheet.
 	journalSheets: (value) => keyedBy(value, KEYED_SETTINGS.journalSheets!),
+	journalQuests: (value) => keyedBy(value, KEYED_SETTINGS.journalQuests!),
+	journalErrands: (value) => keyedBy(value, KEYED_SETTINGS.journalErrands!),
 	// The skill tree definitions, keyed by tree id. Unlike the indexes these are the only copy of a tree.
 	skillTrees: (value) =>
 		!!value &&

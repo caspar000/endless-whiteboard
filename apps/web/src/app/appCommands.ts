@@ -293,7 +293,7 @@ registerCommand({
 	run: () => void api?.goSettings('server'),
 })
 
-// The journal's commands are the journal extension's (`daily/extension.tsx`).
+// The journal's commands are the journal extension's (`packages/journal/src/extension.tsx`).
 
 registerCommand({
 	id: 'view.help',

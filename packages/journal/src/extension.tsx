@@ -2,6 +2,7 @@ import type { Command, Extension } from '@lifeboard/node-kit'
 import { CalendarDays } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { monthOf, pagePhotoHashes, today, weekOf } from './model'
+import { addQuest, errandAsked, journalQuests, trackedQuest } from './quests'
 import { JOURNAL_PAGE_ID, journalHash, type JournalTarget } from './route'
 import { journalSheets, sheetHashes } from './sheets'
 import { dailyPages } from './store'
@@ -23,6 +24,27 @@ const commands: Command[] = [
 	{ id: 'view.journal-month', title: 'Open this month’s review', group: 'Navigate', run: () => go({ day: monthOf(today()), page: 'month' }) },
 	{ id: 'view.journal-months', title: 'Open all monthly reviews', group: 'Navigate', run: () => go({ page: 'months' }) },
 	{ id: 'view.journal-life', title: 'Open your life in weeks', group: 'Navigate', run: () => go({ page: 'life' }) },
+	{ id: 'view.journal-quests', title: 'Open quests', group: 'Navigate', run: () => go({ page: 'quests' }) },
+	{
+		id: 'view.journal-tracked',
+		title: 'Open the tracked quest',
+		group: 'Navigate',
+		// With none tracked, the list to track one from.
+		run: () => {
+			const quest = trackedQuest(journalQuests.get())
+			go(quest ? { page: 'quest', quest: quest.questId } : { page: 'quests' })
+		},
+	},
+	{ id: 'journal.new-quest', title: 'New quest', group: 'Create', run: () => go({ page: 'quest', quest: addQuest('main') }) },
+	{
+		id: 'journal.new-errand',
+		title: 'New errand',
+		group: 'Create',
+		run: () => {
+			errandAsked.set(true)
+			go({ page: 'quests' })
+		},
+	},
 	{
 		id: 'journal.settings',
 		title: 'Edit journal areas and week cycles',
@@ -50,16 +72,17 @@ function JournalSettingsPanel() {
  * Extensions, and its page. It has no node types, so the server needs no part of it and it is registered
  * by the app (`extensions.ts`) rather than in `SHIPPED_EXTENSIONS`.
  *
- * Switching it off hides the Journal row in the sidebar and its commands. The pages, weeks and months
+ * Switching it off hides the Journal row in the sidebar and its commands. The quests, pages, weeks and months
  * stay in the vault, and the journal's links say it is switched off.
  */
 export const journalExtension: Extension = {
 	id: JOURNAL_EXTENSION_ID,
 	name: 'Journal',
 	icon: CalendarDays,
-	description: 'A page a day built from widgets, a weekly review and a monthly review, with evenings that rotate through the areas you choose.',
+	description: 'An open notebook: quests to keep track of, two pages a day built from widgets, and a weekly and a monthly review.',
 	details: [
-		'Each day is an A5 page of widgets: tasks, numbers, fasting, food photos, the day’s focus and notes. The weekly and the monthly reviews are A4 pages built the same way, written from the days. Life shows a 90-year life in weeks, filled in from your birthday.',
+		'Each day has two facing pages of widgets: tasks, numbers, fasting, food photos, the day’s focus and notes. The weekly and the monthly reviews are built the same way and written from the days. Life shows a 90-year life in weeks, filled in from your birthday. Any empty paper can be written on, drawn on or have a picture taped to it.',
+		'Quests are for things that don’t fit a syllabus or a skill tree. A main or a side quest has pages of its own with its objectives and its reward, and an errand is one line that goes to an archive once it is ticked. Quests stay apart from your days and reviews.',
 		'Areas are the parts of life you give your evenings to. A week cycle is a set of areas: give a week a cycle and its days take those areas in turn. Pick each week’s cycle from the week strip on the daily page, or a month ahead in the monthly review.',
 		'Switching the journal off hides it from the sidebar and ⌘K. Nothing written in it is deleted.',
 	],

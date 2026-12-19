@@ -32,7 +32,8 @@ import { move } from './fields'
 import { Arrows, BadgeTag, ChecklistEditor, Rail, Sec, Square, Strip, TaskTile, WIDGET_ICONS, widgetName, type RailTab } from './Library'
 import { placeOf, templateSummary, widgetTone } from './libraryParts'
 import {
-	DAILY_WIDGETS,
+	MONTH_WIDGETS,
+	REVIEW_WIDGETS,
 	GRID_MAX,
 	WEEKDAYS,
 	checklistItems,
@@ -47,12 +48,14 @@ import {
 	type LogList,
 	type MonthWidgetType,
 	type ReviewWidgetType,
+	type SheetKind,
 	type TrackRef,
 	type TrackRow,
 	type Widget,
 } from './model'
 import { updateSetup } from './store'
 import { useDaily } from './context'
+import { useQuest } from './questWidgets'
 import { PickSearch, widgetTitle } from './widgets'
 
 /*
@@ -75,13 +78,13 @@ type ReviewType = ReviewWidgetType | MonthWidgetType
 /** The reviews' widgets that have something to choose: what the others show is all from the pages. */
 const REVIEW_CONTENTS: readonly Widget['type'][] = ['habits', 'numbers', 'creative', 'logs', 'reflection', 'nextWeek', 'monthHabits', 'monthNumbers', 'monthGoals', 'monthLogs', 'monthReflection']
 
-const isReviewWidget = (widget: Widget): widget is Widget & { type: ReviewType } => !(DAILY_WIDGETS as readonly string[]).includes(widget.type)
+const isReviewWidget = (widget: Widget): widget is Widget & { type: ReviewType } => ([...REVIEW_WIDGETS, ...MONTH_WIDGETS] as readonly string[]).includes(widget.type)
 
 /** The tabs a widget has: one with nothing to set is left out. */
 function tabsOf(widget: Widget): RailTab<Tab>[] {
 	const contents =
-		widget.type === 'block' || widget.type === 'physical' || widget.type === 'pick' || widget.type === 'focus' || widget.type === 'tasks' || REVIEW_CONTENTS.includes(widget.type)
-	const look = widget.type !== 'header'
+		widget.type === 'block' || widget.type === 'physical' || widget.type === 'pick' || widget.type === 'focus' || widget.type === 'tasks' || widget.type === 'questObjectives' || REVIEW_CONTENTS.includes(widget.type)
+	const look = widget.type !== 'header' && widget.type !== 'questTitle'
 	return [contents && TABS.contents, TABS.layout, look && TABS.look].filter((t): t is RailTab<Tab> => !!t)
 }
 
@@ -94,6 +97,7 @@ const PAGE_TABS: readonly RailTab<PageTab>[] = [
 ]
 
 export function Inspector({
+	mode = 'daily',
 	setup,
 	widget,
 	widgets,
@@ -106,6 +110,8 @@ export function Inspector({
 	onClose,
 	onEditTemplate,
 }: {
+	/** What sheet it is for: a quest has no page settings. */
+	mode?: SheetKind
 	setup: DailySetup
 	widget: Widget | null
 	/** Every widget on the page, for the Layout tab's map. */
@@ -126,6 +132,18 @@ export function Inspector({
 	const [tab, setTab] = useState<Tab>('contents')
 	const [pageTab, setPageTab] = useState<PageTab>('areas')
 
+	if (!widget && mode === 'quest') {
+		return (
+			<aside className="lb-daily-panel lb-daily-inspector lb-daily-lib" aria-label="Inspector">
+				<header className="lb-daily-panel__head lb-daily-lib__head">
+					<h2>Inspector</h2>
+				</header>
+				<div className="lb-daily-lib__scroll lb-daily-insp__scroll">
+					<p className="lb-daily-lib__explain lb-daily-insp__explain">Select a widget on the page to change it. The layout is this quest’s alone.</p>
+				</div>
+			</aside>
+		)
+	}
 	if (!widget) {
 		return (
 			<aside className="lb-daily-panel lb-daily-inspector lb-daily-lib" aria-label="Inspector">
@@ -166,13 +184,14 @@ export function Inspector({
 								<SwitchRow label="Carry unticked tasks" desc="They move to the next page. This is every page’s setting." checked={setup.carryTasks} onChange={(carryTasks) => updateSetup((s) => ({ ...s, carryTasks }))} />
 							</Sec>
 						)}
+						{widget.type === 'questObjectives' && <ObjectivesSection />}
 						{isReviewWidget(widget) && <ReviewSection setup={setup} widget={widget} set={set} />}
 					</>
 				)}
 				{shown === 'layout' && <LayoutSection setup={setup} widget={widget} widgets={widgets} grid={grid} onChange={onChange} onMove={onMove} />}
 				{shown === 'look' && <LookSection setup={setup} widget={widget} onChange={onChange} set={set} />}
 			</div>
-			<RemoveFooter key={widget.id} widget={widget} hasTemplate={!!templateOf(setup, widget)} onRemove={() => onRemove(widget.id)} />
+			<RemoveFooter key={widget.id} widget={widget} back={mode === 'quest' ? 'What you wrote in it stays, and the Library brings it back.' : templateOf(setup, widget) ? 'Its template stays in the Library.' : 'Discard the page’s changes to bring it back.'} onRemove={() => onRemove(widget.id)} />
 		</aside>
 	)
 }
@@ -215,7 +234,7 @@ function Identity({ setup, widget }: { setup: DailySetup; widget: Widget }) {
 }
 
 /** Remove, which asks first, in a footer that stays at the bottom of the panel. */
-function RemoveFooter({ widget, hasTemplate, onRemove }: { widget: Widget; hasTemplate: boolean; onRemove: () => void }) {
+function RemoveFooter({ widget, back, onRemove }: { widget: Widget; /** How to get it back. */ back: string; onRemove: () => void }) {
 	const [confirming, setConfirming] = useState(false)
 	return (
 		<footer className="lb-daily-insp__foot">
@@ -230,7 +249,7 @@ function RemoveFooter({ widget, hasTemplate, onRemove }: { widget: Widget; hasTe
 				>
 					<span className="lb-daily-lib__text">
 						<span className="lb-daily-lib__name">Remove from this layout?</span>
-						<span className="lb-daily-lib__desc">{hasTemplate ? 'Its template stays in the Library.' : 'Discard the page’s changes to bring it back.'}</span>
+						<span className="lb-daily-lib__desc">{back}</span>
 					</span>
 					<div className="lb-daily-lib__dangeractions">
 						{/* eslint-disable-next-line jsx-a11y/no-autofocus -- the question takes focus from the button that asked it */}
@@ -248,6 +267,37 @@ function RemoveFooter({ widget, hasTemplate, onRemove }: { widget: Widget; hasTe
 				</button>
 			)}
 		</footer>
+	)
+}
+
+/** A quest's objectives, to put in order and to mark as optional. */
+function ObjectivesSection() {
+	const { quest, update } = useQuest()
+	const named = quest.objectives.filter((o) => o.text.trim())
+	return (
+		<>
+			<Sec title="Objectives" count={quest.objectives.length}>
+				<ChecklistEditor
+					idBase="lb-quest-objective"
+					items={quest.objectives}
+					// An editor of lines knows their words and their order; the rest of each stays as it is.
+					onChange={(items) => update((q) => ({ ...q, objectives: items.map((i) => ({ ...q.objectives.find((o) => o.id === i.id), id: i.id, text: i.text })) }))}
+					empty="No objectives yet. Add the first one below."
+					label="Objective"
+					newLabel="New objective"
+					placeholder="For example, See five flats"
+				/>
+			</Sec>
+			{named.length > 0 && (
+				<Sec title="Optional">
+					<ChipPicks
+						options={named.map((o) => ({ id: o.id, label: o.text }))}
+						selected={named.filter((o) => o.optional).map((o) => o.id)}
+						onChange={(ids) => update((q) => ({ ...q, objectives: q.objectives.map(({ optional: _, ...o }) => (ids.includes(o.id) ? { ...o, optional: true as const } : o)) }))}
+					/>
+				</Sec>
+			)}
+		</>
 	)
 }
 

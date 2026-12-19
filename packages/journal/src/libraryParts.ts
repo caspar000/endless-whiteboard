@@ -1,4 +1,4 @@
-import { PAGE_WIDGET_TYPES, templateUse, type BlockContents, type BlockTemplate, type DailySetup, type PageKind, type Widget, type WidgetType } from './model'
+import { PAGE_WIDGET_TYPES, templateUse, type BlockContents, type BlockTemplate, type DailySetup, type SheetKind, type Widget, type WidgetType } from './model'
 
 /** The Library's plain parts, apart from its React so they can be tested. */
 
@@ -12,7 +12,7 @@ export interface WidgetGroup {
 }
 
 /** The widgets by what they are for, in the order the Library lists them. */
-export const WIDGET_GROUPS: Record<PageKind, readonly WidgetGroup[]> = {
+export const WIDGET_GROUPS: Record<SheetKind, readonly WidgetGroup[]> = {
 	daily: [
 		{ name: 'Plan the day', tone: 'blue', types: ['header', 'focus', 'reviewLink'] },
 		{ name: 'Do', tone: 'green', types: ['block', 'tasks', 'physical'] },
@@ -28,10 +28,15 @@ export const WIDGET_GROUPS: Record<PageKind, readonly WidgetGroup[]> = {
 		{ name: 'Look back', tone: 'green', types: ['monthWeeks', 'rotation', 'monthHabits', 'monthNumbers', 'monthLogs'] },
 		{ name: 'Reflect', tone: 'yellow', types: ['monthReflection', 'monthPicks'] },
 	],
+	quest: [
+		{ name: 'What it is', tone: 'red', types: ['questTitle', 'questDescription'] },
+		{ name: 'Do', tone: 'green', types: ['questObjectives'] },
+		{ name: 'Look forward to', tone: 'yellow', types: ['questReward'] },
+	],
 }
 
 /** Every widget a page can hold, so a group that leaves one out is caught by the tests. */
-export const PAGE_WIDGETS: Record<PageKind, readonly WidgetType[]> = PAGE_WIDGET_TYPES
+export const PAGE_WIDGETS: Record<SheetKind, readonly WidgetType[]> = PAGE_WIDGET_TYPES
 
 /** Physical is drawn in red, as the page draws it; the rest of a group takes the group's colour. */
 export function toneOf(group: WidgetGroup, type: WidgetType): Tone {
@@ -40,7 +45,7 @@ export function toneOf(group: WidgetGroup, type: WidgetType): Tone {
 
 /** A widget's colour wherever it is drawn: its group's, on the page it belongs to. */
 export function widgetTone(type: WidgetType): Tone {
-	for (const group of [...WIDGET_GROUPS.daily, ...WIDGET_GROUPS.review, ...WIDGET_GROUPS.month]) if (group.types.includes(type)) return toneOf(group, type)
+	for (const group of Object.values(WIDGET_GROUPS).flat()) if (group.types.includes(type)) return toneOf(group, type)
 	return 'blue'
 }
 

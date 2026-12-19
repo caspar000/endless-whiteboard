@@ -122,8 +122,8 @@ async function resolveHashToUrl(
 /**
  * The `AssetBridge` node-kit hands to extensions (see node-kit's `assets.ts`) — same blob store,
  * same content addressing and object-URL cache as the tldraw asset path above, minus the image
- * downscale: what comes through here is opaque binary (a book file, a rendered cover) that must be
- * stored byte-for-byte.
+ * downscale: what comes through `store` is opaque binary (a book file, a rendered cover) that must be
+ * stored byte-for-byte; `storePhoto` is for a camera's pictures, which are far larger than any use of them.
  *
  * `store` is awaited by its callers *before* they create the shape that references the hash, so
  * unlike tldraw's floating uploads there is no pending window for the drain or GC to worry about.
@@ -131,6 +131,12 @@ async function resolveHashToUrl(
 export function createAssetBridge(blobs: BlobStore, fetchMissing?: FetchMissingBlob): AssetBridge {
 	return {
 		async store(blob: Blob) {
+			const hash = await sha256Hex(blob)
+			await blobs.put(hash, blob)
+			return assetSrcForHash(hash)
+		},
+		async storePhoto(photo: Blob, maxEdge: number) {
+			const { blob } = await downscaleImage(photo, { maxEdge })
 			const hash = await sha256Hex(blob)
 			await blobs.put(hash, blob)
 			return assetSrcForHash(hash)

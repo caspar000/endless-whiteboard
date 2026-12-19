@@ -155,7 +155,7 @@ test.describe('the journal', () => {
 		await page.getByLabel('Enable Journal').uncheck()
 		await expect(page.locator('.lb-sidebar').getByText('Journal', { exact: true })).toHaveCount(0)
 		await page.goto('/#/journal')
-		await expect(page.getByText('The journal is switched off.')).toBeVisible()
+		await expect(page.getByText('Journal is switched off.')).toBeVisible()
 		await page.getByRole('link', { name: 'Switch it on in Settings' }).click()
 		await page.getByLabel('Enable Journal').check()
 		await page.goto('/#/journal')

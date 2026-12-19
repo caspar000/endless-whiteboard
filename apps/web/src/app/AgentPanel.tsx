@@ -40,7 +40,7 @@ import { AgentSignIn } from './AgentSignIn'
 import { AgentUserMessage } from './AgentUserMessage'
 import { AgentFoldRow, AgentWorkingRow } from './AgentWorking'
 import { AgentWorkGroup, WorkRow } from './AgentWorkGroup'
-import { ImageLightbox } from './ImageLightbox'
+import { ImageLightbox } from '@lifeboard/node-kit'
 
 /**
  * The agent panel: a conversation with Claude Code, floating at the right of the board.

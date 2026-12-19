@@ -1,6 +1,5 @@
 import { atom } from '@lifeboard/canvas'
 import { keyedStore } from '@lifeboard/node-kit'
-import { vaultCache, type VaultStore } from '../app/vaultCache'
 import {
 	defaultSetup,
 	editBase,
@@ -21,8 +20,8 @@ import {
 } from './model'
 
 /**
- * The daily page's data, kept in the vault as rankings and backlogs are (`app/vaultCache.ts`): the
- * only copy there is, saved the moment it changes and sent to the server for every device.
+ * The daily page's data, kept in the vault as rankings and backlogs are (the app's `app/journal.ts`):
+ * the only copy there is, saved the moment it changes and sent to the server for every device.
  *
  * The setup is one record. A vault that has none yet shows `defaultSetup`, and keeps it from the first
  * change on.
@@ -84,25 +83,14 @@ export function updateMonth(month: Day, change: (plan: MonthPlan) => MonthPlan):
 	dailyMonths.put(month, change(dailyMonths.one(month) ?? newMonth(month)))
 }
 
-const VAULT = vaultCache('daily', [
-	{
-		key: 'dailySetup',
-		cacheKey: 'lifeboard:dailySetup',
-		get: () => storedSetup.get(),
-		replace: (raw: unknown) => storedSetup.set(readSetup(raw)),
-		listen: (listener: ((value: unknown) => void) | null) => {
-			persistSetup = listener
-		},
+/** The setup as a store the app can save, as the keyed stores are. */
+export const dailySetup = {
+	get: () => storedSetup.get(),
+	replace: (raw: unknown) => storedSetup.set(readSetup(raw)),
+	setPersistence: (listener: ((value: unknown) => void) | null) => {
+		persistSetup = listener
 	},
-	{ key: 'dailyPages', cacheKey: 'lifeboard:dailyPages', get: dailyPages.get, replace: dailyPages.replace, listen: dailyPages.setPersistence },
-	{ key: 'dailyWeeks', cacheKey: 'lifeboard:dailyWeeks', get: dailyWeeks.get, replace: dailyWeeks.replace, listen: dailyWeeks.setPersistence },
-	{ key: 'dailyMonths', cacheKey: 'lifeboard:dailyMonths', get: dailyMonths.get, replace: dailyMonths.replace, listen: dailyMonths.setPersistence },
-] as VaultStore[])
-
-export const loadDaily = VAULT.load
-/** On logging out, and when another vault answers than the one the cache is of. */
-export const forgetDaily = VAULT.forget
-export const applyRemoteDaily = VAULT.applyRemote
+}
 
 /** Read reactively: what `useValue` follows. */
 export const setupAtom = storedSetup

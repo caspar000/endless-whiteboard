@@ -19,6 +19,7 @@
     "@lifeboard/canvas-sync": "workspace:*",
     "@lifeboard/dice": "workspace:*",
     "@lifeboard/feeds": "workspace:*",
+    "@lifeboard/journal": "workspace:*",
     "@lifeboard/node-kit": "workspace:*",
     "@lifeboard/note-markdown": "workspace:*",
     "@lifeboard/randomizer": "workspace:*",

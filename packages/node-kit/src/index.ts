@@ -221,7 +221,10 @@ export {
 	extensionClipboardHooks,
 	fileImportFor,
 	getExtension,
+	getExtensionFiles,
+	getExtensionPage,
 	getExtensions,
+	getVisibleExtensionPages,
 	getTextExtensions,
 	getVisibleCanvasOverlays,
 	isShapeHiddenByExtension,
@@ -229,6 +232,8 @@ export {
 	subscribeToCanvasOverlays,
 	type CanvasOverlay,
 	type Extension,
+	type ExtensionPage,
+	type ExtensionPageProps,
 	type ContentImport,
 	type ContentImportContext,
 	type FileImport,
@@ -265,6 +270,8 @@ export {
 	emptyPropsMigrations,
 } from './migrations'
 export { NodeEditorPopover } from './NodeEditorPopover'
+export { ImageLightbox } from './ImageLightbox'
+export { PHONE_QUERY, usePhone } from './usePhone'
 // The one way a node hosts its property/collection strips — see the component's doc comment.
 export { NodeStrips } from './NodeStrips'
 

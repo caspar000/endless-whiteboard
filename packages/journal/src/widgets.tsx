@@ -1,13 +1,9 @@
 import { useValue } from '@lifeboard/canvas'
-import { foldText, getItemStamps, resolveItemSource, sourceEntries, type SourceEntry } from '@lifeboard/node-kit'
+import { ImageLightbox, foldText, getItemStamps, resolveItemSource, sourceEntries, useAssetUrl, type SourceEntry } from '@lifeboard/node-kit'
 import { ArrowRight, CalendarDays, Camera, CircleHelp, Heart, HeartOff, Pencil, Plus, Shuffle, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { CatalogueIcon } from '../app/boardLook/iconBridge'
-import { ImageLightbox } from '../app/ImageLightbox'
-import { createAssetBridge } from '../persistence/assetStore'
-import { usePlatform } from '../platform/PlatformContext'
-import { fetchServerAsset } from '../server/serverVault'
 import { useDaily } from './context'
+import { CatalogueIcon } from './icons'
 import {
 	WEEKDAYS,
 	WEEKDAY_LETTERS,
@@ -35,7 +31,7 @@ import {
 	type Task,
 	type Widget,
 } from './model'
-import { PHOTO_ACCEPT, clockNow, storePhoto, usePhotoUrl } from './photos'
+import { PHOTO_ACCEPT, clockNow, storePhoto } from './photos'
 import { updatePage as updateDayPage, updateSetup, updateWeek } from './store'
 
 /** How long the daily pick keeps a draw from coming round again. */
@@ -426,7 +422,7 @@ function TasksWidget({ widget }: { widget: Widget }) {
 /* ------------------------------------------------------------------------------------ physical */
 
 function PhysicalWidget({ widget }: { widget: Widget }) {
-	const { setup, page, updatePage, blobs } = useDaily()
+	const { setup, page, updatePage } = useDaily()
 	const template = blockContents(setup, widget)
 	const metrics = (widget.config.metricIds ?? []).flatMap((id) => setup.metrics.find((m) => m.id === id) ?? [])
 	const ids = template ? templateTickIds(template) : []
@@ -440,7 +436,7 @@ function PhysicalWidget({ widget }: { widget: Widget }) {
 		setRefused('')
 		try {
 			for (const file of Array.from(files)) {
-				const hash = await storePhoto(blobs, file)
+				const hash = await storePhoto(file)
 				if (!hash) {
 					setRefused(`${file.name} isn’t a photo the food log keeps.`)
 					continue
@@ -532,8 +528,7 @@ function PhysicalWidget({ widget }: { widget: Widget }) {
 }
 
 function FoodPhoto({ hash, at, onRemove }: { hash: string; at: string; onRemove: () => void }) {
-	const { blobs } = useDaily()
-	const url = usePhotoUrl(blobs, hash)
+	const url = useAssetUrl(`asset:${hash}`)
 	const [open, setOpen] = useState(false)
 	const alt = `Food at ${at}`
 	return (
@@ -558,23 +553,8 @@ function FoodPhoto({ hash, at, onRemove }: { hash: string; at: string; onRemove:
 
 /** A cover: an address, or a picture in the asset store. */
 export function Cover({ src, alt }: { src: string; alt: string }) {
-	// From the platform, not the daily page: the weekly review draws covers too.
-	const { blobs } = usePlatform()
-	const [url, setUrl] = useState<string | null>(src.startsWith('asset:') ? null : src || null)
-	useEffect(() => {
-		if (!src.startsWith('asset:')) {
-			setUrl(src || null)
-			return
-		}
-		let live = true
-		void createAssetBridge(blobs, fetchServerAsset)
-			.resolveUrl(src)
-			.then((u) => live && setUrl(u))
-			.catch(() => {})
-		return () => {
-			live = false
-		}
-	}, [blobs, src])
+	const stored = useAssetUrl(src.startsWith('asset:') ? src : '')
+	const url = src.startsWith('asset:') ? stored : src
 	return url ? <img className="lb-daily-cover" src={url} alt={alt} loading="lazy" /> : <span className="lb-daily-cover lb-daily-cover--empty" aria-hidden="true" />
 }
 

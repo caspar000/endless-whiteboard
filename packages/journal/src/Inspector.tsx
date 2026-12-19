@@ -27,7 +27,7 @@ import {
 	X,
 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
-import type { BoardMeta } from '../boards/boardIndex'
+import type { BoardSummary } from '@lifeboard/node-kit'
 import { move } from './fields'
 import { Arrows, BadgeTag, ChecklistEditor, PrintPreview, Rail, Sec, Square, Strip, TaskTile, WIDGET_ICONS, widgetName, type RailTab } from './Library'
 import { placeOf, templateSummary, widgetTone } from './libraryParts'
@@ -112,7 +112,7 @@ export function Inspector({
 	widgets: readonly Widget[]
 	/** The day's focus, for a focus widget's tasks. */
 	focus: string
-	boards: readonly BoardMeta[]
+	boards: readonly BoardSummary[]
 	grid: { cols: number; rows: number }
 	onChange: (widget: Widget) => void
 	/** Moves a widget to another cell, if it fits there. */
@@ -676,7 +676,7 @@ function PhysicalSection({ setup, widget, set }: { setup: DailySetup; widget: Wi
 	)
 }
 
-function PickSection({ widget, boards, set }: { widget: Widget; boards: readonly BoardMeta[]; set: (config: Partial<Widget['config']>) => void }) {
+function PickSection({ widget, boards, set }: { widget: Widget; boards: readonly BoardSummary[]; set: (config: Partial<Widget['config']>) => void }) {
 	// Every list any board offers, under its board's name: a source's lists can belong to boards (DARK-14).
 	const groups = useValue(
 		'lifeboard:daily-pick-lists',
@@ -752,7 +752,7 @@ function PickSection({ widget, boards, set }: { widget: Widget; boards: readonly
 }
 
 /** Where the pick's stamps end up, and the way to the board they are filed on. */
-function PickBoardStatus({ widget, boards }: { widget: Widget; boards: readonly BoardMeta[] }) {
+function PickBoardStatus({ widget, boards }: { widget: Widget; boards: readonly BoardSummary[] }) {
 	const { openBoard } = useDaily()
 	const stamps = useValue('lifeboard:daily-pick-stamps', () => getItemStamps(), [])
 	const board = boards.find((b) => b.id === widget.config.board)

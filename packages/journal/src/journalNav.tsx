@@ -1,13 +1,7 @@
 import { useValue } from '@lifeboard/canvas'
-import type { JournalPage } from '../app/useHashRoute'
 import type { DailySetup, Day, DayPage, MonthPlan, WeekPlan } from './model'
+import type { JournalTarget } from './route'
 import { dailyMonths, dailyPages, dailyWeeks, getSetup, setupAtom } from './store'
-
-/** Where in the journal to go: a day's page, a list of reviews, or a week's or month's review. Nothing is today. */
-export interface JournalTarget {
-	day?: Day
-	page?: JournalPage
-}
 
 /** The journal's pages, at the start of every one's top bar. */
 export function JournalSwitch({ at, onGo }: { at: 'day' | 'week' | 'month' | 'life'; onGo: (to: JournalTarget) => void }) {

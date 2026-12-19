@@ -15,6 +15,8 @@ import { useEffect, useState } from 'react'
 export interface AssetBridge {
 	/** Stores the blob content-addressed and returns its `asset:<sha256>` src. Idempotent by content. */
 	store(blob: Blob): Promise<string>
+	/** Stores a photo shrunk to `maxEdge` pixels on its longer side, and returns its src. */
+	storePhoto(blob: Blob, maxEdge: number): Promise<string>
 	/** A displayable URL for an `asset:` src, or null if the blob is gone. Cached app-side. */
 	resolveUrl(src: string): Promise<string | null>
 	/** The raw bytes for an `asset:` src — for consumers that parse rather than display (a reader). */

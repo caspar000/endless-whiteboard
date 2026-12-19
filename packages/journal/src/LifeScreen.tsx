@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { JournalSwitch, useJournalData, type JournalTarget } from './journalNav'
+import { JournalSwitch, useJournalData } from './journalNav'
+import type { JournalTarget } from './route'
 import { LIFE_WEEKS, LIFE_YEARS, addDays, isDay, lifeWeek, lifeWeekStart, longDay, today, type Day } from './model'
 import { updateSetup } from './store'
 import './daily.css'

@@ -35,7 +35,7 @@ import {
 	type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { CatalogueIcon, InlineIconPicker } from '../app/boardLook/iconBridge'
+import { CatalogueIcon, InlineIconPicker } from './icons'
 import { move } from './fields'
 import { WIDGET_GROUPS, previewColumns, repeats, templateBadge, templateSummary, templatesWith, toggleIconTask, toneOf, type Badge, type Tone } from './libraryParts'
 import { newId, withoutTemplate, type BlockContents, type BlockTemplate, type DailySetup, type IconTask, type PageKind, type TaskText, type Widget, type WidgetType } from './model'

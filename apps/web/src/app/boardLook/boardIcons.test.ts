@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { defaultSetup } from '../../daily/model'
+import { defaultSetup } from '@lifeboard/journal'
 import { boardGradient, boardTint, hslToHex } from '../boardTint'
 import { SEARCH_LIMIT, SUGGESTED, iconName, loadBoardIcons, searchBoardIcons, type IconCatalogue } from './boardIcons'
 

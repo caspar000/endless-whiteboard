@@ -791,6 +791,9 @@ export function readMonth(r: Record<string, unknown>): MonthPlan | null {
 }
 
 /** Every picture a page keeps, for the clean-ups that delete files nothing uses any more. */
+/** The hash of an `asset:<sha256>` address. */
+export const hashOfSrc = (src: string) => src.replace(/^asset:/, '')
+
 export function pagePhotoHashes(pages: Iterable<DayPage>): Set<string> {
 	const out = new Set<string>()
 	for (const page of pages) for (const photo of page.food) out.add(photo.hash)

@@ -2,7 +2,7 @@ import { atom, getUserPreferences, setUserPreferences } from '@lifeboard/canvas'
 import { clearSyncCache, listSyncCacheRooms } from '@lifeboard/canvas-sync'
 import { forgetFeeds } from '../app/feeds'
 import { forgetCollections } from '../app/collections'
-import { forgetDaily } from '../daily/store'
+import { forgetJournal } from '../app/journal'
 import type { KvStore } from '../platform/PlatformAdapter'
 import { forgetServerBoardList, serverApi } from './serverVault'
 
@@ -214,7 +214,7 @@ export async function logOut(kv: KvStore): Promise<void> {
 	try {
 		forgetFeeds()
 		forgetCollections()
-		forgetDaily()
+		forgetJournal()
 		for (const room of await listSyncCacheRooms()) await clearSyncCache(room)
 		await forgetServerBoardList(kv)
 		await kv.delete(ME_KEY)

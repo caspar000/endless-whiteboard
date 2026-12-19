@@ -8,7 +8,7 @@ import { defaultSetup, type DailySetup, type Widget } from './model'
 const store = vi.hoisted(() => ({ set: null as null | ((change: (s: DailySetup) => DailySetup) => void) }))
 vi.mock('./store', () => ({ updateSetup: (change: (s: DailySetup) => DailySetup) => store.set?.(change) }))
 // The icon catalogue loads lazily in the app; here an icon is its name, and the picker one choice.
-vi.mock('../app/boardLook/iconBridge', () => ({
+vi.mock('./icons', () => ({
 	CatalogueIcon: ({ name }: { name: string }) => <i data-icon={name} />,
 	InlineIconPicker: ({ onPick }: { onPick: (name: string | null) => void }) => (
 		<button type="button" onClick={() => onPick('star')}>

@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { JournalSwitch, useJournalData, type JournalTarget } from './journalNav'
+import { JournalSwitch, useJournalData } from './journalNav'
+import type { JournalTarget } from './route'
 import {
 	WEEKDAYS,
 	cycleLabel,

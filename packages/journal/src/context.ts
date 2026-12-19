@@ -1,6 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { BoardMeta } from '../boards/boardIndex'
-import type { BlobStore } from '../platform/PlatformAdapter'
+import type { BoardSummary } from '@lifeboard/node-kit'
 import type { DailySetup, Day, DayPage, MonthPlan, WeekPlan } from './model'
 
 /** What every widget on a page reads: the day, its page and week, and where to go from there. */
@@ -16,12 +15,11 @@ export interface DailyContextValue {
 	/** The day's focus, an area id or ''. */
 	focus: string
 	editing: boolean
-	blobs: BlobStore
-	boards: readonly BoardMeta[]
+	boards: readonly BoardSummary[]
 	updatePage: (change: (page: DayPage) => DayPage) => void
 	openDay: (day: Day) => void
 	openReview: (day: Day) => void
-	openBoard: (board: BoardMeta) => void
+	openBoard: (board: BoardSummary) => void
 }
 
 export const DailyContext = createContext<DailyContextValue | null>(null)

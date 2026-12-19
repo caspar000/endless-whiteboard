@@ -1,0 +1,15 @@
+import { dailyMonths, dailyPages, dailySetup, dailyWeeks } from '@lifeboard/journal'
+import { vaultCache, type VaultStore } from './vaultCache'
+
+/** The journal's records, kept as the feeds are (`vaultCache.ts`): the only copy there is, the vault's. */
+const VAULT = vaultCache('daily', [
+	{ key: 'dailySetup', cacheKey: 'lifeboard:dailySetup', get: dailySetup.get, replace: dailySetup.replace, listen: dailySetup.setPersistence },
+	{ key: 'dailyPages', cacheKey: 'lifeboard:dailyPages', get: dailyPages.get, replace: dailyPages.replace, listen: dailyPages.setPersistence },
+	{ key: 'dailyWeeks', cacheKey: 'lifeboard:dailyWeeks', get: dailyWeeks.get, replace: dailyWeeks.replace, listen: dailyWeeks.setPersistence },
+	{ key: 'dailyMonths', cacheKey: 'lifeboard:dailyMonths', get: dailyMonths.get, replace: dailyMonths.replace, listen: dailyMonths.setPersistence },
+] as VaultStore[])
+
+export const loadJournal = VAULT.load
+/** On logging out, and when another vault answers than the one the cache is of. */
+export const forgetJournal = VAULT.forget
+export const applyRemoteJournal = VAULT.applyRemote

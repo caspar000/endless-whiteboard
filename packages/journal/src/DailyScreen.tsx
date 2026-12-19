@@ -1,12 +1,11 @@
 import { useValue } from '@lifeboard/canvas'
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, GripVertical, Pencil, Plus, Printer, RotateCcw, Settings2, Star } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { usePhone } from '../app/usePhone'
-import type { BoardMeta } from '../boards/boardIndex'
-import { usePlatform } from '../platform/PlatformContext'
+import { usePhone, type BoardSummary } from '@lifeboard/node-kit'
 import { DailyContext, type DailyContextValue } from './context'
 import { JOURNAL_SETTINGS_HASH } from './extension'
-import { JournalSwitch, type JournalTarget } from './journalNav'
+import { JournalSwitch } from './journalNav'
+import type { JournalTarget } from './route'
 import { Inspector } from './Inspector'
 import { DRAG_TYPE, Library, type DragPayload } from './Library'
 import {
@@ -81,9 +80,9 @@ export interface DailyScreenProps {
 	day: string | undefined
 	/** Which page: the day's, or the review of the week or of the month the day is in. */
 	kind?: PageKind
-	boards: readonly BoardMeta[]
+	boards: readonly BoardSummary[]
 	onNavigate: (to: JournalTarget) => void
-	onOpenBoard: (board: BoardMeta) => void
+	onOpenBoard: (boardId: string) => void
 }
 
 /**
@@ -92,7 +91,6 @@ export interface DailyScreenProps {
  * are A4 pages built and edited the same way.
  */
 export function DailyScreen({ day: routeDay, kind: mode = 'daily', boards, onNavigate: navigateNow, onOpenBoard }: DailyScreenProps) {
-	const platform = usePlatform()
 	const phone = usePhone()
 	const day = routeDay && isDay(routeDay) ? routeDay : today()
 	const review = mode === 'review'
@@ -203,14 +201,13 @@ export function DailyScreen({ day: routeDay, kind: mode = 'daily', boards, onNav
 			months,
 			focus,
 			editing,
-			blobs: platform.blobs,
 			boards,
 			updatePage: (change: (p: DayPage) => DayPage) => updatePage(day, change, page),
 			openDay,
 			openReview,
-			openBoard: onOpenBoard,
+			openBoard: (board) => onOpenBoard(board.id),
 		}),
-		[setup, day, page, pages, plans, plan, months, focus, editing, platform.blobs, boards, openDay, openReview, onOpenBoard]
+		[setup, day, page, pages, plans, plan, months, focus, editing, boards, openDay, openReview, onOpenBoard]
 	)
 
 	const setWidgets = (next: Widget[]) => {

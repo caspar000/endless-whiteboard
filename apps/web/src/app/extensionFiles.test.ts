@@ -21,15 +21,9 @@ vi.mock('../server/serverVault', () => ({
 		server.has.add(hash)
 		return true
 	},
-	fetchServerAsset: async () => null,
-	pushVaultSetting: async () => false,
 }))
 
-vi.mock('../persistence/downscale', () => ({
-	downscaleImage: async (file: Blob) => ({ blob: file, width: 1, height: 1, changed: false }),
-}))
-
-const { forgetSentPhotos, isPhotoType, sendPhotos, storePhoto } = await import('./photos')
+const { forgetSentFiles, sendFiles } = await import('./extensionFiles')
 
 function memoryBlobs() {
 	const files = new Map<string, Blob>()
@@ -47,25 +41,11 @@ function memoryBlobs() {
 const hash = (n: number) => n.toString(16).padStart(64, '0')
 
 beforeEach(() => {
-	forgetSentPhotos()
+	forgetSentFiles()
 	server.available = true
 	server.has.clear()
 	server.asked = []
 	server.failNextUpload = false
-})
-
-describe('what the food log keeps', () => {
-	it('takes photos and refuses an SVG, which can run script', async () => {
-		expect(isPhotoType('image/jpeg')).toBe(true)
-		expect(isPhotoType('image/HEIC')).toBe(true)
-		expect(isPhotoType('image/svg+xml')).toBe(false)
-		expect(isPhotoType('text/html')).toBe(false)
-		expect(isPhotoType('')).toBe(false)
-		const blobs = memoryBlobs()
-		const hostile = new Blob(['<svg xmlns="http://www.w3.org/2000/svg" onload="alert(document.cookie)"><script>fetch("/api/me")</script></svg>'], { type: 'image/svg+xml' })
-		expect(await storePhoto(blobs, hostile)).toBeNull()
-		expect(blobs.files.size).toBe(0)
-	})
 })
 
 describe('sending photos to the server', () => {
@@ -76,10 +56,10 @@ describe('sending photos to the server', () => {
 		await blobs.put(monday, new Blob(['monday']))
 		await blobs.put(tuesday, new Blob(['tuesday']))
 		server.has.add(tuesday)
-		await sendPhotos(blobs, [monday, tuesday])
+		await sendFiles(blobs, [monday, tuesday])
 		expect(server.has.has(monday)).toBe(true)
 		// Known to be there now: not asked about again.
-		await sendPhotos(blobs, [monday, tuesday])
+		await sendFiles(blobs, [monday, tuesday])
 		expect(server.asked).toHaveLength(1)
 	})
 
@@ -87,21 +67,21 @@ describe('sending photos to the server', () => {
 		const blobs = memoryBlobs()
 		await blobs.put(hash(3), new Blob(['offline']))
 		server.available = false
-		await sendPhotos(blobs, [hash(3)])
+		await sendFiles(blobs, [hash(3)])
 		expect(server.asked).toHaveLength(0)
 		server.available = true
 		server.failNextUpload = true
-		await sendPhotos(blobs, [hash(3)])
+		await sendFiles(blobs, [hash(3)])
 		expect(server.has.has(hash(3))).toBe(false)
-		await sendPhotos(blobs, [hash(3)])
+		await sendFiles(blobs, [hash(3)])
 		expect(server.has.has(hash(3))).toBe(true)
 	})
 
 	it('leaves a photo this device doesn’t have to the device that does, and asks in batches', async () => {
 		const blobs = memoryBlobs()
-		await sendPhotos(blobs, [hash(4)])
+		await sendFiles(blobs, [hash(4)])
 		expect(server.has.has(hash(4))).toBe(false)
-		await sendPhotos(
+		await sendFiles(
 			blobs,
 			Array.from({ length: 2500 }, (_, i) => hash(1000 + i))
 		)

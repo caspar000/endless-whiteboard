@@ -1,5 +1,5 @@
 import { Sparkles } from 'lucide-react'
-import { Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { getBoardKind, type CommandContext } from '@lifeboard/node-kit'
 import { configureGpuSnapshotCache, getGpuScene, getGpuSnapshots, getRendererMode, msSinceInput, setRendererMode, type Editor } from '@lifeboard/canvas'
 import { getBoard, listBoards, markDemoSeeded, wasDemoSeeded, type BoardMeta } from '../boards/boardIndex'
@@ -42,8 +42,10 @@ import { TabStrip } from './TabStrip'
 import { SplitDivider, paneStyle } from './SplitPanes'
 import { startDrain } from './drainSchedule'
 import { useBoards } from './useBoards'
-import { useHashRoute, type JournalPage } from './useHashRoute'
-import { DAILY_TAB, useTabs } from './useTabs'
+import { useHashRoute } from './useHashRoute'
+import { ExtensionPageView } from './ExtensionPage'
+import { startExtensionFileSync } from './extensionFiles'
+import { useTabs } from './useTabs'
 import {
 	activateTab,
 	activeTab,
@@ -68,14 +70,9 @@ import { useRates } from './useRates'
 import { useTheme } from './useTheme'
 import { BoardPill } from './BoardPill'
 import { useKeyboardInset, usePhone } from './usePhone'
-import { monthOf, today, weekOf } from '../daily/model'
-import { startPhotoSync } from '../daily/photos'
 import { UpdateToast } from '../pwa/UpdateToast'
 import { embeddableBoards, insertBoardEmbed, setEmbedHost, setOpenBoardStore } from '../canvas/boardEmbed'
 import { focusedEditorOf, getEnteredEmbed } from '../canvas/boardEmbed/entered'
-
-/** The daily page, loaded the first time it is opened: a board needs none of it. */
-const JournalScreen = lazy(() => import('../daily/JournalScreen'))
 
 // The console/e2e handle on the renderer (docs/gpu-renderer-plan.md): the parity checks draw one
 // board both ways by switching it.
@@ -242,6 +239,23 @@ const CopySlot = memo(
 		before.onEditor === after.onEditor
 )
 
+/** An extension's page where a route says, moving within itself through the address. */
+function PageOf({
+	route,
+	boards,
+	go,
+	onOpenBoard,
+}: {
+	route: { page: string; path: string }
+	boards: readonly BoardMeta[]
+	go: (page: string, path: string) => void
+	onOpenBoard: (boardId: string) => void
+}) {
+	const { page } = route
+	const onNavigate = useCallback((path: string) => go(page, path), [go, page])
+	return <ExtensionPageView page={page} path={route.path} boards={boards} onNavigate={onNavigate} onOpenBoard={onOpenBoard} />
+}
+
 /**
  * The app shell. The page runs edge to edge and every piece of chrome floats over it as its own
  * rounded surface: the sidebar on the left, the open boards as folder labels along the top (on a
@@ -249,8 +263,8 @@ const CopySlot = memo(
  */
 export function App() {
 	const platform = usePlatform()
-	// The daily pages' food photos reach the server from every day, the daily page open or not (DARK-17).
-	useEffect(() => startPhotoSync(platform.blobs), [platform.blobs])
+	// The pictures extensions keep outside any board (the journal's) reach the server whatever is on screen.
+	useEffect(() => startExtensionFileSync(platform.blobs), [platform.blobs])
 	const api = useBoards()
 	const [route, navigate] = useHashRoute()
 	const [tabs, setTabs] = useTabs(api.boards, api.loading)
@@ -572,8 +586,8 @@ export function App() {
 	// to be the active one again, and its timer firing mid-session would unmount it under the user.
 	// Again when the board turns up in the list: a link to one it hadn't seen yet (made since it loaded,
 	// or just shared) has its tab dropped as unknown until the server has been asked.
-	// The daily page gets a tab too (DARK-17), and its tab goes back to the day last shown, as a board's
-	// tab goes back to its board. Keyed on the route itself, not on every render: "+" makes its New tab
+	// An extension's page gets a tab too, and its tab goes back to the place in it last shown (the journal's
+	// day), as a board's tab goes back to its board. Keyed on the route itself, not on every render: "+" makes its New tab
 	// active before the address moves to the home screen, and following the old address in between would
 	// turn the New tab into the board it was opened from.
 	const routedBoardKnown = route.view === 'board' && api.boards.some((board) => board.id === route.boardId)
@@ -720,11 +734,7 @@ export function App() {
 		navigate({ view: 'help' })
 	}, [navigate])
 
-	const goDaily = useCallback(
-		(page?: JournalPage) =>
-			navigate(page === 'week' ? { view: 'daily', day: weekOf(today()), page } : page === 'month' ? { view: 'daily', day: monthOf(today()), page } : page ? { view: 'daily', page } : { view: 'daily' }),
-		[navigate]
-	)
+	const goPage = useCallback((page: string, path = '') => navigate({ view: 'page', page, path }), [navigate])
 
 	const createAndOpen = useCallback(
 		async (kindId?: string) => {
@@ -773,9 +783,7 @@ export function App() {
 		[tabs, api, beginDrain, setTabs, navigate]
 	)
 
-	/** The phone's board pill names its rows by board id, and the daily page's by `DAILY_TAB`. */
-	const tabOfPillId = (id: string) =>
-		tabs.tabs.find((tab) => (id === DAILY_TAB ? tab.route.view === 'daily' : boardIdOf(tab) === id))
+	const tabOfPage = (id: string) => tabs.tabs.find((tab) => tab.route.view === 'page' && tab.route.page === id)
 
 	/**
 	 * Deleting a board that is still mounted would block its own delete: the editor holds an open
@@ -1310,17 +1318,9 @@ export function App() {
 									mountedIds={mounted.map((board) => board.id)}
 								/>
 							</div>
-						) : tab.route.view === 'daily' ? (
+						) : tab.route.view === 'page' ? (
 							<div key={tab.id} className={`${paneClass(tab)} lb-pane--page`} {...paneProps(tab)}>
-								<Suspense fallback={<div className="lb-board__loading">Loading…</div>}>
-									<JournalScreen
-										day={tab.route.day}
-										page={tab.route.page}
-										boards={api.boards}
-										onNavigate={(to) => navigate({ view: 'daily', ...to })}
-										onOpenBoard={(board) => void openBoard(board)}
-									/>
-								</Suspense>
+								<PageOf route={tab.route} boards={api.boards} go={goPage} onOpenBoard={openBoardById} />
 							</div>
 						) : null
 					)}
@@ -1387,17 +1387,7 @@ export function App() {
 						/>
 					)}
 
-					{route.view === 'daily' && !split && (
-						<Suspense fallback={<div className="lb-board__loading">Loading…</div>}>
-							<JournalScreen
-								day={route.day}
-								page={route.page}
-								boards={api.boards}
-								onNavigate={(to) => navigate({ view: 'daily', ...to })}
-								onOpenBoard={(board) => void openBoard(board)}
-							/>
-						</Suspense>
-					)}
+					{route.view === 'page' && !split && <PageOf route={route} boards={api.boards} go={goPage} onOpenBoard={openBoardById} />}
 
 					{route.view === 'help' && (
 						<HelpPage
@@ -1412,17 +1402,22 @@ export function App() {
 				{phone ? (
 					<BoardPill
 						boards={api.boards}
-						tabs={[...new Set(tabs.tabs.flatMap((tab) => boardIdOf(tab) ?? (tab.route.view === 'daily' ? [DAILY_TAB] : [])))]}
+						tabs={[...new Set(boardIds(tabs))]}
+						pages={tabs.tabs.flatMap((tab) => (tab.route.view === 'page' ? [tab.route.page] : []))}
 						home={route.view === 'list'}
-						daily={route.view === 'daily'}
+						activePage={route.view === 'page' ? route.page : null}
 						activeBoardId={activeBoardId}
 						onSelect={(board) => void openBoard(board)}
-						onDaily={() => {
-							const tab = tabOfPillId(DAILY_TAB)
+						onPage={(id) => {
+							const tab = tabOfPage(id)
 							if (tab) showTab(tab)
 						}}
+						onClosePage={(id) => {
+							const tab = tabOfPage(id)
+							if (tab) closeTabsById([tab.id])
+						}}
 						onClose={(id) => {
-							const tab = tabOfPillId(id)
+							const tab = tabs.tabs.find((one) => boardIdOf(one) === id)
 							if (tab) closeTabsById([tab.id])
 						}}
 						onNew={() => void createAndOpen()}
@@ -1455,6 +1450,7 @@ export function App() {
 				/>
 				<Sidebar
 					view={route.view}
+					activePage={route.view === 'page' ? route.page : null}
 					activeBoardId={activeBoardId}
 					boards={api.boards}
 					collapsed={sidebarCollapsed}
@@ -1462,7 +1458,7 @@ export function App() {
 					onAllBoards={leaveSidebar(() => void goHome())}
 					onSettings={leaveSidebar(() => void goSettings())}
 					onHelp={leaveSidebar(() => void goHelp())}
-					onDaily={leaveSidebar(() => goDaily())}
+					onPage={(id) => leaveSidebar(() => goPage(id))()}
 					onStorage={leaveSidebar(() => void goSettings('storage'))}
 					onOpenBoard={(board, mode) => (mode === 'behind' ? openBoardAs(board, mode) : leaveSidebar(() => openBoardAs(board, mode))())}
 					onNewBoard={leaveSidebar(() => void createAndOpen())}

@@ -1,5 +1,4 @@
 import {
-	CalendarDays,
 	ChevronDown,
 	CircleHelp,
 	Clock,
@@ -17,13 +16,13 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { BoardMeta } from '../boards/boardIndex'
-import { useJournalEnabled } from '../daily/extension'
 import { getMoveBatch } from '../boards/moveQueue'
 import { getImportProgress, importDetail, importShare, subscribeToImportProgress } from '../persistence/importProgress'
 import { usePlatform } from '../platform/PlatformContext'
 import { isUpdateReady, reloadToUpdate, subscribeToUpdate } from '../pwa/registerServiceWorker'
 import { BoardBadgeButton } from './boardLook/BoardBadge'
 import { formatBytes } from './settings/StoragePanel'
+import { useExtensionPages } from './ExtensionPage'
 import { openModeOf, type OpenMode } from './tabsModel'
 import { useMoves } from './useBoards'
 
@@ -86,6 +85,7 @@ function useStorageUsage(boardCount: number): number | null {
  */
 export function Sidebar({
 	view,
+	activePage,
 	activeBoardId,
 	boards,
 	collapsed,
@@ -93,13 +93,15 @@ export function Sidebar({
 	onAllBoards,
 	onSettings,
 	onHelp,
-	onDaily,
+	onPage,
 	onStorage,
 	onOpenBoard,
 	onNewBoard,
 	onSearch,
 }: {
-	view: 'list' | 'settings' | 'help' | 'board' | 'daily'
+	view: 'list' | 'settings' | 'help' | 'board' | 'page'
+	/** The extension's page on screen, when `view` is `page`. */
+	activePage: string | null
 	activeBoardId: string | null
 	boards: BoardMeta[]
 	collapsed: boolean
@@ -107,8 +109,8 @@ export function Sidebar({
 	onAllBoards: () => void
 	onSettings: () => void
 	onHelp: () => void
-	/** The journal, on today's daily page (DARK-17). */
-	onDaily: () => void
+	/** A page an extension adds, such as the journal. */
+	onPage: (id: string) => void
 	onStorage: () => void
 	/** `mode`: ⌘-click or middle-click opens the board behind the tab on screen, ⌥-click beside it. */
 	onOpenBoard: (board: BoardMeta, mode: OpenMode) => void
@@ -127,7 +129,7 @@ export function Sidebar({
 	const usage = useStorageUsage(boards.length)
 
 	const [favouritesOpen, setFavouritesOpen] = useSectionExpanded('favourites')
-	const journal = useJournalEnabled()
+	const pages = useExtensionPages()
 	const [recentsOpen, setRecentsOpen] = useSectionExpanded('recents')
 	const [allBoardsOpen, setAllBoardsOpen] = useSectionExpanded('allBoards')
 	const favouritesRef = useRef<HTMLElement>(null)
@@ -207,15 +209,16 @@ export function Sidebar({
 						count={favorites.length}
 						onClick={() => reveal(favouritesRef, setFavouritesOpen)}
 					/>
-					{journal && (
+					{pages.map((page) => (
 						<LibraryRow
-							icon={<CalendarDays size={18} strokeWidth={1.75} />}
-							label="Journal"
-							count={new Date().getDate()}
-							active={view === 'daily'}
-							onClick={onDaily}
+							key={page.id}
+							icon={<page.icon size={18} strokeWidth={1.75} />}
+							label={page.label}
+							count={page.count?.() ?? ''}
+							active={view === 'page' && activePage === page.id}
+							onClick={() => onPage(page.id)}
 						/>
-					)}
+					))}
 					<LibraryRow
 						icon={<HardDrive size={18} strokeWidth={1.75} />}
 						label="Storage"

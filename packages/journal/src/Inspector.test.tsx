@@ -7,7 +7,7 @@ import { DAILY_GRID, defaultSetup, type DailySetup, type Widget } from './model'
 /** The setup as the Inspector last wrote it, through the store. */
 const store = vi.hoisted(() => ({ set: null as null | ((change: (s: DailySetup) => DailySetup) => void) }))
 vi.mock('./store', () => ({ updateSetup: (change: (s: DailySetup) => DailySetup) => store.set?.(change) }))
-vi.mock('../app/boardLook/iconBridge', () => ({
+vi.mock('./icons', () => ({
 	CatalogueIcon: ({ name }: { name: string }) => <i data-icon={name} />,
 	InlineIconPicker: () => null,
 }))

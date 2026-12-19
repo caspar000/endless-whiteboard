@@ -35,7 +35,7 @@ export interface Quest {
 	started: Day
 	/** The day it was finished, failed or abandoned. */
 	ended?: Day
-	/** The one the ribbon goes to. */
+	/** The one whose tab comes first, with the ribbon. */
 	tracked?: true
 	/** Its place among the quests of its kind: when it was made. */
 	order: number

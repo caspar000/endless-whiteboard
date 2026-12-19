@@ -117,6 +117,12 @@ export function longDay(day: Day): string {
 	return `${date.getFullYear()} ${MONTHS[date.getMonth()]} ${date.getDate()}`
 }
 
+/** `Tuesday 24 November`. */
+export function dayTitle(day: Day): string {
+	const date = toDate(day)
+	return `${WEEKDAYS[weekday(day)]} ${date.getDate()} ${MONTH_NAMES[date.getMonth()]}`
+}
+
 /** `Nov 24`. */
 export function shortDay(day: Day): string {
 	const date = toDate(day)

@@ -12,7 +12,8 @@ import type { JournalTarget, SheetNav } from './route'
 import { SheetPage } from './SheetPage'
 import { questSheet } from './sheets'
 import { getSetup } from './store'
-import { useQuests, useRibbon } from './useQuests'
+import { questTabs } from './tabs'
+import { useQuests } from './useQuests'
 
 const STATE_NAMES: Record<QuestState, string> = { active: 'Active', done: 'Done', failed: 'Failed', abandoned: 'Abandoned' }
 
@@ -25,7 +26,7 @@ export function QuestScreen({ questId, ...rest }: SheetNav & { questId: string; 
 	return (
 		<div className="lb-journal lb-daily lb-quest">
 			<div className="lb-daily__body">
-				<Book at="quests" onGo={rest.onNavigate} pages={2} page={rest.at} onPage={rest.onAt} numberOf={() => ''}>
+				<Book at="quests" onGo={rest.onNavigate} pages={2} page={rest.at} onPage={rest.onAt} numberOf={() => ''} head={<header className="lb-daily__top" />} index={questTabs(all)}>
 					{(page) =>
 						page === 0 && (
 							<div className="lb-week-page">
@@ -57,7 +58,6 @@ function QuestSpread({ quest, all, index, boards, at, onAt, onNavigate }: SheetN
 	const { editing, setEditing } = editor
 	const root = useSelectedInView(editor)
 	const value = useMemo(() => ({ quest, editing, update: (change: (q: Quest) => Quest) => updateQuest(questId, change) }), [quest, editing, questId])
-	const ribbon = useRibbon(onNavigate, questId)
 	const progress = questProgress(quest)
 
 	const beside = (direction: 1 | -1): JournalTarget | null => {
@@ -69,63 +69,66 @@ function QuestSpread({ quest, all, index, boards, at, onAt, onNavigate }: SheetN
 		if (to) onNavigate(to, direction < 0)
 	}
 	const finish = () => setEditing(!editing)
+	const head = (
+		<header className="lb-daily__top">
+			<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label={index ? 'Previous quest' : 'Archive'} onClick={() => go(-1)}>
+				<ChevronLeft size={16} aria-hidden="true" />
+			</button>
+			<div className="lb-daily__when">
+				<strong>{questName(quest)}</strong>
+				<span className="lb-daily-faint">
+					Started {shortDay(quest.started)}
+					{progress && ` · ${progress.done} of ${progress.of} done`}
+				</span>
+			</div>
+			<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label="Next quest" disabled={!beside(1)} onClick={() => go(1)}>
+				<ChevronRight size={16} aria-hidden="true" />
+			</button>
+			<button type="button" className="lb-daily-linkbtn" onClick={() => onNavigate({ page: 'quests' })}>
+				All quests
+			</button>
+			{editing && <span className="lb-daily-pill">Editing this quest</span>}
+			{editor.notice && (
+				<span className="lb-daily-notice" role="status">
+					{editor.notice}
+				</span>
+			)}
+			<div className="lb-daily__actions">
+				{quest.state === 'active' && (
+					<button type="button" className="lb-daily-btn lb-nb__tool" aria-pressed={!!quest.tracked} aria-label={quest.tracked ? 'Tracked' : 'Track'} title={quest.tracked ? 'This quest’s tab comes first, with a red ribbon' : 'Put this quest’s tab first, with a red ribbon'} onClick={() => trackQuest(quest.tracked ? null : questId)}>
+						{quest.tracked ? <BookmarkCheck size={14} aria-hidden="true" /> : <Bookmark size={14} aria-hidden="true" />} <span>{quest.tracked ? 'Tracked' : 'Track'}</span>
+					</button>
+				)}
+				<select className="lb-daily-btn lb-quest-state" aria-label="Where the quest stands" value={quest.state} onChange={(e) => setQuestState(questId, e.target.value as QuestState)}>
+					{QUEST_STATES.map((state) => (
+						<option key={state} value={state}>
+							{STATE_NAMES[state]}
+						</option>
+					))}
+				</select>
+				<PaperButtons />
+				<button type="button" className={editing ? 'lb-daily-btn lb-daily-btn--primary lb-daily-btn--save' : 'lb-daily-btn lb-nb__tool'} aria-label={editing ? undefined : 'Edit layout'} onClick={finish}>
+					{editing ? (
+						'Done'
+					) : (
+						<>
+							<Pencil size={13} aria-hidden="true" /> <span>Edit layout</span>
+						</>
+					)}
+				</button>
+				<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label="Delete quest" title="Delete quest" onClick={() => setDeleting(true)}>
+					<Trash2 size={15} aria-hidden="true" />
+				</button>
+			</div>
+		</header>
+	)
 	return (
 		<QuestContext.Provider value={value}>
 			<PaperProvider sheet={questSheet(questId)} page={at} pages={2} locked={editing}>
 				<div className={`lb-journal lb-daily lb-quest ${editing ? 'lb-daily--editing' : 'lb-daily--clean'}`} data-panel={editor.panel} data-sheet={editing && editor.sheet ? '' : undefined} ref={root}>
-					<header className="lb-daily__top">
-						<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label={index ? 'Previous quest' : 'Archive'} onClick={() => go(-1)}>
-							<ChevronLeft size={16} aria-hidden="true" />
-						</button>
-						<div className="lb-daily__when">
-							<strong>{questName(quest)}</strong>
-							<span className="lb-daily-faint">
-								Started {shortDay(quest.started)}
-								{progress && ` · ${progress.done} of ${progress.of} done`}
-							</span>
-						</div>
-						<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label="Next quest" disabled={!beside(1)} onClick={() => go(1)}>
-							<ChevronRight size={16} aria-hidden="true" />
-						</button>
-						<button type="button" className="lb-daily-linkbtn" onClick={() => onNavigate({ page: 'quests' })}>
-							All quests
-						</button>
-						{editing && <span className="lb-daily-pill">Editing this quest</span>}
-						{editor.notice && (
-							<span className="lb-daily-notice" role="status">
-								{editor.notice}
-							</span>
-						)}
-						<div className="lb-daily__actions">
-							{quest.state === 'active' && (
-								<button type="button" className="lb-daily-btn lb-nb__tool" aria-pressed={!!quest.tracked} aria-label={quest.tracked ? 'Tracked' : 'Track'} title={quest.tracked ? 'The ribbon is at this quest' : 'Put the ribbon at this quest'} onClick={() => trackQuest(quest.tracked ? null : questId)}>
-									{quest.tracked ? <BookmarkCheck size={14} aria-hidden="true" /> : <Bookmark size={14} aria-hidden="true" />} <span>{quest.tracked ? 'Tracked' : 'Track'}</span>
-								</button>
-							)}
-							<select className="lb-daily-btn lb-quest-state" aria-label="Where the quest stands" value={quest.state} onChange={(e) => setQuestState(questId, e.target.value as QuestState)}>
-								{QUEST_STATES.map((state) => (
-									<option key={state} value={state}>
-										{STATE_NAMES[state]}
-									</option>
-								))}
-							</select>
-							<PaperButtons />
-							<button type="button" className={editing ? 'lb-daily-btn lb-daily-btn--primary lb-daily-btn--save' : 'lb-daily-btn lb-nb__tool'} aria-label={editing ? undefined : 'Edit layout'} onClick={finish}>
-								{editing ? (
-									'Done'
-								) : (
-									<>
-										<Pencil size={13} aria-hidden="true" /> <span>Edit layout</span>
-									</>
-								)}
-							</button>
-							<button type="button" className="lb-daily-iconbtn lb-daily-iconbtn--box" aria-label="Delete quest" title="Delete quest" onClick={() => setDeleting(true)}>
-								<Trash2 size={15} aria-hidden="true" />
-							</button>
-						</div>
-					</header>
+					{editing && head}
 					<EditorBody editor={editor} mode="quest" setup={setup} focus="" boards={boards} changed={false} onDone={finish} onDiscard={() => {}}>
-						<Book at="quests" onGo={onNavigate} pages={2} page={at} onPage={onAt} onPast={go} canPast={(direction) => !!beside(direction)} numberOf={(p) => 5 + index * 2 + p} ribbon={ribbon}>
+						<Book at="quests" onGo={onNavigate} pages={2} page={at} onPage={onAt} onPast={go} canPast={(direction) => !!beside(direction)} numberOf={(p) => 5 + index * 2 + p} head={head} index={questTabs(all, questId)} editing={editing}>
 							{(p) => (
 								<Paper page={p}>
 									<SheetPage page={p} {...editor.pageProps} render={(w) => <QuestWidget widget={w} />} />

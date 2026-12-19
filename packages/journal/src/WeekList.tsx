@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Book, pagesInView } from './Book'
 import { useJournalData } from './journalData'
 import type { SheetNav } from './route'
+import { monthOfWeek, monthTabs, weekTabs, type PageIndex } from './tabs'
 import {
 	WEEKDAYS,
 	cycleLabel,
@@ -50,29 +51,31 @@ const PER_PAGE = 10
 const FIRST_PAGE = 9
 
 /** The reviews of a kind, newest first, over as many pages as they need. */
-function ReviewList({ section, title, unit, current, rows, at, onAt, onNavigate }: SheetNav & { section: 'week' | 'month'; title: string; unit: string; current: Day; rows: readonly Row[] }) {
+function ReviewList({ section, title, unit, current, index, rows, at, onAt, onNavigate }: SheetNav & { section: 'week' | 'month'; title: string; unit: string; current: Day; index: PageIndex; rows: readonly Row[] }) {
 	const reviewed = rows.filter((r) => r.state === 'done').length
 	const full = 1 + Math.ceil(Math.max(0, rows.length - FIRST_PAGE) / PER_PAGE)
 	const pages = full + (full % 2)
 	const onPage = (page: number) => (page ? rows.slice(FIRST_PAGE + (page - 1) * PER_PAGE, FIRST_PAGE + page * PER_PAGE) : rows.slice(0, FIRST_PAGE))
+	const head = (
+		<header className="lb-daily__top">
+			<div className="lb-daily__when">
+				<strong>{title}</strong>
+				<span className="lb-daily-faint">
+					{rows.length} {unit}
+					{rows.length === 1 ? '' : 's'} · {reviewed} reviewed
+				</span>
+			</div>
+			<div className="lb-daily__actions">
+				<button type="button" className="lb-daily-btn lb-daily-btn--primary" onClick={() => onNavigate({ day: current, page: section })}>
+					This {unit}’s review
+				</button>
+			</div>
+		</header>
+	)
 	return (
 		<div className="lb-journal lb-daily lb-week">
-			<header className="lb-daily__top">
-				<div className="lb-daily__when">
-					<strong>{title}</strong>
-					<span className="lb-daily-faint">
-						{rows.length} {unit}
-						{rows.length === 1 ? '' : 's'} · {reviewed} reviewed
-					</span>
-				</div>
-				<div className="lb-daily__actions">
-					<button type="button" className="lb-daily-btn lb-daily-btn--primary" onClick={() => onNavigate({ day: current, page: section })}>
-						This {unit}’s review
-					</button>
-				</div>
-			</header>
 			<div className="lb-daily__body">
-				<Book at={section} onGo={onNavigate} pages={pages} page={pagesInView(at, pages, true)[0]!} onPage={onAt}>
+				<Book at={section} head={head} index={index} onGo={onNavigate} pages={pages} page={pagesInView(at, pages, true)[0]!} onPage={onAt}>
 					{(page) => (
 						<div className="lb-week-page">
 							{page === 0 && <h2 className="lb-nb__title">{title}</h2>}
@@ -140,7 +143,7 @@ export function WeekList(nav: SheetNav) {
 			open: `Open · due ${WEEKDAYS[setup.reviewDay]}`,
 		}
 	})
-	return <ReviewList section="week" title="Weekly reviews" unit="week" current={weekOf(now)} rows={rows} {...nav} />
+	return <ReviewList section="week" title="Weekly reviews" unit="week" current={weekOf(now)} index={weekTabs(plans, monthOfWeek(weekOf(now)))} rows={rows} {...nav} />
 }
 
 /** Every month's review, newest first. */
@@ -168,5 +171,5 @@ export function MonthList(nav: SheetNav) {
 			open: 'Open',
 		}
 	})
-	return <ReviewList section="month" title="Monthly reviews" unit="month" current={monthOf(now)} rows={rows} {...nav} />
+	return <ReviewList section="month" title="Monthly reviews" unit="month" current={monthOf(now)} index={monthTabs(months, now)} rows={rows} {...nav} />
 }

@@ -24,3 +24,11 @@ if (getSession()) {
 }
 
 export { practiceExtension } from './extension'
+export { dayOf, daysBetween, sayAgo, sayDay, sayOn, type Day } from './days'
+export { findSkill, skillChoices } from './operations'
+export { Choice, IconButton, Remove, SkillMark, SkillPicker, SkillRow } from './parts'
+export { sayQuiz, type SkillRecord } from './rules'
+export { openSkill } from './session'
+export { missingFor, nodeName, practisedSkills, recordOf, skillInfo, skillLabel, skillState, today } from './skills'
+export { practiceLog, type WrittenBy } from './store'
+export { registerTheory, type TheoryPart } from './theory'

@@ -99,3 +99,26 @@ describe('the practice log', () => {
 		expect(freshnessOn(often, '2026-05-29', rules)).toBeGreaterThan(freshnessOn(twice, '2026-03-01', rules))
 	})
 })
+
+describe('theory', () => {
+	const read = (day: string) => entry(day, { kind: 'read' })
+	const quiz = (day: string, how: 'fine' | 'shaky' = 'fine') => entry(day, { kind: 'quiz', how, tries: how === 'fine' ? '111' : '100' })
+
+	it('is known by a quiz on a later day than it was read', () => {
+		expect(of([read('2026-01-01'), quiz('2026-01-01')])).toMatchObject({ read: '2026-01-01', open: false })
+		expect(of([read('2026-01-01'), quiz('2026-01-02', 'shaky')])).toMatchObject({ open: false })
+		const known = of([read('2026-01-01'), quiz('2026-01-02')])
+		expect(known).toMatchObject({ open: true, through: true, passes: 0 })
+		expect(freshnessOn(known, '2026-01-02', rules)).toBe(1)
+	})
+
+	it('can be tested out of, never read', () => {
+		expect(of([quiz('2026-01-02')])).toMatchObject({ read: '', open: true, through: true })
+	})
+
+	it('is not freshened by flashcards of a skill that is done', () => {
+		const log = [cold('2026-01-01', 9), entry('2026-01-15', { kind: 'cards', how: 'fine' })]
+		expect(freshnessOn(of(log), '2026-01-15', rules)).toBeCloseTo(0.5)
+		expect(of(log).lastDay).toBe('2026-01-01')
+	})
+})

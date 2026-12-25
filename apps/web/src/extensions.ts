@@ -18,6 +18,7 @@ import { loadCollections } from './app/collections'
 import { journalExtension } from '@lifeboard/journal'
 import { libraryExtension } from '@lifeboard/library'
 import { practiceExtension } from '@lifeboard/practice'
+import { recallExtension } from '@lifeboard/recall'
 import { loadJournal } from './app/journal'
 import { installIconBridge } from './app/boardLook/iconBridge'
 import { installBoardEmbedView } from './canvas/boardEmbed'
@@ -42,6 +43,7 @@ registerShippedExtensions()
 registerExtension(journalExtension)
 registerExtension(practiceExtension)
 registerExtension(libraryExtension)
+registerExtension(recallExtension)
 
 // The board icons, lent to extensions (a skill node wears one). Installed before anything renders.
 installIconBridge()

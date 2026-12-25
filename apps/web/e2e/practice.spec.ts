@@ -220,7 +220,7 @@ test('a tier test opens the next tier, and a review is put together when asked f
 	await expect(captionOf(page, 'Top Change')).toHaveText('0 of 3')
 
 	// One known and one done, by hand: both can be reviewed.
-	for (const [name, button] of [['Card History', 'Mark as done']] as const) {
+	for (const [name, button] of [['Card History', 'Mark it known without the quiz']] as const) {
 		await command(page, 'Open a skill to practise', name)
 		await page.getByRole('dialog', { name }).getByRole('button', { name: button }).click()
 	}

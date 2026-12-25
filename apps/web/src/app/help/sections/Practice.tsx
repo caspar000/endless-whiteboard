@@ -15,7 +15,8 @@ export function Practice({ go }: SectionProps) {
 					</Jump>
 					. Every node of it that asks for a tick by hand becomes a skill to practise, and the text of that
 					tick becomes its test. The tree on your board stays the map: it shows how many passes each skill
-					has. A node that asks you to show something to people is still ticked by hand.
+					has. A node that asks you to show something to people is still ticked by hand, and theory becomes
+					known by a quiz.
 				</p>
 				<p>
 					<strong>Today</strong> holds the skills you are working on and a queue for the ones after them. You
@@ -65,8 +66,11 @@ export function Practice({ go }: SectionProps) {
 				<p>
 					<strong>Review</strong> (⌘K → <em>Review what has faded</em>) puts together 10, 20 or 40 minutes of
 					unlocked skills, the most faded first. Pick physical skills, theory or both, swap any of them, and
-					start. A physical skill gets a cold test. Theory is said from memory, and you mark whether you knew
-					it. Reviews only happen when you open one.
+					start. A physical skill gets a cold test. Theory asks its{' '}
+					<Jump to="flashcards" go={go}>
+						flashcards
+					</Jump>
+					, or is said from memory when it has none. Reviews only happen when you open one.
 				</p>
 				<p>
 					Going away? Turn on <em>On holiday</em> in{' '}

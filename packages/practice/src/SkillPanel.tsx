@@ -8,6 +8,7 @@ import { dayOf, daysBetween, sayAgo, sayDay, sayIn, sayOn } from './days'
 import { coldStep, planSkillSession, planTierTest, TIER_PICKS } from './plan'
 import { sayResult, sayTier } from './rules'
 import { startSession } from './session'
+import { theoryPart } from './theory'
 import { Choice, IconButton, SkillMark, SkillRow } from './parts'
 import { areaOf, around, drillOf, missingFor, nodeName, PLAIN_DRILL, practisedSkills, recordOf, skillInfo, skillLabel, skillState, testOf, testWriter, tierSkills, today, treesToPractise, waitOf, type SkillInfo } from './skills'
 import { editSkill, newRecordId, notesOf, practiceFields, practiceNotes, putInList, settings, skillNotes, type NoteFile, type PracticeNote, type SkillType, type WrittenBy } from './store'
@@ -28,7 +29,8 @@ export function SkillPanel({ nodeId }: { nodeId: string }) {
 			{!practised && <NotPractised nodeId={nodeId} />}
 			{practised && skill.type === 'physical' && <Passes nodeId={nodeId} />}
 			{practised && skill.type === 'tier' && <TierTest nodeId={nodeId} />}
-			{practised && skill.type !== 'physical' && <ByHand nodeId={nodeId} type={skill.type} />}
+			{practised && skill.type === 'theory' && <Theory nodeId={nodeId} />}
+			{practised && (skill.type === 'performance' || skill.type === 'tier') && <ByHand nodeId={nodeId} type={skill.type} />}
 			<Test nodeId={nodeId} type={skill.type} />
 			<Parts nodeId={nodeId} />
 			{skill.type === 'physical' && <DrillPart nodeId={nodeId} practised={practised} />}
@@ -315,6 +317,27 @@ function TierTest({ nodeId }: { nodeId: string }) {
 }
 
 /* --------------------------------------------------------------- theory and performance, ticked by hand */
+
+/** Something to know: read it, then answer questions on it, if there is anything to ask them. */
+function Theory({ nodeId }: { nodeId: string }) {
+	const { part, ticked, missing } = useValue(
+		'lifeboard:practice-theory-now',
+		() => ({ part: theoryPart(), ticked: !!getTreeDef(skillInfo(nodeId)?.treeId ?? '')?.ticked[nodeId], missing: skillState(nodeId) === 'locked' ? missingFor(nodeId) : [] }),
+		[nodeId]
+	)
+	if (!part || ticked) return <ByHand nodeId={nodeId} type="theory" />
+	return (
+		<>
+			{missing.length > 0 && (
+				<section className="lb-prac-now">
+					<h4>{missing.length === 1 ? 'One skill comes first' : `${missing.length} skills come first`}</h4>
+					<Some ids={missing} />
+				</section>
+			)}
+			<part.Steps nodeId={nodeId} />
+		</>
+	)
+}
 
 function ByHand({ nodeId, type }: { nodeId: string; type: SkillInfo['type'] }) {
 	const { state, ticked, missing, treeId } = useValue(

@@ -35,6 +35,12 @@ export type ItemKind =
 	| 'recall'
 	/** The test that ends a tier: the cold tests beside it in the entry, on the skills it names. */
 	| 'tier'
+	/** Its pages, read. */
+	| 'read'
+	/** The questions that show it is known, on a later day than the reading. */
+	| 'quiz'
+	/** Flashcards of a skill that isn't known by them: a physical one, or theory still to pass. */
+	| 'cards'
 	/** Played or done without a plan. */
 	| 'free'
 
@@ -43,9 +49,9 @@ export interface LogItem {
 	/** The skill's name then, for an entry whose tree has gone since. */
 	name: string
 	kind: ItemKind
-	/** Each try of a cold test in order, `1` clean and `0` not. */
+	/** Each try of a cold test in order, `1` clean and `0` not. Each question of a quiz, `1` answered. */
 	tries?: string
-	/** How free practice or a recall went. */
+	/** How free practice or a recall went, and whether a quiz was passed. */
 	how?: 'fine' | 'shaky'
 	/** The skills a tier test picked. */
 	skills?: string[]
@@ -100,11 +106,13 @@ export interface SkillRecord {
 	lastCold: Day | ''
 	/** Days it was recalled on, for something known rather than done. */
 	recalled: number
+	/** The first day its pages were read. */
+	read: Day | ''
 	/** Newest first. A tier test's tries are its skills, one each. */
 	results: Result[]
 }
 
-const NEW: SkillRecord = { passes: 0, open: false, through: false, freshness: 0, freshOn: '', lastDay: '', lastPass: '', lastCold: '', recalled: 0, results: [] }
+const NEW: SkillRecord = { passes: 0, open: false, through: false, freshness: 0, freshOn: '', lastDay: '', lastPass: '', lastCold: '', recalled: 0, read: '', results: [] }
 
 /** The days a pass waits, after this many passes. */
 export const gapAfter = (passes: number, rules: Rules): number => (passes < 1 ? 0 : (rules.gaps[Math.min(passes, rules.gaps.length) - 1] ?? 0))
@@ -186,7 +194,8 @@ export function readLog(entries: readonly LogEntry[], { rules, pauses = [], pare
 		/** The skills with a clean cold test in this entry, for a tier test beside them. */
 		const clear = new Set<string>()
 		for (const item of entry.items) {
-			if (item.kind === 'tier') continue
+			// Cards about a skill are not the skill, so they freshen nothing.
+			if (item.kind === 'tier' || item.kind === 'cards') continue
 			const record = of(item.nodeId)
 			if (item.kind === 'cold' || item.kind === 'testout') {
 				const tries = item.tries ?? ''
@@ -217,7 +226,20 @@ export function readLog(entries: readonly LogEntry[], { rules, pauses = [], pare
 			} else if (item.kind === 'recall') {
 				if (item.how !== 'shaky' && record.lastDay !== entry.day) record.recalled++
 				freshen(record, entry.day, (now) => (item.how === 'shaky' ? now + 0.15 : 1))
+			} else if (item.kind === 'quiz') {
+				const tries = item.tries ?? ''
+				const right = item.how !== 'shaky'
+				// The day it was read, it shows what was just seen and not what stayed. Never read, it tests out.
+				const early = record.read === entry.day
+				if (right && !early) {
+					record.open = true
+					record.through = true
+					if (record.lastDay !== entry.day) record.recalled++
+				}
+				freshen(record, entry.day, (now) => (right && !early ? 1 : now + 0.15))
+				record.results.unshift({ entryId: entry.id, day: entry.day, tries, clean: cleanIn(tries), result: !right ? 'shaky' : early ? 'early' : 'pass', testOut: false })
 			} else {
+				if (item.kind === 'read') record.read ||= entry.day
 				const by = item.kind === 'work' ? 0.25 : item.how === 'shaky' ? 0.15 : 0.35
 				freshen(record, entry.day, (now) => now + by)
 			}
@@ -286,6 +308,10 @@ export function sayResult(result: Pick<Result, 'result' | 'clean' | 'tries' | 't
 	}[result.result]
 	return `${score}, ${what}`
 }
+
+/** A quiz's result: how many of its questions were answered. */
+export const sayQuiz = ({ clean, tries, result }: Pick<Result, 'result' | 'clean' | 'tries'>): string =>
+	`${tries ? `${clean} of ${tries.length}, ` : ''}${{ pass: 'passed', early: 'right, on the day it was read' }[result as string] ?? 'not passed'}`
 
 /** A tier test's result: how many of its skills held. */
 export const sayTier = ({ clean, tries, result }: Pick<Result, 'result' | 'clean' | 'tries'>): string => `${clean} of ${tries.length} skills held${result === 'pass' ? ', passed' : ''}`

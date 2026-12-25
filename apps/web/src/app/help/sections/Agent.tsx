@@ -347,14 +347,18 @@ export function Agent({ go }: SectionProps) {
 				</p>
 				<p>
 					When Claude answers from your own books it links the page. The link opens that page over whatever
-					you are looking at. The button beside <em>Copy reply</em> keeps the answer as a note on a skill.
+					you are looking at. The buttons beside <em>Copy reply</em> keep the answer as a note on a skill, or start a{' '}
+					<Jump to="flashcards" go={go}>
+						flashcard
+					</Jump>{' '}
+					from it.
 				</p>
 			</Section>
 
 			<Section title="Changes that wait for you">
 				<p>
-					Claude cannot change a skill tree that is already there, or a skill’s test or drill, or say which
-					page teaches a skill. It can propose it. <strong>Claude proposes 2 changes</strong> then appears in
+					Claude cannot change a skill tree that is already there, or a skill’s test or drill, write
+					flashcards, or say which page teaches a skill. It can propose it. <strong>Claude proposes 2 changes</strong> then appears in
 					the panel, or over the board when the panel is closed. Press it to read each change in words, and
 					accept or reject it. Until then nothing has changed. You can also open the list with ⌘K →{' '}
 					<em>Changes from Claude</em>.

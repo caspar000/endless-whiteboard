@@ -3,7 +3,7 @@ import { dayOf } from './days'
 import { blankDraft, draftOf, keepDraft, problemWith, type EntryDraft } from './entryDraft'
 import { cleanIn, type LogEntry, type LogItem } from './rules'
 import { SkillMark, SkillPicker, Choice, Remove } from './parts'
-import { nodeName } from './skills'
+import { nodeName, skillInfo } from './skills'
 import { settings } from './store'
 
 /** The fields of an entry: the skills in it with how each went, and a note. */
@@ -20,7 +20,7 @@ export function EntryFields({ draft, onChange, withTime = true }: { draft: Entry
 					</label>
 					<label>
 						Minutes
-						<input type="number" min={1} max={1440} inputMode="numeric" value={draft.minutes} onChange={(e) => set({ minutes: e.target.value })} />
+						<input type="number" min={0} max={1440} inputMode="numeric" value={draft.minutes} onChange={(e) => set({ minutes: e.target.value })} />
 					</label>
 				</div>
 			)}
@@ -38,7 +38,7 @@ export function EntryFields({ draft, onChange, withTime = true }: { draft: Entry
 						))}
 					</ul>
 				)}
-				<SkillPicker label="Add a skill" skip={draft.items.map((i) => i.nodeId)} onPick={(nodeId) => set({ items: [...draft.items, { nodeId, name: nodeName(nodeId), kind: 'free', how: 'fine' }] })} />
+				<SkillPicker label="Add a skill" skip={draft.items.map((i) => i.nodeId)} onPick={(nodeId) => set({ items: [...draft.items, { nodeId, name: nodeName(nodeId), ...(skillInfo(nodeId)?.type === 'theory' ? { kind: 'read' } : { kind: 'free', how: 'fine' }) }] })} />
 			</div>
 			<label>
 				Note
@@ -49,15 +49,31 @@ export function EntryFields({ draft, onChange, withTime = true }: { draft: Entry
 }
 
 function HowItWent({ item, onChange }: { item: LogItem; onChange: (item: LogItem) => void }) {
-	if (item.kind === 'work' || item.kind === 'tier') return <small className="lb-prac-dim">{item.kind === 'work' ? 'Drill' : 'Tier test'}</small>
-	if (item.kind === 'free' || item.kind === 'recall') {
+	const plain = { work: 'Drill', tier: 'Tier test', cards: 'Flashcards' }[item.kind as string]
+	if (plain) return <small className="lb-prac-dim">{plain}</small>
+	// Theory still to be known was read, or gone over.
+	if (item.kind === 'read' || (item.kind === 'free' && skillInfo(item.nodeId)?.type === 'theory')) {
+		return (
+			<Choice
+				label="What you did"
+				value={item.kind}
+				options={[
+					['read', 'Read it'],
+					['free', 'Went over it'],
+				]}
+				onChange={(kind) => onChange({ nodeId: item.nodeId, name: item.name, kind, ...(kind === 'free' ? { how: 'fine' } : {}) })}
+			/>
+		)
+	}
+	if (item.kind === 'free' || item.kind === 'recall' || item.kind === 'quiz') {
+		const [fine, shaky] = item.kind === 'quiz' ? ['Passed', 'Not passed'] : item.kind === 'recall' ? ['Knew it', 'Not quite'] : ['Fine', 'Shaky']
 		return (
 			<Choice
 				label="How it went"
 				value={item.how ?? 'fine'}
 				options={[
-					['fine', item.kind === 'recall' ? 'Knew it' : 'Fine'],
-					['shaky', item.kind === 'recall' ? 'Not quite' : 'Shaky'],
+					['fine', fine!],
+					['shaky', shaky!],
 				]}
 				onChange={(how) => onChange({ ...item, how })}
 			/>

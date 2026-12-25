@@ -6,7 +6,7 @@ import { dayOf, daysBetween, sayDay, sayIn } from './days'
 import { EntryForm } from './EntryForm'
 import { startFree } from './free'
 import { FieldSelect, IconButton, Remove, SkillMark, SkillPicker, SkillRow } from './parts'
-import { cleanIn, sayResult, sayTier, type LogEntry, type LogItem, type Result, type SkillState } from './rules'
+import { cleanIn, sayQuiz, sayResult, sayTier, type LogEntry, type LogItem, type Result, type SkillState } from './rules'
 import { endPause, pauseNow } from './pauses'
 import { getSession, REVIEW_WINDOW, SESSION_WINDOW, openSkill } from './session'
 import { SkillPanel } from './SkillPanel'
@@ -335,11 +335,15 @@ function Entries({ entries, onDelete }: { entries: readonly LogEntry[]; onDelete
 					) : (
 						<div className="lb-prac-entry">
 							<span className="lb-prac-entry__min">
-								<b>{entry.minutes}</b> min
+								{entry.minutes > 0 && (
+									<>
+										<b>{entry.minutes}</b> min
+									</>
+								)}
 							</span>
 							<div>
 								<small className="lb-prac-dim">
-									{entry.kind === 'session' ? 'Session' : 'Free practice'}
+									{entry.kind === 'session' ? 'Session' : entryName(entry)}
 									{entry.by === 'claude' ? ', written down by Claude' : ''}
 								</small>
 								{entry.items.map((item, n) => (
@@ -360,6 +364,12 @@ function Entries({ entries, onDelete }: { entries: readonly LogEntry[]; onDelete
 	)
 }
 
+/** What an entry was, by what is in it. */
+function entryName({ items }: LogEntry): string {
+	const only = (...kinds: LogItem['kind'][]) => items.length > 0 && items.every((i) => kinds.includes(i.kind))
+	return only('read') ? 'Reading' : only('quiz') ? 'Quiz' : only('cards', 'recall') ? 'Flashcards' : 'Free practice'
+}
+
 function EntryItem({ item, entry }: { item: LogItem; entry: LogEntry }) {
 	const said = useValue(
 		'lifeboard:practice-entry-item',
@@ -369,6 +379,12 @@ function EntryItem({ item, entry }: { item: LogItem; entry: LogEntry }) {
 			if (item.kind === 'tier') {
 				const test = recordOf(item.nodeId)?.results.find((r) => r.entryId === entry.id)
 				return test ? `tier test, ${sayTier(test)}` : 'tier test'
+			}
+			if (item.kind === 'read') return 'read'
+			if (item.kind === 'cards') return item.how === 'shaky' ? 'cards, not all of them' : 'cards'
+			if (item.kind === 'quiz') {
+				const quiz = recordOf(item.nodeId)?.results.find((r) => r.entryId === entry.id)
+				return quiz ? `quiz, ${sayQuiz(quiz)}` : 'quiz'
 			}
 			if (item.kind === 'free') return item.how === 'shaky' ? 'shaky' : 'fine'
 			const result: Result | undefined = recordOf(item.nodeId)?.results.find((r) => r.entryId === entry.id && r.tries === item.tries)

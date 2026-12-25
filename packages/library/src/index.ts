@@ -10,5 +10,7 @@ registerSkillPart({ id: 'library', extension: LIBRARY_EXTENSION_ID, order: 10, C
 
 export { libraryExtension } from './extension'
 export { placesOf, sayWhere, type Place } from './places'
+export { linkTo, readLink, type Spot } from './links'
 export { openPlace } from './open'
-export { librarySources, type Source } from './store'
+export { SourcePeek } from './SourcePeek'
+export { librarySources, sourcesByTitle, type Source } from './store'

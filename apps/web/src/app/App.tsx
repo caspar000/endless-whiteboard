@@ -1,6 +1,6 @@
 import { Sparkles } from 'lucide-react'
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
-import { getBoardKind, getExtensionPage, getOpenWindows, type CommandContext } from '@lifeboard/node-kit'
+import { getBoardKind, getExtensionPage, getOpenWindows, setAgentAsker, type CommandContext } from '@lifeboard/node-kit'
 import { configureGpuSnapshotCache, getGpuScene, getGpuSnapshots, getRendererMode, msSinceInput, setRendererMode, useValue, type Editor } from '@lifeboard/canvas'
 import { getBoard, markDemoSeeded, wasDemoSeeded, type BoardMeta } from '../boards/boardIndex'
 import { markPendingBoardKind } from '../boards/pendingKind'
@@ -25,7 +25,7 @@ import { usePlatform } from '../platform/PlatformContext'
 import { setAgentBoardApi } from '../agent/boardBridge'
 import { watchBoard } from '../agent/boardContext'
 import { setPageInView } from '../agent/lookingAt'
-import { setAgentEditorSource, startAgentBridge, stopAgentBridge } from '../agent/bridge'
+import { getAgentStatus, sendPrompt, setAgentEditorSource, startAgentBridge, stopAgentBridge, subscribeToAgentStatus } from '../agent/bridge'
 import { discoverDevHost, getDevHost, setDevHost, subscribeToDevHost } from '../agent/devHost'
 import { getAgentPrefs, subscribeToAgentPrefs } from '../agent/prefs'
 import { AgentPanel } from './AgentPanel'
@@ -361,6 +361,21 @@ export function App() {
 	useEffect(() => {
 		if (frontWindow && window.matchMedia('(max-width: 1023px)').matches) setAgentPanelOpen(false)
 	}, [frontWindow])
+
+	/** A button of an extension's asks the agent (`agentAsker`): it goes in the chat, with the panel open to see it. */
+	const agentStatus = useSyncExternalStore(subscribeToAgentStatus, getAgentStatus)
+	const agentReady = agentStatus.connection === 'connected' && agentStatus.chat
+	useEffect(() => {
+		setAgentAsker(
+			agentReady
+				? (text) => {
+						setAgentPanelOpen(true)
+						sendPrompt(text)
+					}
+				: null
+		)
+		return () => setAgentAsker(null)
+	}, [agentReady])
 
 	/** Closing from the panel's own button hands focus back to the button that opened it. */
 	const closeAgentPanel = useCallback(() => {

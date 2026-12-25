@@ -58,6 +58,8 @@ export interface ShapeAction {
 	id: string
 	label: string
 	icon?: NodeToolbarIcon
+	/** Also a button on the selection's bar, beside Properties. For the one thing people select the shape to do. */
+	onBar?: boolean
 	/** Which shapes this applies to. Called for the single selected shape, so keep it cheap. */
 	appliesTo(shape: { type: string }): boolean
 	/** Errors are caught and logged by the host; long work should show its own progress. */

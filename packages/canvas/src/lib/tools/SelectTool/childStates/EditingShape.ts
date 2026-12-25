@@ -127,6 +127,15 @@ export class EditingShape extends StateNode {
 		this.editor.root.handleEvent(info)
 	}
 
+	/** A right-click on anything but the shape being edited ends the edit, so the menu is for what was clicked. */
+	override onRightClick: TLEventHandlers['onRightClick'] = (info) => {
+		if (info.target !== 'canvas' && info.target !== 'shape') return
+		const hitShape = info.target === 'shape' ? info.shape : getHitShapeOnCanvasPointerDown(this.editor)
+		if (hitShape?.id === this.editor.getEditingShapeId()) return
+		this.leave(info)
+		this.editor.root.handleEvent(info)
+	}
+
 	override onComplete: TLEventHandlers['onComplete'] = (info) => {
 		this.leave(info)
 	}

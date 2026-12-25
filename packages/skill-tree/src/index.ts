@@ -50,6 +50,7 @@ export {
 	getTreeDefs,
 	liveTreeDefs,
 	replaceTreeDefs,
+	setTicked,
 	setTreeDefsPersistence,
 	updateTreeMeta,
 	type NodeDef,

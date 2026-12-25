@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_RULES as rules, freshnessOn, readLog, stateOf, waitFor, type LogEntry, type LogItem } from './rules'
+
+let n = 0
+const entry = (day: string, ...items: Partial<LogItem>[]): LogEntry => ({
+	id: `e${++n}`,
+	day,
+	at: n,
+	minutes: 5,
+	kind: 'session',
+	note: '',
+	items: items.map((i) => ({ nodeId: 'a', name: 'A', kind: 'cold', ...i })),
+})
+const ten = (clean: number) => '1'.repeat(clean) + '0'.repeat(10 - clean)
+const cold = (day: string, clean: number, more: Partial<LogItem> = {}) => entry(day, { tries: ten(clean), ...more })
+const of = (entries: LogEntry[], id = 'a') => readLog(entries, { rules }).get(id)!
+
+describe('the practice log', () => {
+	it('unlocks after three passes on days far enough apart', () => {
+		const log = [cold('2026-01-01', 9), cold('2026-01-02', 10), cold('2026-01-05', 9)]
+		expect(of(log.slice(0, 2))).toMatchObject({ passes: 2, open: false })
+		expect(of(log)).toMatchObject({ passes: 3, open: true, lastPass: '2026-01-05' })
+		expect(waitFor(of(log), '2026-01-05', rules)).toBe(7)
+		expect(waitFor(of(log), '2026-01-12', rules)).toBe(0)
+	})
+
+	it('counts a clean test before the gap is over for nothing but freshness', () => {
+		const early = of([cold('2026-01-01', 10), cold('2026-01-02', 10), cold('2026-01-03', 10)])
+		expect(early.passes).toBe(2)
+		expect(early.results[0]!.result).toBe('early')
+		expect(freshnessOn(early, '2026-01-03', rules)).toBe(1)
+	})
+
+	it('takes only the first test of a day as cold', () => {
+		const twice = of([cold('2026-01-01', 7), cold('2026-01-01', 10)])
+		expect(twice.passes).toBe(0)
+		expect(twice.results.map((r) => r.result)).toEqual(['again', 'shaky'])
+	})
+
+	it('takes a pass away under five, and never locks a skill again', () => {
+		const lost = of([cold('2026-01-01', 9), cold('2026-01-02', 9), cold('2026-01-05', 9), cold('2026-01-20', 4), cold('2026-01-21', 3)])
+		expect(lost).toMatchObject({ passes: 1, open: true })
+		expect(stateOf(lost, false, rules)).toBe('unlocked')
+	})
+
+	it('tests out with one pass, ahead of the gap and at no cost when it fails', () => {
+		expect(of([cold('2026-01-01', 9, { kind: 'testout' })])).toMatchObject({ passes: 1, through: true, open: false })
+		expect(of([cold('2026-01-01', 9), cold('2026-01-02', 2, { kind: 'testout' })])).toMatchObject({ passes: 1, through: false })
+	})
+
+	it('follows a corrected or deleted entry, in whatever order entries were written', () => {
+		const log = [cold('2026-01-05', 9), cold('2026-01-01', 9), cold('2026-01-02', 9)]
+		expect(of(log).open).toBe(true)
+		expect(of(log.slice(0, 2)).open).toBe(false)
+	})
+
+	it('fades slowly, slower with more passes, and not in a holiday', () => {
+		const skill = of([cold('2026-01-01', 9)])
+		expect(freshnessOn(skill, '2026-01-15', rules)).toBeCloseTo(0.5)
+		expect(freshnessOn(skill, '2026-01-15', rules, [{ from: '2026-01-01', to: '' }])).toBe(1)
+		expect(freshnessOn(skill, '2026-01-15', rules, [{ from: '2026-01-05', to: '2026-01-10' }])).toBeCloseTo(0.5 ** (9 / 14))
+		expect(freshnessOn({ ...skill, passes: 10 }, '2026-01-15', rules)).toBeGreaterThan(0.9)
+	})
+
+	it('freshens what a mastered skill builds on', () => {
+		const days = ['2026-01-01', '2026-01-02', '2026-01-05', '2026-01-12', '2026-01-26', '2026-02-25', '2026-04-26', '2026-07-25', '2026-10-23', '2027-01-21']
+		const log = [cold('2026-01-01', 9, { nodeId: 'below' }), ...days.map((d) => cold(d, 10))]
+		const records = readLog(log, { rules, ticked: { below: '2026-01-01' }, parentsOf: (id) => (id === 'a' ? ['below'] : []) })
+		expect(records.get('a')!.passes).toBe(10)
+		expect(records.get('below')).toMatchObject({ freshOn: '2027-01-21' })
+		expect(freshnessOn(records.get('below')!, '2027-01-21', rules)).toBeCloseTo(0.2, 1)
+	})
+
+	it('opens a skill ticked by hand', () => {
+		expect(readLog([], { rules, ticked: { a: '2026-01-01' } }).get('a')).toMatchObject({ open: true, passes: 0 })
+	})
+})

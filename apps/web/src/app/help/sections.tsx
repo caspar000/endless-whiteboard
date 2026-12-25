@@ -20,6 +20,7 @@ import {
 	Inbox,
 	CalendarDays,
 	LayoutDashboard,
+	Dumbbell,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { SectionProps } from './kit'
@@ -33,6 +34,7 @@ import { Feeds } from './sections/Feeds'
 import { Notes } from './sections/Notes'
 import { Overview } from './sections/Overview'
 import { Phone } from './sections/Phone'
+import { Practice } from './sections/Practice'
 import { Properties } from './sections/Properties'
 import { Randomizer } from './sections/Randomizer'
 import { RankingTiers } from './sections/RankingTiers'
@@ -208,6 +210,15 @@ export const HELP_SECTIONS: HelpSection[] = [
 		group: 'Extensions',
 		icon: <Network size={15} />,
 		Component: SkillTrees,
+	},
+	{
+		id: 'practice',
+		label: 'Practice',
+		title: 'Practise the skills on your trees',
+		lede: 'Cold tests, timed sessions and one log for the skills on a skill tree, with your notes and recordings beside each one.',
+		group: 'Extensions',
+		icon: <Dumbbell size={15} />,
+		Component: Practice,
 	},
 	{
 		id: 'zettelkasten',

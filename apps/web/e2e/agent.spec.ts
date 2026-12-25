@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { WebSocketServer, type WebSocket } from 'ws'
+import type {} from '../src/desktop/api'
 import { gotoFresh, openSettings, skipFirstRunDemo } from './helpers'
 
 /**
@@ -37,6 +38,10 @@ class FakeServer {
 	private connected!: () => void
 
 	manifest: Manifest[] = []
+	/** Every frame the app sent that isn't about operations. */
+	readonly asked: Record<string, unknown>[] = []
+	/** Set for a host with an agent of its own, which answers the handshake with this. */
+	agents: object[] | null = null
 	readonly ready = new Promise<void>((resolve) => {
 		this.connected = resolve
 	})
@@ -54,7 +59,8 @@ class FakeServer {
 					}
 					this.client = socket
 					this.manifest = message.operations as Manifest[]
-					socket.send(JSON.stringify({ type: 'welcome', version: 1 }))
+					socket.send(JSON.stringify(this.agents ? { type: 'welcome', version: 9, chat: true } : { type: 'welcome', version: 1 }))
+					if (this.agents) this.send({ type: 'agents', agents: this.agents })
 					this.connected()
 				} else if (message.type === 'result') {
 					const resolve = this.pending.get(message.id as number)
@@ -64,6 +70,8 @@ class FakeServer {
 					}
 				} else if (message.type === 'manifest') {
 					this.manifest = message.operations as Manifest[]
+				} else {
+					this.asked.push(message)
 				}
 			})
 		})
@@ -75,6 +83,10 @@ class FakeServer {
 		const address = wss.address()
 		const port = address && typeof address === 'object' ? address.port : 0
 		return { server: new FakeServer(wss), port }
+	}
+
+	send(frame: object): void {
+		this.client?.send(JSON.stringify(frame))
 	}
 
 	/** Calls an operation and returns its result. Fails the test rather than hanging silently. */
@@ -511,5 +523,69 @@ test.describe('the agent bridge', () => {
 				}, card.id)
 			)
 			.toEqual([card.x, card.y])
+	})
+
+	test('in the desktop app, the panel’s agent and one of your own work side by side', async ({ page }) => {
+		const started = await FakeServer.start()
+		const host = started.server
+		const claude = { id: 'claude', name: 'Claude Code', path: '/bin/claude', models: [] }
+		host.agents = [{ ...claude, state: 'signed-out' }]
+		// What the desktop app's preload script puts there.
+		await page.addInitScript(
+			([agentPort, token]) => {
+				window.lifeboardDesktop = {
+					version: '0.2.0',
+					onCommand: () => () => {},
+					onFullScreen: () => () => {},
+					closeWindow: () => {},
+					agentHost: {
+						onState: (listener) => {
+							listener({ state: 'ready', port: agentPort, token })
+							return () => {}
+						},
+						restart: () => {},
+						chooseCommand: () => {},
+						resetCommand: () => {},
+					},
+				}
+			},
+			[started.port, TOKEN] as const
+		)
+		await gotoFresh(page)
+		await skipFirstRunDemo(page)
+		await enableBridge(page, port)
+		await Promise.all([server.ready, host.ready])
+
+		await server.run('board.create', { name: 'Shared' })
+		await page.getByRole('button', { name: 'Open agent panel' }).click()
+		const panel = page.locator('.lb-agent-panel')
+		const box = page.getByLabel('Ask about this board')
+		await panel.getByRole('button', { name: 'Sign in' }).click()
+		await expect.poll(() => host.asked).toContainEqual({ type: 'agent.login', agent: 'claude' })
+		await expect(box).toBeDisabled()
+		host.send({ type: 'agents', agents: [{ ...claude, state: 'ok' }] })
+		await expect(box).toBeEnabled()
+
+		await server.run('node.insert', { type: NOTE, text: 'from yours' })
+		await host.run('node.insert', { type: NOTE, text: 'from the panel’s' })
+		expect(await countShapes(page, NOTE)).toBe(2)
+
+		// Read-only reaches both at once, without a reconnect.
+		await page.evaluate(() => (location.hash = '#/settings/agents'))
+		await page.getByText('Read-only', { exact: true }).click()
+		for (const each of [server, host]) {
+			await expect.poll(() => each.manifest.every((op) => op.readOnly)).toBe(true)
+			expect((await each.invoke('board.create', { name: 'No' })).ok).toBe(false)
+		}
+
+		await page.goBack()
+		await box.fill('Tidy up')
+		await box.press('Enter')
+		host.send({ type: 'chats.list', chats: [], activeId: 'chat-1' })
+		await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+		await host.close()
+		await expect(panel.getByText('The agent stopped before it finished.')).toBeVisible()
+		await expect(box).toBeDisabled()
+		expect((await server.invoke('board.list')).ok).toBe(true)
 	})
 })

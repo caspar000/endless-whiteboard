@@ -1,6 +1,8 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, ipcMain } from 'electron'
+import { fileURLToPath } from 'node:url'
+import { app, dialog, ipcMain, type IpcMainEvent } from 'electron'
+import { AgentHost } from './agentHost.ts'
 import { CHANNEL, type RoleReply } from './channels.ts'
 import { installMenu } from './menu.ts'
 import { SettingsFile } from './settings.ts'
@@ -21,6 +23,17 @@ if (!app.requestSingleInstanceLock()) {
 } else {
 	const settings = new SettingsFile(join(data, 'settings.json'))
 	const window = new MainWindow(settings)
+	const agentHost = new AgentHost({
+		entry: fileURLToPath(new URL('./agent-host.js', import.meta.url)),
+		origin: () => settings.get().server,
+		commands: () => settings.get().commands ?? {},
+		onState: (state) => window.send(CHANNEL.agentHost, state),
+	})
+	/** Only the server's own page may ask for these. */
+	const onPage = (channel: string, handle: (...args: unknown[]) => void) =>
+		ipcMain.on(channel, (event: IpcMainEvent, ...args: unknown[]) => {
+			if (window.roleOf(event.sender, event.senderFrame) === 'app') handle(...args)
+		})
 
 	ipcMain.on(CHANNEL.role, (event) => {
 		event.returnValue = {
@@ -29,8 +42,25 @@ if (!app.requestSingleInstanceLock()) {
 			fullScreen: window.isFullScreen,
 		} satisfies RoleReply
 	})
-	ipcMain.on(CHANNEL.closeWindow, (event) => {
-		if (window.roleOf(event.sender, event.senderFrame) === 'app') window.hide()
+	onPage(CHANNEL.closeWindow, () => window.hide())
+	onPage(CHANNEL.agentHost, () => window.send(CHANNEL.agentHost, agentHost.state))
+	onPage(CHANNEL.agentRestart, () => agentHost.restart())
+	const setCommand = (agent: string, path: string | undefined) => {
+		const { [agent]: _before, ...others } = settings.get().commands ?? {}
+		settings.update({ commands: path ? { ...others, [agent]: path } : others })
+		agentHost.restart()
+	}
+	onPage(CHANNEL.agentReset, (agent) => setCommand(String(agent), undefined))
+	onPage(CHANNEL.agentChoose, (agent) => {
+		void window
+			.ask((parent) =>
+				dialog.showOpenDialog(parent, {
+					message: `Choose the “${String(agent)}” command`,
+					// Where command lines live is mostly hidden from the file dialog.
+					properties: ['openFile', 'showHiddenFiles', 'treatPackageAsDirectory'],
+				})
+			)
+			.then((answer) => answer?.filePaths[0] && setCommand(String(agent), answer.filePaths[0]))
 	})
 	ipcMain.handle(CHANNEL.connectState, (event) => {
 		if (window.roleOf(event.sender, event.senderFrame) !== 'connect') throw new Error('Not allowed.')
@@ -38,11 +68,16 @@ if (!app.requestSingleInstanceLock()) {
 	})
 	ipcMain.handle(CHANNEL.connect, (event, address: unknown) => {
 		if (window.roleOf(event.sender, event.senderFrame) !== 'connect') throw new Error('Not allowed.')
-		return window.connect(String(address))
+		const before = window.server
+		return window.connect(String(address)).then((problem) => {
+			if (window.server !== before) agentHost.restart()
+			return problem
+		})
 	})
 
 	app.on('second-instance', () => window.show())
 	app.on('activate', () => window.show())
+	app.on('will-quit', () => agentHost.stop())
 	// On a Mac the app stays open without a window.
 	app.on('window-all-closed', () => {})
 
@@ -55,5 +90,6 @@ if (!app.requestSingleInstanceLock()) {
 			showWindow: () => window.show(),
 		})
 		window.show()
+		agentHost.restart()
 	})
 }

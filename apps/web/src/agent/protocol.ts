@@ -13,8 +13,11 @@ import type { OperationManifestEntry, OperationResult } from '@lifeboard/node-ki
  * an impossible one.
  */
 
-/** The protocol revision. Bumped when a message shape changes incompatibly. */
-export const AGENT_PROTOCOL_VERSION = 8
+/** The protocol revision. Bumped when a message changes, here and in mcp-server's copy. */
+export const AGENT_PROTOCOL_VERSION = 9
+
+/** The oldest host this page can use. The desktop app is installed by hand, so it can fall behind. */
+export const MIN_HOST_VERSION = 9
 
 // --- app → server ---------------------------------------------------------
 
@@ -126,10 +129,10 @@ export interface ChatsMessage {
 	sessionId?: string
 }
 
-/** A token the user pasted into the sign-in view. */
-export interface AuthTokenMessage {
-	type: 'auth.token'
-	token: string
+/** The panel's Sign in button. The agent's own command line opens its login page in the browser. */
+export interface AgentLoginMessage {
+	type: 'agent.login'
+	agent: string
 }
 
 export type ClientMessage =
@@ -139,7 +142,7 @@ export type ClientMessage =
 	| PromptMessage
 	| InterruptMessage
 	| ChatsMessage
-	| AuthTokenMessage
+	| AgentLoginMessage
 
 // --- server → app ---------------------------------------------------------
 
@@ -225,16 +228,40 @@ export interface ChatHistoryMessage {
 	events: ChatEvent[]
 }
 
+/** A model the agent offers, by the host's own list. */
+export interface AgentModelInfo {
+	slug: string
+	name: string
+	/** The reasoning levels it takes, empty for one with no such control. */
+	efforts: EffortLevel[]
+}
+
+export const AGENT_STATES = ['checking', 'missing', 'signed-out', 'signing-in', 'ok'] as const
+export type AgentState = (typeof AGENT_STATES)[number]
+
 /**
- * Whether the agent can reach Claude.
+ * Whether an agent can be used on this machine, and what it offers.
  *
- * `signed-out` is the normal first run rather than a failure: the panel shows sign-in instructions
- * instead of a turn that errored.
+ * `missing` is not installed, and `signed-out` is the normal first run: the panel shows what to do about
+ * each rather than a failed turn.
  */
-export interface AuthMessage {
-	type: 'auth'
-	state: 'ok' | 'signed-out' | 'checking'
+export interface AgentInfo {
+	id: string
+	name: string
+	state: AgentState
 	detail?: string
+	/** The installed command being run, and its version. */
+	path?: string
+	version?: string
+	/** The user picked that command, rather than it being found. */
+	chosen?: boolean
+	models: AgentModelInfo[]
+}
+
+/** Every agent the host knows, sent whole whenever one of them changes. */
+export interface AgentsMessage {
+	type: 'agents'
+	agents: AgentInfo[]
 }
 
 export type ServerMessage =
@@ -244,7 +271,7 @@ export type ServerMessage =
 	| ChatMessage
 	| ChatsListMessage
 	| ChatHistoryMessage
-	| AuthMessage
+	| AgentsMessage
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -305,6 +332,28 @@ function parseChatEvent(raw: unknown): ChatEvent | null {
 			return { kind: 'done', ...(typeof raw.error === 'string' ? { error: raw.error } : {}) }
 		default:
 			return null
+	}
+}
+
+/** One agent, or `null`. A model that doesn't read is left out rather than costing the agent. */
+function parseAgent(raw: unknown): AgentInfo | null {
+	if (!isRecord(raw) || typeof raw.id !== 'string' || typeof raw.name !== 'string') return null
+	const state = AGENT_STATES.find((known) => known === raw.state)
+	if (!state) return null
+	const models = (Array.isArray(raw.models) ? raw.models : []).flatMap((model): AgentModelInfo[] => {
+		if (!isRecord(model) || typeof model.slug !== 'string' || typeof model.name !== 'string') return []
+		const offered: unknown[] = Array.isArray(model.efforts) ? model.efforts : []
+		return [{ slug: model.slug, name: model.name, efforts: EFFORT_LEVELS.filter((level) => offered.includes(level)) }]
+	})
+	return {
+		id: raw.id,
+		name: raw.name,
+		state,
+		...(typeof raw.detail === 'string' ? { detail: raw.detail } : {}),
+		...(typeof raw.path === 'string' ? { path: raw.path } : {}),
+		...(typeof raw.version === 'string' ? { version: raw.version } : {}),
+		...(raw.chosen === true ? { chosen: true } : {}),
+		models,
 	}
 }
 
@@ -379,14 +428,9 @@ export function parseServerMessage(raw: unknown): ServerMessage | null {
 				events,
 			}
 		}
-		case 'auth': {
-			const state = parsed.state
-			if (state !== 'ok' && state !== 'signed-out' && state !== 'checking') return null
-			return {
-				type: 'auth',
-				state,
-				...(typeof parsed.detail === 'string' ? { detail: parsed.detail } : {}),
-			}
+		case 'agents': {
+			if (!Array.isArray(parsed.agents)) return null
+			return { type: 'agents', agents: parsed.agents.flatMap((agent) => parseAgent(agent) ?? []) }
 		}
 		case 'rejected':
 			return {

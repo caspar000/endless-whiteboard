@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { randomBytes } from 'node:crypto'
 import { AgentBridge } from '@lifeboard/mcp-server/bridge'
+import { ClaudeCli } from './claudeCli.js'
 import { AgentSession } from './session.js'
 
 /**
@@ -24,6 +25,9 @@ function say(message: string): void {
 }
 
 const DEFAULT_PORT = 8787
+
+/** How often a missing or signed-out Claude Code is looked at again, while the app is connected. */
+const RECHECK_MS = 5_000
 
 /** Marks the machine-readable startup line. Parsed by the dev-server plugin; see `main` below. */
 export const READY_PREFIX = 'lifeboard-agent-ready '
@@ -87,13 +91,23 @@ async function main(): Promise<void> {
 		bridge.send({ type: 'chats.list', chats: await session.chats(), activeId: session.activeId })
 	}
 
+	const claude = new ClaudeCli({
+		path: process.env.LIFEBOARD_CLAUDE_PATH,
+		log: say,
+		onChange: () => sendAgents(),
+	})
+	const sendAgents = () => bridge.send({ type: 'agents', agents: [claude.status] })
+
 	const session = new AgentSession({
 		bridge,
 		model: args.model,
+		claudePath: () => claude.path,
+		onSignedOut: (detail) => claude.signedOut(detail),
 		log: say,
 		// The list is refreshed when the agent goes idle rather than when a message is queued: a
 		// brand-new conversation has no entry on disk until it has been written to.
 		onIdle: () => void sendChats(),
+		onChatStarted: () => void sendChats(),
 	})
 
 	bridge.onPrompt((text, images, selection, context) => {
@@ -145,17 +159,20 @@ async function main(): Promise<void> {
 		})()
 	})
 
-	bridge.onAuthToken((token) => {
-		session.setToken(token)
-		bridge.send({ type: 'auth', state: 'ok' })
-		say('Token accepted.')
+	bridge.onLogin((agent) => {
+		if (agent === claude.status.id) claude.signIn()
 	})
 
 	// A tab that just connected has an empty panel and no way to know what exists. Push rather than
-	// wait to be asked — including across a reload mid-conversation.
+	// wait to be asked, including across a reload mid-conversation.
 	bridge.onAttach(() => {
+		sendAgents()
+		void claude.check()
 		void sendChats()
 	})
+	const recheck = setInterval(() => {
+		if (bridge.isConnected() && claude.status.state !== 'ok') void claude.check()
+	}, RECHECK_MS)
 
 	const port = await bridge.ready()
 
@@ -184,6 +201,8 @@ async function main(): Promise<void> {
 
 	const shutdown = () => {
 		session.interrupt()
+		clearInterval(recheck)
+		claude.close()
 		void bridge.close().then(() => process.exit(0))
 	}
 	process.on('SIGINT', shutdown)

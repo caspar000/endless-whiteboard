@@ -7,17 +7,19 @@ import {
 	type OperationResult,
 } from '@lifeboard/node-kit'
 import type { Editor } from '@lifeboard/canvas'
+import { setAgents } from './agents'
 import {
 	applyChatEvent,
+	getChatState,
 	loadHistory,
 	recordInterrupt,
 	recordPrompt,
 	recordSendFailure,
-	setAuth,
 	setChats,
 } from './chat'
 import {
 	AGENT_PROTOCOL_VERSION,
+	MIN_HOST_VERSION,
 	encode,
 	parseServerMessage,
 	type ClientMessage,
@@ -25,15 +27,18 @@ import {
 } from './protocol'
 import { getSendableContext, restoreSelection } from './boardContext'
 import { getAgentModelSelection } from './models'
-import { agentUrl, loadAgentPrefs, type AgentPrefs } from './prefs'
+import { agentUrl, getAgentPrefs, subscribeToAgentPrefs } from './prefs'
 
 /**
- * The app's end of the agent bridge: a WebSocket to a local MCP server, carrying operation calls in
- * and results out.
+ * The app's end of the agent bridge: WebSockets to processes on this machine, carrying operation calls
+ * in and results out.
  *
- * The app is the *client* even though it is the thing being driven, because a browser tab cannot
- * listen on a port. That inversion is the whole reason this file exists rather than the server simply
- * calling in.
+ * There can be two at once. The **panel's** goes to the host that the desktop app or the dev server runs,
+ * and the **external** one to whatever the user set up in Settings → Agents, usually the MCP server
+ * behind a coding agent of their own.
+ *
+ * The app is the *client* even though it is the thing being driven, because a page cannot listen on a
+ * port.
  */
 
 export type AgentConnection = 'off' | 'connecting' | 'connected' | 'error'
@@ -63,26 +68,6 @@ const OFF: AgentStatus = {
 	chat: false,
 }
 
-let status: AgentStatus = OFF
-const listeners = new Set<() => void>()
-
-function setStatus(next: Partial<AgentStatus>): void {
-	// A fresh object each change and a stable one between: `useSyncExternalStore`'s contract.
-	status = { ...status, ...next }
-	for (const listener of listeners) listener()
-}
-
-export function subscribeToAgentStatus(listener: () => void): () => void {
-	listeners.add(listener)
-	return () => {
-		listeners.delete(listener)
-	}
-}
-
-export function getAgentStatus(): AgentStatus {
-	return status
-}
-
 // ---------------------------------------------------------------------------
 // Message handling — split from the socket so it can be tested without one
 // ---------------------------------------------------------------------------
@@ -95,6 +80,10 @@ export interface BridgeDeps {
 	onRejected(reason: string): void
 	/** Read-only mode: mutating operations are neither offered nor allowed. */
 	readOnly: boolean
+	/** Learned from the welcome: whether this process has an agent for the panel. */
+	onWelcome(chat: boolean): void
+	/** An operation has run. */
+	onOperation(id: string): void
 }
 
 /**
@@ -113,6 +102,9 @@ function failure(error: string): OperationResult {
 	return { ok: false, error }
 }
 
+/** The conversation that was on screen when the host went away, until it is open in the next one. */
+let resuming: string | null = null
+
 /**
  * Handles one frame from the server.
  *
@@ -128,21 +120,36 @@ export async function handleServerMessage(raw: unknown, deps: BridgeDeps): Promi
 
 	switch (message.type) {
 		case 'welcome':
-			setStatus({ chat: message.chat })
+			if (message.chat && message.version < MIN_HOST_VERSION) {
+				deps.onRejected('The app that runs the agent is older than this page. Install the newest Lifeboard desktop app.')
+				return
+			}
+			deps.onWelcome(message.chat)
 			return
 		case 'chat':
 			applyChatEvent(message.event)
 			return
 		case 'chats.list':
+			// A host that has just been started doesn't know which conversation is on screen.
+			if (!message.activeId && resuming) {
+				setChats(message.chats, resuming)
+				deps.send({ type: 'chats', action: 'open', sessionId: resuming })
+				return
+			}
+			resuming = null
 			setChats(message.chats, message.activeId)
 			return
 		case 'chat.history':
+			// The conversation already on screen, reopened in a host that had to be started again. The
+			// transcript here is the fuller one: it knows how long things took, and that a turn was cut off.
+			if (message.sessionId && message.sessionId === resuming) {
+				resuming = null
+				if (getChatState().rows.length > 0) return
+			}
 			loadHistory(message.sessionId, message.events)
 			return
-		case 'auth':
-			// `checking` is not a panel state: it means the host has not decided yet, and the panel's
-			// existing state is a better thing to keep showing than a flicker.
-			if (message.state !== 'checking') setAuth(message.state, message.detail ?? '')
+		case 'agents':
+			setAgents(message.agents)
 			return
 		case 'rejected':
 			deps.onRejected(message.reason)
@@ -159,7 +166,7 @@ export async function handleServerMessage(raw: unknown, deps: BridgeDeps): Promi
 						? await runOperation(message.operation, ctx, message.args)
 						: failure('Lifeboard is still starting up — try again in a moment.')
 
-			setStatus({ handled: status.handled + 1, lastOperation: message.operation })
+			deps.onOperation(message.operation)
 			deps.send({ type: 'result', id: message.id, result })
 			return
 		}
@@ -174,14 +181,6 @@ export async function handleServerMessage(raw: unknown, deps: BridgeDeps): Promi
 const RECONNECT_BASE_MS = 1_000
 const RECONNECT_MAX_MS = 30_000
 
-let socket: WebSocket | null = null
-let reconnectTimer: ReturnType<typeof setTimeout> | null = null
-let reconnectDelay = RECONNECT_BASE_MS
-let unsubscribeOperations: (() => void) | null = null
-/** Set when the server refuses us, so a bad token does not become a reconnect loop. */
-let refused = false
-let current: AgentPrefs | null = null
-
 /** Supplied by App, so the bridge can reach the board on screen without importing app state. */
 let activeEditor: () => Editor | null = () => null
 
@@ -189,39 +188,187 @@ export function setAgentEditorSource(source: () => Editor | null): void {
 	activeEditor = source
 }
 
-function clearReconnect(): void {
-	if (reconnectTimer !== null) clearTimeout(reconnectTimer)
-	reconnectTimer = null
-}
+const listeners = new Set<() => void>()
 
-function teardownSocket(): void {
-	if (!socket) return
-	// Detached before closing so the handlers below cannot fire for a socket we have abandoned and
-	// schedule a reconnect the caller did not ask for.
-	socket.onopen = null
-	socket.onmessage = null
-	socket.onerror = null
-	socket.onclose = null
-	try {
-		socket.close()
-	} catch {
-		// Closing an already-dead socket is not worth reporting.
+/** Either connection's status changed. */
+export function subscribeToAgentStatus(listener: () => void): () => void {
+	listeners.add(listener)
+	return () => {
+		listeners.delete(listener)
 	}
-	socket = null
 }
 
-function scheduleReconnect(): void {
-	if (!current?.enabled || refused) return
-	clearReconnect()
-	reconnectTimer = setTimeout(() => {
-		reconnectTimer = null
-		connect()
-	}, reconnectDelay)
-	reconnectDelay = Math.min(reconnectDelay * 2, RECONNECT_MAX_MS)
+interface HostAddress {
+	port: number
+	token: string
 }
 
-function send(message: ClientMessage): void {
-	if (socket?.readyState === WebSocket.OPEN) socket.send(encode(message))
+/** One process, kept connected until told to stop. */
+class Connection {
+	status: AgentStatus = OFF
+	private socket: WebSocket | null = null
+	private timer: ReturnType<typeof setTimeout> | null = null
+	private delay = RECONNECT_BASE_MS
+	private unsubscribe: (() => void) | null = null
+	/** Set when the server refuses us, so a bad token does not become a reconnect loop. */
+	private refused = false
+	private host: HostAddress | null = null
+
+	/** Safe to call on every change: it tears the old connection down first. */
+	start(host: HostAddress): void {
+		this.stop()
+		this.host = host
+		this.refused = false
+		this.delay = RECONNECT_BASE_MS
+		this.connect()
+	}
+
+	stop(): void {
+		this.host = null
+		this.teardown()
+		this.status = OFF
+		for (const listener of listeners) listener()
+	}
+
+	get open(): boolean {
+		return this.socket?.readyState === WebSocket.OPEN
+	}
+
+	send(message: ClientMessage): void {
+		if (this.open) this.socket?.send(encode(message))
+	}
+
+	private setStatus(next: Partial<AgentStatus>): void {
+		// A fresh object each change and a stable one between: `useSyncExternalStore`'s contract.
+		this.status = { ...this.status, ...next }
+		for (const listener of listeners) listener()
+	}
+
+	private teardown(): void {
+		if (this.timer !== null) clearTimeout(this.timer)
+		this.timer = null
+		this.unsubscribe?.()
+		this.unsubscribe = null
+		const socket = this.socket
+		this.socket = null
+		if (!socket) return
+		// Detached before closing, so its handlers can't schedule a reconnect nobody asked for.
+		socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null
+		socket.close()
+		this.leftChat()
+	}
+
+	/** The process with the agent is gone. Whatever it was doing is not going to finish. */
+	private leftChat(): void {
+		if (!this.status.chat) return
+		const { busy, activeId } = getChatState()
+		resuming = activeId
+		if (busy) applyChatEvent({ kind: 'done', error: 'The agent stopped before it finished. Send a message to carry on.' })
+	}
+
+	private reconnectLater(): void {
+		this.timer = setTimeout(() => this.connect(), this.delay)
+		this.delay = Math.min(this.delay * 2, RECONNECT_MAX_MS)
+	}
+
+	private connect(): void {
+		const host = this.host
+		if (!host) return
+		if (!host.token) {
+			this.setStatus({
+				connection: 'error',
+				detail: 'No token. Paste the one the MCP server printed when it started.',
+			})
+			return
+		}
+
+		this.setStatus({ connection: 'connecting', detail: '' })
+		let opened: WebSocket
+		try {
+			opened = new WebSocket(agentUrl(host))
+		} catch {
+			this.setStatus({ connection: 'error', detail: 'Could not open a connection.' })
+			this.reconnectLater()
+			return
+		}
+		this.socket = opened
+
+		const deps: BridgeDeps = {
+			send: (message) => this.send(message),
+			activeEditor: () => activeEditor(),
+			// Read each time, so switching to read-only holds from that instant.
+			get readOnly() {
+				return getAgentPrefs().readOnly
+			},
+			onWelcome: (chat) => this.setStatus({ chat }),
+			onOperation: (id) => this.setStatus({ handled: this.status.handled + 1, lastOperation: id }),
+			onRejected: (reason) => {
+				// Terminal: a wrong token or an unspeakable version will be just as wrong in a second.
+				this.refused = true
+				this.teardown()
+				this.setStatus({ connection: 'error', detail: reason, chat: false })
+			},
+		}
+
+		opened.onopen = () => {
+			this.delay = RECONNECT_BASE_MS
+			this.setStatus({ connection: 'connected', detail: '' })
+			this.send({
+				type: 'hello',
+				version: AGENT_PROTOCOL_VERSION,
+				token: host.token,
+				operations: offeredOperations(deps.readOnly),
+			})
+
+			// Re-announce when the offered set changes. Toggling an extension or read-only adds or removes
+			// operations, and the server's tool list has to follow or an agent calls something gone.
+			const announce = () => this.send({ type: 'manifest', operations: offeredOperations(deps.readOnly) })
+			const stops = [subscribeToOperations(announce), subscribeToAgentPrefs(announce)]
+			this.unsubscribe = () => stops.forEach((stop) => stop())
+		}
+
+		opened.onmessage = (event: MessageEvent) => {
+			void handleServerMessage(event.data, deps)
+		}
+
+		opened.onclose = () => {
+			this.teardown()
+			if (this.refused) return
+			// `chat` is cleared with the connection: whatever reconnects may be the other kind of process,
+			// and a panel left offering a text box for an agent that is no longer there is a lie.
+			this.setStatus({ connection: 'connecting', detail: 'Waiting for it to answer.', chat: false })
+			this.reconnectLater()
+		}
+	}
+}
+
+const panel = new Connection()
+const external = new Connection()
+
+/** The connection the panel talks to. In a browser, only the user's own can have an agent behind it. */
+function chatConnection(): Connection {
+	return panel.status.connection === 'off' ? external : panel
+}
+
+export function getAgentStatus(): AgentStatus {
+	return chatConnection().status
+}
+
+/** The connection set up in Settings → Agents. */
+export function getExternalAgentStatus(): AgentStatus {
+	return external.status
+}
+
+/** Starts the connection set up in Settings → Agents. Returns the stop. */
+export function startAgentBridge(host: HostAddress): () => void {
+	external.start(host)
+	return () => external.stop()
+}
+
+/** Starts the panel's own connection, to a host that something else runs. Returns the stop. */
+export function startPanelBridge(host: HostAddress): () => void {
+	panel.start(host)
+	return () => panel.stop()
 }
 
 /**
@@ -238,14 +385,9 @@ export function sendPrompt(text: string, images: readonly PromptImage[] = []): v
 
 	recordPrompt(trimmed, images)
 
-	if (socket?.readyState !== WebSocket.OPEN) {
-		recordSendFailure('Not connected to an agent host. Start it, then switch the bridge on in Settings → Agents.')
-		return
-	}
-	if (!status.chat) {
-		recordSendFailure(
-			'The connected process is the MCP relay, which has no agent behind it. Run the agent host instead to use this panel.'
-		)
+	const connection = chatConnection()
+	if (!connection.open || !connection.status.chat) {
+		recordSendFailure('Not sent, because no agent is connected.')
 		return
 	}
 	// Read at send time rather than passed in by the composer: the picker writes to the store and the
@@ -253,7 +395,7 @@ export function sendPrompt(text: string, images: readonly PromptImage[] = []): v
 	// thread through a form. Same for the board context — it is whatever was true when Send was hit.
 	const selection = getAgentModelSelection()
 	const context = getSendableContext()
-	send({
+	connection.send({
 		type: 'prompt',
 		text: trimmed,
 		// Stripped of the preview URL and id, which are the panel's business and not the wire's.
@@ -288,132 +430,24 @@ export function interruptAgent(): void {
 	// Recorded before the frame goes out: the turn's fold row says "You stopped after" rather than
 	// "Worked for", and nothing on the wire tells the panel that a stop was a stop.
 	recordInterrupt()
-	send({ type: 'interrupt' })
+	chatConnection().send({ type: 'interrupt' })
 }
 
 /** Asks the host for the conversations it can resume. */
 export function listChats(): void {
-	send({ type: 'chats', action: 'list' })
+	chatConnection().send({ type: 'chats', action: 'list' })
 }
 
 /** Opens a past conversation, or starts a new one when given `null`. */
 export function openChat(sessionId: string | null): void {
-	send({ type: 'chats', action: 'open', ...(sessionId ? { sessionId } : {}) })
+	chatConnection().send({ type: 'chats', action: 'open', ...(sessionId ? { sessionId } : {}) })
 }
 
 export function deleteChat(sessionId: string): void {
-	send({ type: 'chats', action: 'delete', sessionId })
+	chatConnection().send({ type: 'chats', action: 'delete', sessionId })
 }
 
-export function sendAuthToken(token: string): void {
-	const trimmed = token.trim()
-	if (trimmed) send({ type: 'auth.token', token: trimmed })
-}
-
-function connect(): void {
-	const prefs = current
-	if (!prefs?.enabled) return
-
-	if (!prefs.token) {
-		setStatus({
-			connection: 'error',
-			detail: 'No token. Paste the one the MCP server printed when it started.',
-		})
-		return
-	}
-
-	teardownSocket()
-	setStatus({ connection: 'connecting', detail: '' })
-
-	let opened: WebSocket
-	try {
-		opened = new WebSocket(agentUrl(prefs))
-	} catch {
-		setStatus({ connection: 'error', detail: 'Could not open a connection.' })
-		scheduleReconnect()
-		return
-	}
-	socket = opened
-
-	const deps: BridgeDeps = {
-		send,
-		activeEditor: () => activeEditor(),
-		readOnly: prefs.readOnly,
-		onRejected: (reason) => {
-			// Terminal: a wrong token or an unspeakable version will be just as wrong in a second.
-			refused = true
-			setStatus({ connection: 'error', detail: reason })
-			teardownSocket()
-		},
-	}
-
-	opened.onopen = () => {
-		reconnectDelay = RECONNECT_BASE_MS
-		setStatus({ connection: 'connected', detail: '' })
-		send({
-			type: 'hello',
-			version: AGENT_PROTOCOL_VERSION,
-			token: prefs.token,
-			operations: offeredOperations(prefs.readOnly),
-		})
-
-		// Re-announce when the offered set changes — toggling an extension in Settings adds or removes
-		// its operations, and the server's tool list has to follow or an agent calls something gone.
-		unsubscribeOperations?.()
-		unsubscribeOperations = subscribeToOperations(() => {
-			send({ type: 'manifest', operations: offeredOperations(prefs.readOnly) })
-		})
-	}
-
-	opened.onmessage = (event: MessageEvent) => {
-		void handleServerMessage(event.data, deps)
-	}
-
-	opened.onerror = () => {
-		// `onclose` always follows, and it is the one that schedules the retry. Setting a message here
-		// only so the panel says something better than "connecting" while the close lands.
-		if (!refused) setStatus({ connection: 'error', detail: 'Could not reach the MCP server.' })
-	}
-
-	opened.onclose = () => {
-		unsubscribeOperations?.()
-		unsubscribeOperations = null
-		socket = null
-		if (refused || !current?.enabled) return
-		// `chat` is cleared with the connection: whatever reconnects may be the other kind of process,
-		// and a panel left offering a text box for an agent that is no longer there is a lie.
-		setStatus({
-			connection: 'connecting',
-			detail: 'Waiting for the MCP server…',
-			chat: false,
-		})
-		scheduleReconnect()
-	}
-}
-
-/**
- * Starts or restarts the bridge for these preferences. Safe to call on every change — it tears the
- * old connection down first, which is what makes editing the port or token in Settings take effect.
- */
-export function startAgentBridge(prefs: AgentPrefs = loadAgentPrefs()): void {
-	current = prefs
-	refused = false
-	reconnectDelay = RECONNECT_BASE_MS
-	clearReconnect()
-
-	if (!prefs.enabled) {
-		stopAgentBridge()
-		return
-	}
-	connect()
-}
-
-export function stopAgentBridge(): void {
-	current = current ? { ...current, enabled: false } : null
-	clearReconnect()
-	unsubscribeOperations?.()
-	unsubscribeOperations = null
-	teardownSocket()
-	status = OFF
-	for (const listener of listeners) listener()
+/** Opens that agent's own login page in the browser. */
+export function signInToAgent(agent: string): void {
+	chatConnection().send({ type: 'agent.login', agent })
 }

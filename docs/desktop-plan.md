@@ -1,6 +1,6 @@
 # Desktop app: implementation plan
 
-Status: **Agreed 2026-12-25. Phases 1 and 2 are built and wait for review.** Written against `develop` at `c582e46`.
+Status: **Agreed 2026-12-25. Phases 1 to 3 are built and wait for review.** Written against `develop` at `c582e46`.
 
 Lifeboard becomes a Mac app built with Electron. It shows the same boards as
 `lifeboard.darkroomlab.net` and runs your own Claude Code in the agent panel, with no terminal and no
@@ -151,6 +151,9 @@ edits, so they sync and undo.
 
 **Done when** the app, started from Finder rather than a terminal, answers a request, adds a node that
 appears on your phone, and recovers after its agent process is killed.
+
+Built with one addition: the panel's agent and an agent of your own over MCP are two connections, so both
+can be on a board at once. Before, the panel's host took the only one.
 
 ## Phase 4: install it and leave the PWA
 

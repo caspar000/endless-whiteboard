@@ -11,6 +11,8 @@ it('falls back field by field when the file is damaged', () => {
 	const bounds = { x: 1, y: 2, width: 900, height: 700 }
 	expect(parseSettings(JSON.stringify({ server: 'ftp://x', bounds }))).toEqual({ server: DEFAULT_SERVER, bounds })
 	expect(parseSettings(JSON.stringify({ server: 'https://a.net', bounds: { x: 1 } }))).toEqual({ server: 'https://a.net' })
+	expect(parseSettings(JSON.stringify({ server: 'https://a.net', commands: { claude: 1 } }))).toEqual({ server: 'https://a.net' })
+	expect(parseSettings(JSON.stringify({ commands: { claude: '/bin/claude' } })).commands).toEqual({ claude: '/bin/claude' })
 })
 
 it('keeps what was saved', () => {

@@ -1,17 +1,14 @@
+import type { AgentModelInfo } from './protocol'
+
 /**
  * Which model answers in the agent panel, and how hard it thinks.
  *
- * The panel used to have neither control: it took whatever model the host was launched with and
- * whatever reasoning effort Claude Code defaults to, which is `high`. That is the right default for
- * writing code and the wrong one for "add a note per city" — the turn spends more thinking about the
- * request than doing it. Both are now on the composer, next to the box, because the choice is made
- * per request rather than configured once and forgotten.
+ * Claude Code's own default effort is `high`, which is right for writing code and wrong for "add a note
+ * per city": the turn spends more thinking about the request than doing it. So both are on the composer,
+ * next to the box, because the choice is made per request.
  *
- * The catalog is a table here rather than a question asked of the host, and that is a deliberate
- * trade. The SDK can report its own model list (`Query.supportedModels()`), but only from a *running*
- * conversation — so asking would leave the pickers empty until after the first turn, which is exactly
- * the turn somebody wants to make cheap. The list is pinned by the SDK version in
- * `packages/agent-host/package.json`, so it moves when that does.
+ * The host sends the models the installed Claude Code has (`setAgentModels`). Until it does, the pickers
+ * show the list below.
  */
 
 /**
@@ -39,21 +36,12 @@ export interface AgentModel {
 	/** What goes on the wire and into the SDK's `model` option. */
 	slug: string
 	name: string
-	/** For the composer's trigger, which has a 360px column to live in. */
-	shortName: string
-	description: string
 	/** Empty for a model with no reasoning control, which hides the effort picker entirely. */
 	efforts: readonly EffortOption[]
-	defaultEffort: EffortLevel | null
 }
 
-/**
- * The five levels, shared by every Claude 5 model.
- *
- * One list rather than a copy per model: they genuinely are the same five, and the moment a model
- * differs it gets its own array — which is what `claude-haiku-4-5` does below, with none at all.
- */
-const CLAUDE_5_EFFORTS: readonly EffortOption[] = [
+/** Every level there is. A model offers some of them, or none. */
+const EFFORTS: readonly EffortOption[] = [
 	{
 		value: 'low',
 		label: 'Low',
@@ -81,50 +69,35 @@ const CLAUDE_5_EFFORTS: readonly EffortOption[] = [
 	},
 ]
 
-/**
- * The models the panel offers, strongest first.
- *
- * The order is the recommendation — it is what ⌘1 lands on and what somebody scanning the list reads
- * as "the good one" — so it descends by capability rather than by slug or by release date.
- *
- * Only current models. Claude Code still answers to older slugs, but a picker is advice, and there is
- * no board request better served by a superseded model.
- */
-export const AGENT_MODELS: readonly AgentModel[] = [
-	{
-		slug: 'claude-fable-5',
-		name: 'Claude Fable 5',
-		shortName: 'Fable 5',
-		description: 'Opus-class, and the best of them at writing. For boards that are mostly prose.',
-		efforts: CLAUDE_5_EFFORTS,
-		defaultEffort: 'high',
-	},
-	{
-		slug: 'claude-opus-5',
-		name: 'Claude Opus 5',
-		shortName: 'Opus 5',
-		description: 'The strongest all-rounder. Reach for it when a turn keeps going wrong.',
-		efforts: CLAUDE_5_EFFORTS,
-		defaultEffort: 'high',
-	},
-	{
-		slug: 'claude-sonnet-5',
-		name: 'Claude Sonnet 5',
-		shortName: 'Sonnet 5',
-		description: 'Fast, and easily enough for building and editing a board.',
-		efforts: CLAUDE_5_EFFORTS,
-		defaultEffort: 'high',
-	},
-	{
-		slug: 'claude-haiku-4-5',
-		name: 'Claude Haiku 4.5',
-		shortName: 'Haiku 4.5',
-		description: 'The cheapest. For bulk edits you have already described exactly.',
-		// No reasoning control at all, so the effort picker does not render for it.
-		efforts: [],
-		defaultEffort: null,
-	},
+/** What to offer before a host has said. */
+const FALLBACK_MODELS: readonly AgentModel[] = [
+	{ slug: 'claude-opus-5-6', name: 'Opus 5.6', efforts: EFFORTS },
+	{ slug: 'claude-fable-5-2', name: 'Fable 5.2', efforts: EFFORTS },
+	{ slug: 'claude-sonnet-5-6', name: 'Sonnet 5.6', efforts: EFFORTS },
+	{ slug: 'claude-haiku-5-5', name: 'Haiku 5.5', efforts: EFFORTS },
 ]
+
+let models = FALLBACK_MODELS
+
+/** The models on offer, in the host's own order. */
+export function getAgentModels(): readonly AgentModel[] {
+	return models
+}
+
+/** The host's list, once it has one. */
+export function setAgentModels(offered: readonly AgentModelInfo[]): void {
+	if (offered.length === 0) return
+	const next = offered.map(({ slug, name, efforts }) => ({
+		slug,
+		name,
+		efforts: EFFORTS.filter((option) => efforts.includes(option.value)),
+	}))
+	if (JSON.stringify(next) === JSON.stringify(models)) return
+	models = next
+	// Resolved again from what was stored, which a model leaving the list doesn't erase.
+	selection = null
+	for (const listener of listeners) listener()
+}
 
 /**
  * What a fresh install gets: Sonnet at medium.
@@ -134,7 +107,7 @@ export const AGENT_MODELS: readonly AgentModel[] = [
  * is one click from it and the choice sticks; somebody who never opens the picker should not be
  * paying Opus-at-high prices to be told four notes were added.
  */
-export const DEFAULT_MODEL_SLUG = 'claude-sonnet-5'
+export const DEFAULT_MODEL_SLUG = 'claude-sonnet-5-6'
 export const DEFAULT_EFFORT: EffortLevel = 'medium'
 
 export interface AgentModelSelection {
@@ -144,37 +117,33 @@ export interface AgentModelSelection {
 }
 
 export function findAgentModel(slug: string): AgentModel | null {
-	return AGENT_MODELS.find((model) => model.slug === slug) ?? null
+	return models.find((model) => model.slug === slug) ?? null
 }
+
+/** `claude-opus-5-6` → `claude-opus`. */
+const familyOf = (slug: string) => slug.replace(/(-\d+)+(\[.*\])?$/, '')
 
 /**
  * A stored pair, made valid.
  *
- * localStorage outlives the catalog: a slug that was offered last month may not be now, and an
- * effort level may have been dropped from the model that had it. Both fall back rather than reaching
- * the SDK, because the SDK's answer to an unknown model is a failed turn.
+ * localStorage outlives the catalog. A model that has been replaced becomes the current one of its
+ * family, so somebody on Opus stays on Opus. Neither an unknown model nor an effort level it no longer
+ * has may reach the host, whose only answer is a failed turn.
  *
- * An unusable level falls back to the **panel's** default rather than the model's, and that is the
- * load-bearing choice in this file: `high` is what Claude Code picks for itself and it is the wrong
- * starting point for board work, so a person who has never opened the picker — or whose stored level
- * has just been dropped — should not land on it. A model that does not offer `medium` at all is the
- * only case where its own default applies.
+ * An unusable level falls back to the **panel's** default rather than `high`, which is what Claude Code
+ * picks for itself: a person who has never opened the picker should not land on the dearer setting.
  */
 export function resolveSelection(slug: string | null, effort: string | null): AgentModelSelection {
-	const model = (slug && findAgentModel(slug)) || findAgentModel(DEFAULT_MODEL_SLUG)
-	// Only reachable if the catalog itself is empty, which it is not — but the fallback keeps this
-	// function total rather than making every caller handle a null.
+	const wanted = slug || DEFAULT_MODEL_SLUG
+	const model =
+		findAgentModel(wanted) ??
+		models.find((offered) => familyOf(offered.slug) === familyOf(wanted)) ??
+		findAgentModel(DEFAULT_MODEL_SLUG) ??
+		models[0]
 	if (!model) return { model: DEFAULT_MODEL_SLUG, effort: DEFAULT_EFFORT }
 
-	if (model.efforts.length === 0) return { model: model.slug, effort: null }
-	const asked = model.efforts.find((option) => option.value === effort)
-	if (asked) return { model: model.slug, effort: asked.value }
-
-	const panelDefault = model.efforts.find((option) => option.value === DEFAULT_EFFORT)
-	return {
-		model: model.slug,
-		effort: panelDefault?.value ?? model.defaultEffort ?? model.efforts[0]?.value ?? DEFAULT_EFFORT,
-	}
+	const level = [effort, DEFAULT_EFFORT].map((value) => model.efforts.find((option) => option.value === value)).find(Boolean)
+	return { model: model.slug, effort: (level ?? model.efforts[0])?.value ?? null }
 }
 
 // ---------------------------------------------------------------------------
@@ -208,12 +177,16 @@ function write(key: string, value: string): void {
 	}
 }
 
+/** What was picked, whether or not it is on offer right now. */
+let chosen: { model: string | null; effort: string | null } | null = null
+/** What that comes to with the models there are. */
 let selection: AgentModelSelection | null = null
 const listeners = new Set<() => void>()
 
 export function getAgentModelSelection(): AgentModelSelection {
 	// Stable between changes: `useSyncExternalStore` loops forever on a snapshot rebuilt per read.
-	selection ??= resolveSelection(read(MODEL_KEY), read(EFFORT_KEY))
+	chosen ??= { model: read(MODEL_KEY), effort: read(EFFORT_KEY) }
+	selection ??= resolveSelection(chosen.model, chosen.effort)
 	return selection
 }
 
@@ -225,7 +198,7 @@ export function subscribeToAgentModelSelection(listener: () => void): () => void
 }
 
 function publish(next: AgentModelSelection): void {
-	selection = next
+	chosen = selection = next
 	write(MODEL_KEY, next.model)
 	// The absence of an effort is itself a choice worth remembering, so a model with none clears the
 	// key rather than leaving the previous model's level behind to be picked up later.

@@ -67,6 +67,11 @@ export class MainWindow {
 		if (contents && this.roleOf(contents, contents.mainFrame) === 'app') contents.send(channel, value)
 	}
 
+	/** Opens a dialog on the window. */
+	async ask<T>(open: (parent: BrowserWindow) => Promise<T>): Promise<T | null> {
+		return this.window ? open(this.window) : null
+	}
+
 	show(): void {
 		const window = (this.window ??= this.create())
 		if (window.isMinimized()) window.restore()

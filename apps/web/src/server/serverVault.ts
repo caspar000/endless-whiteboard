@@ -1,4 +1,4 @@
-import { clearSyncCache, listSyncCacheRooms } from '@lifeboard/canvas-sync'
+import { clearSyncCache } from '@lifeboard/canvas-sync'
 import type { ExtensionStore } from '@lifeboard/node-kit'
 import type { BoardMeta } from '../boards/boardIndex'
 import type { ResolvedTheme } from '../app/useTheme'
@@ -43,6 +43,17 @@ function markServerSeen(): void {
 	}
 }
 
+/** The server answered, with a refusal. A request that never got an answer throws what `fetch` threw. */
+export class ServerError extends Error {
+	readonly status: number
+
+	constructor(status: number, message: string) {
+		super(message)
+		this.name = 'ServerError'
+		this.status = status
+	}
+}
+
 /** A request to the server's API, for the other server modules (`accounts.ts`). Throws on failure. */
 export const serverApi = (path: string, init?: RequestInit) => api(path, init)
 
@@ -57,15 +68,17 @@ async function api(path: string, init?: RequestInit, accept: readonly number[] =
 		// The session ran out while the service worker kept serving the app from its cache. The login
 		// page sends us back here.
 		window.location.assign(`/login?next=${encodeURIComponent(location.pathname + location.hash)}`)
-		throw new Error('Not logged in.')
+		throw new ServerError(401, 'Not logged in.')
 	}
 	if (!response.ok && !accept.includes(response.status)) {
 		const body = (await response.json().catch(() => null)) as { error?: string; choosePassword?: boolean } | null
 		if (body?.choosePassword) {
 			// Someone else set this account's password: the server wants a new one before anything else.
+			// A 401 to callers: it refuses the session, not what was asked.
 			window.location.assign(`/password?next=${encodeURIComponent(location.pathname + location.hash)}`)
+			throw new ServerError(401, body.error ?? 'Choose a new password first.')
 		}
-		throw new Error(body?.error ?? `The server answered ${response.status}.`)
+		throw new ServerError(response.status, body?.error ?? `The server answered ${response.status}.`)
 	}
 	return response
 }
@@ -87,52 +100,37 @@ interface ServerBoard {
 
 const toMeta = (board: ServerBoard): BoardMeta => ({ ...board, vault: 'server' })
 
+/** How long the server has to answer a small request before it counts as out of reach. */
+const ANSWER_MS = 15_000
+
 /** The server's board list as last seen, for opening its boards offline (docs/fork-parity.md S5). */
 const LIST_KEY = 'serverBoards'
 
 /** Forgets that list: logging out. */
 export const forgetServerBoardList = (kv: KvStore) => kv.delete(LIST_KEY)
 
-/**
- * The server's boards: from the server (`online`), or as this device last saw them when it can't be
- * reached (each one opens from its copy here, see `canvas/Board.tsx`). `null` when this browser has
- * never had a server: that is just how local use works. A server that answers and then fails throws
- * instead, an error worth showing.
- */
-export async function listServerBoards(kv: KvStore): Promise<{ boards: BoardMeta[]; online: boolean } | null> {
-	const offline = async () => {
-		available = false
-		if (!hasEverHadServer()) return null
-		const boards = await kv.get<BoardMeta[]>(LIST_KEY).catch(() => undefined)
-		return boards ? { boards, online: false } : null
-	}
-	let status: Response
-	try {
-		status = await fetch('/api/status', { cache: 'no-store' })
-	} catch {
-		return offline()
-	}
-	const body = status.ok ? ((await status.json().catch(() => null)) as { ok?: boolean } | null) : null
-	if (!body?.ok) return offline()
-	available = true
-	markServerSeen()
-	const boards = ((await (await api('/boards')).json()) as ServerBoard[]).map(toMeta)
-	await kv.set(LIST_KEY, boards)
-	void forgetBoardsNotOn(boards)
-	return { boards, online: true }
-}
+/** The board list as this device last saw it, or `undefined` if it never has. */
+export const lastServerBoards = (kv: KvStore) => kv.get<BoardMeta[]>(LIST_KEY)
+
+export const rememberServerBoards = (kv: KvStore, boards: readonly BoardMeta[]) => kv.set(LIST_KEY, boards)
 
 /**
- * Drops this device's copies of boards the server no longer has: deleted on another device, or moved
- * to one. Nothing else would ever clear them.
+ * The server's boards, or `null` when it can't be reached or there is none. A server that answers and
+ * then fails throws instead, an error worth showing.
  */
-async function forgetBoardsNotOn(boards: BoardMeta[]): Promise<void> {
-	const kept = new Set(boards.map((board) => board.id))
+export async function fetchServerBoards(): Promise<BoardMeta[] | null> {
+	let status: Response
 	try {
-		for (const room of await listSyncCacheRooms()) if (!kept.has(room)) await clearSyncCache(room)
-	} catch (error) {
-		console.error('Lifeboard: could not tidy the boards kept on this device.', error)
+		status = await fetch('/api/status', { cache: 'no-store', signal: AbortSignal.timeout(ANSWER_MS) })
+	} catch {
+		available = false
+		return null
 	}
+	const body = status.ok ? ((await status.json().catch(() => null)) as { ok?: boolean } | null) : null
+	available = body?.ok === true
+	if (!available) return null
+	markServerSeen()
+	return ((await (await api('/boards', { signal: AbortSignal.timeout(ANSWER_MS) })).json()) as ServerBoard[]).map(toMeta)
 }
 
 /**
@@ -142,11 +140,13 @@ async function forgetBoardsNotOn(boards: BoardMeta[]): Promise<void> {
 export async function createServerBoard(
 	name: string,
 	id?: string,
-	moved?: { snapshot: unknown; favorite: boolean; createdAt: number; updatedAt: number; color?: string; icon?: string }
+	moved?: { snapshot?: unknown; favorite?: boolean; createdAt: number; updatedAt: number; color?: string; icon?: string }
 ): Promise<BoardMeta> {
 	const response = await api('/boards', {
 		method: 'POST',
 		body: JSON.stringify({ name, ...(id ? { id } : {}), ...moved }),
+		// A board with its content can take a while on a slow line; an empty one can't.
+		...(moved?.snapshot ? {} : { signal: AbortSignal.timeout(ANSWER_MS) }),
 	})
 	return toMeta((await response.json()) as ServerBoard)
 }
@@ -159,13 +159,18 @@ export async function readServerBoard(id: string): Promise<{ store: Record<strin
 export async function updateServerBoard(
 	id: string,
 	patch: { name?: string; favorite?: boolean; color?: string | null; icon?: string | null }
-): Promise<void> {
-	await api(`/boards/${id}`, { method: 'PATCH', body: JSON.stringify(patch) })
+): Promise<BoardMeta> {
+	const response = await api(`/boards/${id}`, { method: 'PATCH', body: JSON.stringify(patch), signal: AbortSignal.timeout(ANSWER_MS) })
+	return toMeta((await response.json()) as ServerBoard)
 }
 
 export async function deleteServerBoard(id: string): Promise<void> {
-	await api(`/boards/${id}`, { method: 'DELETE' })
-	await clearSyncCache(id).catch(() => {})
+	await api(`/boards/${id}`, { method: 'DELETE', signal: AbortSignal.timeout(ANSWER_MS) })
+}
+
+/** Takes a board shared with this account off its list. */
+export async function leaveServerBoard(id: string): Promise<void> {
+	await api(`/boards/${encodeURIComponent(id)}/access/me`, { method: 'DELETE', signal: AbortSignal.timeout(ANSWER_MS) })
 }
 
 /**
@@ -173,7 +178,7 @@ export async function deleteServerBoard(id: string): Promise<void> {
  * with nothing on it from any device. Resolves whether it went.
  */
 export async function deleteUntouchedServerBoard(id: string): Promise<boolean> {
-	const response = await api(`/boards/${id}?ifUntouched=1`, { method: 'DELETE' }, [409])
+	const response = await api(`/boards/${id}?ifUntouched=1`, { method: 'DELETE', signal: AbortSignal.timeout(ANSWER_MS) }, [409])
 	if (response.status === 409) return false
 	await clearSyncCache(id).catch(() => {})
 	return true
@@ -183,11 +188,6 @@ export async function deleteUntouchedServerBoard(id: string): Promise<boolean> {
 export async function getServerBoard(id: string): Promise<BoardMeta | undefined> {
 	const board = ((await (await api('/boards')).json()) as ServerBoard[]).find((b) => b.id === id)
 	return board && toMeta(board)
-}
-
-/** Whether the server has this board: how an interrupted move tells which step it reached. */
-export async function serverHasBoard(id: string): Promise<boolean> {
-	return ((await (await api('/boards')).json()) as ServerBoard[]).some((board) => board.id === id)
 }
 
 /** A server board's current preview in one theme, as whichever device last drew one sent it; `null` if none has. */

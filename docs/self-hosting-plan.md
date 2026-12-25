@@ -180,6 +180,10 @@ Follows the box's convention (see `/opt/stacks/admin-configurator` for the patte
 
 ### Phase 4 — moving boards
 
+> **Replaced 2026-12-25** (docs/desktop-plan.md, phase 1). With a server every board is on it, so there
+> is nothing to choose: local boards upload by themselves, boards made offline wait and then upload, and
+> *Move to this device* is gone. What follows is how it was first built.
+
 - The first-login prompt, then **Move to server** / **Make local**.
 
 **As built:**

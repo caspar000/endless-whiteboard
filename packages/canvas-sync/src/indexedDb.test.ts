@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import type { TLRecord } from '@tldraw/tlschema'
 import { describe, expect, it } from 'vitest'
-import { clearSyncCache, indexedDbSyncCache, listSyncCacheRooms } from './indexedDb.ts'
+import { clearSyncCache, indexedDbSyncCache, listSyncCacheRooms, listUnsentSyncCacheRooms } from './indexedDb.ts'
 import { frame, schema } from './test/harness.ts'
 
 describe('the IndexedDB cache', () => {
@@ -25,5 +25,17 @@ describe('the IndexedDB cache', () => {
 		expect(await one.load()).toBeNull()
 		expect((await two.load())!.records).toHaveLength(1)
 		expect(await listSyncCacheRooms(db)).toEqual(['two'])
+	})
+
+	it('names the boards with edits the server has not confirmed', async () => {
+		const db = `test-${Math.random()}`
+		const state = { schema: schema.serialize(), base: [] }
+		await indexedDbSyncCache<TLRecord>('sent', db).save({ put: [frame('a')], remove: [], state })
+		await indexedDbSyncCache<TLRecord>('unsent', db).save({
+			put: [frame('b')],
+			remove: [],
+			state: { ...state, base: [[frame('b').id, null]] },
+		})
+		expect(await listUnsentSyncCacheRooms(db)).toEqual(['unsent'])
 	})
 })

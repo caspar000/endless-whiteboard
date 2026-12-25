@@ -58,6 +58,8 @@ export function ThumbnailBackfill({ boards }: { boards: readonly BoardMeta[] }) 
 				// changes on every refresh and each change starts a new pass; one overtaken mid-board
 				// leaves that board to the pass that overtook it.
 				try {
+					// The server has nothing of it to draw yet.
+					if (board.waiting) continue
 					const verdict = await shouldDraw(platform, board)
 					if (cancelled) return
 					// Not tried yet: a later pass looks again.

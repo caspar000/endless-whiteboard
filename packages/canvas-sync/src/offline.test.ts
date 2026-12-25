@@ -2,7 +2,7 @@ import { createShapeId, type TLFrameShape, type TLRecord } from '@tldraw/tlschem
 import { describe, expect, it } from 'vitest'
 import { MemorySyncCache } from './cache.ts'
 import { SyncClient } from './SyncClient.ts'
-import { connect, documentOf, frame, newRoom, newStore, schema, settle, shapeOf, TestSocket } from './test/harness.ts'
+import { connect, documentOf, frame, initialBoard, newRoom, newStore, schema, settle, shapeOf, TestSocket } from './test/harness.ts'
 import type { SyncRoom } from './SyncRoom.ts'
 
 /** Server boards kept on the device (docs/fork-parity.md S5). */
@@ -104,6 +104,49 @@ describe('a board kept on this device', () => {
 		await settle(back)
 		expect(name(back, 'made-offline')).toBe('made-offline')
 		expect(fresh.getSnapshot().store[createShapeId('made-offline')]).toBeDefined()
+	})
+
+	it('takes edits on a board the server has never seen, and sends them once it has it', async () => {
+		// What the app gives a board made offline: the two records the server starts one from.
+		const cache = new MemorySyncCache<TLRecord>()
+		const records = Object.values(initialBoard().store)
+		await cache.save({ put: records, remove: [], state: { schema: schema.serialize(), base: [] } })
+		const room = newRoom()
+		const made = device(room, cache, false)
+		await tick()
+		expect(made.client.getStatus()).toEqual({ status: 'synced', online: false, unsent: 0, refused: 0 })
+		made.store.put([frame('drawn')])
+		made.store._flushHistory()
+		await tick()
+		made.client.dispose()
+
+		const back = device(room, cache)
+		await tick()
+		await settle(back)
+		await tick()
+		expect(back.client.getStatus()).toEqual({ status: 'synced', online: true, unsent: 0, refused: 0 })
+		expect(room.getSnapshot().store[createShapeId('drawn')]).toBeDefined()
+		expect(documentOf(back)).toEqual(room.getSnapshot().store)
+	})
+
+	it('tells its cache when it is done with it, after the last save', async () => {
+		const calls: string[] = []
+		const cache = new MemorySyncCache<TLRecord>()
+		const save = cache.save.bind(cache)
+		const kept = Object.assign(cache, {
+			save: (changes: Parameters<typeof save>[0]) => {
+				calls.push('save')
+				return save(changes)
+			},
+			close: () => void calls.push('close'),
+		})
+		const room = newRoom()
+		const open = device(room, kept)
+		await tick()
+		await settle(open)
+		open.client.dispose()
+		await tick()
+		expect(calls.at(-1)).toBe('close')
 	})
 
 	it('ignores a copy saved by a newer app', async () => {

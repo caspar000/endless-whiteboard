@@ -81,10 +81,8 @@ export interface AppCommandApi {
 	togglePalette(seed?: string): void
 	/** The board open in the canvas, if any. */
 	activeBoard(): BoardMeta | undefined
-	/** Whether a server vault answered: moving a board needs somewhere to move it. */
+	/** Whether a server vault answered: a board is shared through it. */
 	hasServer(): boolean
-	/** Between this device and the server, whichever way it isn't. See `boards/moveBoard.ts`. */
-	moveBoard(board: BoardMeta): Promise<void>
 }
 
 let api: AppCommandApi | null = null
@@ -121,25 +119,13 @@ export function registerBoardKindCommands(): void {
 	}
 }
 
-/**
- * The open board, to the other vault. Two commands rather than one toggle, so the palette's title says
- * where it is going; each is offered only when the board is on the side it moves from.
- */
-const moveOpenBoard = () => {
-	const board = api?.activeBoard()
-	if (!board) return
-	void api?.moveBoard(board).catch((error: unknown) => {
-		window.alert(`“${board.name}” was not moved. ${error instanceof Error ? error.message : String(error)}`)
-	})
-}
-
 registerCommand({
 	id: 'board.share',
 	title: 'Share this board…',
 	group: BOARDS_GROUP,
 	when: () => {
 		const board = api?.activeBoard()
-		return !!api?.hasServer() && board?.vault === 'server' && !isSharedWithMe(board)
+		return !!api?.hasServer() && board?.vault === 'server' && !board.waiting && !isSharedWithMe(board)
 	},
 	run: () => {
 		const board = api?.activeBoard()
@@ -161,25 +147,6 @@ registerCommand({
 		// A frame later, once the palette has closed and given focus back, so the picker keeps it.
 		if (board && badge) requestAnimationFrame(() => openBoardLook(board.id, badge))
 	},
-})
-
-registerCommand({
-	id: 'board.move-to-server',
-	title: 'Move board to server',
-	group: BOARDS_GROUP,
-	when: () => !!api?.hasServer() && api.activeBoard()?.vault === undefined && !!api.activeBoard(),
-	run: moveOpenBoard,
-})
-
-registerCommand({
-	id: 'board.move-to-device',
-	title: 'Move board to this device',
-	group: BOARDS_GROUP,
-	when: () => {
-		const board = api?.activeBoard()
-		return !!api?.hasServer() && board?.vault === 'server' && !isSharedWithMe(board)
-	},
-	run: moveOpenBoard,
 })
 
 registerCommand({

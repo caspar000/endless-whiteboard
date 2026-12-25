@@ -137,7 +137,7 @@ export function StoragePanel({
 		}
 	}
 
-	const localBoards = api.boards.filter((board) => !board.vault)
+	const { localBoards } = api
 	const serverBoards = api.boards.filter((board) => board.vault === 'server')
 	const staleBackup = lastBackup === null || daysSince(lastBackup) >= 7
 	const staleServerBackup = lastServerBackup === null || daysSince(lastServerBackup) >= 7
@@ -158,16 +158,18 @@ export function StoragePanel({
 					<dt>Durable storage</dt>
 					<dd>{estimate?.persisted ? 'granted' : 'not granted'}</dd>
 				</div>
-				<div>
-					<dt>Last backup</dt>
-					<dd>
-						{lastBackup === null
-							? 'never'
-							: daysSince(lastBackup) === 0
-								? 'today'
-								: `${daysSince(lastBackup)} days ago`}
-					</dd>
-				</div>
+				{!(api.hasServer && localBoards.length === 0) && (
+					<div>
+						<dt>Last backup</dt>
+						<dd>
+							{lastBackup === null
+								? 'never'
+								: daysSince(lastBackup) === 0
+									? 'today'
+									: `${daysSince(lastBackup)} days ago`}
+						</dd>
+					</div>
+				)}
 			</dl>
 
 			{!estimate?.persisted && (
@@ -186,13 +188,15 @@ export function StoragePanel({
 			)}
 
 			<div className="lb-settings__actions">
-				<button className="lb-btn" onClick={onExport} disabled={busy !== null}>
-					{busy === 'export'
-						? 'Exporting…'
-						: api.hasServer
-							? 'Export this device’s boards (.zip)'
-							: 'Export backup (.zip)'}
-				</button>
+				{!(api.hasServer && localBoards.length === 0) && (
+					<button className="lb-btn" onClick={onExport} disabled={busy !== null}>
+						{busy === 'export'
+							? 'Exporting…'
+							: api.hasServer
+								? 'Export boards not uploaded yet (.zip)'
+								: 'Export backup (.zip)'}
+					</button>
+				)}
 				<button className="lb-btn" onClick={onImport} disabled={busy !== null}>
 					{busy === 'import' ? 'Importing…' : 'Import backup'}
 				</button>
@@ -214,9 +218,9 @@ export function StoragePanel({
 					<h3>Server vault</h3>
 					<p>
 						The server keeps the only copy of its boards, and of your skill trees, syllabi, journal and
-						practice. Download a backup now and then, and keep it somewhere that isn’t the server. Its
-						boards import here like any backup, as local copies. Restore puts back trees, lists and
-						practice that have gone missing, and changes nothing you still have.
+						practice. Download a backup now and then, and keep it somewhere that isn’t the server.
+						Importing it adds its boards as copies. Restore puts back trees, lists and practice that
+						have gone missing, and changes nothing you still have.
 					</p>
 					<dl className="lb-settings__stats">
 						<div>

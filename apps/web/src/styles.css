@@ -2263,14 +2263,6 @@ div.lb-sidebar__moves {
 	background: var(--lb-surface);
 	color: var(--lb-text);
 }
-.lb-list__filter {
-	width: fit-content;
-}
-.lb-list__filter-count {
-	margin-left: 4px;
-	color: var(--lb-text-dim);
-	font-variant-numeric: tabular-nums;
-}
 
 .lb-progress {
 	display: block;

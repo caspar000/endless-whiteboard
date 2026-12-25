@@ -23,7 +23,7 @@ import { installIconBridge } from './app/boardLook/iconBridge'
 import { installBoardEmbedView } from './canvas/boardEmbed'
 import { registerNodeCommands } from './canvas/insertNode'
 import { registerToolCommands } from './canvas/toolCommands'
-import { pushVaultSetting } from './server/serverVault'
+import { sendSetting } from './app/unsentSetting'
 
 /**
  * The composition root: the one place that decides which extensions this build of the app ships.
@@ -119,7 +119,7 @@ export function persistDisabledExtensions({ push = true }: { push?: boolean } = 
 	} catch {
 		// Private-mode Safari can throw on write; losing the preference across reloads is fine.
 	}
-	if (push) pushVaultSetting('disabledExtensions', getDisabledExtensionIds())
+	if (push) sendSetting('disabledExtensions', getDisabledExtensionIds())
 }
 
 setDisabledExtensionIds(loadDisabledExtensions())

@@ -2,6 +2,7 @@ import {
 	ChevronDown,
 	CircleHelp,
 	Clock,
+	CloudUpload,
 	HardDrive,
 	LayoutGrid,
 	LoaderCircle,
@@ -124,8 +125,6 @@ export function Sidebar({
 		.filter((board) => !board.favorite)
 		.sort((a, b) => b.updatedAt - a.updatedAt)
 		.slice(0, RECENT_COUNT)
-	// Only worth saying once there are two kinds side by side.
-	const mixed = boards.some((board) => board.vault === 'server') && boards.some((board) => !board.vault)
 	const usage = useStorageUsage(boards.length)
 
 	const [favouritesOpen, setFavouritesOpen] = useSectionExpanded('favourites')
@@ -146,7 +145,6 @@ export function Sidebar({
 			key={board.id}
 			board={board}
 			active={view === 'board' && board.id === activeBoardId}
-			deviceOnly={mixed && !board.vault}
 			onOpen={onOpenBoard}
 		/>
 	)
@@ -379,13 +377,10 @@ function Section({
 function BoardLink({
 	board,
 	active,
-	deviceOnly = false,
 	onOpen,
 }: {
 	board: BoardMeta
 	active: boolean
-	/** A local board shown next to server ones: it exists in this browser and nowhere else. */
-	deviceOnly?: boolean
 	onOpen: (board: BoardMeta, mode: OpenMode) => void
 }) {
 	// The badge is its own button, laid over the row's first column rather than inside the row: buttons
@@ -405,14 +400,14 @@ function BoardLink({
 				}}
 				aria-current={active ? 'page' : undefined}
 				aria-label={board.name}
-				title={deviceOnly ? `${board.name} — only on this device` : undefined}
+				title={board.waiting ? `${board.name}: waiting to upload` : undefined}
 			>
 				<span aria-hidden="true" />
 				<span className="lb-sidebar__label">{board.name}</span>
 				{board.favorite ? (
 					<Star className="lb-sidebar__star" size={14} fill="currentColor" aria-hidden="true" />
-				) : deviceOnly ? (
-					<HardDrive className="lb-sidebar__device" size={14} strokeWidth={1.75} aria-hidden="true" />
+				) : board.waiting ? (
+					<CloudUpload className="lb-sidebar__device" size={14} strokeWidth={1.75} aria-hidden="true" />
 				) : null}
 			</button>
 			<BoardBadgeButton board={board} className="lb-sidebar__thumb" />
@@ -458,9 +453,9 @@ function ImportStatus() {
 }
 
 /**
- * Boards moving between this browser and the server, on every screen: how many of how many, and the
+ * Boards on their way from this browser to the server, on every screen: how many of how many, and the
  * one under way. The queue outlives a reload (boards/moveQueue.ts), so this shows again after one.
- * Clicking goes to All Boards, where each moving card shows its own progress.
+ * Clicking goes to All Boards, where each such card shows its own progress.
  */
 function MoveStatus({ onShow }: { onShow: () => void }) {
 	const jobs = useMoves()
@@ -468,10 +463,9 @@ function MoveStatus({ onShow }: { onShow: () => void }) {
 	const { done, total } = getMoveBatch()
 	const failed = jobs.filter((job) => job.error).length
 	const current = jobs.find((job) => !job.error)
-	const where = current?.to === 'device' ? 'to this device' : 'to your server'
 	const title = current
-		? `Moving ${done + 1} of ${total} ${where}`
-		: `${failed} ${failed === 1 ? 'board' : 'boards'} couldn’t move`
+		? `Uploading ${done + 1} of ${total} to your server`
+		: `${failed} ${failed === 1 ? 'board' : 'boards'} couldn’t upload`
 	const detail = current
 		? current.stage === 'files' && current.filesTotal
 			? `${current.board.name} · files ${current.filesDone} of ${current.filesTotal}`

@@ -2783,6 +2783,13 @@ div.lb-sidebar__moves {
 	color: var(--lb-text-faint);
 	margin: 10px 0 0;
 }
+.lb-desktop-shortcut {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 8px;
+	font-size: 14px;
+}
 /* A read-only row value — the version, and whatever else settings ends up only reporting. */
 .lb-appearance__value {
 	font-size: 14px;

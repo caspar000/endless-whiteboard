@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'" />
+		<meta name="color-scheme" content="dark light" />
+		<title>Quick capture</title>
+		<style>
+			:root { --bg: #17171a; --text: #ececed; --dim: #a9a9b2; --line: #3a3a44; --accent: #6c8cff; --bad: #ff6b6f; }
+			@media (prefers-color-scheme: light) {
+				:root { --bg: #fff; --text: #1c1c20; --dim: #5d5d68; --line: #cfcfd8; --accent: #4568e8; --bad: #c9252b; }
+			}
+			* { box-sizing: border-box; }
+			body { margin: 0; height: 100vh; font: 15px/1.45 system-ui, sans-serif; color: var(--text); }
+			form { height: 100%; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+			textarea { flex: 1; resize: none; border: 0; outline: 0; padding: 16px 18px 8px; background: none; color: inherit; font: inherit; font-size: 17px; }
+			textarea::placeholder { color: var(--dim); }
+			footer { display: flex; align-items: center; gap: 10px; padding: 10px 12px 12px 18px; }
+			label { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--dim); font-size: 13px; }
+			select { min-width: 0; max-width: 260px; padding: 4px 6px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; }
+			p { flex: 1; margin: 0; min-width: 0; font-size: 13px; color: var(--bad); }
+			button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; }
+			@media (prefers-color-scheme: dark) { button { color: #0c0c0e; } }
+			button:disabled { opacity: 0.5; }
+		</style>
+	</head>
+	<body>
+		<form>
+			<textarea name="text" aria-label="Note" placeholder="Write a note" autofocus></textarea>
+			<footer>
+				<label>Board <select name="board"></select></label>
+				<p role="alert"></p>
+				<button type="submit">Add</button>
+			</footer>
+		</form>
+		<script src="capture.js"></script>
+	</body>
+</html>

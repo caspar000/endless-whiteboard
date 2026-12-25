@@ -8,6 +8,10 @@ export interface Settings {
 	bounds?: Rectangle
 	/** The commands picked by hand, by agent: `{ claude: '/opt/homebrew/bin/claude' }`. */
 	commands?: Record<string, string>
+	/** What opens quick capture, `null` for nothing. */
+	captureShortcut?: string | null
+	/** The board the last captured note went to. */
+	captureBoard?: string
 }
 
 function isRectangle(value: unknown): value is Rectangle {
@@ -33,6 +37,8 @@ export function parseSettings(text: string): Settings {
 		server: (typeof raw.server === 'string' && parseServer(raw.server)) || DEFAULT_SERVER,
 		...(isRectangle(raw.bounds) ? { bounds: raw.bounds } : {}),
 		...(isCommands(raw.commands) ? { commands: raw.commands } : {}),
+		...(typeof raw.captureShortcut === 'string' || raw.captureShortcut === null ? { captureShortcut: raw.captureShortcut } : {}),
+		...(typeof raw.captureBoard === 'string' ? { captureBoard: raw.captureBoard } : {}),
 	}
 }
 

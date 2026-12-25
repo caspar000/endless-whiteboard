@@ -28,6 +28,8 @@ import { setAgentEditorSource, startAgentBridge, startPanelBridge } from '../age
 import { followManagedHost, getManagedHost, subscribeToManagedHost } from '../agent/managedHost'
 import { getAgentPrefs, subscribeToAgentPrefs } from '../agent/prefs'
 import { desktop, useDesktopCommands } from '../desktop/desktop'
+import { useOpenedFiles } from '../desktop/openedFiles'
+import { useQuickCapture } from '../desktop/quickCapture'
 import { AgentPanel } from './AgentPanel'
 import { useAgentPanelWidth } from './agentPanelWidth'
 import { registerBoardKindCommands, setAppCommandApi } from './appCommands'
@@ -1127,6 +1129,17 @@ export function App() {
 	 */
 	useKeymap({ getContext: getCommandContext })
 	useDesktopCommands(getCommandContext)
+	useQuickCapture({
+		boards: api.boards,
+		hasTab: (id) => tabs.tabs.some((tab) => boardIdOf(tab) === id),
+		closeTab: (id) => closeTabsById(tabs.tabs.filter((tab) => boardIdOf(tab) === id).map((tab) => tab.id)),
+	})
+	useOpenedFiles({
+		ready: !api.loading,
+		onBoard: route.view === 'board',
+		editor: activeEditorNow,
+		newBoard: createAndOpen,
+	})
 
 	const routedBoard = activeBoardId
 		? api.boards.find((b) => b.id === activeBoardId)

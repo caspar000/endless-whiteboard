@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { desktop } from '../../desktop/desktop'
 import { isAutoFetchEnabled, setAutoFetchEnabled } from '../../persistence/rateStore'
+import { DesktopCard } from './DesktopCard'
 import { Toggle } from './controls'
 
 const APP_VERSION = __APP_VERSION__
@@ -22,6 +23,8 @@ export function GeneralPanel() {
 					<ExchangeRateToggle />
 				</div>
 			</section>
+
+			<DesktopCard />
 
 			<section className="lb-settings">
 				<h2>About</h2>

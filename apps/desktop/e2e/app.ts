@@ -33,10 +33,13 @@ export async function launch(profile: string): Promise<{ app: ElectronApplicatio
  * Playwright's own Electron launcher never sees such a page, so this attaches over the debugging port.
  */
 export async function relaunch(profile: string, flags: string[] = []): Promise<{ page: Page; close(): Promise<void> }> {
-	const child = spawn(ELECTRON, [ROOT, '--remote-debugging-port=9393', ...flags], { env: environment(profile), stdio: 'ignore' })
+	const port = await freePort()
+	const child = spawn(ELECTRON, [ROOT, `--remote-debugging-port=${port}`, ...flags], { env: environment(profile), stdio: 'ignore' })
 	const exited = once(child, 'exit')
-	await expect.poll(() => fetch('http://127.0.0.1:9393/json/version').then((r) => r.ok, () => false)).toBe(true)
-	const browser = await chromium.connectOverCDP('http://127.0.0.1:9393')
+	// A test that fails before `close` would leave the app open.
+	process.once('exit', () => child.kill())
+	await expect.poll(() => fetch(`http://127.0.0.1:${port}/json/version`).then((r) => r.ok, () => false)).toBe(true)
+	const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
 	const page = browser.contexts()[0]!.pages()[0] ?? (await browser.contexts()[0]!.waitForEvent('page'))
 	return {
 		page,
@@ -54,6 +57,14 @@ export async function logIn(page: Page): Promise<void> {
 	await page.locator('input[name="password"]').press('Enter')
 	await page.waitForURL((url) => !url.pathname.startsWith('/login'))
 	await page.locator('.lb-shell').waitFor()
+}
+
+async function freePort(): Promise<number> {
+	const server = createServer().listen(0, '127.0.0.1')
+	await once(server, 'listening')
+	const { port } = server.address() as AddressInfo
+	server.close()
+	return port
 }
 
 /** Chooses an item in the Mac's menu bar, by its label. */

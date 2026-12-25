@@ -16,6 +16,52 @@ export interface DesktopApi {
 	closeWindow(): void
 	/** The process that runs the agents. Since 0.2.0. */
 	agentHost?: DesktopAgentHost
+	/** The small box a shortcut opens over any app, to put a note on a board. Since 0.3.0. */
+	capture?: DesktopCapture
+	/** Files dropped on the Dock icon, or opened with Lifeboard. Since 0.3.0. */
+	files?: DesktopFiles
+	/** Shows a notification, unless the window is in front. Clicking it brings the window up. Since 0.3.0. */
+	notify?(notification: { title: string; body: string }): void
+	/** Lifeboard's own settings on this Mac. Since 0.3.0. */
+	preferences?: DesktopPreferences
+}
+
+export interface CaptureBoard {
+	id: string
+	name: string
+}
+
+export interface DesktopCapture {
+	open(): void
+	/** The boards the box offers, in order. */
+	setBoards(boards: readonly CaptureBoard[]): void
+	/** Asked to put `text` on a board. What the promise rejects with is shown in the box. */
+	onAdd(add: (boardId: string, text: string) => Promise<void>): () => void
+}
+
+export interface OpenedFile {
+	name: string
+	data: Uint8Array<ArrayBuffer>
+}
+
+export interface DesktopFiles {
+	/** The files waiting, which are the page's from then on. */
+	take(): Promise<OpenedFile[]>
+	/** More arrived. */
+	onWaiting(listener: () => void): () => void
+}
+
+export interface PreferenceValues {
+	/** The keys that open quick capture, as `ctrl+alt+n`, or `null` for none. */
+	captureShortcut: string | null
+	/** Whether the shortcut is Lifeboard's: `false` when another app already uses those keys. */
+	captureShortcutWorks: boolean
+	openAtLogin: boolean
+}
+
+export interface DesktopPreferences {
+	get(): Promise<PreferenceValues>
+	set(change: Partial<Pick<PreferenceValues, 'captureShortcut' | 'openAtLogin'>>): Promise<PreferenceValues>
 }
 
 /** Where the agent host is, for the page to connect to. */

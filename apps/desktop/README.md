@@ -11,6 +11,10 @@ offline copy are the web app's, so a deploy updates this app too. The plan is in
   `apps/web/src/desktop/api.ts`, next to the code that uses it.
 - `src/agentHost.ts` runs `packages/agent-host` as a process of its own, starts it again when it stops, and
   tells the page where it is. Lifeboard → Server Address also changes which page may connect to it.
+- `src/quickCapture.ts` and `static/capture.html` are the quick capture box and its shortcut. The page writes
+  the note (`apps/web/src/desktop/quickCapture.ts`).
+- `src/openedFiles.ts` holds files the Mac hands to the app until the page takes them. The types it is offered
+  for are in `scripts/install.mjs`.
 - `src/menu.ts` and `src/contextMenu.ts` are the menu bar and the right-click menu.
 - `static/connect.html` is the page for when the server can't be reached.
 

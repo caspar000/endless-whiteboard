@@ -38,7 +38,10 @@ first, in a small card over the preview.
 
 **On a Mac** the app has a window of its own (`apps/desktop`, docs/desktop-plan.md): Electron, showing the
 server's own page, so a deploy updates it too. It adds the Mac's menu bar and window, the keys a browser keeps
-for itself (⌘N, ⌘T, ⌘W), and the process behind the agent panel. The page learns it is in there from
+for itself (⌘N, ⌘T, ⌘W), and the process behind the agent panel. It keeps every board and its files for use
+offline (`src/server/boardDownloads.ts`), where a browser keeps the boards it has opened. ⌃⌥N opens a box over any
+app for a note to a board you pick, files dropped on the Dock icon go on the board in front, and a notification
+says when the agent is done. The page learns it is in there from
 `window.lifeboardDesktop` (`src/desktop/`), and says in the sidebar when the installed app is too old for it.
 
 **On a phone** (below 768px, docs/mobile-plan.md) the chrome is laid out for a thumb: a menu button,

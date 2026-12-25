@@ -1,6 +1,6 @@
 # Desktop app: implementation plan
 
-Status: **Agreed 2026-12-25. Phases 1 to 4 are built and wait for review.** Written against `develop` at `c582e46`.
+Status: **Agreed 2026-12-25. Phases 1 to 5 are built and wait for review.** Written against `develop` at `c582e46`.
 
 Lifeboard becomes a Mac app built with Electron. It shows the same boards as
 `lifeboard.darkroomlab.net` and runs your own Claude Code in the agent panel, with no terminal and no
@@ -174,12 +174,15 @@ After this phase you have what you asked for. Phases 5 and 6 are extra.
 
 ## Phase 5: desktop features
 
-- **Every board offline.** Today a board opens offline only if this device has opened it before. The app
-  would download all boards and their files in the background.
-- **Quick capture:** a global shortcut opens a small box, and the text goes to a board you choose.
-- **Files:** drop files on the Dock icon, or use Open With, to add them to the current board.
-- **Notifications** when the agent finishes while the app is in the background.
-- **Launch at login**, off by default.
+- **Every board offline.** A browser opens a board offline only if it has opened that board before. The app
+  downloads all boards and their files in the background, one at a time while you are idle, and checks for
+  changes every five minutes. Settings → Storage says how far it has got (`src/server/boardDownloads.ts`).
+- **Quick capture.** ⌃⌥N opens a small box over any app, and the text becomes a note at the foot of a board
+  you pick. Settings → General changes the keys or turns them off.
+- **Files.** Files dropped on the Dock icon, or opened with Open With, go on the board in front, or on a new
+  board when none is.
+- **Notifications** when the agent finishes while the window isn't in front.
+- **Open at login**, off by default. The app then starts without its window.
 
 ## Phase 6: more agents
 

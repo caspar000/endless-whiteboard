@@ -2,7 +2,7 @@ import { Sparkles } from 'lucide-react'
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { getBoardKind, type CommandContext } from '@lifeboard/node-kit'
 import { configureGpuSnapshotCache, getGpuScene, getGpuSnapshots, getRendererMode, msSinceInput, setRendererMode, type Editor } from '@lifeboard/canvas'
-import { getBoard, listBoards, markDemoSeeded, wasDemoSeeded, type BoardMeta } from '../boards/boardIndex'
+import { getBoard, markDemoSeeded, wasDemoSeeded, type BoardMeta } from '../boards/boardIndex'
 import { markPendingBoardKind } from '../boards/pendingKind'
 import { deleteIfUntouched, hasContent, markUntouched, snapshotHasContent } from '../boards/untouchedBoards'
 import { Board, BoardCopy } from '../canvas/Board'
@@ -17,7 +17,8 @@ import {
 	onThumbnailDrawn,
 	saveBoardThumbnail,
 } from '../persistence/thumbnails'
-import { startMoves } from '../boards/moveQueue'
+import { isUnderWay, queueMoves, startMoves } from '../boards/moveQueue'
+import { readKeptBoard } from '../server/boardUploads'
 import { getServerBoard, uploadServerThumbnail } from '../server/serverVault'
 import { readBoardSnapshotResult, TLDRAW_PERSIST_THROTTLE_MS } from '../persistence/tldrawLocalDb'
 import { usePlatform } from '../platform/PlatformContext'
@@ -41,7 +42,7 @@ import { Sidebar, SidebarReopen } from './Sidebar'
 import { TabStrip } from './TabStrip'
 import { SplitDivider, paneStyle } from './SplitPanes'
 import { startDrain } from './drainSchedule'
-import { useBoards } from './useBoards'
+import { readBoards, useBoards, useMoves } from './useBoards'
 import { useHashRoute } from './useHashRoute'
 import { ExtensionPageView } from './ExtensionPage'
 import { startExtensionFileSync } from './extensionFiles'
@@ -119,6 +120,9 @@ const MAX_DRAIN_MS = 45_000
 
 /** How long without input before boards off screen get their changed previews redrawn. */
 const THUMBNAIL_IDLE_MS = 1_500
+
+/** How long without input before a board on screen may close for a moment to go up to the server. */
+const MOVE_IDLE_MS = 3_000
 
 const SIDEBAR_COLLAPSED_KEY = 'lifeboard:sidebar:collapsed'
 const AGENT_PANEL_KEY = 'lifeboard:agentPanel:open'
@@ -817,19 +821,25 @@ export function App() {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [visibleKey])
 	function leaveBoard(left: string) {
-		const onServer = boardsRef.current.find((board) => board.id === left)?.vault === 'server'
+		const listed = boardsRef.current.find((board) => board.id === left)
+		const onServer = listed?.vault === 'server'
 		void deleteIfUntouched(left, {
 			kv: platform.kv,
 			isEmpty: async () => {
 				const editor = editors.current.get(left)
 				if (editor) return !hasContent(editor)
+				// One the server doesn't have yet has its content here and nowhere else.
+				if (listed?.waiting) return !snapshotHasContent(await readKeptBoard(left))
 				// A server board's content is the server's to check, which it does as it deletes.
 				if (onServer) return true
 				const stored = await readBoardSnapshotResult(left)
 				if (stored.status === 'unreadable') throw new Error('The board could not be read.')
 				return stored.status === 'absent' || !snapshotHasContent(stored.snapshot.store)
 			},
-			current: () => (onServer ? getServerBoard(left) : getBoard(platform.kv, left)),
+			current: async () => {
+				if (!onServer) return getBoard(platform.kv, left)
+				return listed.waiting ? boardsRef.current.find((board) => board.id === left) : getServerBoard(left)
+			},
 			remove: async () => {
 				if (!onServer) {
 					await removeBoard(left)
@@ -875,7 +885,6 @@ export function App() {
 				setPalette((current) => (current && current.seed === seed ? null : { seed })),
 			activeBoard: () => api.boards.find((b) => b.id === activeBoardIdRef.current),
 			hasServer: () => api.hasServer,
-			moveBoard: (board) => api.move([board]),
 		})
 	})
 
@@ -934,12 +943,12 @@ export function App() {
 			// Read through to the store rather than handing over `api.boards`: that array is one render
 			// stale for the whole of any operation that just wrote to the index (see the interface's
 			// doc comment — a `board.create` could not find the board it had just made).
-			list: () => listBoards(platform.kv),
+			list: () => readBoards(platform.kv),
 			create: api.create,
 			rename: api.rename,
 			remove: removeBoard,
 			open: async (id) => {
-				const known = await listBoards(platform.kv)
+				const known = await readBoards(platform.kv)
 				if (!known.some((board) => board.id === id)) return false
 				await openBoardById(id)
 				return true
@@ -947,7 +956,7 @@ export function App() {
 			editorFor: (id) => editors.current.get(id) ?? null,
 			// A tab behind the one on screen, warmed so its editor mounts there, and no navigation.
 			mount: async (id) => {
-				const known = await listBoards(platform.kv)
+				const known = await readBoards(platform.kv)
 				if (!known.some((board) => board.id === id)) return false
 				setTabs((state) => openTab(state, { view: 'board', boardId: id }, { background: true }))
 				warm.current.add(id)
@@ -962,19 +971,30 @@ export function App() {
 	const listApi = { ...api, remove: removeBoard }
 
 	/*
-	 * Moves between this browser and the server run from a queue that outlives a reload
-	 * (boards/moveQueue.ts): it starts, or picks up where it was, once a server answers. Moving reads
-	 * an open board from its live editor, which is fresher than what is on disk.
+	 * With a server, every board belongs on it. One only this browser has, made before there was a server
+	 * or just imported, goes up by itself from a queue that outlives a reload (boards/moveQueue.ts). The
+	 * board closes while it does, so nothing is done to it between being read and arriving, and one on
+	 * screen waits until you have stopped working on it for a moment.
 	 */
-	const { hasServer, refresh: refreshBoards } = api
+	const { hasServer, refresh: refreshBoards, localBoards } = api
+	const [movesStarted, setMovesStarted] = useState(false)
 	useEffect(() => {
-		if (!hasServer) return
+		if (!hasServer) return setMovesStarted(false)
 		void startMoves({
 			platform,
-			editorFor: (id) => editors.current.get(id),
+			isBusy: (id) => {
+				// Worked on in its tab, or inside an embed of it on another board.
+				if (!visibleBoardsRef.current.includes(id) && !getEnteredEmbed()) return false
+				return msSinceInput() < MOVE_IDLE_MS || !!editors.current.get(id)?.getEditingShapeId()
+			},
 			onMoved: refreshBoards,
-		})
+		}).then(() => setMovesStarted(true))
 	}, [hasServer, platform, refreshBoards])
+	useEffect(() => {
+		if (movesStarted) void queueMoves(platform.kv, localBoards)
+	}, [movesStarted, localBoards, platform])
+	const moves = useMoves()
+	const goingUp = new Set(moves.filter(isUnderWay).map((job) => job.board.id))
 
 	// A server board's preview goes to the server as this browser draws it, so every device has it. Its
 	// card shows the new version once the server has it.
@@ -1276,15 +1296,21 @@ export function App() {
 							{...(pane ? paneProps(pane) : {})}
 							{...(shownOwn.includes(board.id) ? {} : { 'data-hidden': 'true' })}
 						>
-							<BoardSlot
-								board={board}
-								seedDemo={
-									route.view === 'board' &&
-									route.boardId === board.id &&
-									route.seedDemo === true
-								}
-								onEditor={onBoardEditor}
-							/>
+							{goingUp.has(board.id) && board.vault !== 'server' ? (
+								<div className="lb-board__loading" role="status">
+									Uploading this board to your server…
+								</div>
+							) : (
+								<BoardSlot
+									board={board}
+									seedDemo={
+										route.view === 'board' &&
+										route.boardId === board.id &&
+										route.seedDemo === true
+									}
+									onEditor={onBoardEditor}
+								/>
+							)}
 						</div>
 						)
 					})}

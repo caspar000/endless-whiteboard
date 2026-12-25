@@ -33,6 +33,10 @@ export interface BoardMeta {
 	 * the preview's version (`serverPreviewVersion`).
 	 */
 	previews?: Partial<Record<'light' | 'dark', number>>
+	/** A server board made on this device that the server doesn't have yet (`serverBoards.ts`). */
+	waiting?: true
+	/** Why the server refused it. */
+	uploadError?: string
 }
 
 /** A server board shared with this account from another vault: it can follow it, not rename or move it. */

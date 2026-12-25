@@ -1,27 +1,28 @@
 import { getDisabledExtensionIds, setDisabledExtensionIds } from '@lifeboard/node-kit'
 import { persistDisabledExtensions } from '../extensions'
 import { currentAccount } from '../server/accounts'
-import { getVaultSettings, pushVaultSetting } from '../server/serverVault'
+import { getVaultSettings } from '../server/serverVault'
 import { replaceSavedQueries, savedQueries } from './savedQueries'
 import { applyRemoteCardLayouts } from './cardLayouts'
 import { applyRemoteSkillIndex } from './skillIndex'
 import { applyRemoteFeeds } from './feeds'
 import { applyRemoteCollections } from './collections'
 import { applyRemoteJournal } from './journal'
+import { isSettingUnsent, sendSetting } from './unsentSetting'
 
 /**
  * Saved queries, saved card layouts, the syllabus index, feeds, rankings, backlogs, the journal and switched-off extensions follow the vault, not the device:
  * they are part of how you work with your boards, so a new phone should not start from scratch.
  *
  * localStorage stays the cache, which is what lets the first render be right without waiting for the
- * network. Once the server answers, its copy wins. A setting it has never seen is seeded from this
- * device, so the first device to connect brings what it had.
+ * network. Once the server answers, its copy wins, unless this device has a change it never took. A
+ * setting it has never seen is seeded from this device, so the first device to connect brings what it had.
  */
 export async function syncVaultSettings(): Promise<void> {
 	const remote = await getVaultSettings()
 
-	if (remote.disabledExtensions === undefined) {
-		pushVaultSetting('disabledExtensions', getDisabledExtensionIds())
+	if (remote.disabledExtensions === undefined || isSettingUnsent('disabledExtensions')) {
+		sendSetting('disabledExtensions', getDisabledExtensionIds())
 	} else if (Array.isArray(remote.disabledExtensions)) {
 		const next = remote.disabledExtensions.filter((id): id is string => typeof id === 'string')
 		// This runs on every window focus; an unchanged set must not re-render every toolbar.
@@ -31,7 +32,7 @@ export async function syncVaultSettings(): Promise<void> {
 		}
 	}
 
-	if (remote.savedQueries === undefined) pushVaultSetting('savedQueries', savedQueries())
+	if (remote.savedQueries === undefined || isSettingUnsent('savedQueries')) sendSetting('savedQueries', savedQueries())
 	else replaceSavedQueries(remote.savedQueries)
 
 	applyRemoteCardLayouts(remote.cardLayouts)

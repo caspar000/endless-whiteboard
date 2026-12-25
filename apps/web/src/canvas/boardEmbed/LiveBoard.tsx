@@ -20,20 +20,22 @@ import {
 	useValue,
 	type Editor,
 	type TLComponents,
-	type TLRecord,
 	type TLShapeId,
 	type TLStore,
 } from '@lifeboard/canvas'
-import { indexedDbSyncCache } from '@lifeboard/canvas-sync'
 import { useSyncedStore } from '@lifeboard/canvas-sync/react'
 import { STORE_MIGRATIONS } from '@lifeboard/schema'
 import { createPortal } from 'react-dom'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { touchBoard, type BoardMeta } from '../../boards/boardIndex'
+import { holdBoardOpen } from '../../boards/boardLock'
+import { isUnderWay } from '../../boards/moveQueue'
+import { useMoves } from '../../app/useBoards'
 import { usePlatform } from '../../platform/PlatformContext'
 import { createLifeboardAssetStore } from '../../persistence/assetStore'
 import { takePendingRestore } from '../../persistence/pendingRestore'
 import { persistenceKeyForBoard } from '../../persistence/tldrawLocalDb'
+import { openBoardCache } from '../../server/boardUploads'
 import { fetchServerAsset, syncUri } from '../../server/serverVault'
 import { buildBoardShapeUtils, buildStoreShapeUtils } from '../boardShapeUtils'
 import { CanvasBackground } from '../CanvasBackground'
@@ -69,6 +71,9 @@ export function LiveBoard({
 }) {
 	const tabStore = useValue('lifeboard:embed-tab-store', () => openBoardStore(board.id), [board.id])
 	const props = { outer, shapeId, boardId: board.id, entered, readonly: board.role === 'view', local: board.vault !== 'server' }
+	// Its picture shows until it is on the server: it must not be open while it goes up.
+	const goingUp = isUnderWay(useMoves().find((job) => job.board.id === board.id)) && board.vault !== 'server'
+	if (goingUp) return null
 	if (tabStore) return <EmbedEditor key="tab" source={tabStore} {...props} />
 	return board.vault === 'server' ? <ServerSource key="own" {...props} /> : <LocalSource key="own" {...props} />
 }
@@ -119,6 +124,7 @@ function LocalSource(props: EmbedProps) {
 }
 
 function LocalStoreSource(props: EmbedProps) {
+	useEffect(() => holdBoardOpen(props.boardId), [props.boardId])
 	const { storeShapeUtils, assets } = useBoardSchema()
 	const source = useLocalStore({
 		persistenceKey: persistenceKeyForBoard(props.boardId),
@@ -138,7 +144,7 @@ function ServerSource(props: EmbedProps) {
 		() => createTLStore({ shapeUtils: storeShapeUtils, bindingUtils: defaultBindingUtils, migrations: STORE_MIGRATIONS, assets }),
 		[storeShapeUtils, assets]
 	)
-	const createCache = useCallback(() => indexedDbSyncCache<TLRecord>(boardId), [boardId])
+	const createCache = useCallback(() => openBoardCache(boardId), [boardId])
 	const source = useSyncedStore({ uri: syncUri(boardId), createStore, createCache })
 	return source.status === 'synced-remote' ? <EmbedEditor source={source.store} {...props} /> : null
 }

@@ -128,6 +128,24 @@ export function listSyncCacheRooms(dbName = DEFAULT_SYNC_CACHE_DB): Promise<stri
 	})
 }
 
+/** The boards with edits made here that the server hasn't confirmed. */
+export async function listUnsentSyncCacheRooms(dbName = DEFAULT_SYNC_CACHE_DB): Promise<string[]> {
+	const states = await withDb(dbName, async (db) => {
+		const rooms = db.transaction(ROOMS, 'readonly').objectStore(ROOMS)
+		const [keys, values] = await Promise.all([request<IDBValidKey[]>(rooms.getAllKeys()), request<SyncCacheState[]>(rooms.getAll())])
+		return new Map(keys.map((key, i) => [String(key), values[i]!]))
+	})
+	// What a closing page stashed is newer than the database.
+	const prefix = stashKey(dbName, '')
+	for (let i = 0; i < (globalThis.localStorage?.length ?? 0); i++) {
+		const key = globalThis.localStorage.key(i)
+		if (!key?.startsWith(prefix)) continue
+		const stash = readStash(key)
+		if (stash) states.set(key.slice(prefix.length), stash.state)
+	}
+	return [...states].filter(([, state]) => state.base.length > 0).map(([room]) => room)
+}
+
 async function write<R extends UnknownRecord>(dbName: string, room: string, { put, remove, state }: SyncCacheChanges<R>) {
 	await withDb(dbName, async (db) => {
 		const tx = db.transaction([RECORDS, ROOMS], 'readwrite')

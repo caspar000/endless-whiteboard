@@ -25,7 +25,12 @@ import {
 	createTLSchemaFromUtils,
 	defaultBindingUtils,
 	defaultShapeUtils,
+	DocumentRecordType,
+	PageRecordType,
+	TLDOCUMENT_ID,
+	type IndexKey,
 	type TLAnyShapeUtilConstructor,
+	type TLRecord,
 	type TLSchema,
 } from '@lifeboard/canvas'
 
@@ -88,3 +93,13 @@ export function createBoardSchema(): TLSchema {
 		migrations: STORE_MIGRATIONS,
 	})
 }
+
+/**
+ * A new board's first records: the document and one page, with the ids an empty editor would give
+ * them. The server's, rather than the first client's, so two clients opening a new board at once don't
+ * each make a page; and a board made offline starts from the same two.
+ */
+export const emptyBoardRecords = (): Record<string, TLRecord> => ({
+	[TLDOCUMENT_ID]: DocumentRecordType.create({ id: TLDOCUMENT_ID }),
+	'page:page': PageRecordType.create({ id: PageRecordType.createId('page'), name: 'Page 1', index: 'a1' as IndexKey }),
+})

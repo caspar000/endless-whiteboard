@@ -73,7 +73,6 @@ async function openBoard(page) {
 	await page.waitForFunction(() => location.hash.includes('/board/') && window.editor, null, { timeout: 30_000 })
 	await page.waitForTimeout(500)
 }
-const shapeX = (page, id) => page.evaluate((shapeId) => window.editor.getShape(shapeId)?.x ?? null, id)
 const shapeCount = (page) => page.evaluate(() => window.editor.getCurrentPageShapeIds().size)
 
 try {
@@ -88,7 +87,8 @@ try {
 		await a.keyboard.press('ControlOrMeta+a')
 		await a.keyboard.type(BOARD)
 		await a.keyboard.press('Enter')
-		await card(a).getByRole('button', { name: 'Move to this device' }).waitFor({ timeout: 15_000 })
+		// Offered for a board the server has.
+		await card(a).getByRole('button', { name: 'Share', exact: true }).waitFor({ timeout: 15_000 })
 	})
 
 	await step('B sees it under its new name and opens it; A opens it too', async () => {
@@ -117,36 +117,6 @@ try {
 	await step('B moves it; A follows', async () => {
 		await b.evaluate((shapeId) => window.editor.updateShapes([{ id: shapeId, type: 'geo', x: -200 }]), id)
 		await a.waitForFunction((shapeId) => window.editor.getShape(shapeId)?.x === -200, id, { timeout: 5000 })
-	})
-
-	const move = async (label, next) => {
-		await a.goto(`${BASE}/#/`)
-		await card(a).hover()
-		await card(a).getByRole('button', { name: label }).click()
-		await card(a).getByRole('button', { name: next }).waitFor({ timeout: 30_000 })
-	}
-	const listedInB = async () => {
-		await b.goto(`${BASE}/#/`)
-		await b.reload()
-		await b.locator('.lb-list__boards, .lb-list__empty').first().waitFor()
-		await b.waitForTimeout(1000)
-		return (await card(b).count()) > 0
-	}
-
-	await step('A moves the board to this device, with the new shape; B no longer lists it', async () => {
-		await move('Move to this device', 'Move to server')
-		await openBoard(a)
-		const x = await shapeX(a, id)
-		if (x !== -200) throw new Error(`the shape is at ${x}`)
-		if (await listedInB()) throw new Error('B still lists it')
-	})
-
-	await step('A moves it back to the server; B opens it with the shape', async () => {
-		await move('Move to server', 'Move to this device')
-		if (!(await listedInB())) throw new Error('B does not list it')
-		await openBoard(b)
-		const x = await shapeX(b, id)
-		if (x !== -200) throw new Error(`the shape is at ${x}`)
 	})
 
 	// More shapes than a board mounts in its first turn (`Pacing` in canvas-editor's shapeElements.ts):

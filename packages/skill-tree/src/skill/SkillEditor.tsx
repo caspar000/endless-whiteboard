@@ -9,7 +9,7 @@ import { allItems, lookOf } from '../sources'
 const keepKeys = (e: KeyboardEvent) => e.stopPropagation()
 
 /** What a node can be. You is Mastery's alone, made in Settings (mastery.ts). */
-const KINDS = ['skill', 'method', 'keystone', 'root', 'pillar'] as const
+const KINDS = ['skill', 'theory', 'method', 'keystone', 'root', 'pillar'] as const
 
 /**
  * A node's settings, what it is waiting for, and the items that would advance it. The requirement is

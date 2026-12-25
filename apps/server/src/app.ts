@@ -9,6 +9,7 @@ import { registerAdminApi } from './adminApi.ts'
 import { registerApi } from './api.ts'
 import { AssetFiles } from './assets.ts'
 import { ExternalText, registerExternalText } from './externalText.ts'
+import { scheduleDailyCopy } from './dailyCopy.ts'
 import { collectGarbage, scheduleGarbageCollection } from './gc.ts'
 import { registerLinkPreview } from './linkPreview.ts'
 import { registerAuth } from './auth.ts'
@@ -50,8 +51,10 @@ export async function buildApp(config: ServerConfig, options: FastifyServerOptio
 	})
 	const assets = new AssetFiles(join(config.dataDir, 'assets'))
 	const stopGc = scheduleGarbageCollection(() => collectGarbage(vault, rooms, assets), app.log)
+	const stopCopies = scheduleDailyCopy(vault, join(config.dataDir, 'copies'), app.log)
 	app.addHook('onClose', async () => {
 		stopGc()
+		stopCopies()
 		rooms.closeAll()
 		vault.close()
 	})

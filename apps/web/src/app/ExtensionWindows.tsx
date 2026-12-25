@@ -1,0 +1,118 @@
+import { useValue } from '@lifeboard/canvas'
+import {
+	closeWindow,
+	getDisabledExtensions,
+	getExtensionWindow,
+	getOpenWindows,
+	minimiseWindow,
+	subscribeToNodeDefinitions,
+	type ExtensionWindow,
+	type OpenWindow,
+} from '@lifeboard/node-kit'
+import { Maximize2, Minus, X } from 'lucide-react'
+import { Suspense, useEffect, useRef, useSyncExternalStore, type KeyboardEvent } from 'react'
+
+/** Closes a window unless it asks to stay (a session that would lose its place). */
+function close(window: ExtensionWindow, open: OpenWindow): void {
+	if (window.mayClose?.(open.params) === false) return
+	closeWindow(open.id)
+}
+
+/**
+ * The windows extensions have open (`Extension.windows`), floating over whatever is on screen. They are
+ * the shell's, not a board's, so moving between boards and pages leaves them where they were. A minimised
+ * one stays mounted, so what it was showing is as it was left; its bar sits at the bottom of the window.
+ */
+export function ExtensionWindows() {
+	const open = useValue('lifeboard:open-windows', () => getOpenWindows(), [])
+	// Switching an extension off takes its windows off screen.
+	useSyncExternalStore(subscribeToNodeDefinitions, getDisabledExtensions)
+	const shown = open.flatMap((o) => {
+		const window = getExtensionWindow(o.id)
+		return window ? [{ open: o, window }] : []
+	})
+	const minimised = shown.filter(({ open: o }) => o.minimised)
+	return (
+		<>
+			{/* In a fixed order, whichever is in front: moving one in the page would start its content again. */}
+			{[...shown]
+				.sort((a, b) => a.open.id.localeCompare(b.open.id))
+				.map(({ open: o, window }) => (
+					<Frame key={o.id} open={o} window={window} depth={shown.findIndex((s) => s.open.id === o.id)} />
+				))}
+			{minimised.length > 0 && (
+				<div className="lb-window-bars">
+					{minimised.map(({ open: o, window }) => (
+						<div key={o.id} className="lb-window-bar lb-float">
+							<button type="button" className="lb-window-bar__open" onClick={() => minimiseWindow(o.id, false)} title="Open the window again">
+								<Maximize2 size={15} aria-hidden="true" />
+								<span className="lb-window-bar__title">
+									<WindowTitle window={window} open={o} />
+								</span>
+								{window.Minimised && <window.Minimised params={o.params} />}
+							</button>
+							<button type="button" className="lb-icon-btn" onClick={() => close(window, o)} aria-label="Close" title="Close">
+								<X size={16} aria-hidden="true" />
+							</button>
+						</div>
+					))}
+				</div>
+			)}
+		</>
+	)
+}
+
+function WindowTitle({ window, open }: { window: ExtensionWindow; open: OpenWindow }) {
+	return <>{useValue('lifeboard:window-title', () => window.title(open.params), [window, open.params])}</>
+}
+
+function Frame({ open, window, depth }: { open: OpenWindow; window: ExtensionWindow; depth: number }) {
+	const frame = useRef<HTMLElement>(null)
+	const { id, params, minimised } = open
+	// Focus comes along, so Escape and the keys inside work at once and the board's don't.
+	useEffect(() => {
+		if (!minimised) frame.current?.focus({ preventScroll: true })
+	}, [id, params, minimised])
+
+	/*
+	 * The canvas listens for its keys on the document, so a letter typed here would pick a tool on the
+	 * board behind. Chords with ⌘ or Ctrl go on: ⌘K works from anywhere.
+	 */
+	const onKeyDown = (e: KeyboardEvent) => {
+		if (!e.metaKey && !e.ctrlKey) e.stopPropagation()
+		if (e.key !== 'Escape' || e.defaultPrevented) return
+		const field = e.target instanceof HTMLElement && e.target.closest('input, textarea, [contenteditable="true"]')
+		if (field) (field as HTMLElement).blur()
+		else close(window, open)
+	}
+
+	return (
+		<section
+			ref={frame}
+			tabIndex={-1}
+			role="dialog"
+			aria-label={window.title(params)}
+			className={`lb-window lb-window--${window.size} lb-float`}
+			style={{ zIndex: 200 + depth }}
+			hidden={minimised}
+			onKeyDown={onKeyDown}
+		>
+			<header className="lb-window__head">
+				<h2>
+					<WindowTitle window={window} open={open} />
+				</h2>
+				<button type="button" className="lb-icon-btn" onClick={() => minimiseWindow(id)} aria-label="Minimise" title="Minimise">
+					<Minus size={16} aria-hidden="true" />
+				</button>
+				<button type="button" className="lb-icon-btn" onClick={() => close(window, open)} aria-label="Close" title="Close">
+					<X size={16} aria-hidden="true" />
+				</button>
+			</header>
+			<div className="lb-window__body">
+				<Suspense fallback={<p className="lb-window__loading">Loading…</p>}>
+					<window.Component params={params} close={() => closeWindow(id)} minimise={() => minimiseWindow(id)} />
+				</Suspense>
+			</div>
+		</section>
+	)
+}

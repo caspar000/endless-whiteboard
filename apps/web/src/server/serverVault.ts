@@ -1,4 +1,5 @@
 import { clearSyncCache, listSyncCacheRooms } from '@lifeboard/canvas-sync'
+import type { ExtensionStore } from '@lifeboard/node-kit'
 import type { BoardMeta } from '../boards/boardIndex'
 import type { ResolvedTheme } from '../app/useTheme'
 import type { KvStore } from '../platform/PlatformAdapter'
@@ -269,6 +270,7 @@ export type VaultSettingKey =
 	| 'journalSheets'
 	| 'journalQuests'
 	| 'journalErrands'
+	| ExtensionStore['key']
 
 export async function getVaultSettings(): Promise<Partial<Record<VaultSettingKey, unknown>>> {
 	return (await (await api('/vault/settings')).json()) as Partial<Record<VaultSettingKey, unknown>>

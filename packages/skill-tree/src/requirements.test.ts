@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { conditionFraction, evaluateTree, parseRequirements, qualifyConditions, type TreeNode } from './requirements'
 import { prerequisitesOf } from './tree/prerequisites'
-import { registerTreeSource } from './sources'
+import { registerTreeSource, type NodeStanding } from './sources'
 
 /** A kind of requirement as a source would add one: met when the node has at least `min` pieces of evidence. */
 registerTreeSource({
@@ -132,5 +132,31 @@ describe('requirements', () => {
 				{ label: '4 pieces', have: 0, need: 4, met: false },
 			])
 		})
+	})
+})
+
+describe('a node someone practises', () => {
+	const standing = (over: Partial<NodeStanding>): NodeStanding => ({ met: false, have: 0, need: 3, through: false, level: 0, fresh: 1, caption: '', fraction: 0, ...over })
+	const nodes = [
+		{ nodeId: 'a', name: 'A', requires: '- manual: Ten clean' },
+		{ nodeId: 'b', name: 'B', requires: '- node: [a]\n- manual: Ten clean' },
+		{ nodeId: 'c', name: 'C', requires: '- node: [b]\n- manual: Ten clean' },
+	]
+	const states = (of: Record<string, NodeStanding>) => {
+		const out = evaluateTree(nodes, [], undefined, (id) => of[id] ?? null)
+		return nodes.map((n) => out.get(n.nodeId)!.state)
+	}
+
+	it('is unlocked by enough passes, as by a tick', () => {
+		expect(states({ a: standing({ have: 2 }) })).toEqual(['available', 'locked', 'locked'])
+		expect(states({ a: standing({ have: 3, met: true }) })).toEqual(['unlocked', 'available', 'locked'])
+	})
+
+	it('opens what comes next once tested out of, without being unlocked itself', () => {
+		expect(states({ b: standing({ have: 1, through: true }) })).toEqual(['available', 'available', 'available'])
+	})
+
+	it('is unlocked in time after testing out, though what it grew from never was', () => {
+		expect(states({ b: standing({ have: 3, met: true, through: true }) })).toEqual(['available', 'unlocked', 'available'])
 	})
 })

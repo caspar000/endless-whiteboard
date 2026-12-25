@@ -95,8 +95,32 @@ export interface TreeMaker {
 	made?(trees: readonly DocTree[]): void
 }
 
+/**
+ * How a node someone works at stands, from a source that keeps score of it (Practice: passes on a cold
+ * test, on separate days). It answers the node's hand tick, and the node shows it instead of its share
+ * of the tree and of Bronze, Silver and Gold.
+ */
+export interface NodeStanding {
+	/** Enough is done: the same as having ticked it by hand. */
+	met: boolean
+	have: number
+	need: number
+	/** Tested out of: what waits for this node may start, whatever this one still waits for. */
+	through: boolean
+	/** How far past `met` it is: 0 not at all, 1 solid, 2 mastered. */
+	level: 0 | 1 | 2
+	/** How fresh it is, 0 to 1. A node fades as this falls; it never locks again. */
+	fresh: number
+	/** What the node says under its name: `2 of 3`, `Solid`. */
+	caption: string
+	/** The ring, 0 to 1: how far to the next thing. */
+	fraction: number
+}
+
 export interface TreeSource {
 	id: string
+	/** How a node stands, or null for one the source keeps no score of. */
+	standing?(nodeId: string): NodeStanding | null
 	requirements?: readonly RequirementKind[]
 	/** Every piece of evidence the source has. */
 	evidence?(): readonly Evidence[]
@@ -135,6 +159,14 @@ export function getTreeItem(itemId: string): TreeItem | undefined {
 		if (item) return item
 	}
 	return undefined
+}
+
+export function standingOf(nodeId: string): NodeStanding | null {
+	for (const source of getTreeSources()) {
+		const standing = source.standing?.(nodeId)
+		if (standing) return standing
+	}
+	return null
 }
 
 export function lookOf(itemId: string): TreeItemLook | null {

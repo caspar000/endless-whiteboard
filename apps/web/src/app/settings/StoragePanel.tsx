@@ -4,6 +4,7 @@ import { backupFileName, exportBackup, importBackup } from '../../persistence/ba
 import { getImportProgress, importDetail, importShare, subscribeToImportProgress } from '../../persistence/importProgress'
 import { usePlatform } from '../../platform/PlatformContext'
 import type { StorageEstimate } from '../../platform/PlatformAdapter'
+import { restoreMissingSettings } from '../../server/restoreSettings'
 import { startServerBackupDownload } from '../../server/serverVault'
 import type { BoardsApi } from '../useBoards'
 
@@ -43,7 +44,7 @@ export function StoragePanel({
 	const [estimate, setEstimate] = useState<StorageEstimate | null>(null)
 	const [lastBackup, setLastBackup] = useState<number | null>(null)
 	const [lastServerBackup, setLastServerBackup] = useState<number | null>(null)
-	const [busy, setBusy] = useState<'export' | 'import' | 'server' | null>(null)
+	const [busy, setBusy] = useState<'export' | 'import' | 'server' | 'restore' | null>(null)
 	const importing = useSyncExternalStore(subscribeToImportProgress, getImportProgress)
 	const [message, setMessage] = useState<string | null>(null)
 
@@ -110,11 +111,27 @@ export function StoragePanel({
 			// Counted when it starts: the browser runs the download from here, and doesn't say when it ends.
 			await setLastServerBackupAt(platform.kv)
 			setMessage(
-				'The backup is downloading: your browser’s downloads show how far it has got. It holds every board in your vault with its pictures and files, so it can take a few minutes, and you can carry on meanwhile.'
+				'The backup is downloading: your browser’s downloads show how far it has got. It holds every board in your vault with its pictures and files, and your trees, lists, journal and practice, so it can take a few minutes, and you can carry on meanwhile.'
 			)
 			await refreshStatus()
 		} catch (err) {
 			setMessage(`Server backup failed: ${err instanceof Error ? err.message : String(err)}`)
+		} finally {
+			setBusy(null)
+		}
+	}
+
+	const onRestore = async () => {
+		const file = await platform.openFile(['.zip', 'application/zip'])
+		if (!file) return
+		setBusy('restore')
+		setMessage(null)
+		try {
+			const count = await restoreMissingSettings(file)
+			await api.refresh()
+			setMessage(count ? `Put back ${count.toLocaleString()} missing ${count === 1 ? 'record' : 'records'}. Nothing you have now was changed.` : 'Nothing was missing: everything in this backup is still here.')
+		} catch (err) {
+			setMessage(`Restore failed: ${err instanceof Error ? err.message : String(err)}`)
 		} finally {
 			setBusy(null)
 		}
@@ -196,8 +213,10 @@ export function StoragePanel({
 				<>
 					<h3>Server vault</h3>
 					<p>
-						The server keeps the only copy of its boards. Download one now and then, and keep it
-						somewhere that isn’t the server. It imports here like any backup, as local copies.
+						The server keeps the only copy of its boards, and of your skill trees, syllabi, journal and
+						practice. Download a backup now and then, and keep it somewhere that isn’t the server. Its
+						boards import here like any backup, as local copies. Restore puts back trees, lists and
+						practice that have gone missing, and changes nothing you still have.
 					</p>
 					<dl className="lb-settings__stats">
 						<div>
@@ -221,6 +240,9 @@ export function StoragePanel({
 					<div className="lb-settings__actions">
 						<button className="lb-btn" onClick={onServerExport} disabled={busy !== null}>
 							{busy === 'server' ? 'Downloading…' : 'Download server backup (.zip)'}
+						</button>
+						<button className="lb-btn" onClick={onRestore} disabled={busy !== null}>
+							{busy === 'restore' ? 'Restoring…' : 'Restore trees, lists and practice'}
 						</button>
 					</div>
 				</>

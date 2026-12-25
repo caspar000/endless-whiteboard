@@ -3,6 +3,7 @@ import { clearSyncCache, listSyncCacheRooms } from '@lifeboard/canvas-sync'
 import { forgetFeeds } from '../app/feeds'
 import { forgetCollections } from '../app/collections'
 import { forgetJournal } from '../app/journal'
+import { forgetExtensionStores } from '../app/extensionStores'
 import type { KvStore } from '../platform/PlatformAdapter'
 import { forgetServerBoardList, serverApi } from './serverVault'
 
@@ -215,6 +216,7 @@ export async function logOut(kv: KvStore): Promise<void> {
 		forgetFeeds()
 		forgetCollections()
 		forgetJournal()
+		forgetExtensionStores()
 		for (const room of await listSyncCacheRooms()) await clearSyncCache(room)
 		await forgetServerBoardList(kv)
 		await kv.delete(ME_KEY)

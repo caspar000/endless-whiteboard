@@ -189,6 +189,20 @@ export { cardPopupMenuId, hasCardPopup, useCardPopup } from './cardPopup'
 export { SourceSelect } from './SourceSelect'
 // Records kept outside any board, which the app saves to the vault.
 export { keyedStore, type KeyedStore } from './keyedStore'
+// ...and the ones named in the manifest, which need no part of the app or the server written for them.
+export { extensionStore, filesIn, newRecordId, type ExtensionStore, type StoreRecord } from './stores'
+// Windows over the whole app, not one board.
+export {
+	closeWindow,
+	getOpenWindows,
+	isWindowOpen,
+	minimiseWindow,
+	openWindow,
+	type ExtensionWindow,
+	type ExtensionWindowProps,
+	type OpenWindow,
+	type WindowParams,
+} from './windows'
 // tldraw's own shapes, described well enough for an agent to create one. Not registry entries — see
 // the file's doc comment for why that distinction is load-bearing.
 export { NATIVE_SHAPES, createNativeShape, getNativeShape, type NativeShapeSpec } from './nodes/native'
@@ -224,6 +238,8 @@ export {
 	getExtension,
 	getExtensionFiles,
 	getExtensionPage,
+	getExtensionStores,
+	getExtensionWindow,
 	getExtensions,
 	getVisibleExtensionPages,
 	getTextExtensions,

@@ -17,7 +17,7 @@ const node = (nodeId: string, requires: string[] = [], kind = 'skill', extra: Pa
 })
 const tree = (treeId: string, nodes: NodeDef[], ...mounts: string[]): TreeDef => ({ treeId, name: treeId, goal: '', sectors: '', rings: '', mounts, nodes, removed: [], draft: '', ticked: {}, madeFrom: [], deleted: false })
 
-const unlocked: NodeStatus = { state: 'unlocked', conditions: [], evidence: [], mastery: { count: 0, tier: 0, nextAt: 3, ships: 0 } }
+const unlocked: NodeStatus = { state: 'unlocked', conditions: [], evidence: [], mastery: { count: 0, tier: 0, nextAt: 3, ships: 0 }, standing: null }
 const ticked = (done: boolean): NodeStatus => ({ ...unlocked, state: done ? 'unlocked' : 'available', conditions: [{ label: 'Ticked by hand', have: done ? 1 : 0, need: 1, met: done }] })
 
 const fills = (trees: TreeDefs, works: Record<string, Works> = {}, statuses: Record<string, NodeStatus> = {}) =>

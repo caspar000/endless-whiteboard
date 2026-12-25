@@ -71,6 +71,6 @@ export interface PlatformAdapter {
 	 * (`apps/server/src/externalText.ts`); `unavailable` without one. Never throws.
 	 */
 	fetchExternalText(url: string): Promise<ExternalText>
-	/** JSON from our own server, by path (`/api/games`); `unavailable` without one. Never throws. */
+	/** JSON from our own server, by path (`/api/lists`); `unavailable` without one. Never throws. */
 	fetchServerJson(path: string): Promise<ServerJson>
 }

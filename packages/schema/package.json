@@ -21,7 +21,6 @@
 		"@lifeboard/canvas": "workspace:*",
 		"@lifeboard/dice": "workspace:*",
 		"@lifeboard/feeds": "workspace:*",
-		"@lifeboard/games": "workspace:*",
 		"@lifeboard/node-kit": "workspace:*",
 		"@lifeboard/note-markdown": "workspace:*",
 		"@lifeboard/randomizer": "workspace:*",

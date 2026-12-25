@@ -19,8 +19,6 @@ import { stopEventPropagation, useValue, type Editor, type TLShapeId } from '@li
  */
 const PANEL_GAP = 8
 const VIEWPORT_MARGIN = 8
-/** The dock along the bottom, which draws over a panel: a tall one beside a card ends above it. */
-const DOCK_SPACE = 80
 /**
  * Below this much room, the panel opens *above* the shape instead of below it.
  *
@@ -87,7 +85,7 @@ export function NodeEditorPopover({
 					x,
 					anchor: 'below' as const,
 					edge: top,
-					maxHeight: Math.max(120, viewport.h - top - DOCK_SPACE),
+					maxHeight: Math.max(120, viewport.h - top - VIEWPORT_MARGIN),
 				}
 			}
 

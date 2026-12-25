@@ -6,7 +6,6 @@ import { offeredItemSources, resolveItemSource, sourceKey } from './itemSources'
  * "Feeds: Categories", "Syllabi: /mu/core". What a ranking ranks and what a backlog collects are
  * chosen here, so both list the same things the same way.
  *
- * These cards list all they are given, so a source only good for drawing from (`drawOnly`) isn't here.
  * `exclude` leaves out sources by id: a ranking can't rank rankings, which could rank it.
  */
 export function SourceSelect({
@@ -32,7 +31,7 @@ export function SourceSelect({
 		'lifeboard:source-select',
 		() =>
 			offeredItemSources()
-				.filter((s) => !s.drawOnly && !exclude.includes(s.id))
+				.filter((s) => !exclude.includes(s.id))
 				.map((s) => ({ id: s.id, label: s.label, choices: s.choices(boardId) })),
 		[exclude.join(), boardId]
 	)

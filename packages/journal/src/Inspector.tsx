@@ -772,8 +772,6 @@ function PickSection({ widget, boards, set }: { widget: Widget; boards: readonly
 			for (const board of [{ id: '', name: 'Anywhere' }, ...boards]) {
 				const options: { key: string; label: string }[] = []
 				for (const source of offeredItemSources()) {
-					// Read whole to pick the day's one, which a list of every game there is can't be.
-					if (source.drawOnly) continue
 					for (const choice of source.choices(board.id)) {
 						const key = sourceKey(source.id, choice.id)
 						if (seen.has(key)) continue

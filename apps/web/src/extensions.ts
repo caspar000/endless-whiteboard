@@ -9,7 +9,6 @@ import { registerShippedExtensions } from '@lifeboard/schema'
 // operations registered below cannot run without.
 import './agent/boardBridge'
 import { registerOperationCommands } from './app/operationCommands'
-import { registerGamePicker } from './app/gamePicker'
 import { loadUserBindings } from './app/keymapStore'
 import { loadSavedQueries } from './app/savedQueries'
 import { loadCardLayouts } from './app/cardLayouts'
@@ -53,9 +52,6 @@ registerNodeCommands()
 // ...and the dock's tools onto it too, so a tool key is a binding the user can move rather than
 // something only tldraw knows about. After the node registrations, for the same reason.
 registerToolCommands()
-
-// ...and the one that places several extensions' cards together.
-registerGamePicker()
 
 /*
  * The agent operation surface. After the board bridge is installed (the import above) and after the

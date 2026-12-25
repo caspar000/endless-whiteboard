@@ -17,7 +17,7 @@ export function BacklogSettings() {
 					id: b.backlogId,
 					name: b.name,
 					items: entriesOfBacklog(b.backlogId).length,
-					collections: b.entries.filter((e) => e.kind === 'collection').length,
+					collections: b.entries.filter((e) => e.kind !== 'item').length,
 				}))
 				.sort((a, b) => a.name.localeCompare(b.name)),
 		[]
@@ -34,7 +34,7 @@ export function BacklogSettings() {
 						<li key={b.id}>
 							<span className="lb-rank-settings__name">{b.name}</span>
 							<span className="lb-rank-settings__meta">
-								{b.items} {b.items === 1 ? 'item' : 'items'}
+								{b.items.toLocaleString('en')} {b.items === 1 ? 'item' : 'items'}
 								{b.collections ? `, ${b.collections} of them in ${b.collections === 1 ? 'a collection' : `${b.collections} collections`}` : ''}
 							</span>
 							{confirming === b.id ? (

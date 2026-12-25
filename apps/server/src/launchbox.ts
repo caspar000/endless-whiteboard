@@ -1,10 +1,18 @@
+import { createWriteStream } from 'node:fs'
 import { open } from 'node:fs/promises'
-import type { Readable } from 'node:stream'
+import { join } from 'node:path'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import type { ReadableStream } from 'node:stream/web'
 import { createInflateRaw } from 'node:zlib'
-import { MIN_VOTES, type GamePlatform, type GameRow, type GamesFile } from '@lifeboard/games/format'
+import type { ListRow } from '@lifeboard/backlog/list-format'
+import type { ListMaker, MadeList } from './lists.ts'
 
 /**
- * LaunchBox's `Metadata.zip` read into the app's game lists (`@lifeboard/games/format`).
+ * A list for `lists.ts`: every console, computer and arcade game in LaunchBox's database.
+ *
+ * A browser can't read that database itself. There is no way to ask it for one game, and the zip it
+ * publishes comes without the header that would let another site's page read it.
  *
  * The XML inside is over 500 MB, so it is read as a stream, one record at a time, and only what the
  * app shows is kept. The file is LaunchBox's own export: a flat list of records two spaces in, with
@@ -22,11 +30,35 @@ const BOXES = ['Box - Front', 'Box - Front - Reconstructed', 'Fanart - Box - Fro
 /** Of two pictures of one kind, the one whose text is most likely readable. */
 const REGIONS = ['North America', 'United States', 'World', 'Europe', 'United Kingdom']
 
-export interface GameLists {
-	platforms: GamePlatform[]
-	genres: string[]
-	files: GamesFile
+const LAUNCHBOX_ZIP = 'https://gamesdb.launchbox-app.com/Metadata.zip'
+const DOWNLOAD_TIMEOUT_MS = 15 * 60 * 1000
+
+/** Rarely a game to explore, so left out until someone takes them off the filter. */
+const START_WITHOUT = ['Board Game', 'Casino', 'Compilation', 'Education', 'Quiz', 'Sports']
+
+/** Puts the zip at `path`. Replaced in tests. */
+export type Download = (path: string) => Promise<void>
+
+const downloadLaunchBox: Download = async (path) => {
+	const response = await fetch(LAUNCHBOX_ZIP, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) })
+	if (!response.ok || !response.body) throw new Error(`LaunchBox answered ${response.status}.`)
+	await pipeline(Readable.fromWeb(response.body as ReadableStream), createWriteStream(path))
 }
+
+export const launchBoxGames = (download: Download = downloadLaunchBox): ListMaker => ({
+	info: {
+		id: 'launchbox-games',
+		name: 'Every game',
+		about: 'Console, computer and arcade games, from LaunchBox',
+		// Screenshots are wider than tall and boxes the other way, so either sits whole on the mat.
+		kind: { noun: 'games', one: 'game', creator: 'Developer', shape: 'poster' },
+	},
+	make: async (dir) => {
+		const zip = join(dir, 'Metadata.zip')
+		await download(zip)
+		return readGames(await openZipEntry(zip, 'Metadata.xml'))
+	},
+})
 
 /** Opens one file of a zip on disk, as a stream of its contents. Throws when it isn't there. */
 export async function openZipEntry(path: string, name: string): Promise<Readable> {
@@ -111,21 +143,20 @@ export async function* records(chunks: AsyncIterable<Buffer | string>): AsyncGen
 	}
 }
 
-export function slugOf(name: string): string {
-	return name
-		.normalize('NFKD')
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-|-$/g, '')
-}
+/** A field's options, in the order they are first met. */
+class Options {
+	readonly names: string[] = []
+	private readonly places = new Map<string, number>()
 
-/** The rating the best quarter of a platform's games reach, or 0 when fewer than eight have enough votes. */
-export function bestQuarter(rows: readonly GameRow[]): number {
-	const rated = rows
-		.filter((row) => row[6] >= MIN_VOTES)
-		.map((row) => row[5])
-		.sort((a, b) => b - a)
-	return rated.length < 8 ? 0 : rated[Math.floor((rated.length - 1) / 4)]!
+	place(name: string): number {
+		let at = this.places.get(name)
+		if (at === undefined) {
+			at = this.names.length
+			this.names.push(own(name))
+			this.places.set(this.names[at]!, at)
+		}
+		return at
+	}
 }
 
 /** The best picture found so far, as its file name, and how good it is (lower is better). */
@@ -134,10 +165,10 @@ interface Picture {
 	rank: number
 }
 
-export async function readGames(chunks: AsyncIterable<Buffer | string>): Promise<GameLists> {
-	const genres = new Map<string, number>()
+export async function readGames(chunks: AsyncIterable<Buffer | string>): Promise<MadeList> {
+	const [platforms, genres, releases] = [new Options(), new Options(), new Options()]
 	const categories = new Map<string, string>()
-	/** Developers and platforms repeat, so each name is kept once. */
+	/** Developers repeat, so each name is kept once. */
 	const names = new Map<string, string>()
 	const once = (text: string): string => {
 		let kept = names.get(text)
@@ -147,7 +178,7 @@ export async function readGames(chunks: AsyncIterable<Buffer | string>): Promise
 		}
 		return kept
 	}
-	const games = new Map<number, { platform: string; row: GameRow; shot: Picture; box: Picture }>()
+	const games = new Map<number, { row: ListRow; shot: Picture; box: Picture }>()
 
 	const better = (now: Picture, file: string, kinds: readonly string[], type: string, region: string) => {
 		const kind = kinds.indexOf(type)
@@ -168,24 +199,22 @@ export async function readGames(chunks: AsyncIterable<Buffer | string>): Promise
 			if (!Number.isInteger(id) || id <= 0 || !title || !platform || SKIPPED_RELEASES.has(release)) continue
 			if (ADULT.test(record) || field(record, 'ESRB').startsWith('AO')) continue
 			const year = Number(field(record, 'ReleaseYear') || field(record, 'ReleaseDate').slice(0, 4))
-			const indexes = field(record, 'Genres')
+			const of = field(record, 'Genres')
 				.split(';')
 				.map((genre) => genre.trim())
 				.filter(Boolean)
-				.map((genre) => genres.get(genre) ?? (genres.set(own(genre), genres.size), genres.size - 1))
+				.map((genre) => genres.place(genre))
 			games.set(id, {
-				platform: once(platform),
 				row: [
 					id,
 					own(title),
-					Number.isInteger(year) && year > 1900 ? year : 0,
 					once(field(record, 'Developer') || field(record, 'Publisher')),
-					indexes,
-					Math.round((Number(field(record, 'CommunityRating')) || 0) * 100) / 100,
+					Number.isInteger(year) && year > 1900 ? year : 0,
+					// Theirs is out of five.
+					Math.round((Number(field(record, 'CommunityRating')) || 0) * 200) / 10,
 					Number(field(record, 'CommunityRatingCount')) || 0,
-					'',
-					'',
-					release === 'Homebrew' ? 1 : 0,
+					['', ''],
+					[platforms.place(platform), of, releases.place(release || 'Released')],
 				],
 				shot: { file: '', rank: Infinity },
 				box: { file: '', rank: Infinity },
@@ -203,24 +232,29 @@ export async function readGames(chunks: AsyncIterable<Buffer | string>): Promise
 		}
 	}
 
-	const files: GamesFile = {}
-	const platformNames = new Map<string, string>()
-	for (const { platform, row, shot, box } of games.values()) {
-		// A game nobody has pictured has nothing to show on the card.
+	const rows: ListRow[] = []
+	for (const { row, shot, box } of games.values()) {
+		// A game nobody has pictured has nothing to show on a card.
 		if (!shot.file && !box.file) continue
-		const slug = slugOf(platform)
-		if (!slug) continue
-		row[7] = shot.file
-		row[8] = box.file
-		platformNames.set(slug, platform)
-		;(files[slug] ??= []).push(row)
+		row[6] = [shot.file, box.file]
+		rows.push(row)
 	}
-	const platforms = Object.entries(files)
-		.map(([slug, rows]) => {
-			rows.sort((a, b) => a[1].localeCompare(b[1], 'en') || a[0] - b[0])
-			const name = platformNames.get(slug)!
-			return { slug, name, category: categories.get(name) || 'Other', count: rows.length, best: bestQuarter(rows) }
-		})
-		.sort((a, b) => a.name.localeCompare(b.name, 'en'))
-	return { platforms, genres: [...genres.keys()], files }
+	return {
+		rows,
+		fields: [
+			{ id: 'platform', label: 'Platform', noun: 'platforms', options: platforms.names.map((name) => ({ name, group: categories.get(name) || 'Other' })) },
+			{ id: 'genre', label: 'Genre', noun: 'genres', options: genres.names.map((name) => ({ name })) },
+			{ id: 'release', label: 'Release', noun: 'kinds of release', options: releases.names.map((name) => ({ name })) },
+		],
+		pictures: {
+			base: 'https://images.launchbox-app.com/',
+			// A box is a scan of half a megabyte, a screenshot a few kilobytes.
+			kinds: [
+				{ id: 'screenshot', label: 'Gameplay', small: true },
+				{ id: 'box', label: 'Box art' },
+			],
+		},
+		page: 'https://gamesdb.launchbox-app.com/games/details/{id}',
+		start: { only: {}, without: { genre: START_WITHOUT } },
+	}
 }

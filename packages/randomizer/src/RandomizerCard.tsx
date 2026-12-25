@@ -1,7 +1,6 @@
 import { stopEventPropagation, useValue } from '@lifeboard/canvas'
 import {
 	aspectRatio,
-	baseSourceKey,
 	boardIdOf,
 	chordsFor,
 	getAssetBridge,
@@ -103,9 +102,7 @@ function openEntry(open: ((entry: { id: string; url: string }, boardId: string) 
 }
 
 function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<RandomizerProps>) {
-	const { source: chosen, items: stored, picks } = shape.props
-	// Stamps and picks are kept under the source without its filters, so a filter changed leaves them be.
-	const list = useValue('lifeboard:randomizer-base', () => baseSourceKey(chosen), [chosen])
+	const { source: list, items: stored, picks } = shape.props
 	// The window's shape (DARK-13): square unless the card is set to another.
 	const ratio = aspectRatio(shape.props.aspect ?? '')
 	/*
@@ -116,11 +113,11 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 	const view = useValue(
 		'lifeboard:randomizer-source',
 		() => {
-			const resolved = resolveSource(chosen)
+			const resolved = resolveSource(list)
 			const entries = resolved.type === 'source' ? (resolved.source?.entries(resolved.choiceId) ?? []) : []
 			return { ...resolved, entries, note: entries.length ? null : (resolved.source?.emptyNote?.(resolved.choiceId) ?? null) }
 		},
-		[chosen]
+		[list]
 	)
 	const kind = view.kind
 	// What rankings stamped counts here too (DARK-13): a ranked album is Liked, and out of the shuffle.
@@ -128,7 +125,7 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 	// Those given on this board (DARK-14): a ranking on another board is no reason to leave out.
 	const ranked = useValue('lifeboard:randomizer-ranked', () => getRankedStamps(), [])
 	const boardId = boardIdOf(editor)
-	// Kept between renders: a shuffle draws the card for every flip, and the list can be every game there is.
+	// Kept between renders: a shuffle draws the card for every flip, and the list can be a hundred thousand long.
 	const { items, ofList, pool } = useMemo(() => {
 		const base = view.type === 'source' ? withEntries(stored, list, view.entries) : stored
 		const items = view.source?.ranked || ranked.size === 0 ? base : withRankings(base, (item) => rankedStampsIn(ranked, item, boardId))
@@ -206,8 +203,7 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 
 	const shuffle = useCallback(async () => {
 		if (busyRef.current) return
-		const { source: activeSource, picks: allPicks } = latestShape.current.props
-		const activeList = baseSourceKey(activeSource)
+		const { source: activeList, picks: allPicks } = latestShape.current.props
 		const allItems = latestItems.current
 		const from = currentItem(allItems, allPicks, activeList)
 		const target = pickNext(allItems, activeList, from?.id ?? null)

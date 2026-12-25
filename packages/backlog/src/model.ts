@@ -1,17 +1,21 @@
 import type { SourceEntry } from '@lifeboard/node-kit'
+import type { ListFilter, ListInfo, ListKind } from './lists/format'
 
 /**
  * A backlog (DARK-11): media you mean to get to, gathered from anywhere. Every rule about it that is
  * not drawing lives here, pure, so it is tested without a DOM.
  *
- * It holds two kinds of thing. An **item** is one album, film or book: typed into it, or a cover
+ * It holds three kinds of thing. An **item** is one album, film or book: typed into it, or a cover
  * dragged onto it from another card. A **collection** is a whole source, kept whole: a syllabus track
  * dropped on it stays one tile, and lists the track's works as they are now, so a work added to the
- * track is in the backlog too.
+ * track is in the backlog too. A **list** is one of the large ones the server keeps (`lists/`): every
+ * game there is, say. The backlog keeps which list and how it is filtered, never its items, so a list of
+ * a hundred thousand costs the vault a line.
  *
  * Offered to other cards as a source (`source.ts`), a backlog is everything it holds, collections
  * opened out, each thing once. "Once" is by id and by `workKey`: the same album typed in, dragged in
- * and held by a collection, or held by two collections (/mu/core and its Black Metal node), is one.
+ * and held by a collection, or held by two collections (/mu/core and its Black Metal node), is one. Only
+ * a list may hold two of a name, as a game made for two machines: its own ids tell them apart.
  */
 
 export interface BacklogItem {
@@ -44,7 +48,18 @@ export interface BacklogCollection {
 /** The source key a collection reads. */
 export const collectionKey = (c: Pick<BacklogCollection, 'id' | 'key'>): string => c.key || c.id
 
-export type BacklogEntry = BacklogItem | BacklogCollection
+export interface BacklogList {
+	kind: 'list'
+	/** The list's own id, on the server: its items' ids start with it. */
+	id: string
+	/** What it is called and how its items are spoken of, so a card can say so before the list is read. */
+	name: string
+	of: ListKind
+	/** Left out until someone changes it: the filter the list starts with. */
+	filter?: ListFilter
+}
+
+export type BacklogEntry = BacklogItem | BacklogCollection | BacklogList
 
 /** What a backlog holds, when it is one kind of thing: its + then searches for that kind online. */
 export type BacklogMedia = 'music' | 'film'
@@ -128,20 +143,21 @@ export function addTyped(backlog: Backlog, line: string, newId: () => string = r
 	return { ...backlog, entries: [item, ...backlog.entries.filter((e) => e !== had)] }
 }
 
+/** What a collection or a list holds now. */
+export type EntriesOf = (entry: BacklogCollection | BacklogList) => readonly SourceEntry[]
+
 /**
- * The entry already holding this thing, by `workKey`: an item, or a collection whose source has it.
+ * The entry already holding this thing, by `workKey`: an item, or a collection or a list that has it.
  * `null` when it is new here. What a card says when something is added twice.
  */
 export function whereIs(
 	backlog: Backlog,
-	entriesOf: (sourceKey: string) => readonly SourceEntry[],
+	entriesOf: EntriesOf,
 	thing: Pick<SourceEntry, 'title' | 'creator'>
 ): BacklogEntry | null {
 	const key = workKey(thing)
 	return (
-		backlog.entries.find((e) =>
-			e.kind === 'item' ? workKey(e) === key : entriesOf(collectionKey(e)).some((x) => workKey(x) === key)
-		) ?? null
+		backlog.entries.find((e) => (e.kind === 'item' ? workKey(e) === key : entriesOf(e).some((x) => workKey(x) === key))) ?? null
 	)
 }
 
@@ -162,6 +178,18 @@ export function addCollection(backlog: Backlog, sourceKey: string, via: string):
 	return { ...backlog, entries: [collection, ...backlog.entries.filter((e) => e.id !== sourceKey && !(e.kind === 'collection' && collectionKey(e) === sourceKey))] }
 }
 
+/** A large list on top; one already here moves to the top, its filter kept. */
+export function addList(backlog: Backlog, { id, name, kind }: ListInfo): Backlog {
+	const had = backlog.entries.find((e): e is BacklogList => e.kind === 'list' && e.id === id)
+	const { noun, one, creator, shape } = kind
+	const list: BacklogList = { ...had, kind: 'list', id, name, of: { noun, one, creator, shape } }
+	return { ...backlog, entries: [list, ...backlog.entries.filter((e) => e !== had)] }
+}
+
+export function filterList(backlog: Backlog, id: string, filter: ListFilter): Backlog {
+	return { ...backlog, entries: backlog.entries.map((e) => (e.kind === 'list' && e.id === id ? { ...e, filter } : e)) }
+}
+
 export function removeEntry(backlog: Backlog, id: string): Backlog {
 	return { ...backlog, entries: backlog.entries.filter((e) => e.id !== id) }
 }
@@ -177,34 +205,57 @@ export function renameBacklog(backlog: Backlog, name: string): Backlog {
 }
 
 /**
- * Everything the backlog holds, as one list for other cards: items as they are, collections opened
- * out into what their source holds now, each thing once, in the backlog's order. A ranking's weights
- * stay behind: in a backlog everything counts the same.
+ * Everything the backlog holds, as one list for other cards: items as they are, collections and lists
+ * opened out into what they hold now, each thing once, in the backlog's order. A ranking's weights stay
+ * behind: in a backlog everything counts the same.
  */
-export function backlogEntries(backlog: Backlog, entriesOf: (sourceKey: string) => readonly SourceEntry[]): SourceEntry[] {
-	const out: SourceEntry[] = []
+export function backlogEntries(backlog: Backlog, entriesOf: EntriesOf): readonly SourceEntry[] {
+	const [only] = backlog.entries
+	// The usual backlog of a large list: handed on as it is, with nothing to compare it to.
+	if (backlog.entries.length === 1 && only?.kind === 'list') return entriesOf(only)
 	const seen = new Set<string>()
 	const works = new Set<string>()
-	const push = (entry: SourceEntry) => {
-		const work = workKey(entry)
-		if (seen.has(entry.id) || works.has(work)) return
-		seen.add(entry.id)
-		works.add(work)
-		out.push(entry)
-	}
-	for (const e of backlog.entries) {
+	const parts = backlog.entries.map((e) => {
+		if (e.kind === 'list') return e
+		const mine: SourceEntry[] = []
+		const push = (entry: SourceEntry) => {
+			const work = workKey(entry)
+			if (seen.has(entry.id) || works.has(work)) return
+			seen.add(entry.id)
+			works.add(work)
+			mine.push(entry)
+		}
 		if (e.kind === 'item') push({ id: e.id, title: e.title, creator: e.creator, year: e.year, cover: e.cover, url: e.url, ...(e.detail ? { detail: e.detail } : {}) })
 		else
-			for (const { id, title, creator, year, cover, url, detail } of entriesOf(collectionKey(e)))
+			for (const { id, title, creator, year, cover, url, detail } of entriesOf(e))
 				push({ id: itemKey(e.id, id), title, creator, year, cover, url, ...(detail ? { detail } : {}) })
-	}
-	return out
+		return mine
+	})
+	// A list gives way to what was picked by hand, wherever in the backlog that is.
+	return parts.flatMap((part) => (Array.isArray(part) ? part : works.size ? entriesOf(part).filter((entry) => !works.has(workKey(entry))) : entriesOf(part)))
 }
 
 /* ------------------------------------------------------------------------------------ storing */
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+
+const names = (v: unknown): Record<string, string[]> =>
+	isObject(v) ? Object.fromEntries(Object.entries(v).flatMap(([field, of]) => (Array.isArray(of) ? [[field, of.filter((n): n is string => typeof n === 'string')]] : []))) : {}
+
+function readFilter(raw: unknown): ListFilter | null {
+	if (!isObject(raw)) return null
+	const { from, to, score, picture, flat } = raw
+	return {
+		only: names(raw.only),
+		without: names(raw.without),
+		...(typeof from === 'number' ? { from } : {}),
+		...(typeof to === 'number' ? { to } : {}),
+		...(typeof score === 'number' || score === 'best' || score === 'few' ? { score } : {}),
+		...(str(picture) ? { picture: str(picture) } : {}),
+		...(flat === true ? { flat } : {}),
+	}
+}
 
 /** A stored backlog, checked: what can't be read is dropped rather than trusted. */
 export function readBacklog(raw: Record<string, unknown>): Backlog | null {
@@ -214,7 +265,12 @@ export function readBacklog(raw: Record<string, unknown>): Backlog | null {
 	for (const e of Array.isArray(raw.entries) ? raw.entries : []) {
 		if (!isObject(e) || !str(e.id)) continue
 		if (e.kind === 'collection') entries.push({ kind: 'collection', id: str(e.id), ...(str(e.key) ? { key: str(e.key) } : {}), via: str(e.via) })
-		else if (e.kind === 'item' && str(e.title))
+		else if (e.kind === 'list' && isObject(e.of)) {
+			const filter = readFilter(e.filter)
+			const shape = e.of.shape === 'poster' || e.of.shape === 'book' ? e.of.shape : 'square'
+			const of = { noun: str(e.of.noun) || 'items', one: str(e.of.one) || 'item', creator: str(e.of.creator) || 'Creator', shape } as const
+			entries.push({ kind: 'list', id: str(e.id), name: str(e.name) || 'A list', of, ...(filter ? { filter } : {}) })
+		} else if (e.kind === 'item' && str(e.title))
 			entries.push({ kind: 'item', id: str(e.id), title: str(e.title), creator: str(e.creator), year: str(e.year), cover: str(e.cover), url: str(e.url), ...(str(e.detail) ? { detail: str(e.detail) } : {}), via: str(e.via) })
 	}
 	const media = MEDIA.find((m) => m === raw.media)

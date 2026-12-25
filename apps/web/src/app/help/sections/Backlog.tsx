@@ -78,6 +78,36 @@ export function Backlog({ go }: SectionProps) {
 					shows the rest.
 				</p>
 			</Section>
+			<Section title="Large lists">
+				<p>
+					Under <strong>+</strong>, <strong>Or a large list</strong> adds one the Lifeboard server keeps.
+					There is one for now: every console, computer and arcade game LaunchBox knows, about 175,000 of
+					them. It goes in as one tile. Click the tile to search it, and use <strong>Filters</strong> to
+					narrow it.
+				</p>
+				<p>
+					<strong>Filters.</strong> Click a platform or a genre for only those, again to leave it out, and
+					once more to undo that. Set years and a rating too. <strong>Best quarter of its platform</strong>{' '}
+					compares a game with others on the same machine, which is kinder to old and odd ones than a fixed
+					score. <strong>Hardly anyone has rated it</strong> finds the unknown ones. Sports, board, casino,
+					quiz and education games and compilations start left out.
+				</p>
+				<p>
+					<strong>Drawing from it.</strong> Point a randomizer at the backlog. It picks a platform first and
+					then a game on it, so one with fifty games comes up as often as Windows with its thousands; untick
+					that at the bottom of the filters to draw every game alike. A game you stamp stays stamped, and one
+					you ranked stays in its tier, when the filters change. For two different filters, make two
+					backlogs.
+				</p>
+				<p>
+					The server fetches a list the first time a backlog holds it, which takes a minute or two, and again
+					each month. A device then downloads only the platforms a filter asks for, or about 12 MB for all of
+					them. Pictures come from LaunchBox as they are shown. The games themselves are not included.
+					Add-ons, ROM hacks, unreleased games and games with no picture are left out, and so are adult games
+					as far as their descriptions give them away: a few get through. A copy of Lifeboard without a
+					server has no large lists.
+				</p>
+			</Section>
 			<Section title="Using it">
 				<p>
 					Each backlog is a source for other cards, everything in it at once, collections opened out, each

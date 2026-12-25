@@ -202,13 +202,13 @@ describe('the shuffle grows with the list', () => {
 })
 
 describe('groups and long lists', () => {
-	const game = (id: string, group: string): RandomItem => ({ id, source: 'games:all', title: id, creator: '', year: '', cover: '', stamps: [], group })
+	const game = (id: string, group: string): RandomItem => ({ id, source: 'backlog:b1', title: id, creator: '', year: '', cover: '', stamps: [], group })
 
 	it('draws a group first, so a small platform comes up as often as a large one', () => {
 		const items = [...Array.from({ length: 999 }, (_, i) => game(`w${i}`, 'Windows')), game('lone', 'Vectrex')]
 		// The second of two groups, then the only one in it.
-		expect(pickNext(items, 'games:all', null, scripted(1, 0))?.id).toBe('lone')
-		expect(pickNext(items, 'games:all', null, scripted(0, 5))?.id).toBe('w5')
+		expect(pickNext(items, 'backlog:b1', null, scripted(1, 0))?.id).toBe('lone')
+		expect(pickNext(items, 'backlog:b1', null, scripted(0, 5))?.id).toBe('w5')
 	})
 
 	it('flips through a hundred thousand without copying the list each time', () => {

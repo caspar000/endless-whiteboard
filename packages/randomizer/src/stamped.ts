@@ -1,7 +1,6 @@
 import { computed, type Editor, type TLShape } from '@lifeboard/canvas'
 import {
 	PLAIN_KIND,
-	baseSourceKey,
 	foldText,
 	resolveItemSource,
 	isExtensionEnabled,
@@ -181,14 +180,10 @@ export function nextStamped(current: Stamped, card: string, items: readonly Rand
 	return next
 }
 
-/**
- * A source's own entry for an item, for the picture and address the card doesn't keep. Read through the
- * card's own source key when the item came from it: a filter can choose which picture is shown.
- */
-function entryOf(item: RandomItem, cardSource: string): SourceEntry | undefined {
+/** A source's own entry for an item, for the picture and address the card doesn't keep. */
+function entryOf(item: RandomItem): SourceEntry | undefined {
 	if (item.source === TYPED_SOURCE) return undefined
-	const key = baseSourceKey(cardSource) === item.source ? cardSource : item.source
-	return sourceEntries(key).find((e) => e.id === item.id)
+	return sourceEntries(item.source).find((e) => e.id === item.id)
 }
 
 const itemsOf = (shape: TLShape): readonly RandomItem[] => (shape.props as RandomizerProps).items ?? []
@@ -205,7 +200,7 @@ export function watchStamped(editor: Editor, boardId: string): void {
 	watched.add(editor)
 	const write = (shape: TLShape) => {
 		if (!isExtensionEnabled(STAMPED_EXTENSION_ID)) return
-		stamped.set(nextStamped(stamped.get(), cardKey(boardId, shape.id), itemsOf(shape), (item) => entryOf(item, (shape.props as RandomizerProps).source)))
+		stamped.set(nextStamped(stamped.get(), cardKey(boardId, shape.id), itemsOf(shape), entryOf))
 	}
 	// Cards set to a list from before DARK-14 move onto this board's own, with no undo step: nobody changed them.
 	const scoped = (isExtensionEnabled(STAMPED_EXTENSION_ID) ? editor.getCurrentPageShapes() : [])
@@ -296,11 +291,6 @@ export function stampedEntries(all: Stamped, kind: string, scope?: StampScope): 
  */
 export function stampedChoiceId(kind: StampKind, scope: StampScope): string {
 	return `${kind}|${scope.board}|${scope.origin}`
-}
-
-/** The source key of what is Liked on a board from one source: for a ranking made beside a randomizer. */
-export function likedSourceKey(boardId: string, origin: string): string {
-	return `${SOURCE_ID}:${stampedChoiceId('liked', { board: boardId, origin })}`
 }
 
 export function parseStampedChoice(choiceId: string): { kind: StampKind; scope?: StampScope } | null {
@@ -439,11 +429,20 @@ const latestByItem = computed('lifeboard:randomizer-stamp-by-item', () => {
  * puts in its queue. A ranking's stamp from before stamps had boards counts on every board.
  */
 export function stampOf(entry: Pick<SourceEntry, 'title' | 'creator'>, boardId: string): ItemStamp | null {
+	if (!latestByItem.get().size) return null
 	const folded = foldedItem(entry)
 	const here = latestByItem.get().get(onBoardKey(boardId, folded))
 	const before = boardId ? latestByItem.get().get(onBoardKey('', folded)) : undefined
 	const e = here && before ? (later(here, before) ? here : before) : (here ?? before)
 	return e ? { kind: e.kind, date: e.date } : null
+}
+
+/** What was stamped on a board from one source key, newest first, as it was then: see the kit's `ItemStamps`. */
+export function stampedFrom(source: string, boardId: string): SourceEntry[] {
+	return Object.values(stamped.get())
+		.filter((e) => e.source === source && onBoard(e, boardId))
+		.sort((a, b) => b.date.localeCompare(a.date))
+		.map(({ id, title, creator, year, cover, url }) => ({ id, title, creator, year, cover, url }))
 }
 
 /**
@@ -498,7 +497,9 @@ export const rankingCard = (rankingId: string) => `${RANKING_CARD}${rankingId}`
 export function stampRanked(all: Stamped, item: { entry: SourceEntry; from: string; rankingId: string; boardId: string }, today: string): Stamped {
 	const { entry, boardId } = item
 	const folded = foldedItem(entry)
-	if (Object.values(all).some((e) => onBoard(e, boardId) && foldedItem(e) === folded)) return all
+	// Another item of the same name from the same source (a game's version for another machine) is not this one.
+	const isThis = (e: StampedEntry) => foldedItem(e) === folded && !(e.source === item.from && e.id !== entry.id)
+	if (Object.values(all).some((e) => onBoard(e, boardId) && isThis(e))) return all
 	const itemKey = stampedKey(item.from, entry.id)
 	const card = rankingCard(item.rankingId)
 	const key = `${card}#${itemKey}`
@@ -569,6 +570,7 @@ export const itemStamps: ItemStamps = {
 	sourceId: SOURCE_ID,
 	kinds: STAMP_KINDS.map((kind) => ({ id: kind, label: STAMPS[kind].label, ink: STAMPS[kind].ink })),
 	stampOf,
+	stampedFrom,
 	scopeToBoard,
 	stamp: (stamp) => stamped.set(stampOutside(stamped.get(), stamp)),
 }

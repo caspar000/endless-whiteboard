@@ -196,7 +196,7 @@ export function isWeighted(items: readonly RandomItem[]): boolean {
  * leaving it out would turn "Heavy rotation, four times as often" into taking turns, two albums of
  * weights 4 and 1 coming up alternately. The tiers' odds on the ranking are the odds of every draw.
  *
- * Items in groups (games, by platform) are drawn in two steps: a group, each as likely, then an item of
+ * Items in groups (`SourceEntry.group`: a list's games, by platform) are drawn in two steps: a group, each as likely, then an item of
  * it. Drawn in one, a platform with thirty thousand games would bury one with fifty.
  */
 export function pickNext(
@@ -283,7 +283,7 @@ export function flipSequence(
 	let prev = fromId === null ? -1 : listIds.indexOf(fromId)
 	for (let i = 0; i < count - 1; i++) {
 		// Drawn from the places left when these are taken out, then moved up past each: the list can hold a
-		// hundred thousand games, too many to copy for every flip.
+		// hundred thousand items, too many to copy for every flip.
 		const out = [...new Set(i === count - 2 ? [prev, target] : [prev])].filter((at) => at >= 0).sort((a, b) => a - b)
 		if (listIds.length <= out.length) {
 			seq.push(listIds[prev] ?? targetId)

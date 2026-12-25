@@ -26,7 +26,7 @@ export interface NetworkBridge {
 	 */
 	getText(url: string): Promise<ExternalText>
 	/**
-	 * JSON from the app's own server, by path (`/api/games`), with the session. Left out by a host that
+	 * JSON from the app's own server, by path (`/api/lists`), with the session. Left out by a host that
 	 * has no server; `unavailable` means there is none here. Never throws.
 	 */
 	getServerJson?(path: string): Promise<ServerJson>

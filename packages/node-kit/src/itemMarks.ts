@@ -84,6 +84,11 @@ export interface ItemStamps {
 	 */
 	stampOf(entry: Pick<SourceEntry, 'title' | 'creator'>, boardId: string): ItemStamp | null
 	/**
+	 * What was stamped on a board from one source key, as it was then. Finds an item its source doesn't
+	 * list at the moment (`ItemSource.partial`). Read reactively.
+	 */
+	stampedFrom?(source: string, boardId: string): readonly SourceEntry[]
+	/**
 	 * A list key from before stamps had boards (`stamped:liked`, everything liked anywhere), as the same
 	 * list of one board's stamps, or `null` for any other key (DARK-14). A card on that board set to the
 	 * old list is moved onto it as the board opens, so another board's stamps never reach it.

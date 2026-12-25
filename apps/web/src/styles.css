@@ -14262,130 +14262,6 @@ button.lb-props__eye:hover {
 	cursor: pointer;
 }
 
-/* What a randomizer drawing games is narrowed to (packages/games' GameFilters), under its source. */
-.lb-games {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-	color: var(--lb-text);
-	font-size: 12px;
-}
-.lb-games fieldset {
-	min-width: 0;
-	margin: 0;
-	padding: 0;
-	border: 0;
-}
-.lb-games legend {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	width: 100%;
-	margin-bottom: 6px;
-	padding: 0;
-	font-weight: 600;
-}
-.lb-games__row {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-}
-.lb-games__row span {
-	color: var(--lb-text-dim);
-}
-.lb-games input[type='text'],
-.lb-games input[type='search'],
-.lb-games select {
-	box-sizing: border-box;
-	width: 100%;
-	padding: 6px 8px;
-	border: 1px solid var(--lb-border);
-	border-radius: 6px;
-	background: var(--lb-bg-raised);
-	color: var(--lb-text);
-	font: inherit;
-}
-.lb-games input[type='text'] {
-	width: 72px;
-}
-.lb-games input:focus-visible,
-.lb-games select:focus-visible {
-	border-color: var(--lb-accent);
-	outline: none;
-}
-.lb-games__hint {
-	margin: 0 0 6px;
-	color: var(--lb-text-faint);
-	line-height: 1.4;
-}
-.lb-games__chips {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 4px;
-	margin-bottom: 6px;
-}
-.lb-games__chip,
-.lb-games__clear {
-	padding: 3px 8px;
-	border: 1px solid var(--lb-border);
-	border-radius: 999px;
-	background: none;
-	color: var(--lb-text-dim);
-	font: inherit;
-	font-size: 11px;
-	cursor: pointer;
-}
-.lb-games__chip[aria-pressed='true'] {
-	border-color: var(--lb-accent);
-	background: var(--lb-accent);
-	color: var(--lb-on-accent);
-}
-.lb-games__list {
-	max-height: 168px;
-	margin-top: 6px;
-	padding: 4px 8px;
-	overflow-y: auto;
-	border: 1px solid var(--lb-border);
-	border-radius: 6px;
-}
-.lb-games__list h4 {
-	margin: 6px 0 2px;
-	color: var(--lb-text-faint);
-	font-size: 11px;
-	font-weight: 600;
-}
-.lb-games__list label,
-.lb-games__check {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	padding: 3px 0;
-	cursor: pointer;
-}
-.lb-games__list label span {
-	flex: 1;
-}
-.lb-games__list small {
-	color: var(--lb-text-faint);
-	font-variant-numeric: tabular-nums;
-}
-.lb-games__check {
-	align-items: flex-start;
-	padding: 0;
-	line-height: 1.4;
-}
-.lb-games__pair {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 8px;
-}
-.lb-games__pair label {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	font-weight: 600;
-}
-
 /* The help page's row of stamps (help/sections/Randomizer.tsx). */
 .lb-demo--rand-stamps {
 	display: flex;
@@ -15987,10 +15863,14 @@ button.lb-props__eye:hover {
 }
 .lb-backlog__panel-head {
 	display: flex;
-	justify-content: space-between;
+	align-items: center;
+	gap: 10px;
 	font-weight: 600;
 }
-.lb-backlog__panel-head span:last-child {
+.lb-backlog__panel-head span:first-child {
+	flex: 1;
+}
+.lb-backlog__panel-head span + span {
 	font: 11px var(--lb-col-mono);
 	color: var(--lb-text-dim);
 }
@@ -16011,9 +15891,135 @@ button.lb-props__eye:hover {
 	color: var(--lb-text-dim);
 	font-size: 10px;
 }
+.lb-backlog__panel-head .lb-backlog__btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 8px;
+	border: 1px solid var(--lb-border);
+	font-size: 11px;
+}
+.lb-backlog__panel-head .lb-backlog__btn[aria-expanded='true'] {
+	border-color: var(--lb-accent);
+}
 .lb-backlog__panel-foot {
+	padding: 0;
+	border: 0;
+	background: none;
 	color: var(--lb-text-faint);
 	font-size: 11px;
+	text-align: left;
+}
+button.lb-backlog__panel-foot {
+	cursor: pointer;
+}
+button.lb-backlog__panel-foot:hover {
+	color: var(--lb-text);
+}
+.lb-backlog__search,
+.lb-list-filter input:not([type='checkbox']),
+.lb-list-filter select {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 6px 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 6px;
+	background: var(--lb-surface);
+	color: var(--lb-text);
+	font: 12px var(--lb-font);
+}
+
+/* What a large list is narrowed to (packages/backlog's ListFilters), in its open panel. */
+.lb-list-filter {
+	display: grid;
+	gap: 12px;
+	font-size: 12px;
+}
+.lb-list-filter fieldset {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.lb-list-filter legend {
+	display: flex;
+	justify-content: space-between;
+	width: 100%;
+	margin-bottom: 6px;
+	padding: 0;
+	font-weight: 600;
+}
+.lb-list-filter h4 {
+	margin: 4px 0 0;
+	color: var(--lb-text-dim);
+	font-size: 11px;
+	font-weight: 600;
+}
+.lb-list-filter__hint {
+	margin: 0;
+	color: var(--lb-text-dim);
+}
+.lb-list-filter__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+.lb-list-filter .lb-list-filter__chip {
+	padding: 3px 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 999px;
+	background: none;
+	color: var(--lb-text-dim);
+	font-size: 11px;
+	cursor: pointer;
+}
+.lb-list-filter .lb-list-filter__chip--only {
+	border-color: var(--lb-accent);
+	background: var(--lb-accent);
+	color: var(--lb-on-accent);
+}
+.lb-list-filter .lb-list-filter__chip--without {
+	border-style: dashed;
+	text-decoration: line-through;
+}
+.lb-list-filter .lb-list-filter__link {
+	justify-self: start;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text-dim);
+	font-size: 11px;
+	font-weight: 400;
+	text-decoration: underline;
+	cursor: pointer;
+}
+.lb-list-filter fieldset.lb-list-filter__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 8px;
+}
+.lb-list-filter .lb-list-filter__row input {
+	width: 72px;
+}
+.lb-list-filter__pair {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+.lb-list-filter__pair label {
+	display: grid;
+	gap: 6px;
+	font-weight: 600;
+}
+.lb-list-filter__check {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	line-height: 1.4;
+	cursor: pointer;
 }
 .lb-backlog__more {
 	cursor: pointer;

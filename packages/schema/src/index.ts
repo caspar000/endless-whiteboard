@@ -2,7 +2,6 @@ export * from './assets'
 import { bookReaderExtension } from '@lifeboard/book-reader'
 import { diceExtension } from '@lifeboard/dice'
 import { feedsExtension } from '@lifeboard/feeds'
-import { gamesExtension } from '@lifeboard/games'
 import {
 	createNodeShapeUtil,
 	getNodeDefinitions,
@@ -51,8 +50,6 @@ export const SHIPPED_EXTENSIONS: readonly Extension[] = [
 	randomizerExtension,
 	rankingTiersExtension,
 	backlogExtension,
-	// No node types either: it gives the randomizer something to draw from.
-	gamesExtension,
 ]
 
 /**

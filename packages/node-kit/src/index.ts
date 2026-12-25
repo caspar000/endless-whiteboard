@@ -146,7 +146,6 @@ export {
 	getItemSources,
 	hasDraggedItem,
 	isSourceShapeType,
-	baseSourceKey,
 	offeredItemSources,
 	parseSourceKey,
 	registerItemSource,

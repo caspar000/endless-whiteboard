@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
 import { restoreLastPlace } from './app/useTabs'
+import { startDesktop } from './desktop/desktop'
 import { createAssetBridge } from './persistence/assetStore'
 import { fetchServerAsset } from './server/serverVault'
 import { PlatformProvider } from './platform/PlatformContext'
@@ -10,6 +11,7 @@ import { createWebPlatformAdapter } from './platform/WebPlatformAdapter'
 import { registerServiceWorker } from './pwa/registerServiceWorker'
 import './styles.css'
 
+startDesktop()
 const platform = createWebPlatformAdapter()
 // Before the first render: extensions resolve `asset:` srcs from their components' first paint.
 // The server fallback answers only once a server vault has answered, so local-only use never asks.

@@ -311,6 +311,7 @@ packages/backlog/         @lifeboard/backlog — one card gathering media from a
 packages/mcp-server/      @lifeboard/mcp-server — the MCP server agents connect to (Node, not bundled)
 packages/agent-host/      @lifeboard/agent-host — runs Claude Code behind the in-app agent panel
 apps/server/              @lifeboard/server — the self-hosted server: login, board index, live sync rooms
+apps/desktop/             @lifeboard/desktop — the Mac app: an Electron window on the server's own page
 syllabi/                  syllabus YAML to drop on a board, and the scripts that write film, theatre and games, and /mu/core's covers
 packages/schema/          @lifeboard/schema — the shipped extensions and the board schema app and server share
 packages/canvas-editor/   @lifeboard/canvas-editor — fork of tldraw 2.0.0-alpha.19's editor (Apache-2.0, see NOTICE)

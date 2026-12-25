@@ -7124,6 +7124,14 @@ button.lb-props__eye:hover {
 	max-width: 64ch;
 	margin: 0 0 14px;
 }
+.lb-help__section ol:not([class]) {
+	max-width: 64ch;
+	margin: 0 0 14px;
+	padding-left: 20px;
+	font-size: 13px;
+	line-height: 1.65;
+	color: var(--lb-text-dim);
+}
 .lb-help__section p strong {
 	color: var(--lb-text);
 	font-weight: 600;

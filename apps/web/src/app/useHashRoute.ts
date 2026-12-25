@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 /**
  * A hash router in ~40 lines, which is the plan's stated alternative to pulling in React Router for
  * a two-screen app (§3). Hash routing also means the built app works from `file://` and from any
- * subpath without server rewrites — useful under Tauri later.
+ * subpath without server rewrites.
  */
 export type Route =
 	| { view: 'list' }

@@ -1,5 +1,6 @@
 import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
+import { desktop } from '../../desktop/desktop'
 import { isAutoFetchEnabled, setAutoFetchEnabled } from '../../persistence/rateStore'
 import { Toggle } from './controls'
 
@@ -29,6 +30,7 @@ export function GeneralPanel() {
 					<div className="lb-appearance__row">
 						<div className="lb-appearance__label">Version</div>
 						<div className="lb-appearance__value">Lifeboard {APP_VERSION}</div>
+						{desktop && <div className="lb-appearance__value">Desktop app {desktop.version}</div>}
 					</div>
 					<p className="lb-appearance__hint">
 						Your boards go to your own server if you have one (Help → Server), and otherwise stay on this

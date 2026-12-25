@@ -13,6 +13,7 @@ import {
 	Tags,
 	Server,
 	Smartphone,
+	Monitor,
 	Archive,
 	Rss,
 	Shuffle,
@@ -27,6 +28,7 @@ import { Agent } from './sections/Agent'
 import { Asking } from './sections/Asking'
 import { Books } from './sections/Books'
 import { Daily } from './sections/Daily'
+import { Desktop } from './sections/Desktop'
 import { Dice } from './sections/Dice'
 import { Embeds } from './sections/Embeds'
 import { Feeds } from './sections/Feeds'
@@ -80,6 +82,15 @@ export const HELP_SECTIONS: HelpSection[] = [
 		group: 'Start here',
 		icon: <Compass size={15} />,
 		Component: Overview,
+	},
+	{
+		id: 'desktop',
+		label: 'On a Mac',
+		title: 'The Mac app',
+		lede: 'Lifeboard in a window of its own, with your own Claude Code in the agent panel.',
+		group: 'Start here',
+		icon: <Monitor size={15} />,
+		Component: Desktop,
 	},
 	{
 		id: 'phone',

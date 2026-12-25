@@ -20,6 +20,7 @@ pnpm dev          # http://localhost:5173
 | `pnpm test` | Vitest units (properties, facts, table queries, collections, registry, snapshot fixtures) |
 | `pnpm test:e2e` | Playwright, against the **production build**. Serves on 4173; set `LB_E2E_PORT` to run two checkouts at once |
 | `pnpm --filter @lifeboard/web gen:icons` | Regenerate PWA icons from `public/favicon.svg` |
+| `pnpm desktop:install` | Build the Mac app and put it in Applications. `apps/desktop/README.md` |
 | `pnpm agent` | Run the agent host by hand. Rarely needed, since the desktop app and `pnpm dev` start one |
 
 ## The two screens
@@ -34,6 +35,11 @@ that time is in the image's address, so the browser keeps it and an unchanged pr
 Favourites. A card's actions (star, rename, share, move, delete) are icon buttons over its preview, named
 in a CSS tooltip (`.lb-tip`), that show on hover; a touch screen gets a ⋯ there instead. Delete asks
 first, in a small card over the preview.
+
+**On a Mac** the app has a window of its own (`apps/desktop`, docs/desktop-plan.md): Electron, showing the
+server's own page, so a deploy updates it too. It adds the Mac's menu bar and window, the keys a browser keeps
+for itself (⌘N, ⌘T, ⌘W), and the process behind the agent panel. The page learns it is in there from
+`window.lifeboardDesktop` (`src/desktop/`), and says in the sidebar when the installed app is too old for it.
 
 **On a phone** (below 768px, docs/mobile-plan.md) the chrome is laid out for a thumb: a menu button,
 the open board's name (tap it to switch boards) and the agent button across the top; the sidebar and the
@@ -286,7 +292,7 @@ apps/web/                 the app (Vite + React 19 + TS strict, PWA)
   src/canvas/             <Board> wrapper, dotted paper, toolbar, selection toolbar, debug badge
   src/canvas/insertNode.ts  placing a node, + the "Add <node>" commands generated from the registry
   src/extensions.ts       the composition root — which extensions this build ships, and their toggles
-  src/platform/           PlatformAdapter (the entire future Tauri port surface)
+  src/platform/           PlatformAdapter: storage, files and outbound requests, behind one interface
   src/persistence/        asset store, downscaling, thumbnails, backup zip, tldraw-internals wrapper
 packages/node-kit/        @lifeboard/node-kit — the smart-node system (the SDK)
   src/registry.tsx        NodeDefinition + registry + createNodeShapeUtil  ← the load-bearing seam
@@ -326,7 +332,7 @@ docs/tldraw-api-notes.md  the tldraw API surface the app was written against (5.
 ```
 
 `node-kit` is a package, not a folder, because it is exactly the code that becomes the plugin SDK,
-gets reused by a future sync server for schema/validation, and ships unchanged into a Tauri build.
+gets reused by a future sync server for schema/validation, and runs unchanged outside a browser.
 `note-markdown` is the first extension extracted through that SDK: it reaches the host only through
 node-kit's public barrel, which is what proves the SDK surface is sufficient for an extension
 written outside the host.
@@ -903,8 +909,8 @@ editor holds the last edit in memory for up to that long. Two consequences the a
 `app/App.tsx`), and backup export waits out the window before reading from disk. Both are load-bearing
 — removing either silently loses the last edit.
 
-**No storage or file APIs outside `platform/` and `persistence/`.** That rule is what keeps the Tauri
-port to one new file (`TauriPlatformAdapter`).
+**No storage or file APIs outside `platform/` and `persistence/`.** That rule keeps everything
+an embedding or another shell would replace in one adapter (`PlatformAdapter`).
 
 ## Deliberate deviations from the original plan
 
@@ -993,7 +999,7 @@ open by then (`server/boardUploads.ts`); a pill in the board's
 corner says where it stands. `pnpm exec playwright test -c playwright.server.config.ts` runs the
 tests that need a real server. `deploy/darkroomlab/README.md` covers running it.
 
-Not started (Phase 2+): Tauri packaging, chart nodes, live API nodes,
+Not started (Phase 2+): chart nodes, live API nodes,
 the org-mode note extension, and the *runtime-loaded* plugin path (the compile-time extension system
 is in — and now covers nodes, commands, query-driven commands, operations, queries, hooks, file and
 content imports, shape actions, canvas overlays, kinds of board and an extension's own settings panel; sandboxing and

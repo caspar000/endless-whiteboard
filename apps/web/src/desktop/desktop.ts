@@ -5,6 +5,19 @@ import type { DesktopApi } from './api'
 /** The desktop app around this page, or `undefined` in a browser. */
 export const desktop: DesktopApi | undefined = typeof window === 'undefined' ? undefined : window.lifeboardDesktop
 
+/**
+ * The oldest desktop app this page is made for. Raise it when the page needs something only a newer one
+ * has, and it asks for that one. A missing feature the page can do without is no reason to.
+ */
+export const MIN_DESKTOP_VERSION = '0.2.0'
+
+/** Whether `version` comes before `minimum`, number by number: 0.9.0 is before 0.10.0. */
+export function isOlder(version: string, minimum: string): boolean {
+	return version.localeCompare(minimum, 'en', { numeric: true }) < 0
+}
+
+export const desktopIsTooOld = desktop !== undefined && isOlder(desktop.version, MIN_DESKTOP_VERSION)
+
 /** Marks the page for the styles that leave room for the Mac's window buttons. Before the first render. */
 export function startDesktop(): void {
 	if (!desktop) return

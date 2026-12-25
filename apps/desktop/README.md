@@ -1,0 +1,33 @@
+# @lifeboard/desktop
+
+The Mac app: one Electron window on the Lifeboard server's own page. The interface, the boards and the
+offline copy are the web app's, so a deploy updates this app too. The plan is in `docs/desktop-plan.md`.
+
+## Files
+
+- `src/main.ts` starts everything and answers the page's messages.
+- `src/window.ts` is the window and the rules for what may load in it.
+- `src/preload.ts` puts `window.lifeboardDesktop` on the server's pages. Its type is in
+  `apps/web/src/desktop/api.ts`, next to the code that uses it.
+- `src/menu.ts` and `src/contextMenu.ts` are the menu bar and the right-click menu.
+- `static/connect.html` is the page for when the server can't be reached.
+
+## Working on it
+
+`pnpm install` leaves out Electron's own 270 MB binary, because the server and CI never need it. Fetch it
+once:
+
+```sh
+pnpm --filter @lifeboard/desktop electron:download
+```
+
+`pnpm --filter @lifeboard/desktop start` opens the app. It keeps its login and boards in
+`~/Library/Application Support/Lifeboard (development)`, apart from the installed app's. Choose the server
+under Lifeboard → Server Address.
+
+`pnpm --filter @lifeboard/desktop test:e2e` drives the app against a throwaway server. It opens windows
+for a few seconds each. Playwright's Electron launcher never sees a first page that comes from the service
+worker, so tests that open a used profile attach over the debugging port (`relaunch` in `e2e/app.ts`).
+
+A key pressed in the window goes to the page first, and to the menu bar only if the page leaves it. The
+app's own keymap therefore wins over the menu's keys.

@@ -806,6 +806,46 @@ button {
 	outline: none;
 }
 
+/*
+ * The desktop app (apps/desktop). Its window has no title bar: the Mac's three buttons sit over the page
+ * at the top left, 28px in and centred 30px down (`trafficLightPosition` in apps/desktop/src/window.ts),
+ * and the empty part of the top edge drags the window.
+ */
+.lb-window-drag {
+	position: fixed;
+	inset: 0 0 auto;
+	height: 36px;
+	-webkit-app-region: drag;
+}
+/* What reaches into that edge keeps its clicks. */
+[data-lb-desktop] :is(.lb-float, .lb-tabs__tab, .lb-tabs__new, .lb-tabmenu, .lb-sidebar__scrim, [role='dialog'], [role='menu'], .lb-lightbox) {
+	-webkit-app-region: no-drag;
+}
+[data-lb-desktop]:not([data-lb-fullscreen]) {
+	.lb-shell {
+		--fl-tabs-left: 100px;
+	}
+	@media (min-width: 1024px) {
+		.lb-shell:not(.lb-shell--sidebar-collapsed) {
+			--fl-tabs-left: calc(var(--fl-edge) * 2 + var(--fl-sidebar-w));
+		}
+	}
+	/* The buttons take the place of the sidebar's mark, in line with its own. */
+	.lb-sidebar {
+		padding-top: 0;
+	}
+	.lb-sidebar__brand {
+		grid-template-columns: minmax(0, 1fr) 36px;
+		padding-left: 76px;
+	}
+	.lb-sidebar__mark {
+		display: none;
+	}
+	.lb-sidebar-reopen {
+		top: 48px;
+	}
+}
+
 /* Small round icon buttons inside the floating panels. */
 .lb-icon-btn {
 	display: grid;

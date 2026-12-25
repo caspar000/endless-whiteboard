@@ -27,6 +27,7 @@ import { watchBoard } from '../agent/boardContext'
 import { setAgentEditorSource, startAgentBridge, stopAgentBridge } from '../agent/bridge'
 import { discoverDevHost, getDevHost, setDevHost, subscribeToDevHost } from '../agent/devHost'
 import { getAgentPrefs, subscribeToAgentPrefs } from '../agent/prefs'
+import { desktop, useDesktopCommands } from '../desktop/desktop'
 import { AgentPanel } from './AgentPanel'
 import { useAgentPanelWidth } from './agentPanelWidth'
 import { registerBoardKindCommands, setAppCommandApi } from './appCommands'
@@ -1156,6 +1157,7 @@ export function App() {
 	 * shortcuts on `getIsFocused()`, and `focusOnly` blurs every editor outside the board view.
 	 */
 	useKeymap({ getContext: getCommandContext })
+	useDesktopCommands(getCommandContext)
 
 	const routedBoard = activeBoardId
 		? api.boards.find((b) => b.id === activeBoardId)
@@ -1286,6 +1288,8 @@ export function App() {
 				   dock, the dice, the sync pill — as one custom property. */
 				style={{ '--lb-agent-width': `${agentDivider.width}px` } as CSSProperties}
 			>
+				{/* First, so what floats over it can take its place back (styles.css). */}
+				{desktop && <div className="lb-window-drag" aria-hidden="true" />}
 				<div className="lb-shell__content" ref={contentRef}>
 					{mounted.map((board) => {
 						const pane = paneOfBoard.get(board.id)

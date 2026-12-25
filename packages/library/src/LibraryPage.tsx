@@ -2,8 +2,9 @@ import { useValue } from '@lifeboard/canvas'
 import { getBoardBridge, useAssetUrl, type ExtensionPageProps } from '@lifeboard/node-kit'
 import { isSkill, lightNodes } from '@lifeboard/skill-tree'
 import { ChevronLeft, Plus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { addAddress, addFile, addPaper } from './add'
+import { openLink, readLink } from './links'
 import { openPlace, openSource } from './open'
 import { KIND_ICONS, KIND_NAMES, PlaceLine } from './parts'
 import { missingBooks, nodeName, placesIn, unreadCitations } from './places'
@@ -15,6 +16,13 @@ export default function LibraryPage({ path, onNavigate }: ExtensionPageProps) {
 	const chosen = path.startsWith('source/') ? decodeURIComponent(path.slice(7)) : ''
 	const source = useValue('lifeboard:library-chosen', () => librarySources.one(chosen), [chosen])
 	const [over, setOver] = useState(false)
+	// A link to a place in a source, followed from outside the app: it opens there, over the source's page.
+	useEffect(() => {
+		const link = readLink(`library/${path}`)
+		if (!link) return
+		openLink(`#/library/${path}`)
+		onNavigate(`source/${encodeURIComponent(link.sourceId)}`)
+	}, [path, onNavigate])
 	const [problem, setProblem] = useState('')
 	const say = (error: unknown) => setProblem(error instanceof Error ? error.message : String(error))
 	const go = (id: string) => onNavigate(`source/${encodeURIComponent(id)}`)

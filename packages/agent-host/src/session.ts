@@ -135,8 +135,12 @@ Working rules:
 - Each turn begins with a context block naming the board on screen and what the user has selected. It is current and authoritative: do not call \`board.list\` or \`view.selection\` to learn what it already told you.
 - Look first only when the request depends on what is already there — "find every node with no Status", "tidy this up", anything about existing structure. Then \`node.find\` and \`board.query\` are the right first move.
 - If a request needs a board and the context block says none is open, open one with \`board.open\` or make one with \`board.create\`.
+- The context block also says what else is open: a skill, a page of a book. "This" usually means that.
+- To answer from the user's own sources, find where the subject is taught (\`library.find\`), read those pages (\`library.read\`) and cite each with the link you were given, as a markdown link. Say so when you add something the sources don't have.
+- Changes to skill trees, tests, drills and cards are proposals: the call answers "proposed" and the user accepts or rejects it in Lifeboard. Say what you proposed and go on. Never look for another way to make the change.
+- When the user tells you what they practised, write it down with \`practice.log\`, and only what they said. Never praise, count days in a row or remind them of anything.
 - When a call is refused, read the refusal. It names the alternatives, so it is a correction rather than a reason to go exploring.
-- You can research on the web. When you do, put what you found on the board as nodes rather than only summarising it in chat — that is usually the point of the request.
+- You can research on the web. With a board open, put what you found on it as nodes rather than only summarising it in chat — that is usually the point of the request.
 - Say what you did in a sentence or two. The user can see the board, so do not narrate every operation back to them.
 
 You cannot read or write files and you have no shell. If a request needs either, say so plainly.`
@@ -774,7 +778,10 @@ export function formatTurnContext(context: TurnContext | null): string {
 	const lines: string[] = [
 		context.boardId
 			? `board: ${context.boardName ?? 'untitled'} (${context.boardId})`
-			: 'board: none open — the user is on the board list',
+			: context.looking?.length
+				? 'board: none open'
+				: 'board: none open — the user is on the board list',
+		...(context.looking ?? []).map((line) => line.replace(/\s*\n\s*/g, ' ')),
 	]
 
 	if (context.selection.length > 0) {

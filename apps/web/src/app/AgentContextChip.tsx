@@ -1,5 +1,7 @@
-import { MousePointerSquareDashed, X } from 'lucide-react'
+import { useValue } from '@lifeboard/canvas'
+import { Eye, MousePointerSquareDashed, X } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
+import { lookingAt } from '../agent/lookingAt'
 import {
 	dismissSelection,
 	getTurnContext,
@@ -22,7 +24,15 @@ export function AgentContextChip() {
 	const context = useSyncExternalStore(subscribeToTurnContext, getTurnContext)
 	const dismissed = useSyncExternalStore(subscribeToTurnContext, isSelectionDismissed)
 
-	if (context.selectionTotal === 0) return null
+	const looking = useValue('lifeboard:agent-looking-chip', lookingAt, [])
+	const alsoOpen = looking.length > 0 && (
+		<div className="lb-agent-context">
+			<Eye size={12} aria-hidden="true" />
+			<span className="lb-agent-context__label">{looking.map((line) => line.replace(/^[^:]*: (the )?/, '').replace(/ \(.*\).*$/, '')).join(', ')}</span>
+		</div>
+	)
+
+	if (context.selectionTotal === 0) return alsoOpen || null
 
 	const count = context.selectionTotal
 	const names = context.selection

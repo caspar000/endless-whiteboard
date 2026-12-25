@@ -37,6 +37,9 @@ class FakeServer {
 	private connected!: () => void
 
 	manifest: Manifest[] = []
+	/** Set before the app connects, to stand in for a host that runs an agent and can be written to. */
+	chat = false
+	readonly prompts: { text: string; context?: { looking?: string[] } }[] = []
 	readonly ready = new Promise<void>((resolve) => {
 		this.connected = resolve
 	})
@@ -54,7 +57,8 @@ class FakeServer {
 					}
 					this.client = socket
 					this.manifest = message.operations as Manifest[]
-					socket.send(JSON.stringify({ type: 'welcome', version: 1 }))
+					socket.send(JSON.stringify({ type: 'welcome', version: 1, chat: this.chat }))
+					if (this.chat) socket.send(JSON.stringify({ type: 'auth', state: 'ok' }))
 					this.connected()
 				} else if (message.type === 'result') {
 					const resolve = this.pending.get(message.id as number)
@@ -62,6 +66,8 @@ class FakeServer {
 						this.pending.delete(message.id as number)
 						resolve(message.result as OperationResult)
 					}
+				} else if (message.type === 'prompt') {
+					this.prompts.push(message as unknown as (typeof this.prompts)[number])
 				} else if (message.type === 'manifest') {
 					this.manifest = message.operations as Manifest[]
 				}
@@ -100,6 +106,11 @@ class FakeServer {
 		const result = await this.invoke(operation, args)
 		if (!result.ok) throw new Error(`${operation} failed: ${result.error}`)
 		return result.data
+	}
+
+	/** Answers the last prompt. */
+	answer(text: string): void {
+		for (const event of [{ kind: 'text', text }, { kind: 'done' }]) this.client?.send(JSON.stringify({ type: 'chat', event }))
 	}
 
 	async close(): Promise<void> {
@@ -511,5 +522,84 @@ test.describe('the agent bridge', () => {
 				}, card.id)
 			)
 			.toEqual([card.x, card.y])
+	})
+
+	test('is told which skill is open, proposes changes to it, and cites a page that opens', async ({ page }) => {
+		const shot = async (name: string) => {
+			if (process.env.LB_SHOTS) await page.screenshot({ path: `${process.env.LB_SHOTS}/${name}.png` })
+		}
+		server.chat = true
+		await page.route(/youtube/, (route) => route.fulfill({ contentType: 'text/html', body: '<p>player</p>' }))
+		await gotoFresh(page)
+		await skipFirstRunDemo(page)
+		await enableBridge(page, port)
+		await server.ready
+
+		await server.run('board.create', { name: 'Cards board' })
+		// A tree of its own needs no leave; a change to one there is does.
+		await server.run('skill.import', {
+			yaml: `goal: cards
+name: Cards
+tracks:
+  - { id: basics, name: Cards, items: [{ id: pass, title: Pass, medium: practice, tags: [pass] }] }
+tree:
+  id: cards
+  name: Cards
+  nodes:
+    - { id: root, name: Cards, kind: root }
+    - { id: pass, name: Classic Pass, requires: [{ node: [root] }, { manual: Ten clean }] }
+`,
+		})
+		await page.getByRole('alertdialog', { name: 'Imported syllabus draft' }).getByRole('button', { name: 'Confirm' }).click()
+		await server.run('skill.tree.make', { from: 'Cards' })
+		if (await page.locator('.lb-proposals-open:visible').count()) {
+			await page.locator('.lb-proposals-open:visible button').click()
+			await page.getByRole('button', { name: 'Accept', exact: true }).click()
+		}
+		await page.goto('/#/practice')
+		await page.locator('.lb-prac-choose__tree').click()
+		await server.run('practice.skill.open', { skill: 'Classic Pass' })
+		const skill = page.getByRole('dialog', { name: 'Classic Pass' })
+		await expect(skill).toBeVisible()
+
+		// Asked from the skill's window, it is told about the skill.
+		await skill.getByRole('button', { name: 'Ask Claude' }).click()
+		const panel = page.locator('.lb-agent-panel--open')
+		await expect(panel).toContainText('Working on Practice')
+		await expect(panel.locator('.lb-agent-context')).toContainText('Classic Pass')
+		await page.locator('#lb-agent-input').fill('Is my test any good?')
+		await page.keyboard.press('Enter')
+		await expect.poll(() => server.prompts.length).toBe(1)
+		expect(server.prompts[0]!.context?.looking).toEqual(['page: Practice', expect.stringContaining('skill: Classic Pass (cards/pass)')])
+
+		// What it proposes waits.
+		await server.run('practice.teach', { skill: 'Classic Pass', test: 'Ten with no flash', source: 'Card College 3, p. 495' })
+		await server.run('skill.tree.change', { tree: 'Cards', changes: 'add: [{ id: riffle, name: Riffle Pass, requires: [{ node: [pass] }, { manual: Ten quiet }] }]' })
+		await expect(skill).toContainText('Ten clean')
+		await shot('claude-panel')
+		await panel.getByRole('button', { name: 'Claude proposes 2 changes' }).click()
+		const changes = page.getByRole('dialog', { name: 'Changes from Claude' })
+		await expect(changes).toContainText('From Card College 3, p. 495')
+		await expect(changes).toContainText('Add Riffle Pass, after Classic Pass')
+		await shot('claude-proposals')
+		await changes.getByRole('button', { name: 'Accept all 2' }).click()
+		await expect(changes).toBeHidden()
+		await expect(skill).toContainText('Ten with no flash')
+		await expect(skill).toContainText('Card College 3, p. 495')
+
+		// Its answer cites a place, which opens; and is kept as a note on the skill.
+		const added = (await server.run('library.add-link', { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' })) as { id: string }
+		server.answer(`Yes. [The video, 1:30](#/library/read/${added.id}/90) counts it the same way.`)
+		await panel.getByRole('button', { name: 'Save as a note on a skill' }).click()
+		const note = page.getByRole('dialog', { name: 'Save as a note' })
+		await expect(note).toContainText('Classic Pass')
+		await shot('claude-note')
+		await note.getByRole('button', { name: 'Save note' }).click()
+		await expect(skill).toContainText('counts it the same way')
+		await expect(skill.getByRole('link', { name: 'The video, 1:30' })).toBeVisible()
+		await panel.getByRole('link', { name: 'The video, 1:30' }).click()
+		await expect(page.locator('.lb-window--wide')).toContainText('1:30')
+		await shot('claude-cited')
+		await expect(page).toHaveURL(/#\/practice/)
 	})
 })

@@ -124,6 +124,8 @@ export interface TurnContext {
 	selection: TurnContextShape[]
 	/** How many were actually selected, when the list above was truncated. */
 	selectionTotal?: number
+	/** What else the user has open, a line each: a page of a book, a skill. */
+	looking?: string[]
 }
 
 export interface PromptMessage {
@@ -333,6 +335,9 @@ function isManifestEntry(value: unknown): value is OperationManifestEntry {
 /** Bounds on the context block. Generous for real use; short enough not to be a payload. */
 const MAX_CONTEXT_SHAPES = 32
 const MAX_CONTEXT_STRING = 200
+/** Lines on what else is open are longer: they carry the link to cite a page by. */
+const MAX_LOOKING = 6
+const MAX_LOOKING_STRING = 500
 
 function trimmed(value: unknown): string | null {
 	return typeof value === 'string' ? value.slice(0, MAX_CONTEXT_STRING) : null
@@ -358,8 +363,10 @@ function parseTurnContext(raw: unknown): TurnContext | null {
 		}
 	}
 
+	const looking = (Array.isArray(raw.looking) ? raw.looking : []).slice(0, MAX_LOOKING).flatMap((line) => (typeof line === 'string' && line ? [line.slice(0, MAX_LOOKING_STRING)] : []))
+
 	const boardId = trimmed(raw.boardId)
-	if (!boardId && selection.length === 0) return null
+	if (!boardId && selection.length === 0 && looking.length === 0) return null
 
 	const total = typeof raw.selectionTotal === 'number' && Number.isFinite(raw.selectionTotal)
 		? Math.max(selection.length, Math.trunc(raw.selectionTotal))
@@ -369,6 +376,7 @@ function parseTurnContext(raw: unknown): TurnContext | null {
 		boardId,
 		boardName: trimmed(raw.boardName),
 		selection,
+		...(looking.length ? { looking } : {}),
 		...(total !== undefined && total > selection.length ? { selectionTotal: total } : {}),
 	}
 }

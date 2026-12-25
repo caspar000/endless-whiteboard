@@ -725,9 +725,24 @@ label.lb-prac-form {
 	color: var(--lb-text-dim);
 	font-size: 13px;
 }
-.lb-prac-journal p {
+.lb-prac-note {
+	display: grid;
+	gap: 8px;
 	overflow-wrap: anywhere;
+}
+.lb-prac-note p {
 	white-space: pre-wrap;
+}
+.lb-prac .lb-prac-note ol,
+.lb-prac .lb-prac-note ul {
+	padding-left: 20px;
+	list-style: revert;
+}
+.lb-prac-note li {
+	display: list-item;
+}
+.lb-prac-note a {
+	color: var(--lb-accent);
 }
 .lb-prac-files {
 	display: grid;

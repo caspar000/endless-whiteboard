@@ -51,6 +51,7 @@ export {
 	getTreeDef,
 	getTreeDefs,
 	liveTreeDefs,
+	NODE_FIELDS,
 	replaceTreeDefs,
 	setTicked,
 	setTreeDefsPersistence,

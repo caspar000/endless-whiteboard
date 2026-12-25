@@ -58,7 +58,13 @@ export function Library({ go }: SectionProps) {
 
 			<Section title="Claude and your sources">
 				<p>
-					Each source has a switch, <em>Claude may read it</em>. Deleting a source takes its links with it.
+					Claude can find which pages teach a skill, read them and answer with links that open them. It reads
+					PDFs by their printed pages, scanned pages as pictures, EPUBs by chapter, and articles. Videos and
+					comics it can only link to.
+				</p>
+				<p>
+					Each source has a switch, <em>Claude may read it</em>. When Claude links a page to a skill, the link
+					waits for you to accept it. Deleting a source takes its links with it.
 					Your skills and their notes stay.
 				</p>
 			</Section>

@@ -204,5 +204,6 @@ export const treeNodeDefinition: NodeDefinition<SkillTreeProps> = {
 	autoHeight: { minHeight: 72 },
 	component: TreeComponent,
 	canEdit: true,
+	agentEdits: 'This is a view of a skill tree. Propose changes to the tree with skill.tree.change, and take it off the board with skill.tree.remove.',
 	getLabel: (shape) => shape.props.name || undefined,
 }

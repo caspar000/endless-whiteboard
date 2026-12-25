@@ -178,6 +178,11 @@ export interface NodeDefinition<Props extends object = object> {
 	onCreate?: (ctx: { editor: Editor; shape: NodeShape<Props> }) => Partial<Props> | null
 	defaultSize: { w: number; h: number }
 	component: ComponentType<NodeComponentProps<Props>>
+	/**
+	 * Why an agent can't change or delete one with the board operations, and what to call instead: for a
+	 * node that is a view of something whose changes a person approves. It can still move one.
+	 */
+	agentEdits?: string
 	/** `true` → double-click enters tldraw's editing state and the component gets `isEditing`. */
 	canEdit?: boolean
 	/**

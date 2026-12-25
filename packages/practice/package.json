@@ -33,6 +33,7 @@
 		"@lifeboard/canvas": "workspace:*",
 		"@lifeboard/node-kit": "workspace:*",
 		"@lifeboard/skill-tree": "workspace:*",
-		"lucide-react": "^1.28.0"
+		"lucide-react": "^1.28.0",
+		"react-markdown": "^10.1.0"
 	}
 }

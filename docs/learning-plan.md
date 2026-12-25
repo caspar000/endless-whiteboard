@@ -19,8 +19,8 @@ parked, into Lifeboard as extensions. Approved on 2026-12-25.
 | 2. Practice | Built |
 | 3. Fading and reviews | Built |
 | 4. Library | Built |
-| 5. Claude | Next |
-| 6. Recall | |
+| 5. Claude | Built |
+| 6. Recall | Next |
 | 7. New fields, slides and mind maps | |
 
 ## How extensions work today

@@ -2,15 +2,20 @@ import { useValue } from '@lifeboard/canvas'
 import {
 	closeWindow,
 	getDisabledExtensions,
-	getExtensionWindow,
+	getExtensionWindow as windowOfExtension,
 	getOpenWindows,
 	minimiseWindow,
+	proposals,
 	subscribeToNodeDefinitions,
 	type ExtensionWindow,
 	type OpenWindow,
 } from '@lifeboard/node-kit'
-import { Maximize2, Minus, X } from 'lucide-react'
+import { Maximize2, Minus, Sparkles, X } from 'lucide-react'
 import { Suspense, useEffect, useRef, useSyncExternalStore, type KeyboardEvent } from 'react'
+import { ProposalsBar, proposalsWindow } from './Proposals'
+
+/** The app's own windows, in the same frames. */
+const getExtensionWindow = (id: string): ExtensionWindow | undefined => (id === proposalsWindow.id ? proposalsWindow : windowOfExtension(id))
 
 /** Closes a window unless it asks to stay (a session that would lose its place). */
 function close(window: ExtensionWindow, open: OpenWindow): void {
@@ -23,7 +28,7 @@ function close(window: ExtensionWindow, open: OpenWindow): void {
  * the shell's, not a board's, so moving between boards and pages leaves them where they were. A minimised
  * one stays mounted, so what it was showing is as it was left; its bar sits at the bottom of the window.
  */
-export function ExtensionWindows() {
+export function ExtensionWindows({ onAsk }: { /** Opens the agent beside a window it is told about. */ onAsk?: () => void }) {
 	const open = useValue('lifeboard:open-windows', () => getOpenWindows(), [])
 	// Switching an extension off takes its windows off screen.
 	useSyncExternalStore(subscribeToNodeDefinitions, getDisabledExtensions)
@@ -31,6 +36,8 @@ export function ExtensionWindows() {
 		const window = getExtensionWindow(o.id)
 		return window ? [{ open: o, window }] : []
 	})
+	// The window that lists them says it already.
+	const proposed = useValue('lifeboard:any-proposals', () => proposals.all().length > 0, []) && !open.some((o) => o.id === proposalsWindow.id)
 	const minimised = shown.filter(({ open: o }) => o.minimised)
 	return (
 		<>
@@ -38,10 +45,11 @@ export function ExtensionWindows() {
 			{[...shown]
 				.sort((a, b) => a.open.id.localeCompare(b.open.id))
 				.map(({ open: o, window }) => (
-					<Frame key={o.id} open={o} window={window} depth={shown.findIndex((s) => s.open.id === o.id)} />
+					<Frame key={o.id} open={o} window={window} depth={shown.findIndex((s) => s.open.id === o.id)} onAsk={window.agentContext && onAsk} />
 				))}
-			{minimised.length > 0 && (
+			{(minimised.length > 0 || proposed) && (
 				<div className="lb-window-bars">
+					{proposed && <ProposalsBar floating />}
 					{minimised.map(({ open: o, window }) => (
 						<div key={o.id} className="lb-window-bar lb-float">
 							<button type="button" className="lb-window-bar__open" onClick={() => minimiseWindow(o.id, false)} title="Open the window again">
@@ -66,7 +74,7 @@ function WindowTitle({ window, open }: { window: ExtensionWindow; open: OpenWind
 	return <>{useValue('lifeboard:window-title', () => window.title(open.params), [window, open.params])}</>
 }
 
-function Frame({ open, window, depth }: { open: OpenWindow; window: ExtensionWindow; depth: number }) {
+function Frame({ open, window, depth, onAsk }: { open: OpenWindow; window: ExtensionWindow; depth: number; onAsk?: (() => void) | undefined }) {
 	const frame = useRef<HTMLElement>(null)
 	const { id, params, minimised } = open
 	// Focus comes along, so Escape and the keys inside work at once and the board's don't.
@@ -101,6 +109,11 @@ function Frame({ open, window, depth }: { open: OpenWindow; window: ExtensionWin
 				<h2>
 					<WindowTitle window={window} open={open} />
 				</h2>
+				{onAsk && (
+					<button type="button" className="lb-icon-btn" onClick={onAsk} aria-label="Ask Claude" title="Ask Claude about this">
+						<Sparkles size={16} aria-hidden="true" />
+					</button>
+				)}
 				<button type="button" className="lb-icon-btn" onClick={() => minimiseWindow(id)} aria-label="Minimise" title="Minimise">
 					<Minus size={16} aria-hidden="true" />
 				</button>

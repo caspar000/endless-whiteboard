@@ -1,14 +1,15 @@
 import { useValue, type Editor } from '@lifeboard/canvas'
-import { getAssetBridge, getBoardBridge, ImageLightbox, useAssetUrl, type ExtensionWindowProps } from '@lifeboard/node-kit'
+import { getAssetBridge, getBoardBridge, ImageLightbox, openAppLink, useAssetUrl, type ExtensionWindowProps } from '@lifeboard/node-kit'
 import { getTreeDef, setTicked, skillParts } from '@lifeboard/skill-tree'
 import { Check, ImagePlus, Map as MapIcon, Pencil, Play, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import Markdown from 'react-markdown'
 import { dayOf, daysBetween, sayAgo, sayDay, sayIn, sayOn } from './days'
 import { coldStep, planSkillSession, planTierTest, TIER_PICKS } from './plan'
 import { sayResult, sayTier } from './rules'
 import { startSession } from './session'
 import { Choice, IconButton, SkillMark, SkillRow } from './parts'
-import { areaOf, around, drillOf, missingFor, nodeName, PLAIN_DRILL, practisedSkills, recordOf, skillInfo, skillLabel, skillState, testOf, tierSkills, today, treesToPractise, waitOf, type SkillInfo } from './skills'
+import { areaOf, around, drillOf, missingFor, nodeName, PLAIN_DRILL, practisedSkills, recordOf, skillInfo, skillLabel, skillState, testOf, testWriter, tierSkills, today, treesToPractise, waitOf, type SkillInfo } from './skills'
 import { editSkill, newRecordId, notesOf, practiceFields, practiceNotes, putInList, settings, skillNotes, type NoteFile, type PracticeNote, type SkillType, type WrittenBy } from './store'
 import './practice.css'
 
@@ -347,7 +348,7 @@ export const Source = ({ by, from }: { by: WrittenBy; from?: string }) =>
 	from ? <span className="lb-prac-dim">From {from}</span> : by === 'claude' ? <span className="lb-prac-made">Not from a source</span> : null
 
 function Test({ nodeId, type }: { nodeId: string; type: SkillInfo['type'] }) {
-	const { test, own, by } = useValue('lifeboard:practice-test', () => ({ test: testOf(nodeId), own: !!skillNotes(nodeId).test, by: skillNotes(nodeId).testBy }), [nodeId])
+	const { test, own, by, from } = useValue('lifeboard:practice-test', () => ({ test: testOf(nodeId), own: !!skillNotes(nodeId).test, ...testWriter(nodeId) }), [nodeId])
 	const [text, setText] = useState<string | null>(null)
 	return (
 		<section>
@@ -356,12 +357,12 @@ function Test({ nodeId, type }: { nodeId: string; type: SkillInfo['type'] }) {
 				<>
 					<p className="lb-prac-says">{test || 'Nothing written yet.'}</p>
 					<p className="lb-prac-under">
-						{own && <Source by={by} />}
+						<Source by={by} from={from} />
 						<button type="button" className="lb-prac-link" onClick={() => setText(test)}>
 							Edit
 						</button>
 						{own && (
-							<button type="button" className="lb-prac-link" onClick={() => editSkill(nodeId, { test: '', testBy: 'you' })}>
+							<button type="button" className="lb-prac-link" onClick={() => editSkill(nodeId, { test: '', testBy: 'you', testFrom: '' })}>
 								Use the tree’s
 							</button>
 						)}
@@ -375,7 +376,7 @@ function Test({ nodeId, type }: { nodeId: string; type: SkillInfo['type'] }) {
 							type="button"
 							className="lb-btn lb-btn--primary"
 							onClick={() => {
-								if (text.trim() !== test) editSkill(nodeId, { test: text.trim(), testBy: 'you' })
+								if (text.trim() !== test) editSkill(nodeId, { test: text.trim(), testBy: 'you', testFrom: '' })
 								setText(null)
 							}}
 						>
@@ -593,6 +594,32 @@ function Notes({ nodeId }: { nodeId: string }) {
 /** The server's own limit for a file. */
 const MAX_FILE = 200 * 1024 * 1024
 
+/** A note as written, with what an answer of Claude's brings: its lists, and links to the pages it cites. */
+function NoteText({ text }: { text: string }) {
+	return (
+		<div className="lb-prac-note">
+			<Markdown
+				disallowedElements={['img']}
+				components={{
+					a: ({ href = '', children }) => (
+						<a
+							href={href}
+							{...(href.startsWith('#/') ? {} : { target: '_blank', rel: 'noreferrer' })}
+							onClick={(e) => {
+								if (!e.metaKey && !e.ctrlKey && openAppLink(href)) e.preventDefault()
+							}}
+						>
+							{children}
+						</a>
+					),
+				}}
+			>
+				{text}
+			</Markdown>
+		</div>
+	)
+}
+
 function Note({ note }: { note: PracticeNote }) {
 	const [text, setText] = useState<string | null>(null)
 	return (
@@ -607,7 +634,7 @@ function Note({ note }: { note: PracticeNote }) {
 				</IconButton>
 			</div>
 			{text === null ? (
-				note.text && <p>{note.text}</p>
+				note.text && <NoteText text={note.text} />
 			) : (
 				<>
 					<textarea rows={3} autoFocus aria-label="Note" value={text} onChange={(e) => setText(e.target.value)} />

@@ -2,7 +2,7 @@ import type { T, TLShape, TLShapePartial } from '@lifeboard/canvas'
 import { collectionPatch, collectionValidator, readCollection, type Collection } from '../collections/spec'
 import { defineOperation, fail, ok, type JsonValue, type RegisteredOperation } from '../operations'
 import { getNodeDefinition } from '../registry'
-import { BOARD_ID_PARAM, resolveEditor, resolveShape } from './shared'
+import { agentEdits, BOARD_ID_PARAM, resolveEditor, resolveShape } from './shared'
 
 /**
  * Configuring a node — the settings that are neither its text nor its geometry.
@@ -127,6 +127,8 @@ export const configOperations: RegisteredOperation[] = [
 			const found = resolveShape(editor, args.shapeId)
 			if (!found.ok) return fail(found.error)
 			const shape = found.shape
+			const held = agentEdits(ctx, shape)
+			if (held) return fail(held)
 
 			// --- the node's own props -------------------------------------------------
 			let nextProps: Record<string, unknown> | null = null

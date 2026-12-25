@@ -2,7 +2,7 @@ import { atom, computed } from '@lifeboard/canvas'
 import { asksForTick, getTreeDef, getTreeDefs, liveTreeDefs, parentsOf, parseRequirements, reachFrom, treeGraph, treeStatus, type NodeDef, type NodeStanding } from '@lifeboard/skill-tree'
 import { dayOf, type Day } from './days'
 import { freshnessOn, nextStop, readLog, sayState, stateOf, waitFor, type Rules, type SkillRecord, type SkillState } from './rules'
-import { practiceFields, practiceLog, practicePauses, practiceSkills, settings, skillNotes, type Drill, type SkillType } from './store'
+import { practiceFields, practiceLog, practicePauses, practiceSkills, settings, skillNotes, type Drill, type SkillType, type WrittenBy } from './store'
 
 /**
  * Your trees as things to practise. A field is a tree you chose, with every tree hung from it, and its
@@ -220,6 +220,14 @@ const areas = computed('lifeboard:practice-areas', () => {
 export const areaOf = (nodeId: string): string => areas.get().get(nodeId) ?? ''
 
 export const testOf = (nodeId: string): string => skillNotes(nodeId).test || treeTest(treeGraph(getTreeDefs()).nodes.get(nodeId)?.def.requires ?? '')
+
+/** Who wrote the test shown for a skill, and what it is from. The tree's own is yours unless Claude's words are still in it. */
+export function testWriter(nodeId: string): { by: WrittenBy; from: string } {
+	const notes = skillNotes(nodeId)
+	if (notes.test) return { by: notes.testBy, from: notes.testFrom }
+	const def = treeGraph(getTreeDefs()).nodes.get(nodeId)?.def
+	return def?.wrote && def.wrote.test === treeTest(def.requires) ? { by: 'claude', from: def.wrote.from } : { by: 'you', from: '' }
+}
 
 /** What to work on when nobody has written a drill: how to practise, not what, so it fits any skill. */
 export const PLAIN_DRILL: Drill = {

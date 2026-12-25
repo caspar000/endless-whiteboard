@@ -122,6 +122,7 @@ export {
 	type OperationContext,
 	type OperationManifestEntry,
 	type OperationImage,
+	type Proposed,
 	type OperationResult,
 	type ParamSpec,
 	type ParamType,
@@ -191,6 +192,8 @@ export { SourceSelect } from './SourceSelect'
 export { keyedStore, type KeyedStore } from './keyedStore'
 // ...and the ones named in the manifest, which need no part of the app or the server written for them.
 export { extensionStore, filesIn, newRecordId, type ExtensionStore, type StoreRecord } from './stores'
+// What an agent wants to change, waiting for a yes.
+export { acceptProposal, openProposals, proposals, rejectProposal, runForAgent, type Proposal } from './proposals'
 // Windows over the whole app, not one board.
 export {
 	closeWindow,
@@ -239,7 +242,9 @@ export {
 	getExtensionFiles,
 	getExtensionPage,
 	getExtensionStores,
+	getAnswerActions,
 	getExtensionWindow,
+	openAppLink,
 	getExtensions,
 	getVisibleExtensionPages,
 	getTextExtensions,
@@ -249,6 +254,7 @@ export {
 	subscribeToCanvasOverlays,
 	type CanvasOverlay,
 	type Extension,
+	type AnswerAction,
 	type ExtensionPage,
 	type ExtensionPageProps,
 	type ContentImport,

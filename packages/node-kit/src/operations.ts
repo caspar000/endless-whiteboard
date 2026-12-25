@@ -163,7 +163,14 @@ export interface OperationContext {
 	editor: Editor | null
 	/** Board-level capability, so an operation can target a board other than the active one. */
 	boards: BoardBridge
+	/** An agent is calling, not a person (`runForAgent`). */
+	agent?: boolean
+	/** An agent proposed it and the person has said yes (`acceptProposal`). */
+	accepted?: boolean
 }
+
+/** What an operation would do, for the person to say yes or no to. */
+export type Proposed = { title: string; changes: readonly string[] } | { refuse: string }
 
 /**
  * The context for the active board, or `null` when the host installed no `BoardBridge`.
@@ -201,6 +208,13 @@ export interface Operation<P extends Params = Params> {
 	 * `readOnlyHint`.
 	 */
 	readOnly?: boolean
+	/**
+	 * For a change an agent may not make by itself, to a skill tree, a test, a flashcard: called instead of
+	 * `run` when an agent asks for it, to say what would change. That waits for the person (`proposals.ts`),
+	 * and `run` runs when they accept. `null` runs it at once, for arguments that need no asking. Refuse
+	 * here what `run` would refuse, so the agent hears it while it can still put it right.
+	 */
+	propose?: (ctx: OperationContext, args: Args<P>) => Proposed | null | Promise<Proposed | null>
 	run: (ctx: OperationContext, args: Args<P>) => Promise<OperationResult>
 }
 

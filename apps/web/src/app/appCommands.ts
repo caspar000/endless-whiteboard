@@ -36,6 +36,7 @@ import {
 	NAVIGATE_GROUP,
 } from './paletteItems'
 import { isSharedWithMe, type BoardMeta } from '../boards/boardIndex'
+import { openProposalsWindow } from './Proposals'
 import { openShareDialog } from './ShareDialog'
 import { openBoardLook } from './boardLook/BoardLookPicker'
 import { commentFocus, commentsPanelOpen } from '../canvas/comments/comments'
@@ -261,6 +262,13 @@ registerCommand({
 	group: NAVIGATE_GROUP,
 	kbd: 'cmd+shift+a',
 	run: () => api?.toggleAgentPanel(),
+})
+
+registerCommand({
+	id: 'view.proposals',
+	title: 'Changes from Claude',
+	group: NAVIGATE_GROUP,
+	run: () => openProposalsWindow(),
 })
 
 registerCommand({

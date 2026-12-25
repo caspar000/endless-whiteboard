@@ -6,6 +6,7 @@ import { shapeLabel } from '../properties/labels'
 import { getNodeDefinition, getVisibleNodeDefinitions } from '../registry'
 import { readShapeProperties } from '../properties/values'
 import {
+	agentEdits,
 	BOARD_ID_PARAM,
 	MAX_RESULTS,
 	propertyDefs,
@@ -127,6 +128,7 @@ export const nodeOperations: RegisteredOperation[] = [
 			if (def?.deprecated) {
 				return fail(`"${args.type}" is a legacy type kept only so old boards load. Use one of: ${offeredTypes()}.`)
 			}
+			if (def?.agentEdits && ctx.agent) return fail(def.agentEdits)
 			if (def?.offered === false) {
 				return fail(`"${args.type}" is made by its own extension's operations, not by node.create. Use one of: ${offeredTypes()}.`)
 			}
@@ -274,6 +276,8 @@ export const nodeOperations: RegisteredOperation[] = [
 			const found = resolveShape(editor, args.shapeId)
 			if (!found.ok) return fail(found.error)
 			const shape = found.shape
+			const held = agentEdits(ctx, shape)
+			if (held && args.text !== undefined) return fail(held)
 
 			const props: Record<string, unknown> = {}
 			if (args.text !== undefined) {
@@ -336,6 +340,9 @@ export const nodeOperations: RegisteredOperation[] = [
 			const editor = resolved.editor
 			const found = resolveShape(editor, args.shapeId)
 			if (!found.ok) return fail(found.error)
+
+			const held = agentEdits(ctx, found.shape)
+			if (held) return fail(held)
 
 			const label = shapeLabel(editor, found.shape)
 			// Reported *before* the delete: the presence layer draws where the shape is, and a shape that

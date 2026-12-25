@@ -428,6 +428,15 @@ describe('parseClientMessage', () => {
 		expect(message.context?.selectionTotal).toBe(42)
 	})
 
+	it('keeps what else is open with no board, within bounds', () => {
+		const message = parseClientMessage(
+			JSON.stringify({ type: 'prompt', text: 'is this right?', context: { looking: ['skill: Classic Pass (pass)', 7, '', 'x'.repeat(900), ...Array(9).fill('page: the Library')] } })
+		)
+		if (message?.type !== 'prompt') throw new Error('expected a prompt')
+		expect(message.context).toMatchObject({ boardId: null, selection: [] })
+		expect(message.context?.looking?.map((line) => line.length)).toEqual([26, 500, 17, 17])
+	})
+
 	it('drops a context that says nothing, keeping the turn', () => {
 		for (const context of [{}, { selection: [] }, 'nonsense', null]) {
 			const message = parseClientMessage(JSON.stringify({ type: 'prompt', text: 'go', context }))

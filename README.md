@@ -20,7 +20,7 @@ pnpm dev          # http://localhost:5173
 | `pnpm test` | Vitest units (properties, facts, table queries, collections, registry, snapshot fixtures) |
 | `pnpm test:e2e` | Playwright, against the **production build**. Serves on 4173; set `LB_E2E_PORT` to run two checkouts at once |
 | `pnpm --filter @lifeboard/web gen:icons` | Regenerate PWA icons from `public/favicon.svg` |
-| `pnpm desktop:install` | Build the Mac app and put it in Applications. `apps/desktop/README.md` |
+| `pnpm desktop:install` | Build the Mac app and put it in Applications. GitHub builds it too, for the [latest release](https://github.com/caspar000/endless-whiteboard/releases/latest). `apps/desktop/README.md` |
 | `pnpm agent` | Run the agent host by hand. Rarely needed, since the desktop app and `pnpm dev` start one |
 
 ## The two screens

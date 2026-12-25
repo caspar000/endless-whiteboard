@@ -2,13 +2,14 @@
  * Builds Lifeboard.app and installs it, in place of the one there: `pnpm desktop:install`.
  *
  *   --to <folder>   somewhere other than /Applications
+ *   --zip <file>    only packs the app into that file, for a release on GitHub
  *
  * The old app is asked to quit, as with ⌘Q, and the new one opens if the old one was running.
  */
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { packager } from '@electron/packager'
 
@@ -32,8 +33,9 @@ const documentTypes = [
 const here = (path) => fileURLToPath(new URL(path, import.meta.url))
 const run = (command, args) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
 
-const to = process.argv.indexOf('--to')
-const folder = to > 0 ? process.argv[to + 1] : '/Applications'
+const option = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined)
+const folder = option('--to') ?? '/Applications'
+const zip = option('--zip')
 const { version, devDependencies } = JSON.parse(readFileSync(here('../package.json'), 'utf8'))
 
 const work = mkdtempSync(join(tmpdir(), 'lifeboard-app-'))
@@ -67,6 +69,15 @@ try {
 	run('codesign', ['--force', '--deep', '--timestamp=none', '--sign', identity ?? '-', app])
 	run('codesign', ['--verify', '--deep', '--strict', app])
 
+	if (zip) {
+		run('ditto', ['-c', '-k', '--keepParent', app, resolve(zip)])
+		console.log(`Lifeboard ${version} is packed in ${resolve(zip)}.`)
+	} else install(app, identity)
+} finally {
+	rmSync(work, { recursive: true, force: true })
+}
+
+function install(app, identity) {
 	// Copied next to the old one first, so there is never half an app in its place.
 	const installed = join(folder, 'Lifeboard.app')
 	const incoming = join(folder, '.Lifeboard.app.new')
@@ -77,8 +88,6 @@ try {
 	renameSync(incoming, installed)
 	console.log(`Lifeboard ${version} is in ${installed}, signed ${identity ? 'with your certificate' : 'for this Mac only'}.`)
 	if (wasRunning) run('open', [installed])
-} finally {
-	rmSync(work, { recursive: true, force: true })
 }
 
 /** Quits the app at that path if it is running. Returns whether it was. */

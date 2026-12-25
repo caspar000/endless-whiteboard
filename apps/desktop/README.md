@@ -20,6 +20,12 @@ offline copy are the web app's, so a deploy updates this app too. The plan is in
 
 ## Installing it
 
+Download the [latest release](https://github.com/caspar000/endless-whiteboard/releases/latest/download/Lifeboard-mac.zip)
+and move it to Applications. macOS stops a copy that a browser downloaded until you click Open Anyway in
+System Settings → Privacy & Security, because the app isn't notarized. `.github/workflows/desktop.yml` makes
+a release when `main` gets a new version of this package, so raise `version` in `package.json` when you
+change the app. A pull request into `main` that forgets goes red.
+
 `pnpm desktop:install` from the repo root builds `Lifeboard.app`, signs it, and puts it in `/Applications`
 in place of the one there. It signs with a certificate from your keychain when there is one, so macOS sees
 the same app each time. `--to <folder>` installs somewhere else. The icon comes from the web app's

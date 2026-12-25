@@ -1,10 +1,10 @@
 import type { ExternalText, ServerJson } from '@lifeboard/node-kit'
 /**
- * The entire Tauri/Capacitor port surface (§4.5).
+ * What the app asks of the platform it runs on: storage, files and outbound requests (§4.5).
  *
  * **Rule enforced by convention and review: no direct IndexedDB or file-API calls outside
- * `platform/` and `persistence/`.** Under Tauri, blobs move to real files or SQLite by writing a
- * `TauriPlatformAdapter` — UI and node code stay untouched.
+ * `platform/` and `persistence/`.** Another platform keeps blobs its own way by
+ * writing an adapter, and UI and node code stay untouched.
  */
 
 /** Content-addressed blob storage. Keys are SHA-256 hex digests of the content. */
@@ -28,8 +28,7 @@ export interface KvStore {
 /**
  * A currency rate payload, as the provider gives it.
  *
- * Behind the adapter because it is the app's only outbound network call, and the Tauri port has its own
- * HTTP stack — the same reason storage lives here. `null` means "could not reach it", which is a normal
+ * Behind the adapter because outbound requests are the platform's, for the same reason storage lives here. `null` means "could not reach it", which is a normal
  * answer rather than an error: a cached table is used instead and the total says how old it is.
  */
 export interface RawExchangeRates {
@@ -60,7 +59,7 @@ export interface PlatformAdapter {
 	/**
 	 * Generic outbound requests, for extensions that talk to a service the host knows nothing about
 	 * (the books extension and Open Library, say). Behind the adapter for the same reason the rates
-	 * call is: it is network, and the Tauri port has its own HTTP stack.
+	 * call is: it is network.
 	 *
 	 * `null` for anything that went wrong — offline, blocked, non-2xx, unparseable. Never throws.
 	 */

@@ -2,7 +2,7 @@
  * The SDK's view of the outside world (§4.5).
  *
  * Extensions must not call `fetch` any more than they may call IndexedDB: outbound requests are a
- * platform capability, and the Tauri port has its own HTTP stack. This is the same shape of seam as
+ * platform capability, and the app decides how they are made. This is the same shape of seam as
  * `AssetBridge` — the app installs a transport, the extension supplies the URLs and makes sense of
  * what comes back.
  *

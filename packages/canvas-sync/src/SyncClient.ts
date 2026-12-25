@@ -184,6 +184,7 @@ export class SyncClient<R extends UnknownRecord, P = unknown> {
 	dispose(): void {
 		this.pushNow()
 		this.saveNow()
+		this.cache?.close?.()
 		this.disposed = true
 		this.stopListening()
 		clearInterval(this.pingTimer)

@@ -1,5 +1,5 @@
 import { forgetQuery, getUserQueries, registerQuery, type NamedQuery } from '@lifeboard/node-kit'
-import { pushVaultSetting } from '../server/serverVault'
+import { sendSetting } from './unsentSetting'
 
 /**
  * The questions the user named, kept across reloads.
@@ -43,7 +43,7 @@ function persist({ push = true }: { push?: boolean } = {}): void {
 	} catch {
 		// Private-mode Safari can throw on write; losing the preference across reloads is fine.
 	}
-	if (push) pushVaultSetting('savedQueries', getUserQueries())
+	if (push) sendSetting('savedQueries', getUserQueries())
 }
 
 /** The current list, for seeding a server vault that has none yet. */

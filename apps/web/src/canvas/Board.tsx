@@ -61,6 +61,7 @@ import {
 import '@lifeboard/canvas/canvas.css'
 import { STORE_MIGRATIONS } from '@lifeboard/schema'
 import { touchBoard, type BoardMeta } from '../boards/boardIndex'
+import { holdBoardOpen } from '../boards/boardLock'
 import { watchUntouchedBoard } from '../boards/untouchedBoards'
 import { seedDemoBoard } from '../boards/demoBoard'
 import { takePendingBoardKind } from '../boards/pendingKind'
@@ -74,9 +75,9 @@ import { AgentPresence } from './AgentPresence'
 import { CanvasBackground } from './CanvasBackground'
 import { CanvasToolbar } from './CanvasToolbar'
 import { FileImportHandler } from './FileImportHandler'
-import { indexedDbSyncCache, type SyncCache } from '@lifeboard/canvas-sync'
 import { useSyncedStore } from '@lifeboard/canvas-sync/react'
 import { uploadBoardAssets } from '../server/boardAssets'
+import { openBoardCache } from '../server/boardUploads'
 import { fetchServerAsset, syncUri } from '../server/serverVault'
 import { SyncStatusPill, type SyncState } from './SyncStatusPill'
 import { BoardPreparingPill } from './BoardPreparingPill'
@@ -341,7 +342,14 @@ interface BoardProps {
  * canvas is the same either way; only where its store comes from differs.
  */
 export function Board(props: BoardProps) {
-	return props.board.vault === 'server' ? <SyncedBoard {...props} /> : <BoardCanvas {...props} />
+	return props.board.vault === 'server' ? <SyncedBoard {...props} /> : <LocalBoard {...props} />
+}
+
+/** Held while it is open, so another window doesn't upload it from under this one (boards/moveQueue.ts). */
+function LocalBoard(props: BoardProps) {
+	const { id } = props.board
+	useEffect(() => holdBoardOpen(id), [id])
+	return <BoardCanvas {...props} />
 }
 
 /**
@@ -368,7 +376,7 @@ function SyncedBoard(props: BoardProps) {
 	// The board as this device last had it: it opens from here without the server, and edits made
 	// offline wait here, across reloads, until they can go up (fork-parity S5).
 	const boardId = props.board.id
-	const createCache = useCallback((): SyncCache<TLRecord> => indexedDbSyncCache<TLRecord>(boardId), [boardId])
+	const createCache = useCallback(() => openBoardCache(boardId), [boardId])
 	const store = useSyncedStore({ uri: syncUri(boardId), createStore, createCache, getPresence })
 
 	/**
@@ -727,7 +735,7 @@ const BoardCanvas = memo(function BoardCanvas({
 					const stopWatchingDragOut = watchViewDragOut(editor)
 					// A server board opens where this device last looked at it (a local one has that from
 					// tldraw's persistence). Before the entrance, which plays for the shapes on screen.
-					const stopKeepingCamera = store ? keepBoardCamera(editor, board.id) : () => {}
+					const stopKeepingCamera = keepBoardCamera(editor, board.id, { restore: !!store })
 					// The shapes on screen rise into place, the first time this board opens.
 					const stopEntrance = playBoardEntrance(editor)
 					// On a phone the board opens in Hand, and goes back to it (phoneMode.ts).

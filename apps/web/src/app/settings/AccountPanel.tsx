@@ -10,7 +10,6 @@ import {
 	getVault,
 	inviteUrl,
 	listInvites,
-	logOut,
 	removeMember,
 	renameVault,
 	setMemberRole,
@@ -21,6 +20,44 @@ import {
 	type Member,
 	type VaultRole,
 } from '../../server/accounts'
+import { finishUploads, logOut } from '../../server/logOut'
+
+/** Uploads what is still waiting before it logs out, and asks first if some of it can't go. */
+function LogOut() {
+	const platform = usePlatform()
+	const [uploading, setUploading] = useState(false)
+	const [left, setLeft] = useState(0)
+
+	const onLogOut = async () => {
+		setUploading(true)
+		const remaining = await finishUploads(platform)
+		if (remaining === 0) return logOut(platform.kv)
+		setLeft(remaining)
+		setUploading(false)
+	}
+
+	return (
+		<>
+			{left > 0 && (
+				<p className="lb-settings__warn" role="alert">
+					{left === 1 ? '1 board has changes' : `${left} boards have changes`} the server doesn’t have yet. Logging
+					out now deletes them for good.
+				</p>
+			)}
+			<div className="lb-settings__actions">
+				<button className="lb-btn" disabled={uploading} onClick={() => void onLogOut()}>
+					{uploading ? 'Uploading…' : left > 0 ? 'Upload and log out' : 'Log out'}
+				</button>
+				{left > 0 && !uploading && (
+					<button className="lb-btn lb-btn--danger" onClick={() => void logOut(platform.kv)}>
+						Log out and lose them
+					</button>
+				)}
+			</div>
+			<p className="lb-settings__hint">Logging out also clears the boards kept on this device for offline use.</p>
+		</>
+	)
+}
 
 /**
  * Settings → Account (phase 4): who is logged in to the server, the vault they're in and who else is,
@@ -28,7 +65,6 @@ import {
  * it, remove people and rename it. Only there is a server; without one there are no accounts.
  */
 export function AccountPanel({ hasServer }: { hasServer: boolean }) {
-	const platform = usePlatform()
 	const [me, setMe] = useState<Me | null>(null)
 	const [members, setMembers] = useState<Member[]>([])
 	const [removing, setRemoving] = useState<string | null>(null)
@@ -135,12 +171,7 @@ export function AccountPanel({ hasServer }: { hasServer: boolean }) {
 					Change password
 				</button>
 			</form>
-			<div className="lb-settings__actions">
-				<button className="lb-btn" onClick={() => void logOut(platform.kv)}>
-					Log out
-				</button>
-			</div>
-			<p className="lb-settings__hint">Logging out also clears the boards kept on this device for offline use.</p>
+			<LogOut />
 
 			<h2>{isOwner ? 'Your vault' : me.vault.name}</h2>
 			<p className="lb-settings__hint">

@@ -3,39 +3,13 @@ import { Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { isSharedWithMe, type BoardMeta } from '../boards/boardIndex'
 import { searchBoards } from '../boards/boardSearch'
-import { dismissMove, retryMove } from '../boards/moveQueue'
+import { retryMove } from '../boards/moveQueue'
 import { usePlatform } from '../platform/PlatformContext'
 import { ThumbnailBackfill } from '../canvas/ThumbnailBackfill'
 import { BoardCard } from './BoardCard'
 import { openShareDialog } from './ShareDialog'
 import { useMoves, type BoardsApi } from './useBoards'
 import type { OpenMode } from './tabsModel'
-
-const MOVE_OFFERED_KEY = 'lifeboard:moveOffered'
-
-/**
- * Which boards the grid shows, with a server: all of them, the server's, or this device's alone.
- * Remembered for the session, so opening a board and coming back keeps the view.
- */
-type Where = 'all' | 'server' | 'device'
-let lastWhere: Where = 'all'
-
-/** The "move your boards to the server" offer is made once per browser, whichever way it is answered. */
-function wasMoveOffered(): boolean {
-	try {
-		return localStorage.getItem(MOVE_OFFERED_KEY) === '1'
-	} catch {
-		return false
-	}
-}
-
-function rememberMoveOffered(): void {
-	try {
-		localStorage.setItem(MOVE_OFFERED_KEY, '1')
-	} catch {
-		// Private-mode Safari: the offer comes back next time, which is harmless.
-	}
-}
 
 const NON_TEXT_INPUTS = ['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'file', 'color']
 
@@ -77,34 +51,15 @@ export function BoardList({
 		return api.boards.filter((board) => !live.has(board.id))
 	}, [api.boards, mountedKey])
 	const [renaming, setRenaming] = useState<string | null>(null)
-	const [offerDismissed, setOfferDismissed] = useState(wasMoveOffered)
 	const moves = useMoves()
-	const moving = moves.some((job) => !job.error)
 	const moveOf = (id: string) => moves.find((job) => job.board.id === id)
 
-	const localBoards = api.boards.filter((board) => !board.vault)
-	const [where, setWhereState] = useState<Where>(lastWhere)
-	const setWhere = (next: Where) => {
-		lastWhere = next
-		setWhereState(next)
-	}
-	// Only worth showing when there are boards in both places.
-	const filtering = api.hasServer && localBoards.length > 0 && localBoards.length < api.boards.length
-
-	// The search narrows the boards by name; the filter's counts are of the boards that match it.
-	// Not remembered like the filter: a board made while a search was on would come back hidden.
+	// The search narrows the boards by name. Not remembered: a board made while a search was on would
+	// come back hidden.
 	const [query, setQuery] = useState('')
 	const searching = query.trim() !== ''
 	const searchRef = useRef<HTMLInputElement>(null)
-	const matches = searchBoards(api.boards, query)
-	const localMatches = matches.filter((board) => !board.vault)
-	const shown =
-		!filtering || where === 'all' ? matches : where === 'device' ? localMatches : matches.filter((board) => board.vault)
-	const filters: { value: Where; label: string; count: number }[] = [
-		{ value: 'all', label: 'All', count: matches.length },
-		{ value: 'server', label: 'On the server', count: matches.length - localMatches.length },
-		{ value: 'device', label: 'On this device', count: localMatches.length },
-	]
+	const shown = searchBoards(api.boards, query)
 	// "/" goes to the search, as on most sites with one. Only this page is mounted while it shows.
 	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
@@ -119,14 +74,6 @@ export function BoardList({
 		window.addEventListener('keydown', onKey)
 		return () => window.removeEventListener('keydown', onKey)
 	}, [])
-
-	/** Queued, so a reload neither stops the moves nor hides them (boards/moveQueue.ts). */
-	const move = (boards: BoardMeta[]) => void api.move(boards)
-
-	const dismissOffer = () => {
-		rememberMoveOffered()
-		setOfferDismissed(true)
-	}
 
 	// Picking boards for one action on them all. Escape leaves it, as it leaves any mode.
 	const [selecting, setSelecting] = useState(false)
@@ -157,7 +104,7 @@ export function BoardList({
 	const deleteSelected = async () => {
 		setDeleting(true)
 		try {
-			// One after another: each removal refreshes the list, and a board can be on the server.
+			// One after another: each removal changes the list.
 			for (const id of selected) await api.remove(id)
 		} finally {
 			setDeleting(false)
@@ -198,7 +145,7 @@ export function BoardList({
 						className="lb-btn lb-btn--ghost lb-btn--tiny"
 						onClick={() => setSelected(new Set(shown.filter((board) => !moveOf(board.id)).map((board) => board.id)))}
 					>
-						Select all{searching || (filtering && where !== 'all') ? ' shown' : ''}
+						Select all{searching ? ' shown' : ''}
 					</button>
 					{confirmDelete ? (
 						<button
@@ -223,33 +170,11 @@ export function BoardList({
 				</div>
 			)}
 
-			{api.hasServer && localBoards.length > 0 && !offerDismissed && !moving && (
-				<div className="lb-list__offer">
-					<p>
-						{localBoards.length === 1
-							? '1 board is only on this device. Move it to your server to open it anywhere.'
-							: `${localBoards.length} boards are only on this device. Move them to your server to open them anywhere.`}
-					</p>
-					<button
-						className="lb-btn lb-btn--primary lb-btn--tiny"
-						onClick={() => {
-							dismissOffer()
-							void move(localBoards)
-						}}
-					>
-						Move to server
-					</button>
-					<button className="lb-btn lb-btn--ghost lb-btn--tiny" onClick={dismissOffer}>
-						Keep them here
-					</button>
-				</div>
-			)}
-
 			{api.serverOffline && (
 				<div className="lb-list__offer" data-testid="lb.server-offline">
 					<p>
-						Offline. Server boards open from this device as they were last seen, and changes go up
-						when the server is back. New boards stay on this device.
+						Offline. Your boards open from this device as they were last seen. What you make or change
+						goes up when the server is back.
 					</p>
 				</div>
 			)}
@@ -288,20 +213,6 @@ export function BoardList({
 							</button>
 						)}
 					</div>
-					{filtering && (
-						<div className="lb-appearance__seg lb-list__filter" role="group" aria-label="Where the boards are">
-							{filters.map((filter) => (
-								<button
-									key={filter.value}
-									className={where === filter.value ? 'lb-appearance__opt lb-appearance__opt--active' : 'lb-appearance__opt'}
-									aria-pressed={where === filter.value}
-									onClick={() => setWhere(filter.value)}
-								>
-									{filter.label} <span className="lb-list__filter-count">{filter.count}</span>
-								</button>
-							))}
-						</div>
-					)}
 				</div>
 			)}
 
@@ -330,7 +241,6 @@ export function BoardList({
 						<BoardCard
 							key={board.id}
 							board={board}
-							deviceOnly={api.hasServer && !board.vault}
 							{...(selecting ? { selection: { selected: selected.has(board.id), onToggle: () => toggle(board.id) } } : {})}
 							onOpen={(mode) => onOpen(board, mode)}
 							onRename={() => setRenaming(board.id)}
@@ -343,18 +253,11 @@ export function BoardList({
 							onRenameCancel={() => setRenaming(null)}
 							onToggleFavorite={() => void api.setFavorite(board.id, !board.favorite)}
 							onDelete={() => void api.remove(board.id)}
-							{...(api.hasServer && board.vault === 'server' && !isSharedWithMe(board)
+							{...(api.hasServer && board.vault === 'server' && !board.waiting && !isSharedWithMe(board)
 								? { onShare: () => openShareDialog(board) }
 								: {})}
 							{...(moveOf(board.id) ? { moveJob: moveOf(board.id)! } : {})}
 							onRetryMove={() => void retryMove(platform.kv, board.id)}
-							onDismissMove={() => void dismissMove(platform.kv, board.id)}
-							{...(api.hasServer && !moveOf(board.id) && !isSharedWithMe(board)
-								? {
-										onMove: () => void move([board]),
-										moveLabel: board.vault === 'server' ? 'Move to this device' : 'Move to server',
-									}
-								: {})}
 						/>
 					))}
 				</ul>

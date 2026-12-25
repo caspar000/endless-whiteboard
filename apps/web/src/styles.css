@@ -1690,6 +1690,7 @@ button {
 	color: var(--lb-text);
 	font-size: 12px;
 	text-align: left;
+	text-decoration: none;
 	cursor: pointer;
 }
 div.lb-sidebar__moves {

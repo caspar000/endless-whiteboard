@@ -1,3 +1,4 @@
+import { DESKTOP_DOWNLOAD } from '../../../desktop/desktop'
 import { Hint, Jump, Keys, Section, type SectionProps } from '../kit'
 
 /** The Mac app (apps/desktop). No demo: it is this same app, in a window of its own. */
@@ -39,10 +40,22 @@ export function Desktop({ go }: SectionProps) {
 			</Section>
 
 			<Section title="Installing it">
+				<ol>
+					<li>
+						<a href={DESKTOP_DOWNLOAD} target="_blank" rel="noreferrer">
+							Download the latest version
+						</a>{' '}
+						on a Mac with Apple Silicon, and open the zip.
+					</li>
+					<li>Quit Lifeboard if an older one is open, and move the new one to Applications.</li>
+					<li>
+						Open it. macOS stops it the first time, because Apple hasn’t checked it. Go to System Settings →
+						Privacy &amp; Security and click Open Anyway.
+					</li>
+				</ol>
 				<p>
-					On your Mac, in Lifeboard’s own folder, run <code>pnpm desktop:install</code>. It builds the app and
-					puts it in Applications. Changes to Lifeboard itself come from your server, as in a browser, so you
-					run it again only when the sidebar says the desktop app is out of date.
+					Changes to Lifeboard itself come from your server, as in a browser. The app doesn’t update itself, and
+					the sidebar says when it is too old.
 				</p>
 			</Section>
 

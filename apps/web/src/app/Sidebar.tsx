@@ -21,7 +21,7 @@ import type { BoardMeta } from '../boards/boardIndex'
 import { getMoveBatch } from '../boards/moveQueue'
 import { getImportProgress, importDetail, importShare, subscribeToImportProgress } from '../persistence/importProgress'
 import { usePlatform } from '../platform/PlatformContext'
-import { desktopIsTooOld } from '../desktop/desktop'
+import { DESKTOP_DOWNLOAD, desktopIsTooOld } from '../desktop/desktop'
 import { isUpdateReady, reloadToUpdate, subscribeToUpdate } from '../pwa/registerServiceWorker'
 import { BoardBadgeButton } from './boardLook/BoardBadge'
 import { formatBytes } from './settings/StoragePanel'
@@ -439,15 +439,15 @@ function UpdateStatus() {
 function DesktopStatus() {
 	if (!desktopIsTooOld) return null
 	return (
-		<div className="lb-sidebar__moves lb-sidebar__moves--still">
+		<a className="lb-sidebar__moves lb-sidebar__moves--still" href={DESKTOP_DOWNLOAD} target="_blank" rel="noreferrer">
 			<span className="lb-sidebar__moves-icon" aria-hidden="true">
 				<MonitorDown size={16} />
 			</span>
 			<span className="lb-sidebar__moves-text" role="status">
 				<span className="lb-sidebar__moves-title">The desktop app is out of date</span>
-				<span className="lb-sidebar__moves-detail">Run pnpm desktop:install</span>
+				<span className="lb-sidebar__moves-detail">Download the new one</span>
 			</span>
-		</div>
+		</a>
 	)
 }
 

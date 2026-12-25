@@ -167,7 +167,8 @@ can be on a board at once. Before, the panel's host took the only one.
   shortcuts are kept per device, so you set those again.
 - Update the README, Help, `docs/self-hosting-plan.md` and `docs/deploying.md`.
 
-Built as `pnpm desktop:install`. The page behind it must be deployed first: the live one doesn't know the
+Built as `pnpm desktop:install`. Since 0.4.0 GitHub builds the app too and puts it on the Releases page
+(`.github/workflows/desktop.yml`), signed without a certificate. The page behind it must be deployed first: the live one doesn't know the
 desktop app yet, so its window buttons cover the sidebar and the agent panel stays off.
 
 After this phase you have what you asked for. Phases 5 and 6 are extra.

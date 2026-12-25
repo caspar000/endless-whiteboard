@@ -65,6 +65,43 @@ test('signs in from the panel, and starts again when its process dies', async ()
 	await expect.poll(() => processRuns(first!)).toBe(false)
 })
 
+test('says so when the agent is done and the window is away, and not when it is in front', async () => {
+	const claude = fakeClaude()
+	writeFileSync(join(claude, '..', 'in'), '')
+	const profile = newProfile()
+	await setCommand(profile, claude)
+	const { app, page } = await launch(profile)
+	await logIn(page)
+	const { panel, box } = await openPanel(page)
+	// Kept off the screen, and out of the Mac's own list of apps that ask to notify.
+	await app.evaluate(({ BrowserWindow, Notification }) => {
+		const shown: string[] = []
+		Object.assign(globalThis, { shown })
+		Notification.prototype.show = function (this: Electron.Notification) {
+			shown.push(this.title)
+			this.emit('click')
+		}
+		BrowserWindow.getAllWindows()[0]!.isFocused = () => BrowserWindow.getAllWindows()[0]!.isVisible()
+	})
+	const shown = () => app.evaluate(() => (globalThis as unknown as { shown: string[] }).shown)
+	const ask = async () => {
+		await expect(box).toBeEnabled()
+		await box.fill('Hello')
+		await box.press('Enter')
+	}
+
+	// This stand-in can't answer, so each turn ends with an error.
+	await ask()
+	await expect(panel.locator('.lb-agent-row--error')).toHaveCount(1)
+	expect(await shown()).toEqual([])
+	await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide())
+	await ask()
+	await expect.poll(shown).toEqual(['The agent stopped'])
+	// Clicking it brought the window back.
+	expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isVisible())).toBe(true)
+	await app.close()
+})
+
 function processRuns(pid: number): boolean {
 	try {
 		process.kill(pid, 0)

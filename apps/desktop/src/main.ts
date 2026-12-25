@@ -1,10 +1,13 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { app, dialog, ipcMain, type IpcMainEvent } from 'electron'
+import { app, dialog, ipcMain, Notification, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import type { CaptureBoard, PreferenceValues } from '../../web/src/desktop/api.ts'
 import { AgentHost } from './agentHost.ts'
-import { CHANNEL, type RoleReply } from './channels.ts'
+import { CHANNEL, type Role, type RoleReply } from './channels.ts'
 import { installMenu } from './menu.ts'
+import { OpenedFiles } from './openedFiles.ts'
+import { QuickCapture } from './quickCapture.ts'
 import { SettingsFile } from './settings.ts'
 import { guardSession, MainWindow } from './window.ts'
 
@@ -29,15 +32,29 @@ if (!app.requestSingleInstanceLock()) {
 		commands: () => settings.get().commands ?? {},
 		onState: (state) => window.send(CHANNEL.agentHost, state),
 	})
-	/** Only the server's own page may ask for these. */
-	const onPage = (channel: string, handle: (...args: unknown[]) => void) =>
-		ipcMain.on(channel, (event: IpcMainEvent, ...args: unknown[]) => {
-			if (window.roleOf(event.sender, event.senderFrame) === 'app') handle(...args)
+	const capture = new QuickCapture({ settings, add: (note) => window.send(CHANNEL.captureNote, note) })
+	const files = new OpenedFiles(
+		() => window.send(CHANNEL.filesWaiting, undefined),
+		(message, detail) => void window.ask((parent) => dialog.showMessageBox(parent, { type: 'warning', message, detail }))
+	)
+
+	const roleOf = ({ sender, senderFrame }: IpcMainEvent | IpcMainInvokeEvent): Role =>
+		capture.owns(sender) ? 'capture' : window.roleOf(sender, senderFrame)
+	/** Each message is answered only for the page it is meant for. */
+	const on = (role: Role, channel: string, handle: (...args: unknown[]) => void) =>
+		ipcMain.on(channel, (event, ...args: unknown[]) => {
+			if (roleOf(event) === role) handle(...args)
 		})
+	const answer = (role: Role, channel: string, handle: (...args: unknown[]) => unknown) =>
+		ipcMain.handle(channel, (event, ...args: unknown[]) => {
+			if (roleOf(event) !== role) throw new Error('Not allowed.')
+			return handle(...args)
+		})
+	const onPage = (channel: string, handle: (...args: unknown[]) => void) => on('app', channel, handle)
 
 	ipcMain.on(CHANNEL.role, (event) => {
 		event.returnValue = {
-			role: window.roleOf(event.sender, event.senderFrame),
+			role: roleOf(event),
 			version: app.getVersion(),
 			fullScreen: window.isFullScreen,
 		} satisfies RoleReply
@@ -62,12 +79,41 @@ if (!app.requestSingleInstanceLock()) {
 			)
 			.then((answer) => answer?.filePaths[0] && setCommand(String(agent), answer.filePaths[0]))
 	})
-	ipcMain.handle(CHANNEL.connectState, (event) => {
-		if (window.roleOf(event.sender, event.senderFrame) !== 'connect') throw new Error('Not allowed.')
-		return window.connectState
+
+	onPage(CHANNEL.captureOpen, () => capture.show())
+	onPage(CHANNEL.captureBoards, (boards) => capture.setBoards(boards as CaptureBoard[]))
+	onPage(CHANNEL.captureAdded, (id, problem) => capture.added(Number(id), problem === null ? null : String(problem)))
+	on('capture', CHANNEL.captureState, () => capture.sendState())
+	on('capture', CHANNEL.captureClose, () => capture.hide())
+	answer('capture', CHANNEL.captureAdd, (board, text) => capture.add(String(board), String(text)))
+
+	answer('app', CHANNEL.filesTake, () => files.take())
+	onPage(CHANNEL.notify, (value) => {
+		if (window.isInFront) return
+		const { title, body } = value as { title: unknown; body: unknown }
+		const notification = new Notification({ title: String(title), body: String(body) })
+		notification.on('click', () => window.show())
+		notification.show()
 	})
-	ipcMain.handle(CHANNEL.connect, (event, address: unknown) => {
-		if (window.roleOf(event.sender, event.senderFrame) !== 'connect') throw new Error('Not allowed.')
+
+	const preferences = (): PreferenceValues => ({
+		captureShortcut: capture.shortcut,
+		captureShortcutWorks: capture.works,
+		openAtLogin: app.getLoginItemSettings().openAtLogin,
+	})
+	answer('app', CHANNEL.preferences, preferences)
+	answer('app', CHANNEL.preferencesSet, (value) => {
+		const { captureShortcut, openAtLogin } = value as Partial<PreferenceValues>
+		if (captureShortcut === null || typeof captureShortcut === 'string') {
+			settings.update({ captureShortcut })
+			capture.register()
+		}
+		if (typeof openAtLogin === 'boolean') app.setLoginItemSettings({ openAtLogin })
+		return preferences()
+	})
+
+	answer('connect', CHANNEL.connectState, () => window.connectState)
+	answer('connect', CHANNEL.connect, (address) => {
 		const before = window.server
 		return window.connect(String(address)).then((problem) => {
 			if (window.server !== before) agentHost.restart()
@@ -75,6 +121,12 @@ if (!app.requestSingleInstanceLock()) {
 		})
 	})
 
+	// Before `ready` too: the Mac may have started the app to open a file.
+	app.on('open-file', (event, path) => {
+		event.preventDefault()
+		files.add(path)
+		if (app.isReady()) window.show()
+	})
 	app.on('second-instance', () => window.show())
 	app.on('activate', () => window.show())
 	app.on('will-quit', () => agentHost.stop())
@@ -88,8 +140,12 @@ if (!app.requestSingleInstanceLock()) {
 			command: (id) => window.command(id),
 			chooseServer: () => window.chooseServer(),
 			showWindow: () => window.show(),
+			quickCapture: () => capture.show(),
 		})
-		window.show()
+		capture.register()
+		// Started by the Mac at login, it waits in the Dock.
+		if (app.getLoginItemSettings().wasOpenedAtLogin) window.prepare()
+		else window.show()
 		agentHost.restart()
 	})
 }

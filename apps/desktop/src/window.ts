@@ -72,6 +72,15 @@ export class MainWindow {
 		return this.window ? open(this.window) : null
 	}
 
+	/** Loads the page without bringing up the window, as at login. */
+	prepare(): void {
+		this.window ??= this.create()
+	}
+
+	get isInFront(): boolean {
+		return this.window?.isFocused() ?? false
+	}
+
 	show(): void {
 		const window = (this.window ??= this.create())
 		if (window.isMinimized()) window.restore()

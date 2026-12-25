@@ -16,8 +16,26 @@ export function Desktop({ go }: SectionProps) {
 					<Keys keys={['⌘W']} /> puts the window away and the app keeps running. The Dock icon brings it back.
 				</p>
 				<p>
+					Every board is kept on the Mac with its files, so all of them open without the internet. A browser
+					keeps only the boards it has opened. Settings → Storage says when the first download is done.
+				</p>
+				<p>
 					Links to other sites open in your browser. Lifeboard → Server Address changes which server it shows.
 				</p>
+			</Section>
+
+			<Section title="From other apps">
+				<p>
+					<Keys keys={['⌃⌥N']} /> opens a small box over whatever you are doing. Write a note, pick a board and
+					press <Keys keys={['↵']} />. The note goes under everything else on that board, which doesn’t have
+					to be open. <Keys keys={['⇧↵']} /> starts a new line and <Keys keys={['Esc']} /> closes the box.
+				</p>
+				<p>
+					Drop pictures, videos or books on Lifeboard’s Dock icon, or choose Lifeboard under Open With in
+					Finder. They go on the board in front, or on a new one if you aren’t on a board.
+				</p>
+				<p>When the agent finishes while you are in another app, a notification says so.</p>
+				<p>Settings → General changes the shortcut, and can open Lifeboard when you log in to your Mac.</p>
 			</Section>
 
 			<Section title="Installing it">

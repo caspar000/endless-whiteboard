@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { getLastBackupAt, getLastServerBackupAt, setLastServerBackupAt } from '../../boards/boardIndex'
+import type { BoardMeta } from '../../boards/boardIndex'
 import { backupFileName, exportBackup, importBackup } from '../../persistence/backup'
 import { getImportProgress, importDetail, importShare, subscribeToImportProgress } from '../../persistence/importProgress'
 import { usePlatform } from '../../platform/PlatformContext'
 import type { StorageEstimate } from '../../platform/PlatformAdapter'
+import { getDownloadProgress, subscribeToDownloadProgress } from '../../server/boardDownloads'
 import { startServerBackupDownload } from '../../server/serverVault'
+import { desktop } from '../../desktop/desktop'
 import type { BoardsApi } from '../useBoards'
 
 const APP_VERSION = __APP_VERSION__
@@ -196,6 +199,8 @@ export function StoragePanel({
 				</div>
 			)}
 
+			{desktop && <KeptBoards boards={serverBoards} />}
+
 			{api.hasServer && (
 				<>
 					<h3>Server vault</h3>
@@ -232,5 +237,33 @@ export function StoragePanel({
 
 			{message && <p className="lb-settings__message">{message}</p>}
 		</section>
+	)
+}
+
+/** The desktop app's own copy of every board (server/boardDownloads.ts), and how far it has got. */
+function KeptBoards({ boards }: { boards: readonly BoardMeta[] }) {
+	const progress = useSyncExternalStore(subscribeToDownloadProgress, getDownloadProgress)
+	if (!progress.kept) return null
+	const { running, failed } = progress
+	const total = boards.length
+	// One still waiting to upload is only here.
+	const kept = boards.filter(({ id, waiting }) => waiting || progress.kept?.has(id)).length
+	const complete = kept === total
+	return (
+		<>
+			<h3>Boards on this Mac</h3>
+			<p role="status">
+				{complete
+					? 'Every board is on this Mac with its files, and opens without the internet.'
+					: `${kept} of ${total} boards are on this Mac with their files, and open without the internet.`}
+				{!complete && running && ' The rest are downloading.'}
+				{!running && failed && ' Something didn’t download. The app tries again every few minutes.'}
+			</p>
+			{!complete && (
+				<div className="lb-progress" aria-hidden="true">
+					<div className="lb-progress__bar" style={{ width: `${Math.round((kept / total) * 100)}%` }} />
+				</div>
+			)}
+		</>
 	)
 }

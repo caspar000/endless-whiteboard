@@ -7,6 +7,7 @@ import {
 	type OperationResult,
 } from '@lifeboard/node-kit'
 import type { Editor } from '@lifeboard/canvas'
+import { announceTurn } from '../desktop/announceTurn'
 import { setAgents } from './agents'
 import {
 	applyChatEvent,
@@ -128,6 +129,7 @@ export async function handleServerMessage(raw: unknown, deps: BridgeDeps): Promi
 			return
 		case 'chat':
 			applyChatEvent(message.event)
+			if (message.event.kind === 'done') announceTurn()
 			return
 		case 'chats.list':
 			// A host that has just been started doesn't know which conversation is on screen.

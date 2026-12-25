@@ -13,6 +13,22 @@ import { fileURLToPath } from 'node:url'
 import { packager } from '@electron/packager'
 
 const BUNDLE_ID = 'net.darkroomlab.lifeboard'
+/**
+ * What Lifeboard is offered for under Open With, and takes on its Dock icon: what a board does something
+ * with. `Alternate` keeps it from becoming the app that opens them.
+ */
+const documentTypes = [
+	['Picture', ['jpg', 'jpeg', 'png', 'gif', 'svg']],
+	['Video', ['mp4', 'mov']],
+	['Book', ['pdf', 'epub', 'mobi', 'azw3', 'azw', 'fb2', 'fbz', 'cbz', 'cbr']],
+	['Syllabus', ['yaml', 'yml']],
+].map(([name, extensions]) => ({
+	CFBundleTypeName: name,
+	CFBundleTypeExtensions: extensions,
+	CFBundleTypeRole: 'Viewer',
+	LSHandlerRank: 'Alternate',
+}))
+
 const here = (path) => fileURLToPath(new URL(path, import.meta.url))
 const run = (command, args) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
 
@@ -38,6 +54,7 @@ try {
 		appVersion: version,
 		icon: here('../icon.icns'),
 		darwinDarkModeSupport: true,
+		extendInfo: { CFBundleDocumentTypes: documentTypes },
 		asar: true,
 		prune: false,
 		quiet: true,

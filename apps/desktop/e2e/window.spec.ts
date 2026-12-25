@@ -11,6 +11,7 @@ test('logs in, keeps the login, and runs the menu’s commands', async () => {
 	await chooseMenu(first.app, 'File', 'New Tab')
 	await expect(tabs).toHaveCount(3)
 	await chooseMenu(first.app, 'File', 'Close Tab')
+	await expect(tabs).toHaveCount(2)
 	await chooseMenu(first.app, 'File', 'Close Tab')
 	await expect(tabs).toHaveCount(1)
 	// Nothing left to close but the window, which the app outlives.

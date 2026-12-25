@@ -122,6 +122,14 @@ export function registerBoardKindCommands(): void {
 }
 
 registerCommand({
+	id: 'capture.open',
+	title: 'Quick capture…',
+	group: BOARDS_GROUP,
+	when: () => !!desktop?.capture,
+	run: () => desktop?.capture?.open(),
+})
+
+registerCommand({
 	id: 'board.share',
 	title: 'Share this board…',
 	group: BOARDS_GROUP,

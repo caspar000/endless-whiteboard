@@ -13,6 +13,7 @@ import {
 } from '../boards/serverBoards'
 import type { KvStore, PlatformAdapter } from '../platform/PlatformAdapter'
 import { forgetCurrentAccount } from './accounts'
+import { forgetDownloads } from './boardDownloads'
 import { uploadClosedBoards } from './boardUploads'
 
 /** How long logging out waits for what is still on its way to the server. */
@@ -53,6 +54,7 @@ export async function logOut(kv: KvStore): Promise<void> {
 		forgetCollections()
 		forgetJournal()
 		forgetUnsentSettings()
+		await forgetDownloads(kv)
 		const others = new Set(othersWaitingBoards())
 		for (const room of await listSyncCacheRooms()) if (!others.has(room)) await clearSyncCache(room)
 		await forgetServerBoards(kv)

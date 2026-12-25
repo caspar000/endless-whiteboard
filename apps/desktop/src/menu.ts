@@ -5,6 +5,7 @@ export interface MenuActions {
 	command(id: string): void
 	chooseServer(): void
 	showWindow(): void
+	quickCapture(): void
 }
 
 /**
@@ -40,6 +41,7 @@ export function menuTemplate(actions: MenuActions): MenuItemConstructorOptions[]
 			submenu: [
 				command('New Board', 'board.new', 'Cmd+N'),
 				command('New Tab', 'tab.new', 'Cmd+T'),
+				{ label: 'Quick Capture…', click: actions.quickCapture },
 				{ type: 'separator' },
 				command('Close Tab', 'tab.close', 'Cmd+W'),
 			],

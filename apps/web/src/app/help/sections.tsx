@@ -21,6 +21,7 @@ import {
 	CalendarDays,
 	LayoutDashboard,
 	Dumbbell,
+	Library as LibraryIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { SectionProps } from './kit'
@@ -32,6 +33,7 @@ import { Dice } from './sections/Dice'
 import { Embeds } from './sections/Embeds'
 import { Feeds } from './sections/Feeds'
 import { Notes } from './sections/Notes'
+import { Library } from './sections/Library'
 import { Overview } from './sections/Overview'
 import { Phone } from './sections/Phone'
 import { Practice } from './sections/Practice'
@@ -219,6 +221,15 @@ export const HELP_SECTIONS: HelpSection[] = [
 		group: 'Extensions',
 		icon: <Dumbbell size={15} />,
 		Component: Practice,
+	},
+	{
+		id: 'library',
+		label: 'Library',
+		title: 'Books, videos and articles, open where a skill is taught',
+		lede: 'Keep what you learn from in one place, and open each source at the pages or seconds that teach a skill.',
+		group: 'Extensions',
+		icon: <LibraryIcon size={15} />,
+		Component: Library,
 	},
 	{
 		id: 'zettelkasten',

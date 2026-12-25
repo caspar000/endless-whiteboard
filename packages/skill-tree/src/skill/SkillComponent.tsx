@@ -6,6 +6,7 @@ import { conditionFraction, TIER_AT, TIERS, type NodeStatus } from '../requireme
 import { treeStatus } from '../tree/status'
 import { branchProgress, inFinishedBranch } from '../tree/branch'
 import { formatFill, nodeFill, type NodeFill } from '../tree/fill'
+import { getLit } from '../lit'
 import { isDraftNode } from '../treeDefs'
 import { SkillEditor } from './SkillEditor'
 
@@ -42,10 +43,11 @@ function SkillComponentImpl({ shape, isEditing, editor }: NodeComponentProps<Ski
 	const standing = mastery ? null : (status?.standing ?? null)
 	// In quarters, so a node is drawn again when it has faded enough to see and not every day.
 	const faded = standing && state === 'unlocked' ? Math.round((1 - standing.fresh) * 4) : 0
+	const aside = useValue('lifeboard:skill-aside', () => getLit()?.nodeIds.has(shape.props.nodeId) === false, [shape.props.nodeId])
 	const picture = useAssetUrl(shape.props.picture ?? '')
 
 	const body = (
-		<div className={`lb-skillnode lb-skillnode--${state}${done ? ' lb-skillnode--done' : ''} lb-skillnode--${shape.props.kind}${tier && !standing ? ` lb-skillnode--tier${tier}` : ''}${standing?.level ? ` lb-skillnode--level${standing.level}` : ''}${faded ? ` lb-skillnode--faded${faded}` : ''}${draftClass(shape as never) || (draft ? ' lb-draft' : '')}`}>
+		<div className={`lb-skillnode lb-skillnode--${state}${done ? ' lb-skillnode--done' : ''} lb-skillnode--${shape.props.kind}${tier && !standing ? ` lb-skillnode--tier${tier}` : ''}${standing?.level ? ` lb-skillnode--level${standing.level}` : ''}${faded ? ` lb-skillnode--faded${faded}` : ''}${aside ? ' lb-skillnode--aside' : ''}${draftClass(shape as never) || (draft ? ' lb-draft' : '')}`}>
 			<svg className="lb-skillnode__ring" viewBox="0 0 100 100" aria-hidden>
 				<circle className="lb-skillnode__track" cx="50" cy="50" r="44" />
 				{/* Not drawn at nothing: its round cap would still leave a dot at the top. */}

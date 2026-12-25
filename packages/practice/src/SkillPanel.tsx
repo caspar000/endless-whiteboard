@@ -1,6 +1,6 @@
 import { useValue, type Editor } from '@lifeboard/canvas'
 import { getAssetBridge, getBoardBridge, ImageLightbox, useAssetUrl, type ExtensionWindowProps } from '@lifeboard/node-kit'
-import { getTreeDef, setTicked } from '@lifeboard/skill-tree'
+import { getTreeDef, setTicked, skillParts } from '@lifeboard/skill-tree'
 import { Check, ImagePlus, Map as MapIcon, Pencil, Play, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { dayOf, daysBetween, sayAgo, sayDay, sayIn, sayOn } from './days'
@@ -29,12 +29,19 @@ export function SkillPanel({ nodeId }: { nodeId: string }) {
 			{practised && skill.type === 'tier' && <TierTest nodeId={nodeId} />}
 			{practised && skill.type !== 'physical' && <ByHand nodeId={nodeId} type={skill.type} />}
 			<Test nodeId={nodeId} type={skill.type} />
+			<Parts nodeId={nodeId} />
 			{skill.type === 'physical' && <DrillPart nodeId={nodeId} practised={practised} />}
 			{practised && skill.type !== 'tier' && <Options nodeId={nodeId} type={skill.type} />}
 			<Notes nodeId={nodeId} />
 			<InTree nodeId={nodeId} />
 		</div>
 	)
+}
+
+/** What other extensions know of this skill: where to learn it, its flashcards. */
+function Parts({ nodeId }: { nodeId: string }) {
+	const parts = useValue('lifeboard:skill-parts', skillParts, [])
+	return parts.map(({ id, Component }) => <Component key={id} nodeId={nodeId} />)
 }
 
 function Head({ nodeId }: { nodeId: string }) {

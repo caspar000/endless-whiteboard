@@ -166,6 +166,14 @@ that needs other skills is a tier test: three of them at random, each cold (`pla
 Reviews are put together only when someone opens the Review window, the most faded skills first. A running session is kept in the browser's local storage, so a reload finds
 it paused. The rest is in the stores named `ext.practice.*`, which the server syncs without knowing them.
 
+**Library** (`packages/library`) — what you learn from, as a page (`#/library`, `source/<id>`), a window a
+source opens in, and a part of every skill's window (`registerSkillPart` in `@lifeboard/skill-tree`). A
+place is a stored link or a citation. `places.ts` reads citations from the titles and addresses of syllabus
+items each time and stores none of them, so a renamed item follows. `citations.ts` has what counts as one.
+Printed pages become file pages through the source's `offset`. PDFs open in `BookPane`, the book reader
+without its board, held to the cited pages. Articles are saved as a list of text blocks, never as HTML.
+"Show its skills on the tree" sets `lightNodes` in `@lifeboard/skill-tree`.
+
 **Journal** (`packages/journal`) — an extension with a page of its own (`Extension.pages`: a route, a
 sidebar row and a tab), switched off in Settings → Extensions like the others, which hides its sidebar
 row and commands and keeps its data. It has no node types, so the app registers it rather than
@@ -250,6 +258,7 @@ and the user can toggle in **Settings → Extensions**:
 | **Ranking Tiers** (`@lifeboard/ranking-tiers`) | `node.ranking` | The items of any source sorted into tiers you name ("Heavy rotation" to "Rarely" by default, each with a colour and an icon; Settings changes what new cards start with). What you stamped on a randomizer (Liked, Unsure, Disliked) and haven't put in a tier waits in a rank queue, newest first, with a switch per stamp for what it shows (`splitUnranked`); the never stamped wait in a rail on the left, searchable. A cover keeps its stamp wherever it moves; one nobody stamped is stamped Liked when first ranked, which the other extensions hear (`itemRanked`). Each tier takes a background, a border and an icon from its ⋯ menu (`tierLook.tsx`). The card draws as banded rows of same-size covers that wrap, or as a bookcase (`ShelfView.tsx`, DARK-14 design 1A): a shelf a tier with a brass nameplate, the queue as a record crate on top, a full shelf folding into a "+N" stack. Covers dragged or moved with the arrow keys. Any one tier is offered to the board's randomizers; with weighted shuffle on, each tier has a weight (a die, 1 to 5), its odds and a bar of its share, and the whole ranking is offered too, its entries carrying those weights. Rankings are vault data (`rankings`), each a board's (`boardId`, claimed by the board showing it when it opens); the card holds only its ranking's id. Each ranking chooses its covers' shape and stamp badges. | — |
 | **Journal** (`packages/journal`) | — | A notebook beside the boards (sidebar → Journal): quests and errands, two pages a day, weekly and monthly reviews, and your life in weeks, with paper to write on, draw on and tape pictures to. Its Settings page holds the areas you rotate through, the week cycles made of them, the numbers you track and the review day. | — |
 | **Practice** (`@lifeboard/practice`) | — | The skills on your trees as things to do (sidebar → Practice): cold tests, passes, timed sessions and routines, free practice, one log you can correct, and a window per skill with its test, drill, notes and recordings. It never reminds you and never says something is due. Its Settings page holds the trees you practise and how passes count. | — |
+| **Library** (`@lifeboard/library`) | — | Books, videos, saved articles and paper books (sidebar → Library). Each opens at the pages or seconds that teach a skill, by your links and by what your syllabi already cite. | — |
 | **Backlog** (`@lifeboard/backlog`) | `node.backlog` | Media you mean to get to, from anywhere: typed, a cover dragged from another card (the kit's `setDraggedItem`), or a whole source kept as one collection, a square stack the size of an album, listing what the source holds now. A syllabus track's card dropped on it adds its track (`ItemSource.fromShape`, the node's `drop` spec) and goes back where it was. A backlog set to Music or Film (`media`) searches online from its + (`lookup.ts`, through `NetworkBridge`, no API keys): albums in iTunes and MusicBrainz, which answer a browser themselves, and Deezer through the server's text proxy; films in Wikidata (its search matches a title in any language) with the poster from the film's Wikipedia article. MusicBrainz turns away about half its callers when busy, so it is tried up to four times, a second apart, and results show as each service answers. Each backlog is a source itself, collections opened out. Vault data (`backlogs`), each a board's (DARK-14): only cards on its board are offered it. | — |
 
 Turning an extension off removes its tools, menu entries and shortcuts; **its shapes stay on your
@@ -320,6 +329,7 @@ packages/feeds/           @lifeboard/feeds — YouTube and RSS feeds in a card, 
   src/three/               the roll: solids, physics, keyframes, the scene. Loaded on first throw only
 packages/journal/         @lifeboard/journal — the notebook: quests.ts and model.ts are the data and its rules, the rest the screens
 packages/practice/        @lifeboard/practice — rules.ts works out every skill from the log, plan.ts plans a session, session.ts runs one, the rest the screens
+packages/library/         @lifeboard/library — places.ts finds where each skill is taught, add.ts takes in files, videos and articles, the rest the screens
 packages/randomizer/      @lifeboard/randomizer — the randomizer card: lists, the split-flap shuffle and its sounds, stamps
 packages/ranking-tiers/   @lifeboard/ranking-tiers — tiers for any source's items, weighted for a randomizer if you want
 packages/backlog/         @lifeboard/backlog — one card gathering media from any source, and a source itself

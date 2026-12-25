@@ -17267,6 +17267,27 @@ button.lb-props__eye:hover {
 	font-family: var(--lb-font);
 	color: var(--lb-text);
 }
+/* Not one of the skills picked out (skill-tree/lit.ts). */
+.lb-skillnode--aside {
+	opacity: 0.18;
+}
+.lb-lit {
+	position: absolute;
+	top: calc(var(--fl-card-top, 56px) + 8px);
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 4px 4px 14px;
+	border-radius: 999px;
+	background: var(--lb-surface);
+	box-shadow: var(--fl-ring), var(--fl-shadow-sm);
+	font: 13px var(--lb-font);
+	color: var(--lb-text);
+	pointer-events: all;
+	z-index: 300;
+}
 .lb-skillnode__ring {
 	position: absolute;
 	inset: 0;

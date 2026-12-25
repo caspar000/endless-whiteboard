@@ -40,6 +40,8 @@ export {
 	type TreeSource,
 	type NodeStanding,
 } from './sources'
+export { registerSkillPart, skillParts, type SkillPart } from './skillParts'
+export { getLit, lightNodes, putOut, type Lit } from './lit'
 export { asksForTick, evaluateTree, masteryOf, opensNext, parseRequirements, type Condition, type NodeStatus, type TreeNode } from './requirements'
 export { prerequisitesOf } from './tree/prerequisites'
 export { parentsOf, reachFrom, treeGraph, type TreeGraph } from './views'

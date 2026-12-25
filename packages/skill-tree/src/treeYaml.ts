@@ -113,7 +113,7 @@ export function parseTrees(raw: Raw, goal: string, errors: string[]): DocTree[] 
  */
 function kindOf(kind: string, nodeId: string): string {
 	if (kind === MASTERY) return nodeId === MASTERY_NODE ? MASTERY : 'skill'
-	return ['root', 'skill', 'method', 'keystone', 'pillar'].includes(kind) ? kind : 'skill'
+	return ['root', 'skill', 'theory', 'method', 'keystone', 'pillar'].includes(kind) ? kind : 'skill'
 }
 
 /** Requirements written as YAML, with node ids and every kind's own ids qualified, back to stored YAML. */

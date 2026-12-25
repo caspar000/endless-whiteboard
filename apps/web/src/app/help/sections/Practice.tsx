@@ -57,6 +57,32 @@ export function Practice({ go }: SectionProps) {
 				</p>
 			</Section>
 
+			<Section title="Fading and reviews">
+				<p>
+					A skill you leave alone pales on its tree and in every list. It never locks again. The more passes it
+					has, the more slowly it fades, and practising a mastered skill also freshens the ones it builds on.
+				</p>
+				<p>
+					<strong>Review</strong> (⌘K → <em>Review what has faded</em>) puts together 10, 20 or 40 minutes of
+					unlocked skills, the most faded first. Pick physical skills, theory or both, swap any of them, and
+					start. A physical skill gets a cold test. Theory is said from memory, and you mark whether you knew
+					it. Reviews only happen when you open one.
+				</p>
+				<p>
+					Going away? Turn on <em>On holiday</em> in{' '}
+					<strong>Settings → Extensions → Practice</strong> (⌘K → <em>Start a holiday from practice</em>) and
+					nothing fades until you are back. A holiday you forgot to write down can be added afterwards.
+				</p>
+			</Section>
+
+			<Section title="Tier tests">
+				<p>
+					A <strong>keystone</strong> node that needs other skills ends a tier. Its test picks three of those
+					skills at random, and each takes nine clean of ten, cold. Passing it opens what comes after. You can
+					take it before the tier is done, to test out of all of it, or mark the keystone done yourself.
+				</p>
+			</Section>
+
 			<Section title="A skill">
 				<p>
 					Select a skill on a board and press <strong>Open skill</strong>, or use ⌘K →{' '}

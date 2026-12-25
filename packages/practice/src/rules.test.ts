@@ -74,4 +74,28 @@ describe('the practice log', () => {
 	it('opens a skill ticked by hand', () => {
 		expect(readLog([], { rules, ticked: { a: '2026-01-01' } }).get('a')).toMatchObject({ open: true, passes: 0 })
 	})
+
+	it('counts a day in two holidays once', () => {
+		const skill = of([cold('2026-01-01', 9)])
+		const pauses = [{ from: '2026-01-01', to: '2026-01-08' }, { from: '2026-01-05', to: '2026-01-15' }]
+		expect(freshnessOn(skill, '2026-01-29', rules, pauses)).toBeCloseTo(0.5)
+	})
+
+	it('passes a tier when every skill it picked is clean and was cold', () => {
+		const picks = ['a', 'b', 'c']
+		const test = (day: string, ...clean: number[]) =>
+			entry(day, ...picks.map((nodeId, i) => ({ nodeId, tries: ten(clean[i]!) })), { nodeId: 'tier', kind: 'tier' as const, skills: picks })
+		expect(of([test('2026-01-01', 9, 8, 10)], 'tier')).toMatchObject({ open: false, results: [{ tries: '101', result: 'shaky' }] })
+		expect(of([test('2026-01-01', 9, 9, 10)], 'tier')).toMatchObject({ open: true, through: true, passes: 0 })
+		// Tested already that day, so not cold.
+		expect(of([cold('2026-01-01', 10), test('2026-01-01', 10, 10, 10)], 'tier').open).toBe(false)
+	})
+
+	it('fades something known more slowly each time it is recalled', () => {
+		const recall = (day: string, how: 'fine' | 'shaky' = 'fine') => entry(day, { kind: 'recall', how })
+		const twice = of([recall('2026-01-01'), recall('2026-02-01'), recall('2026-02-01')])
+		expect(twice.recalled).toBe(2)
+		const often = of(['2026-01-01', '2026-02-01', '2026-03-01', '2026-04-01', '2026-05-01'].map((d) => recall(d)))
+		expect(freshnessOn(often, '2026-05-29', rules)).toBeGreaterThan(freshnessOn(twice, '2026-03-01', rules))
+	})
 })

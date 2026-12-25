@@ -3,7 +3,8 @@ import { asksForTick } from '@lifeboard/skill-tree'
 import { Dumbbell } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { startFree, FREE_WINDOW, freeMayClose } from './free'
-import { finish, getSession, leaveSession, openSkill, SESSION_WINDOW, SKILL_WINDOW } from './session'
+import { endPause, pauseNow, startPause } from './pauses'
+import { finish, getSession, leaveSession, openSkill, REVIEW_WINDOW, SESSION_WINDOW, SKILL_WINDOW } from './session'
 import { fields, nodeName, practisedSkills } from './skills'
 import { practiceFields, practiceLog, practiceNotes, practicePauses, practiceRoutines, practiceSettings, practiceSkills } from './store'
 
@@ -49,9 +50,12 @@ const commands: Command[] = [
 	{ id: 'view.practice-log', title: 'Open the practice log', group: 'Navigate', run: () => go('log') },
 	{ id: 'view.practice-skills', title: 'Open the skills you practise', group: 'Navigate', run: () => go('skills') },
 	{ id: 'practice.session', title: 'Practise', group: 'Practice', when: practises, run: () => openWindow(SESSION_WINDOW) },
+	{ id: 'practice.review', title: 'Review what has faded', group: 'Practice', when: practises, run: () => openWindow(REVIEW_WINDOW) },
 	{ id: 'practice.free', title: 'Start free practice', group: 'Practice', when: practises, run: startFree },
 	{ id: 'practice.add', title: 'Add practice to the log', group: 'Practice', when: practises, run: () => go('log/add') },
 	commandFromOperation(openOperation, { group: 'Practice', when: practises }),
+	{ id: 'practice.pause', title: 'Start a holiday from practice', group: 'Practice', when: () => practises() && !pauseNow(), run: startPause },
+	{ id: 'practice.unpause', title: 'End the holiday from practice', group: 'Practice', when: () => practises() && !!pauseNow(), run: endPause },
 	{
 		id: 'practice.settings',
 		title: 'Change how passes count',
@@ -66,6 +70,7 @@ const commands: Command[] = [
 const Page = lazy(() => import('./PracticePage'))
 const SkillWindow = lazy(() => import('./SkillPanel'))
 const SessionWindow = lazy(() => import('./SessionWindow'))
+const ReviewWindow = lazy(() => import('./ReviewWindow'))
 const FreeWindow = lazy(() => import('./FreeWindow'))
 const Settings = lazy(() => import('./PracticeSettings'))
 const SessionBar = lazy(() => import('./SessionWindow').then((m) => ({ default: m.SessionBar })))
@@ -94,6 +99,7 @@ export const practiceExtension: Extension = {
 	stores: [practiceLog, practiceSkills, practiceNotes, practiceRoutines, practiceFields, practiceSettings, practicePauses],
 	windows: [
 		{ id: SKILL_WINDOW, title: ({ nodeId }) => nodeName(nodeId ?? ''), size: 'side', Component: SkillWindow },
+		{ id: REVIEW_WINDOW, title: () => 'Review', size: 'wide', Component: ReviewWindow },
 		{
 			id: SESSION_WINDOW,
 			title: () => (getSession()?.done ? 'Session' : getSession() ? 'Practising' : 'Practise'),

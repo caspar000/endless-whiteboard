@@ -1,5 +1,5 @@
-import { drillOf, freshOf, practisedSkills, skillState, waitOf } from './skills'
-import { skillNotes, skillsIn, type Step } from './store'
+import { drillOf, freshOf, practisedSkills, recordOf, skillInfo, skillState, tierSkills, today, waitOf } from './skills'
+import { skillNotes, skillsIn, type SkillType, type Step } from './store'
 
 /** What the planner knows of a skill. Pure below this, so the plan can be tested without a tree. */
 export interface PlanSkill {
@@ -53,9 +53,11 @@ export function planSession(minutes: number, { working, open, next }: PlanInput)
 	return steps
 }
 
+const isOpen = (nodeId: string): boolean => ['unlocked', 'solid', 'mastered'].includes(skillState(nodeId))
+
 const planSkill = (nodeId: string): PlanSkill => ({
 	nodeId,
-	open: ['unlocked', 'solid', 'mastered'].includes(skillState(nodeId)),
+	open: isOpen(nodeId),
 	ready: waitOf(nodeId) === 0,
 	fresh: freshOf(nodeId),
 	more: skillNotes(nodeId).more,
@@ -90,3 +92,44 @@ export function planSkillSession(nodeId: string): Step[] {
 }
 
 export const coldStep = (nodeId: string, testOut = false): Step => ({ kind: testOut ? 'testout' : 'cold', nodeId, minutes: COLD, text: '' })
+
+/* ------------------------------------------------------------------------------------------- reviews */
+
+export const REVIEW_LENGTHS = { 10: 3, 20: 6, 40: 12 } as const
+export type ReviewLength = keyof typeof REVIEW_LENGTHS
+export type ReviewKind = Extract<SkillType, 'physical' | 'theory'> | 'both'
+
+/** What could be reviewed in a field, the most faded first. Only skills that are yours, and never one you perform. */
+export const reviewable = (field: string, kind: ReviewKind): string[] =>
+	[...practisedSkills().values()]
+		.filter((s) => s.field === field && (kind === 'both' ? s.type === 'physical' || s.type === 'theory' : s.type === kind) && isOpen(s.nodeId))
+		.map((s) => planSkill(s.nodeId))
+		.sort(byFaded)
+		.map((s) => s.nodeId)
+
+const testedToday = (nodeId: string): boolean => recordOf(nodeId)?.lastCold === today()
+
+/** A review of these skills: something known is said from memory, something done is done cold while it still can be today. */
+export const planReview = (nodeIds: readonly string[], minutes: number): Step[] =>
+	nodeIds.map((nodeId) => ({
+		kind: skillInfo(nodeId)?.type === 'theory' ? 'recall' : testedToday(nodeId) ? 'refresh' : 'cold',
+		nodeId,
+		minutes: Math.max(1, Math.round(minutes / nodeIds.length)),
+		text: '',
+	}))
+
+/* ---------------------------------------------------------------------------------------- tier tests */
+
+/** How many of a tier's skills its test picks. */
+export const TIER_PICKS = 3
+
+/** The cold tests of a tier test, on skills picked at random. Null when too few are still cold today. */
+export function planTierTest(nodeId: string, random: () => number = Math.random): Step[] | null {
+	const all = tierSkills(nodeId)
+	const cold = all.filter((id) => !testedToday(id))
+	const need = Math.min(TIER_PICKS, all.length)
+	if (!need || cold.length < need) return null
+	const picked: string[] = []
+	while (picked.length < need) picked.push(...cold.splice(Math.floor(random() * cold.length), 1))
+	return picked.map((id) => coldStep(id, skillState(id) === 'locked'))
+}

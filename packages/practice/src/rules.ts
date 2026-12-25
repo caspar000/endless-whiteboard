@@ -31,6 +31,10 @@ export type ItemKind =
 	| 'testout'
 	/** Its drill, on a timer. */
 	| 'work'
+	/** Something known rather than done, said from memory. */
+	| 'recall'
+	/** The test that ends a tier: the cold tests beside it in the entry, on the skills it names. */
+	| 'tier'
 	/** Played or done without a plan. */
 	| 'free'
 
@@ -41,8 +45,10 @@ export interface LogItem {
 	kind: ItemKind
 	/** Each try of a cold test in order, `1` clean and `0` not. */
 	tries?: string
-	/** How free practice went. */
+	/** How free practice or a recall went. */
 	how?: 'fine' | 'shaky'
+	/** The skills a tier test picked. */
+	skills?: string[]
 }
 
 export interface LogEntry {
@@ -92,11 +98,13 @@ export interface SkillRecord {
 	lastPass: Day | ''
 	/** The last day a cold test was taken. */
 	lastCold: Day | ''
-	/** Newest first. */
+	/** Days it was recalled on, for something known rather than done. */
+	recalled: number
+	/** Newest first. A tier test's tries are its skills, one each. */
 	results: Result[]
 }
 
-const NEW: SkillRecord = { passes: 0, open: false, through: false, freshness: 0, freshOn: '', lastDay: '', lastPass: '', lastCold: '', results: [] }
+const NEW: SkillRecord = { passes: 0, open: false, through: false, freshness: 0, freshOn: '', lastDay: '', lastPass: '', lastCold: '', recalled: 0, results: [] }
 
 /** The days a pass waits, after this many passes. */
 export const gapAfter = (passes: number, rules: Rules): number => (passes < 1 ? 0 : (rules.gaps[Math.min(passes, rules.gaps.length) - 1] ?? 0))
@@ -115,15 +123,18 @@ export interface Pause {
 	to: Day | ''
 }
 
-/** The days between two days that fall in a pause. */
+/** The days between two days that fall in a pause, a day in two of them counted once. */
 function pausedDays(from: Day, to: Day, pauses: readonly Pause[]): number {
 	let days = 0
-	for (const pause of pauses) {
-		const start = pause.from > from ? pause.from : from
+	let upTo = from
+	for (const pause of [...pauses].sort((a, b) => (a.from < b.from ? -1 : 1))) {
+		const start = pause.from > upTo ? pause.from : upTo
 		const end = pause.to && pause.to < to ? pause.to : to
-		if (end > start) days += daysBetween(start, end)
+		if (end <= start) continue
+		days += daysBetween(start, end)
+		upTo = end
 	}
-	return Math.min(days, Math.max(0, daysBetween(from, to)))
+	return days
 }
 
 /** Slower to fade the more it has been passed: half is gone after twice the gap its next pass waits, two weeks at least. */
@@ -132,7 +143,7 @@ const halfLife = (passes: number, rules: Rules): number => Math.max(14, 2 * gapA
 export function freshnessOn(record: SkillRecord, day: Day, rules: Rules, pauses: readonly Pause[] = []): number {
 	if (!record.freshOn) return 0
 	const days = Math.max(0, daysBetween(record.freshOn, day) - pausedDays(record.freshOn, day, pauses))
-	return record.freshness * 0.5 ** (days / halfLife(record.passes, rules))
+	return record.freshness * 0.5 ** (days / halfLife(Math.max(record.passes, record.recalled), rules))
 }
 
 /** How much practising a mastered skill freshens what it builds on. */
@@ -172,7 +183,10 @@ export function readLog(entries: readonly LogEntry[], { rules, pauses = [], pare
 	}
 
 	for (const entry of [...entries].sort(inOrder)) {
+		/** The skills with a clean cold test in this entry, for a tier test beside them. */
+		const clear = new Set<string>()
 		for (const item of entry.items) {
+			if (item.kind === 'tier') continue
 			const record = of(item.nodeId)
 			if (item.kind === 'cold' || item.kind === 'testout') {
 				const tries = item.tries ?? ''
@@ -197,8 +211,12 @@ export function readLog(entries: readonly LogEntry[], { rules, pauses = [], pare
 					if (result === 'lost' && !testOut && record.passes) record.passes--
 					freshen(record, entry.day, (now) => Math.max(now, 0.75))
 				}
+				if (result !== 'again' && clean >= rules.clean) clear.add(item.nodeId)
 				record.lastCold = entry.day
 				record.results.unshift({ entryId: entry.id, day: entry.day, tries, clean, result, testOut })
+			} else if (item.kind === 'recall') {
+				if (item.how !== 'shaky' && record.lastDay !== entry.day) record.recalled++
+				freshen(record, entry.day, (now) => (item.how === 'shaky' ? now + 0.15 : 1))
 			} else {
 				const by = item.kind === 'work' ? 0.25 : item.how === 'shaky' ? 0.15 : 0.35
 				freshen(record, entry.day, (now) => now + by)
@@ -210,6 +228,19 @@ export function readLog(entries: readonly LogEntry[], { rules, pauses = [], pare
 					if (above?.open) freshen(above, entry.day, (now) => now + PARENT_SHARE)
 				}
 			}
+		}
+		for (const item of entry.items) {
+			if (item.kind !== 'tier' || !item.skills?.length) continue
+			const record = of(item.nodeId)
+			const tries = item.skills.map((id) => (clear.has(id) ? '1' : '0')).join('')
+			const passed = !tries.includes('0')
+			if (passed) {
+				record.open = true
+				record.through = true
+				freshen(record, entry.day, () => 1)
+			}
+			record.lastDay = entry.day
+			record.results.unshift({ entryId: entry.id, day: entry.day, tries, clean: cleanIn(tries), result: passed ? 'pass' : 'shaky', testOut: false })
 		}
 	}
 	return out
@@ -255,3 +286,6 @@ export function sayResult(result: Pick<Result, 'result' | 'clean' | 'tries' | 't
 	}[result.result]
 	return `${score}, ${what}`
 }
+
+/** A tier test's result: how many of its skills held. */
+export const sayTier = ({ clean, tries, result }: Pick<Result, 'result' | 'clean' | 'tries'>): string => `${clean} of ${tries.length} skills held${result === 'pass' ? ', passed' : ''}`

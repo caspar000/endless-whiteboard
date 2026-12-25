@@ -3,12 +3,12 @@ import { getAssetBridge, getBoardBridge, ImageLightbox, useAssetUrl, type Extens
 import { getTreeDef, setTicked } from '@lifeboard/skill-tree'
 import { Check, ImagePlus, Map as MapIcon, Pencil, Play, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { dayOf, daysBetween, sayAgo, sayDay, sayIn } from './days'
-import { coldStep, planSkillSession } from './plan'
-import { sayResult } from './rules'
-import { openSkill, startSession } from './session'
+import { dayOf, daysBetween, sayAgo, sayDay, sayIn, sayOn } from './days'
+import { coldStep, planSkillSession, planTierTest, TIER_PICKS } from './plan'
+import { sayResult, sayTier } from './rules'
+import { startSession } from './session'
 import { Choice, IconButton, SkillMark, SkillRow } from './parts'
-import { areaOf, around, drillOf, missingFor, nodeName, PLAIN_DRILL, practisedSkills, recordOf, skillInfo, skillLabel, skillState, testOf, today, treesToPractise, waitOf } from './skills'
+import { areaOf, around, drillOf, missingFor, nodeName, PLAIN_DRILL, practisedSkills, recordOf, skillInfo, skillLabel, skillState, testOf, tierSkills, today, treesToPractise, waitOf, type SkillInfo } from './skills'
 import { editSkill, newRecordId, notesOf, practiceFields, practiceNotes, putInList, settings, skillNotes, type NoteFile, type PracticeNote, type SkillType, type WrittenBy } from './store'
 import './practice.css'
 
@@ -25,10 +25,12 @@ export function SkillPanel({ nodeId }: { nodeId: string }) {
 		<div className="lb-prac lb-prac-skill">
 			<Head nodeId={nodeId} />
 			{!practised && <NotPractised nodeId={nodeId} />}
-			{practised && (skill.type === 'physical' ? <Passes nodeId={nodeId} /> : <ByHand nodeId={nodeId} type={skill.type} />)}
+			{practised && skill.type === 'physical' && <Passes nodeId={nodeId} />}
+			{practised && skill.type === 'tier' && <TierTest nodeId={nodeId} />}
+			{practised && skill.type !== 'physical' && <ByHand nodeId={nodeId} type={skill.type} />}
 			<Test nodeId={nodeId} type={skill.type} />
 			{skill.type === 'physical' && <DrillPart nodeId={nodeId} practised={practised} />}
-			{practised && <Options nodeId={nodeId} type={skill.type} />}
+			{practised && skill.type !== 'tier' && <Options nodeId={nodeId} type={skill.type} />}
 			<Notes nodeId={nodeId} />
 			<InTree nodeId={nodeId} />
 		</div>
@@ -122,7 +124,7 @@ function NotPractised({ nodeId }: { nodeId: string }) {
 /* ------------------------------------------------------------------------------- passes, for physical */
 
 function Passes({ nodeId }: { nodeId: string }) {
-	const { state, passes, wait, missing, rules, results } = useValue(
+	const { state, passes, wait, missing, rules, results, refreshes } = useValue(
 		'lifeboard:practice-passes',
 		() => ({
 			state: skillState(nodeId),
@@ -131,6 +133,7 @@ function Passes({ nodeId }: { nodeId: string }) {
 			missing: missingFor(nodeId),
 			rules: settings().rules,
 			results: recordOf(nodeId)?.results ?? [],
+			refreshes: skillState(nodeId) === 'mastered' ? around(nodeId).from.filter((id) => recordOf(id)?.open).map(nodeName) : [],
 		}),
 		[nodeId]
 	)
@@ -148,9 +151,7 @@ function Passes({ nodeId }: { nodeId: string }) {
 			{state === 'locked' ? (
 				<section className="lb-prac-now">
 					<h4>{missing.length === 1 ? 'One skill comes first' : `${missing.length} skills come first`}</h4>
-					{missing.map((id) => (
-						<SkillRow key={id} nodeId={id} />
-					))}
+					<Some ids={missing} />
 					<div className="lb-prac-out">
 						<p>
 							Already know it? One cold test with {rules.clean} of {rules.tries} clean opens it and counts as its first pass.
@@ -165,7 +166,7 @@ function Passes({ nodeId }: { nodeId: string }) {
 					<div className="lb-prac-now__line">
 						<div>
 							<h4>{wait ? `The next pass can count ${sayIn(wait)}` : 'A pass can count today'}</h4>
-							<p>{next ? (need === 1 ? `One more pass ${next.one}.` : `${need} more passes ${next.many}.`) : `All ${rules.master} passes are done.`}</p>
+							<p>{next ? (need === 1 ? `One more pass ${next.one}.` : `${need} more passes ${next.many}.`) : `All ${rules.master} passes are done.`}{refreshes.length > 0 && ` Practising it also partly refreshes ${refreshes.join(' and ')}.`}</p>
 						</div>
 						<button type="button" className={`lb-btn${wait ? '' : ' lb-btn--primary'}`} onClick={() => startSession([coldStep(nodeId)])}>
 							Start cold test
@@ -229,9 +230,85 @@ function Passes({ nodeId }: { nodeId: string }) {
 	)
 }
 
+/** A list of skills, short until you ask for the rest. */
+function Some({ ids }: { ids: readonly string[] }) {
+	const [all, setAll] = useState(false)
+	return (
+		<>
+			{(all ? ids : ids.slice(0, 5)).map((id) => (
+				<SkillRow key={id} nodeId={id} />
+			))}
+			{ids.length > 5 && (
+				<button type="button" className="lb-prac-link" onClick={() => setAll(!all)}>
+					{all ? 'Show fewer' : `All ${ids.length}`}
+				</button>
+			)}
+		</>
+	)
+}
+
+/* ---------------------------------------------------------------------------- the test that ends a tier */
+
+function TierTest({ nodeId }: { nodeId: string }) {
+	const { skills, locked, passed, results, rules, tomorrow } = useValue(
+		'lifeboard:practice-tier',
+		() => ({
+			skills: tierSkills(nodeId),
+			locked: missingFor(nodeId),
+			passed: recordOf(nodeId)?.results.some((r) => r.result === 'pass') ?? false,
+			results: recordOf(nodeId)?.results ?? [],
+			rules: settings().rules,
+			tomorrow: !planTierTest(nodeId),
+		}),
+		[nodeId]
+	)
+	const picks = Math.min(TIER_PICKS, skills.length)
+	const start = () => {
+		const steps = planTierTest(nodeId)
+		if (steps) startSession(steps, nodeId)
+	}
+	return (
+		<>
+			<section className="lb-prac-now">
+				<div className="lb-prac-now__line">
+					<div>
+						<h4>{passed ? 'Tier test passed' : 'Tier test'}</h4>
+						<p>
+							{picks === skills.length ? (picks === 1 ? 'Its one skill' : `Its ${picks} skills`) : `${picks} of its ${skills.length} skills, picked at random`}, each cold with {rules.clean} of {rules.tries} clean.
+						</p>
+					</div>
+					<button type="button" className={`lb-btn${passed || locked.length || tomorrow ? '' : ' lb-btn--primary'}`} disabled={tomorrow} onClick={start}>
+						{passed ? 'Take it again' : locked.length ? 'Test out' : 'Start the test'}
+					</button>
+				</div>
+				{tomorrow && <p className="lb-prac-dim">Too few of its skills are still cold today. You can take it tomorrow.</p>}
+				{!passed && locked.length > 0 && (
+					<>
+						<h4>{locked.length === 1 ? 'One skill still to unlock' : `${locked.length} skills still to unlock`}</h4>
+						<Some ids={locked} />
+					</>
+				)}
+				{results.length > 0 && (
+					<ul className="lb-prac-tiers">
+						{results.slice(0, 5).map((r) => (
+							<li key={r.entryId}>
+								<span>{sayDay(r.day, today())}</span> {sayTier(r)}
+							</li>
+						))}
+					</ul>
+				)}
+			</section>
+			<section>
+				<h4>Skills in this tier</h4>
+				<Some ids={skills} />
+			</section>
+		</>
+	)
+}
+
 /* --------------------------------------------------------------- theory and performance, ticked by hand */
 
-function ByHand({ nodeId, type }: { nodeId: string; type: SkillType }) {
+function ByHand({ nodeId, type }: { nodeId: string; type: SkillInfo['type'] }) {
 	const { state, ticked, missing, treeId } = useValue(
 		'lifeboard:practice-by-hand',
 		() => {
@@ -244,14 +321,14 @@ function ByHand({ nodeId, type }: { nodeId: string; type: SkillType }) {
 		<section className="lb-prac-now">
 			<div className="lb-prac-now__line">
 				<div>
-					<h4>{ticked ? `Done on ${sayDay(ticked, today())}` : type === 'theory' ? 'Something to know' : 'Something to show people'}</h4>
-					<p>{ticked ? 'You marked this one yourself.' : 'It isn’t counted in passes. Mark it done when you have done what its test asks.'}</p>
+					<h4>{ticked ? `Done ${sayOn(ticked, today())}` : type === 'tier' ? 'Without the test' : type === 'theory' ? 'Something to know' : 'Something to show people'}</h4>
+					<p>{ticked ? 'You marked this one yourself.' : type === 'tier' ? 'Mark it done yourself when you have done what the tree asks for below.' : 'It isn’t counted in passes. Mark it done when you have done what its test asks.'}</p>
 				</div>
-				<button type="button" className={`lb-btn${ticked ? '' : ' lb-btn--primary'}`} onClick={() => setTicked(treeId, nodeId, ticked ? '' : dayOf())}>
+				<button type="button" className={`lb-btn${ticked || type === 'tier' ? '' : ' lb-btn--primary'}`} onClick={() => setTicked(treeId, nodeId, ticked ? '' : dayOf())}>
 					{ticked ? 'Mark as not done' : 'Mark as done'}
 				</button>
 			</div>
-			{state === 'locked' && missing.map((id) => <SkillRow key={id} nodeId={id} />)}
+			{state === 'locked' && type !== 'tier' && <Some ids={missing} />}
 		</section>
 	)
 }
@@ -262,7 +339,7 @@ function ByHand({ nodeId, type }: { nodeId: string; type: SkillType }) {
 export const Source = ({ by, from }: { by: WrittenBy; from?: string }) =>
 	from ? <span className="lb-prac-dim">From {from}</span> : by === 'claude' ? <span className="lb-prac-made">Not from a source</span> : null
 
-function Test({ nodeId, type }: { nodeId: string; type: SkillType }) {
+function Test({ nodeId, type }: { nodeId: string; type: SkillInfo['type'] }) {
 	const { test, own, by } = useValue('lifeboard:practice-test', () => ({ test: testOf(nodeId), own: !!skillNotes(nodeId).test, by: skillNotes(nodeId).testBy }), [nodeId])
 	const [text, setText] = useState<string | null>(null)
 	return (
@@ -572,23 +649,12 @@ function Recording({ file }: { file: NoteFile }) {
 
 function InTree({ nodeId }: { nodeId: string }) {
 	const { from, to } = useValue('lifeboard:practice-around', () => around(nodeId), [nodeId])
-	const [all, setAll] = useState(false)
-	const shown = all ? to : to.slice(0, 5)
 	return (
 		<section>
 			{from.length > 0 && <h4>Builds on</h4>}
-			{from.map((id) => (
-				<SkillRow key={id} nodeId={id} onOpen={openSkill} />
-			))}
+			<Some ids={from} />
 			{to.length > 0 && <h4>Opens</h4>}
-			{shown.map((id) => (
-				<SkillRow key={id} nodeId={id} onOpen={openSkill} />
-			))}
-			{to.length > 5 && (
-				<button type="button" className="lb-prac-link" onClick={() => setAll(!all)}>
-					{all ? 'Show fewer' : `All ${to.length}`}
-				</button>
-			)}
+			<Some ids={to} />
 		</section>
 	)
 }

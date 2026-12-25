@@ -4,8 +4,8 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronUp, Minus, Pause, Pla
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { clock } from './days'
 import { minutesOf, planInput, planSession } from './plan'
-import { cleanIn, sayResult } from './rules'
-import { addTry, changes, finish, getSession, goToStep, leaveSession, openSkill, resultOf, secondsOn, setClean, setNote, setRunning, startSession, undoTry, type Session } from './session'
+import { cleanIn, sayResult, sayTier } from './rules'
+import { addTry, changes, finish, getSession, goToStep, isTest, leaveSession, openSkill, resultOf, secondsOn, setClean, setNote, setRunning, startSession, undoTry, type Session } from './session'
 import { FieldSelect, IconButton, Remove, SkillMark, SkillRow } from './parts'
 import { currentField, nodeName, recordOf, skillLabel, testOf } from './skills'
 import { editSettings, newRecordId, practiceRoutines, settings, type Step } from './store'
@@ -20,7 +20,7 @@ export default function SessionWindow({ params }: ExtensionWindowProps) {
 
 /* ------------------------------------------------------------------------------------------- the plan */
 
-const KIND: Record<Step['kind'], string> = { cold: 'Cold test', testout: 'Test out', work: 'Drill', refresh: 'Refresh', note: 'Optional' }
+const KIND: Record<Step['kind'], string> = { cold: 'Cold test', testout: 'Test out', work: 'Drill', refresh: 'Refresh', recall: 'From memory', note: 'Optional' }
 const LENGTHS = [10, 20, 40] as const
 
 function Plan({ routine }: { routine?: string }) {
@@ -156,8 +156,6 @@ function useSeconds(session: Session): number {
 	return secondsOn(session, session.at)
 }
 
-const isTest = (step: Step) => step.kind === 'cold' || step.kind === 'testout'
-
 function Runner({ session }: { session: Session }) {
 	const { rules, moveOn } = useValue('lifeboard:practice-settings', settings, [])
 	const step = session.steps[session.at]!
@@ -169,7 +167,8 @@ function Runner({ session }: { session: Session }) {
 	const root = useRef<HTMLDivElement>(null)
 
 	// A drill or a refresh ends with its time. A test takes the time it takes.
-	const over = !test && step.kind !== 'note' && left <= 0
+	const timed = step.kind === 'work' || step.kind === 'refresh'
+	const over = timed && left <= 0
 	useEffect(() => {
 		if (over && moveOn) goToStep(session.at + 1)
 	}, [over, moveOn, session.at])
@@ -218,7 +217,7 @@ function Runner({ session }: { session: Session }) {
 			<div className="lb-prac-run__main">
 				<div className="lb-prac-run__body">
 					<p className="lb-prac-run__kind">
-						{KIND[step.kind]}
+						{session.tier && step.nodeId ? `Tier test for ${nodeName(session.tier)}` : KIND[step.kind]}
 						<span className="lb-prac-run__count">
 							{' '}
 							{session.at + 1} of {session.steps.length}
@@ -232,14 +231,16 @@ function Runner({ session }: { session: Session }) {
 					)}
 					{test ? (
 						<Tries session={session} tries={tries} total={rules.tries} clean={rules.clean} />
+					) : step.kind === 'recall' ? (
+						<Recall answer={tries} />
 					) : (
-						step.kind !== 'note' && (
+						timed && (
 							<p className={`lb-prac-run__clock${over ? ' lb-prac-run__clock--over' : ''}`} role="timer">
 								{over ? `Time is up${left < -1 ? `, ${clock(-left)} over` : ''}` : clock(left)}
 							</p>
 						)
 					)}
-					{(test || step.kind === 'note') && <p className="lb-prac-dim">{clock(seconds)}</p>}
+					{!timed && <p className="lb-prac-dim">{clock(seconds)}</p>}
 					{step.nodeId && (
 						<button type="button" className="lb-prac-link" onClick={() => openSkill(step.nodeId)}>
 							Open skill
@@ -270,6 +271,36 @@ function Runner({ session }: { session: Session }) {
 					</button>
 				</footer>
 			</div>
+		</div>
+	)
+}
+
+/** Something known: said from memory, then judged against its source by whoever said it. */
+function Recall({ answer }: { answer: string }) {
+	return (
+		<div className="lb-prac-tests">
+			<p className="lb-prac-dim">Say it out loud or write it down, then check it against the source.</p>
+			{answer ? (
+				<p className="lb-prac-tests__said" aria-live="polite">
+					{answer === '1' ? 'Known.' : 'Not all of it.'}
+				</p>
+			) : (
+				<div className="lb-prac-actions">
+					<button type="button" className="lb-btn lb-btn--primary lb-prac-big" onClick={() => addTry(true)}>
+						Knew it <kbd>C</kbd>
+					</button>
+					<button type="button" className="lb-btn lb-prac-big" onClick={() => addTry(false)}>
+						Not quite <kbd>X</kbd>
+					</button>
+				</div>
+			)}
+			{answer && (
+				<div className="lb-prac-actions">
+					<button type="button" className="lb-btn lb-btn--ghost" onClick={undoTry}>
+						Undo
+					</button>
+				</div>
+			)}
 		</div>
 	)
 }
@@ -340,7 +371,7 @@ function Tries({ session, tries, total, clean }: { session: Session; tries: stri
 /* ---------------------------------------------------------------------------------------- the end of it */
 
 function Summary({ session }: { session: Session }) {
-	const { done, moved } = useValue(
+	const { done, moved, tier } = useValue(
 		'lifeboard:practice-summary',
 		() => ({
 			done: session.steps.flatMap((step, i) => {
@@ -348,16 +379,23 @@ function Summary({ session }: { session: Session }) {
 				return result ? [{ nodeId: step.nodeId, said: sayResult(result) }] : []
 			}),
 			moved: changes(session),
+			tier: session.tier ? recordOf(session.tier)?.results.find((r) => r.entryId === session.entryId) : undefined,
 		}),
 		[session]
 	)
-	const worked = [...new Set(session.steps.flatMap((s, i) => (s.kind !== 'note' && !isTest(s) && (session.spent[i] ?? 0) >= 20 ? [s.nodeId] : [])))]
+	const worked = [...new Set(session.steps.flatMap((s, i) => ((s.kind === 'recall' ? session.tries[i] : s.kind !== 'note' && !isTest(s) && (session.spent[i] ?? 0) >= 20) ? [s.nodeId] : [])))]
 	const minutes = Math.round(session.spent.reduce((a, b) => a + b, 0) / 60)
 	const nothing = !done.length && !worked.length && !session.note.trim()
 	return (
 		<div className="lb-prac lb-prac-end">
 			<h3>{nothing ? 'Nothing to log' : `${minutes || 'Under a'} ${minutes > 1 ? 'minutes' : 'minute'} practised`}</h3>
 			{nothing && <p className="lb-prac-dim">No test was finished and no drill was on for long enough.</p>}
+			{session.tier && (
+				<>
+					<h4>Tier test</h4>
+					<SkillRow nodeId={session.tier} note={tier ? sayTier(tier) : 'Not finished, so it counts as cold tests alone'} />
+				</>
+			)}
 			{done.length > 0 && <h4>Tests</h4>}
 			{done.map((d, i) => (
 				<SkillRow key={i} nodeId={d.nodeId} note={d.said} />
@@ -396,5 +434,5 @@ export function SessionBar() {
 function BarClock({ session }: { session: Session }) {
 	const step = session.steps[session.at]!
 	const seconds = useSeconds(session)
-	return <time className="lb-prac-dim">{isTest(step) || step.kind === 'note' ? clock(seconds) : clock(step.minutes * 60 - seconds)}</time>
+	return <time className="lb-prac-dim">{step.kind === 'work' || step.kind === 'refresh' ? clock(step.minutes * 60 - seconds) : clock(seconds)}</time>
 }

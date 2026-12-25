@@ -21,7 +21,8 @@ export interface SkillInfo {
 	treeId: string
 	name: string
 	icon: string
-	type: SkillType
+	/** `tier` for a node that ends a tier: a test of the skills it needs. */
+	type: SkillType | 'tier'
 }
 
 const SHOWN_TO_PEOPLE = /\b(for|to|on|at|with|before|in front of)\b[^.;]*\b(people|persons?|audience|someone|somebody|strangers?|friends?|spectators?)\b/i
@@ -40,12 +41,35 @@ export function treeTest(requires: string): string {
 	return typeof manual?.value === 'string' ? manual.value : ''
 }
 
+const typeOf = (def: NodeDef): SkillType => skillNotes(def.nodeId).type || typeFromTest(def.kind, treeTest(def.requires))
+
+/**
+ * The skills a keystone closes: those it needs that are done cold. One that names none closes the branch it
+ * is on, back to the keystone before it. Empty for any other node.
+ */
+export function tierSkills(nodeId: string): string[] {
+	const { nodes } = treeGraph(getTreeDefs())
+	const def = nodes.get(nodeId)?.def
+	if (def?.kind !== 'keystone') return []
+	const parsed = parseRequirements(def.requires)
+	const needs = parsed.ok ? parsed.conditions.flatMap((c) => (c.key === 'needs' ? (c.value as string[]) : [])) : []
+	const out = new Set<string>()
+	const add = (id: string, further: boolean) => {
+		const node = nodes.get(id)?.def
+		if (!node || out.has(id) || node.kind === 'keystone') return
+		if (asksForTick(node.requires) && typeOf(node) === 'physical') out.add(id)
+		if (further) for (const parent of parentsOf(node)) add(parent, true)
+	}
+	for (const id of needs.length ? needs : parentsOf(def)) add(id, !needs.length)
+	return [...out]
+}
+
 const infoOf = (treeId: string, def: NodeDef): SkillInfo => ({
 	nodeId: def.nodeId,
 	treeId,
 	name: def.name,
 	icon: def.icon,
-	type: skillNotes(def.nodeId).type || typeFromTest(def.kind, treeTest(def.requires)),
+	type: !skillNotes(def.nodeId).type && tierSkills(def.nodeId).length ? 'tier' : typeOf(def),
 })
 
 /** Every skill of the fields you practise, by node id, in the order it is reached from the middle. */
@@ -142,7 +166,8 @@ export function skillState(nodeId: string): SkillState {
 }
 
 /** A skill's state in words, `2 of 3` while it is being learnt. */
-export const skillLabel = (nodeId: string): string => sayState(skillState(nodeId), recordOf(nodeId)?.passes ?? 0, settings().rules)
+export const skillLabel = (nodeId: string): string =>
+	skillInfo(nodeId)?.type === 'tier' && recordOf(nodeId)?.open ? 'Passed' : sayState(skillState(nodeId), recordOf(nodeId)?.passes ?? 0, settings().rules)
 
 /** What a skill still waits for: the names of the nodes that must be unlocked first. */
 export function missingFor(nodeId: string): string[] {
@@ -207,9 +232,13 @@ export const drillOf = (nodeId: string): Drill => skillNotes(nodeId).drill ?? PL
 /** What a skill tree is told of a node (`TreeSource.standing`): it draws the passes, and how faded they are. */
 export function standing(nodeId: string): NodeStanding | null {
 	const skill = practised.get().get(nodeId)
+	const record = recordOf(nodeId)
+	if (skill?.type === 'tier') {
+		const met = !!record?.open
+		return { met, have: met ? 1 : 0, need: 1, through: !!record?.through, level: 0, fresh: 1, caption: met ? 'Passed' : 'Tier test', fraction: met ? 1 : 0 }
+	}
 	if (skill?.type !== 'physical') return null
 	const { rules } = settings()
-	const record = recordOf(nodeId)
 	const passes = record?.passes ?? 0
 	const stop = nextStop(passes, rules)
 	return {

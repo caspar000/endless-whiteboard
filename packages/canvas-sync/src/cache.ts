@@ -18,6 +18,8 @@ export interface SyncCache<R extends UnknownRecord = UnknownRecord> {
 	 * still running when the page unloads can be lost. Falls back to `save`.
 	 */
 	saveBeforeUnload?(changes: SyncCacheChanges<R>): void
+	/** The client is done with it: every save there will be has been asked for. */
+	close?(): void
 }
 
 export interface SyncCacheState<R extends UnknownRecord = UnknownRecord> {

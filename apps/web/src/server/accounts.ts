@@ -1,11 +1,6 @@
 import { atom, getUserPreferences, setUserPreferences } from '@lifeboard/canvas'
-import { clearSyncCache, listSyncCacheRooms } from '@lifeboard/canvas-sync'
-import { forgetFeeds } from '../app/feeds'
-import { forgetCollections } from '../app/collections'
-import { forgetJournal } from '../app/journal'
-import { forgetExtensionStores } from '../app/extensionStores'
 import type { KvStore } from '../platform/PlatformAdapter'
-import { forgetServerBoardList, serverApi } from './serverVault'
+import { serverApi } from './serverVault'
 
 /**
  * The account side of the server vault (apps/server/src/accounts.ts): who is logged in, their vault and
@@ -61,6 +56,8 @@ const body = (value: unknown): RequestInit => ({ body: JSON.stringify(value) })
 export const getMe = async () => json<Me>(await serverApi('/me'))
 
 const ME_KEY = 'me'
+
+export const forgetCurrentAccount = (kv: KvStore) => kv.delete(ME_KEY)
 
 /**
  * Who is logged in to the server, for what this device writes and shows as theirs: comments, cursors,
@@ -200,28 +197,7 @@ export async function revokeShare(shareId: string): Promise<void> {
 	await serverApi(`/shares/${encodeURIComponent(shareId)}`, { method: 'DELETE' })
 }
 
-/** Takes someone off a shared board; `'me'` leaves a board shared with you. */
-export async function removeBoardAccess(boardId: string, userId: string | 'me'): Promise<void> {
+/** Takes someone off a shared board. */
+export async function removeBoardAccess(boardId: string, userId: string): Promise<void> {
 	await serverApi(`/boards/${encodeURIComponent(boardId)}/access/${encodeURIComponent(userId)}`, { method: 'DELETE' })
-	if (userId === 'me') await clearSyncCache(boardId).catch(() => {})
-}
-
-/**
- * Logs out, and leaves nothing of the account's boards on this device: the copies kept for offline
- * use, the remembered board list, the feeds' sources and categories, the rankings and backlogs, and the daily pages.
- * The next person to use this browser starts clean.
- */
-export async function logOut(kv: KvStore): Promise<void> {
-	try {
-		forgetFeeds()
-		forgetCollections()
-		forgetJournal()
-		forgetExtensionStores()
-		for (const room of await listSyncCacheRooms()) await clearSyncCache(room)
-		await forgetServerBoardList(kv)
-		await kv.delete(ME_KEY)
-	} finally {
-		await fetch('/logout', { method: 'POST' }).catch(() => {})
-		location.assign('/login')
-	}
 }

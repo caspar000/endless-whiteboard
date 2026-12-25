@@ -16,6 +16,7 @@
 		"@fastify/static": "^10.1.5",
 		"@fastify/websocket": "^11.3.3",
 		"@lifeboard/canvas-sync": "workspace:*",
+		"@lifeboard/games": "workspace:*",
 		"@lifeboard/schema": "workspace:*",
 		"@tldraw/tlschema": "5.5.2",
 		"@tldraw/utils": "5.5.2",

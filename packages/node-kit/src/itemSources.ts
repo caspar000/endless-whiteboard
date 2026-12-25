@@ -1,5 +1,6 @@
 import { atom, react, type TLShape } from '@lifeboard/canvas'
 import type { LucideIcon } from 'lucide-react'
+import type { ComponentType } from 'react'
 import { isExtensionEnabled } from './registry'
 
 /**
@@ -53,6 +54,13 @@ export interface SourceEntry {
 	 * weighted shuffle on gives weights; a source that gives none is drawn evenly.
 	 */
 	weight?: number
+	/**
+	 * What a draw chooses between first, when a source's entries have one: a game's platform. Each group
+	 * is as likely as the next, however many entries it has. Optional, and never stored.
+	 */
+	group?: string
+	/** A smaller picture for a shuffle to flip past, when `cover` is a large one. '' for none. Never stored. */
+	flip?: string
 }
 
 /** One thing a source can be pointed at: all feeds, a category, a channel. */
@@ -104,6 +112,23 @@ export interface ItemSource {
 	 */
 	open?(entry: { id: string; url: string }, boardId: string): void
 	/**
+	 * Too long to be read whole (every game there is): offered only by a card that draws one entry at a
+	 * time, never by one that lists them all.
+	 */
+	drawOnly?: boolean
+	/**
+	 * A form that narrows a choice (by platform, by year), shown under the choice in a card's editor. What
+	 * it is narrowed to is part of the choice's id, so a card keeps it, and undoes it, with its source.
+	 */
+	Filters?: ComponentType<{ choiceId: string; onChange: (choiceId: string) => void }>
+	/**
+	 * The choice another is a narrowing of. Stamps and picks are kept under it, so changing a filter
+	 * doesn't bring back what was stamped out.
+	 */
+	baseOf?(choiceId: string): string
+	/** Why a choice has no entries now (still loading, no server), in place of the card's own words. */
+	emptyNote?(choiceId: string): { title: string; hint: string } | null
+	/**
 	 * Cards on the board that stand for one of its choices, so dropping one on a card that collects
 	 * sources (a backlog) adds that choice: a syllabus track's card is that track.
 	 */
@@ -146,6 +171,16 @@ export function parseSourceKey(key: string): { sourceId: string; choiceId: strin
 	const at = key.indexOf(':')
 	if (at <= 0) return null
 	return { sourceId: key.slice(0, at), choiceId: key.slice(at + 1) }
+}
+
+/**
+ * The key a card keeps an item's stamps and picks under: the source key itself, or for a filtered
+ * choice, the same choice without its filters (`ItemSource.baseOf`).
+ */
+export function baseSourceKey(key: string): string {
+	const parsed = parseSourceKey(key)
+	const source = parsed && sources.get().find((s) => s.id === parsed.sourceId)
+	return parsed && source?.baseOf ? sourceKey(parsed.sourceId, source.baseOf(parsed.choiceId)) : key
 }
 
 /** What a source key points at, as a card shows it. */

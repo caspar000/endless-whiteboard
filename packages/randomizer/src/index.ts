@@ -23,4 +23,4 @@ export { SHUFFLE_COMMAND_ID } from './commands'
 export { Postmark } from './Postmark'
 export { STAMPS, STAMP_KINDS, flipCount, type RandomItem, type SourceEntry, type SourceKind, type StampKind } from './model'
 /** The vault's list of everything stamped, which the app saves (DARK-11). */
-export { getStamped, replaceStamped, setStampedPersistence, type StampedEntry } from './stamped'
+export { likedSourceKey, getStamped, replaceStamped, setStampedPersistence, type StampedEntry } from './stamped'

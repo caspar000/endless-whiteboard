@@ -1,5 +1,5 @@
 import { useValue, type Editor } from '@lifeboard/canvas'
-import { COVER_ASPECTS, NodeEditorPopover, boardIdOf, offeredItemSources, updateNodeProps, type NodeShape } from '@lifeboard/node-kit'
+import { COVER_ASPECTS, NodeEditorPopover, baseSourceKey, boardIdOf, offeredItemSources, updateNodeProps, type NodeShape } from '@lifeboard/node-kit'
 import { useEffect, useRef, useState } from 'react'
 import { NO_SOURCE, TYPED_KIND, TYPED_SOURCE, formatList, itemsOf, mergeList, sourceKey } from './model'
 import type { RandomizerProps } from './props'
@@ -30,7 +30,10 @@ export function SourceEditor({ shape, editor }: { shape: NodeShape<RandomizerPro
 		},
 		[key]
 	)
-	const listed = key === NO_SOURCE || key === TYPED_SOURCE || offered.some((s) => s.choices.some((c) => sourceKey(s.id, c.id) === key))
+	// A filtered choice is listed as the choice it filters; the form below shows the filters.
+	const base = baseSourceKey(key)
+	const listed = key === NO_SOURCE || key === TYPED_SOURCE || offered.some((s) => s.choices.some((c) => sourceKey(s.id, c.id) === base))
+	const Filters = view.source?.Filters
 
 	const choose = (next: string) => {
 		const live = editor.getShape(shape.id) as NodeShape<RandomizerProps> | undefined
@@ -62,7 +65,7 @@ export function SourceEditor({ shape, editor }: { shape: NodeShape<RandomizerPro
 						</select>
 					</label>
 				</div>
-				<select id={`${shape.id}-source`} className="lb-rand-editor__source" value={key} autoFocus={key !== TYPED_SOURCE} onChange={(e) => choose(e.target.value)}>
+				<select id={`${shape.id}-source`} className="lb-rand-editor__source" value={listed ? base : key} autoFocus={key !== TYPED_SOURCE} onChange={(e) => choose(e.target.value)}>
 					{key === NO_SOURCE && (
 						<option value={NO_SOURCE} disabled>
 							Choose a source…
@@ -90,9 +93,10 @@ export function SourceEditor({ shape, editor }: { shape: NodeShape<RandomizerPro
 					<TypedList shape={shape} editor={editor} />
 				) : (
 					<>
+						{Filters && view.source && <Filters choiceId={view.choiceId} onChange={(choiceId) => choose(sourceKey(view.source!.id, choiceId))} />}
 						<p className="lb-rand-editor__hint">
 							{view.type === 'source'
-								? `${view.count} ${view.count === 1 ? view.kind.one : view.kind.noun} from ${view.name}. Stamps you put on them stay with this card.`
+								? `${view.count.toLocaleString('en')} ${view.count === 1 ? view.kind.one : view.kind.noun} from ${view.name}. Stamps you put on them stay with this card.`
 								: view.type === 'missing'
 									? 'What this card shuffled is gone. Choose another source.'
 									: 'A list you type holds anything: albums, films, books, chores. Or pick one of your feeds, and the card shuffles its videos, or a syllabus, and it shuffles its works.'}

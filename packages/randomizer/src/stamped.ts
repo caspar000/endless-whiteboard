@@ -1,6 +1,7 @@
 import { computed, type Editor, type TLShape } from '@lifeboard/canvas'
 import {
 	PLAIN_KIND,
+	baseSourceKey,
 	foldText,
 	resolveItemSource,
 	isExtensionEnabled,
@@ -180,10 +181,14 @@ export function nextStamped(current: Stamped, card: string, items: readonly Rand
 	return next
 }
 
-/** A source's own entry for an item, for the picture and address the card doesn't keep. */
-function entryOf(item: RandomItem): SourceEntry | undefined {
+/**
+ * A source's own entry for an item, for the picture and address the card doesn't keep. Read through the
+ * card's own source key when the item came from it: a filter can choose which picture is shown.
+ */
+function entryOf(item: RandomItem, cardSource: string): SourceEntry | undefined {
 	if (item.source === TYPED_SOURCE) return undefined
-	return sourceEntries(item.source).find((e) => e.id === item.id)
+	const key = baseSourceKey(cardSource) === item.source ? cardSource : item.source
+	return sourceEntries(key).find((e) => e.id === item.id)
 }
 
 const itemsOf = (shape: TLShape): readonly RandomItem[] => (shape.props as RandomizerProps).items ?? []
@@ -200,7 +205,7 @@ export function watchStamped(editor: Editor, boardId: string): void {
 	watched.add(editor)
 	const write = (shape: TLShape) => {
 		if (!isExtensionEnabled(STAMPED_EXTENSION_ID)) return
-		stamped.set(nextStamped(stamped.get(), cardKey(boardId, shape.id), itemsOf(shape), entryOf))
+		stamped.set(nextStamped(stamped.get(), cardKey(boardId, shape.id), itemsOf(shape), (item) => entryOf(item, (shape.props as RandomizerProps).source)))
 	}
 	// Cards set to a list from before DARK-14 move onto this board's own, with no undo step: nobody changed them.
 	const scoped = (isExtensionEnabled(STAMPED_EXTENSION_ID) ? editor.getCurrentPageShapes() : [])
@@ -291,6 +296,11 @@ export function stampedEntries(all: Stamped, kind: string, scope?: StampScope): 
  */
 export function stampedChoiceId(kind: StampKind, scope: StampScope): string {
 	return `${kind}|${scope.board}|${scope.origin}`
+}
+
+/** The source key of what is Liked on a board from one source: for a ranking made beside a randomizer. */
+export function likedSourceKey(boardId: string, origin: string): string {
+	return `${SOURCE_ID}:${stampedChoiceId('liked', { board: boardId, origin })}`
 }
 
 export function parseStampedChoice(choiceId: string): { kind: StampKind; scope?: StampScope } | null {

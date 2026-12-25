@@ -72,6 +72,10 @@ export interface RandomItem {
 	detail?: string
 	/** How heavily a draw favours it: a weighted ranking's tier (DARK-11). The source's, never stored. */
 	weight?: number
+	/** What a draw chooses between first: a game's platform. The source's, never stored. */
+	group?: string
+	/** A smaller picture for the flips. The source's, never stored. */
+	flip?: string
 }
 
 /** One shuffle's answer. The newest per source is the one on show; the next few are "Last picks". */
@@ -191,6 +195,9 @@ export function isWeighted(items: readonly RandomItem[]): boolean {
  * weight (a ranking with weighted shuffle on), it is from the whole pool, the one on show included:
  * leaving it out would turn "Heavy rotation, four times as often" into taking turns, two albums of
  * weights 4 and 1 coming up alternately. The tiers' odds on the ranking are the odds of every draw.
+ *
+ * Items in groups (games, by platform) are drawn in two steps: a group, each as likely, then an item of
+ * it. Drawn in one, a platform with thirty thousand games would bury one with fifty.
  */
 export function pickNext(
 	items: readonly RandomItem[],
@@ -202,7 +209,19 @@ export function pickNext(
 	if (isWeighted(pool)) return pool.length ? (pool[weightedIndex(pool.map((item) => item.weight ?? 1), words)] ?? null) : null
 	const choices = pool.length > 1 ? pool.filter((item) => item.id !== currentId) : pool
 	if (choices.length === 0) return null
-	return choices[randomIndex(choices.length, words)] ?? null
+	const from = choices.some((item) => item.group !== undefined) ? oneGroup(choices, words) : choices
+	return from[randomIndex(from.length, words)] ?? null
+}
+
+/** The items of one group, each group as likely as the next. */
+function oneGroup(items: readonly RandomItem[], words: RandomWords): RandomItem[] {
+	const groups = new Map<string, RandomItem[]>()
+	for (const item of items) {
+		const group = groups.get(item.group ?? '')
+		if (group) group.push(item)
+		else groups.set(item.group ?? '', [item])
+	}
+	return [...groups.values()][randomIndex(groups.size, words)]!
 }
 
 /** How many covers flip past for a list this long: about 24 for a dozen, up to 80 for a backlog. */
@@ -233,6 +252,21 @@ export function flipDurations(count: number): number[] {
 	return Array.from({ length: n }, (_, i) => Math.round(windUp[i] ?? fast + tail(i)))
 }
 
+/** How many different pictures a shuffle flips through when a source's are large (`SourceEntry.flip`). */
+export const FLIP_PICTURES = 16
+
+/**
+ * The items a shuffle flips past. All of them, unless their pictures are large: eighty screenshots can
+ * be 20 MB, so those flip through a few drawn at random, too fast to tell.
+ */
+export function flipPool(items: readonly RandomItem[], words: RandomWords = cryptoWords): RandomItem[] {
+	const large = items.filter((item) => item.flip)
+	if (large.length <= FLIP_PICTURES) return large.length ? large : [...items]
+	const picked = new Set<RandomItem>()
+	while (picked.size < FLIP_PICTURES) picked.add(large[randomIndex(large.length, words)]!)
+	return [...picked]
+}
+
 /**
  * The covers that flip past before the answer: drawn from the whole list so a short pool still
  * looks busy, never the same twice running, never the answer just before it lands, and ending on it.
@@ -245,11 +279,19 @@ export function flipSequence(
 	words: RandomWords = cryptoWords
 ): string[] {
 	const seq: string[] = []
-	let prev = fromId
+	const target = listIds.indexOf(targetId)
+	let prev = fromId === null ? -1 : listIds.indexOf(fromId)
 	for (let i = 0; i < count - 1; i++) {
-		const choices = listIds.filter((id) => id !== prev && !(i === count - 2 && id === targetId))
-		const next = choices.length ? choices[randomIndex(choices.length, words)]! : prev ?? targetId
-		seq.push(next)
+		// Drawn from the places left when these are taken out, then moved up past each: the list can hold a
+		// hundred thousand games, too many to copy for every flip.
+		const out = [...new Set(i === count - 2 ? [prev, target] : [prev])].filter((at) => at >= 0).sort((a, b) => a - b)
+		if (listIds.length <= out.length) {
+			seq.push(listIds[prev] ?? targetId)
+			continue
+		}
+		let next = randomIndex(listIds.length - out.length, words)
+		for (const at of out) if (next >= at) next++
+		seq.push(listIds[next]!)
 		prev = next
 	}
 	seq.push(targetId)
@@ -344,6 +386,9 @@ export function withEntries(stored: readonly RandomItem[], source: string, entri
 			...(entry.url ? { url: entry.url } : {}),
 			...(entry.detail ? { detail: entry.detail } : {}),
 			...(entry.weight !== undefined ? { weight: entry.weight } : {}),
+			...(entry.group !== undefined ? { group: entry.group } : {}),
+			// A picture dropped on it is what the flips show too.
+			...(entry.flip !== undefined && !kept?.cover ? { flip: entry.flip } : {}),
 		}
 	})
 }

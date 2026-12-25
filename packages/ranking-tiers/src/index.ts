@@ -19,5 +19,7 @@ export { rankingNodeDefinition } from './definition'
 export { RANKING_TYPE, type RankingProps } from './props'
 /** For the help page, which draws its demo with the real odds. */
 export { DEFAULT_TIERS, formatOdds, tierShares } from './model'
+/** For the app's "Add a game picker", which makes a ranking with tiers of its own. */
+export { newRanking, randomId, type TierStart } from './model'
 /** The vault's rankings, which the app saves. */
 export { rankings } from './store'

@@ -1,6 +1,7 @@
 import { stopEventPropagation, useValue } from '@lifeboard/canvas'
 import {
 	aspectRatio,
+	baseSourceKey,
 	boardIdOf,
 	chordsFor,
 	getAssetBridge,
@@ -15,6 +16,7 @@ import {
 	memo,
 	useCallback,
 	useEffect,
+	useMemo,
 	useRef,
 	useState,
 	useSyncExternalStore,
@@ -34,6 +36,7 @@ import {
 	currentItem,
 	flipCount,
 	flipDurations,
+	flipPool,
 	flipSequence,
 	inShuffle,
 	isOut,
@@ -75,6 +78,9 @@ interface Faces {
 /** Clicks on the card's controls are the card's, not the canvas's: no select, no drag. */
 const swallow = (e: SyntheticEvent) => e.stopPropagation()
 
+/** An item as a flip shows it on the way past: with its smaller picture, when its cover is a large one. */
+const passing = (item: RandomItem): RandomItem => (item.flip === undefined ? item : { ...item, cover: item.flip })
+
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** `cmd+enter` as the platform writes it: ⌘↵ on a Mac, Ctrl ↵ elsewhere. */
@@ -97,7 +103,9 @@ function openEntry(open: ((entry: { id: string; url: string }, boardId: string) 
 }
 
 function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<RandomizerProps>) {
-	const { source: list, items: stored, picks } = shape.props
+	const { source: chosen, items: stored, picks } = shape.props
+	// Stamps and picks are kept under the source without its filters, so a filter changed leaves them be.
+	const list = useValue('lifeboard:randomizer-base', () => baseSourceKey(chosen), [chosen])
 	// The window's shape (DARK-13): square unless the card is set to another.
 	const ratio = aspectRatio(shape.props.aspect ?? '')
 	/*
@@ -108,10 +116,11 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 	const view = useValue(
 		'lifeboard:randomizer-source',
 		() => {
-			const resolved = resolveSource(list)
-			return { ...resolved, entries: resolved.type === 'source' ? (resolved.source?.entries(resolved.choiceId) ?? []) : [] }
+			const resolved = resolveSource(chosen)
+			const entries = resolved.type === 'source' ? (resolved.source?.entries(resolved.choiceId) ?? []) : []
+			return { ...resolved, entries, note: entries.length ? null : (resolved.source?.emptyNote?.(resolved.choiceId) ?? null) }
 		},
-		[list]
+		[chosen]
 	)
 	const kind = view.kind
 	// What rankings stamped counts here too (DARK-13): a ranked album is Liked, and out of the shuffle.
@@ -119,14 +128,18 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 	// Those given on this board (DARK-14): a ranking on another board is no reason to leave out.
 	const ranked = useValue('lifeboard:randomizer-ranked', () => getRankedStamps(), [])
 	const boardId = boardIdOf(editor)
-	const base = view.type === 'source' ? withEntries(stored, list, view.entries) : stored
-	const items = view.source?.ranked ? base : withRankings(base, (item) => rankedStampsIn(ranked, item, boardId))
-	const ofList = itemsOf(items, list)
-	const current = currentItem(items, picks, list)
-	const pool = inShuffle(items, list)
-	const recent = lastPicks(items, picks, list)
+	// Kept between renders: a shuffle draws the card for every flip, and the list can be every game there is.
+	const { items, ofList, pool } = useMemo(() => {
+		const base = view.type === 'source' ? withEntries(stored, list, view.entries) : stored
+		const items = view.source?.ranked || ranked.size === 0 ? base : withRankings(base, (item) => rankedStampsIn(ranked, item, boardId))
+		return { items, ofList: itemsOf(items, list), pool: inShuffle(items, list) }
+	}, [view, stored, list, ranked, boardId])
+	const { current, recent, position } = useMemo(() => {
+		const current = currentItem(items, picks, list)
+		return { current, recent: lastPicks(items, picks, list), position: current ? ofList.findIndex((item) => item.id === current.id) + 1 : 0 }
+	}, [items, ofList, picks, list])
 	const latest = current ? latestStamp(current) : null
-	const canShuffle = isWeighted(pool) ? pool.length > 1 : pool.some((item) => item.id !== current?.id)
+	const canShuffle = useMemo(() => (isWeighted(pool) ? pool.length > 1 : pool.some((item) => item.id !== current?.id)), [pool, current])
 
 	const muted = useSyncExternalStore(subscribeToMuted, isMuted, () => false)
 	const chord = useSyncExternalStore(subscribeToKeymap, () => chordsFor(SHUFFLE_COMMAND_ID)[0] ?? '', () => '')
@@ -193,7 +206,8 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 
 	const shuffle = useCallback(async () => {
 		if (busyRef.current) return
-		const { source: activeList, picks: allPicks } = latestShape.current.props
+		const { source: activeSource, picks: allPicks } = latestShape.current.props
+		const activeList = baseSourceKey(activeSource)
 		const allItems = latestItems.current
 		const from = currentItem(allItems, allPicks, activeList)
 		const target = pickNext(allItems, activeList, from?.id ?? null)
@@ -205,13 +219,14 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 		setBusy(true)
 
 		const listed = itemsOf(allItems, activeList)
-		const byId = new Map(listed.map((item) => [item.id, item]))
+		const passed = flipPool(listed)
+		const byId = new Map(passed.map((item) => [item.id, item]))
 		const reduce = reducedMotion()
 		const count = reduce ? 1 : flipCount(listed.length)
-		const sequence = flipSequence(listed.map((item) => item.id), from?.id ?? null, target.id, count)
+		const sequence = flipSequence(passed.map((item) => item.id), from?.id ?? null, target.id, count)
 		const durations = flipDurations(count)
 		// The covers it will flip through start loading now; any not in by its turn shows a placeholder.
-		preloadCovers(sequence.map((id) => byId.get(id) ?? target))
+		preloadCovers([...sequence.slice(0, -1).map((id) => passing(byId.get(id) ?? target)), target])
 		const total = reduce ? 400 : durations.reduce((a, b) => a + b, 0) + 600
 		const progress = fillRef.current?.animate?.([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: total, easing: 'linear', fill: 'forwards' })
 
@@ -225,7 +240,7 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 			} else {
 				let prev = from
 				for (let i = 0; i < sequence.length; i++) {
-					const next = byId.get(sequence[i]!) ?? target
+					const next = i === sequence.length - 1 ? target : passing(byId.get(sequence[i]!) ?? target)
 					if (flipsRef.current) flipsRef.current.textContent = `${i + 1} flips`
 					await flip(prev, next, durations[i]!, i === sequence.length - 1)
 					prev = next
@@ -363,12 +378,12 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 	const count =
 		pool.length === ofList.length ? (
 			<span className="lb-rand__count">
-				{ofList.length} {ofList.length === 1 ? kind.one : kind.noun}
+				{ofList.length.toLocaleString('en')} {ofList.length === 1 ? kind.one : kind.noun}
 			</span>
 		) : (
 			<span className="lb-rand__count lb-rand__count--split">
 				<span className="lb-rand__count-main">
-					{pool.length} of {ofList.length}
+					{pool.length.toLocaleString('en')} of {ofList.length.toLocaleString('en')}
 				</span>
 				<span className="lb-rand__count-sub">{kind.noun}</span>
 			</span>
@@ -378,7 +393,6 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 	// Kept up through a shuffle (it is about the item the shuffle started from) so the card does not
 	// change height under the flap; what it says is settled when the shuffle lands.
 	const showNote = current !== null && latest !== null && (STAMPS[latest.kind].out || justStamped === current.id)
-	const position = current ? ofList.findIndex((item) => item.id === current.id) + 1 : 0
 	const pad2 = (n: number) => String(n).padStart(2, '0')
 
 	// What the window says with nothing to show, by why there is nothing.
@@ -389,7 +403,9 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 				? ['This source is gone', 'Choose another from the menu above.']
 				: view.type === 'typed'
 					? ['Nothing on the list yet', 'Double-click the card to add things, one per line.']
-					: [`No ${kind.noun} in ${view.name} yet`, 'They show here as soon as it has some.']
+					: view.note
+						? [view.note.title, view.note.hint]
+						: [`No ${kind.noun} in ${view.name} yet`, 'They show here as soon as it has some.']
 
 	return (
 		<div className={`lb-rand${busy ? ' lb-rand--busy' : ''}`} aria-label="Randomizer">

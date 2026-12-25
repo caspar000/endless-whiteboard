@@ -17,6 +17,7 @@ import {
 	Rss,
 	Shuffle,
 	ListOrdered,
+	Gamepad2,
 	Inbox,
 	CalendarDays,
 	LayoutDashboard,
@@ -30,6 +31,7 @@ import { Daily } from './sections/Daily'
 import { Dice } from './sections/Dice'
 import { Embeds } from './sections/Embeds'
 import { Feeds } from './sections/Feeds'
+import { Games } from './sections/Games'
 import { Notes } from './sections/Notes'
 import { Overview } from './sections/Overview'
 import { Phone } from './sections/Phone'
@@ -253,6 +255,15 @@ export const HELP_SECTIONS: HelpSection[] = [
 		group: 'Extensions',
 		icon: <Inbox size={15} />,
 		Component: Backlog,
+	},
+	{
+		id: 'games',
+		label: 'Games',
+		title: 'Games to play',
+		lede: 'Every console, computer and arcade game LaunchBox knows, drawn at random: any platform, or only the ones, years and ratings you choose. Rank the ones you play.',
+		group: 'Extensions',
+		icon: <Gamepad2 size={15} />,
+		Component: Games,
 	},
 	{
 		id: 'shortcuts',

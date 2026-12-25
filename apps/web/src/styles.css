@@ -14262,6 +14262,130 @@ button.lb-props__eye:hover {
 	cursor: pointer;
 }
 
+/* What a randomizer drawing games is narrowed to (packages/games' GameFilters), under its source. */
+.lb-games {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	color: var(--lb-text);
+	font-size: 12px;
+}
+.lb-games fieldset {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.lb-games legend {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	margin-bottom: 6px;
+	padding: 0;
+	font-weight: 600;
+}
+.lb-games__row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.lb-games__row span {
+	color: var(--lb-text-dim);
+}
+.lb-games input[type='text'],
+.lb-games input[type='search'],
+.lb-games select {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 6px 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 6px;
+	background: var(--lb-bg-raised);
+	color: var(--lb-text);
+	font: inherit;
+}
+.lb-games input[type='text'] {
+	width: 72px;
+}
+.lb-games input:focus-visible,
+.lb-games select:focus-visible {
+	border-color: var(--lb-accent);
+	outline: none;
+}
+.lb-games__hint {
+	margin: 0 0 6px;
+	color: var(--lb-text-faint);
+	line-height: 1.4;
+}
+.lb-games__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-bottom: 6px;
+}
+.lb-games__chip,
+.lb-games__clear {
+	padding: 3px 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 999px;
+	background: none;
+	color: var(--lb-text-dim);
+	font: inherit;
+	font-size: 11px;
+	cursor: pointer;
+}
+.lb-games__chip[aria-pressed='true'] {
+	border-color: var(--lb-accent);
+	background: var(--lb-accent);
+	color: var(--lb-on-accent);
+}
+.lb-games__list {
+	max-height: 168px;
+	margin-top: 6px;
+	padding: 4px 8px;
+	overflow-y: auto;
+	border: 1px solid var(--lb-border);
+	border-radius: 6px;
+}
+.lb-games__list h4 {
+	margin: 6px 0 2px;
+	color: var(--lb-text-faint);
+	font-size: 11px;
+	font-weight: 600;
+}
+.lb-games__list label,
+.lb-games__check {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 0;
+	cursor: pointer;
+}
+.lb-games__list label span {
+	flex: 1;
+}
+.lb-games__list small {
+	color: var(--lb-text-faint);
+	font-variant-numeric: tabular-nums;
+}
+.lb-games__check {
+	align-items: flex-start;
+	padding: 0;
+	line-height: 1.4;
+}
+.lb-games__pair {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+.lb-games__pair label {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	font-weight: 600;
+}
+
 /* The help page's row of stamps (help/sections/Randomizer.tsx). */
 .lb-demo--rand-stamps {
 	display: flex;

@@ -1,4 +1,4 @@
-import type { ExternalText } from '@lifeboard/node-kit'
+import type { ExternalText, ServerJson } from '@lifeboard/node-kit'
 /**
  * The entire Tauri/Capacitor port surface (§4.5).
  *
@@ -71,4 +71,6 @@ export interface PlatformAdapter {
 	 * (`apps/server/src/externalText.ts`); `unavailable` without one. Never throws.
 	 */
 	fetchExternalText(url: string): Promise<ExternalText>
+	/** JSON from our own server, by path (`/api/games`); `unavailable` without one. Never throws. */
+	fetchServerJson(path: string): Promise<ServerJson>
 }

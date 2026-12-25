@@ -517,8 +517,8 @@ sanitise), with `remark-breaks` so Enter always starts a visible new line.
 ## Bringing boards over from Apple Freeform
 
 `apps/freeform-import` turns Freeform's boards into a Lifeboard backup. Import that in Settings →
-Storage → Import backup; the boards arrive as copies on this device, beside the ones already there.
-From there, move them to the server like any other board.
+Storage → Import backup; the boards arrive as copies beside the ones already there, and go up to your
+server by themselves if you have one.
 
 ```sh
 pnpm --filter @lifeboard/freeform-import convert -- --list                # what each board holds
@@ -976,12 +976,16 @@ owns it, and remove people. The server's admin manages every account and vault f
 Server (`apps/server/src/adminApi.ts`). People on the same
 board see each other's cursors and selections, a shape's … menu says who added and last changed it,
 and anyone who can open a board can comment on it: threads pinned to a shape or a spot, with
-replies and resolving (C to start one, ⇧C to list them; `canvas/comments/`). Boards
-move between this browser and the server either way (Help → Your server), through a queue
-saved in the browser (`boards/moveQueue.ts`) that survives a reload and shows its progress on each
+replies and resolving (C to start one, ⇧C to list them; `canvas/comments/`). With
+a server every board is on it. What you do to the list of boards (make, rename, star, recolour, delete)
+is kept on the device first and sent when the server answers (`boards/serverBoards.ts`), so all of it
+works offline, and a board made offline is a server board waiting to be uploaded. Boards only this
+browser has, from before it had a server or from a backup, go up by themselves through a queue
+(`boards/moveQueue.ts`) that survives a reload and shows its progress on each
 card and in the sidebar. Server boards work offline once opened on a device: each is kept in the
 browser (`@lifeboard/canvas-sync`'s `indexedDbSyncCache`), opens from there without the server, and
-sends the edits made meanwhile when it's back, however many reloads later; a pill in the board's
+sends the edits made meanwhile when it's back, however many reloads later, whether or not the board is
+open by then (`server/boardUploads.ts`); a pill in the board's
 corner says where it stands. `pnpm exec playwright test -c playwright.server.config.ts` runs the
 tests that need a real server. `deploy/darkroomlab/README.md` covers running it.
 

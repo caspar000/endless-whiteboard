@@ -1,7 +1,7 @@
-import { Check, CloudUpload, Ellipsis, HardDriveDownload, LogOut, PencilLine, Star, Trash2, UserPlus } from 'lucide-react'
+import { Check, Ellipsis, LogOut, PencilLine, Star, Trash2, UserPlus } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { isSharedWithMe, type BoardMeta } from '../boards/boardIndex'
-import type { MoveJob } from '../boards/moveQueue'
+import { isUnderWay, type MoveJob } from '../boards/moveQueue'
 import { loadBoardThumbnailUrl, onThumbnailSaved, peekBoardThumbnailUrl } from '../persistence/thumbnails'
 import { usePlatform } from '../platform/PlatformContext'
 import { serverPreviewVersion, serverThumbnailUrl } from '../server/serverVault'
@@ -17,25 +17,19 @@ import { openModeOf, type OpenMode } from './tabsModel'
  */
 export function BoardCard({
 	board,
-	deviceOnly = false,
 	selection,
 	onOpen,
 	onRename,
 	onToggleFavorite,
 	onDelete,
 	onShare,
-	onMove,
-	moveLabel,
 	moveJob,
 	onRetryMove,
-	onDismissMove,
 	renaming,
 	onRenameSubmit,
 	onRenameCancel,
 }: {
 	board: BoardMeta
-	/** Kept only in this browser, with a server to put it on: the card says so. */
-	deviceOnly?: boolean
 	/** Picking boards for one action on them all: a click ticks the card rather than opening it. */
 	selection?: { selected: boolean; onToggle: () => void }
 	/** `mode`: ⌘-click or middle-click opens the board behind the tab on screen, ⌥-click beside it. */
@@ -45,13 +39,9 @@ export function BoardCard({
 	onDelete: () => void
 	/** Offered for a server board in this account's vault. */
 	onShare?: () => void
-	/** Offered only when there is somewhere to move it: a server is connected. */
-	onMove?: () => void
-	moveLabel?: string
-	/** The move this board is in, shown over its preview until it arrives. */
+	/** Its upload to the server, if it is still on its way there: shown over its preview until it arrives. */
 	moveJob?: MoveJob
 	onRetryMove?: () => void
-	onDismissMove?: () => void
 	renaming: boolean
 	onRenameSubmit: (name: string) => void
 	onRenameCancel: () => void
@@ -82,7 +72,7 @@ export function BoardCard({
 	}, [confirmDelete, actionsOpen])
 	// Shared with this account from another vault: it can leave the list, not be renamed or deleted.
 	const shared = isSharedWithMe(board)
-	const moving = !!moveJob && !moveJob.error
+	const moving = isUnderWay(moveJob)
 	const click = (e: MouseEvent) => (selection ? selection.onToggle() : onOpen(openModeOf(e)))
 
 	return (
@@ -108,13 +98,13 @@ export function BoardCard({
 					}}
 					aria-label={selection ? `Select ${board.name}` : `Open ${board.name}`}
 					{...(selection ? { 'aria-pressed': selection.selected } : {})}
-					// Not while it moves: its content is between two homes until the move finishes.
+					// Not while it goes up: an edit made now would miss it.
 					disabled={moving}
 				>
 					<BoardThumbnail board={board} />
 				</button>
 				{moveJob && (
-					<MoveOverlay job={moveJob} onRetry={onRetryMove} onDismiss={onDismissMove} />
+					<MoveOverlay job={moveJob} onRetry={onRetryMove} />
 				)}
 				{selection && !moving && (
 					<span className="lb-card__tick" aria-hidden="true">
@@ -151,15 +141,6 @@ export function BoardCard({
 					{onShare && (
 						<CardAction tip="Share" onClick={onShare}>
 							<UserPlus size={ICON} aria-hidden="true" />
-						</CardAction>
-					)}
-					{onMove && moveLabel && (
-						<CardAction tip={moveLabel} onClick={onMove}>
-							{board.vault === 'server' ? (
-								<HardDriveDownload size={ICON} aria-hidden="true" />
-							) : (
-								<CloudUpload size={ICON} aria-hidden="true" />
-							)}
 						</CardAction>
 					)}
 					<CardAction
@@ -227,9 +208,11 @@ export function BoardCard({
 							<span className="lb-card__date lb-list__meta">
 								{shared
 									? `${board.sharedBy ?? 'Shared'} · ${board.role === 'view' ? 'view only' : 'can edit'}`
-									: deviceOnly
-										? `${formatEdited(board.updatedAt)} · this device only`
-										: formatEdited(board.updatedAt)}
+									: board.uploadError
+										? `Couldn’t upload. ${board.uploadError}`
+										: board.waiting
+											? `${formatEdited(board.updatedAt)} · Waiting to upload`
+											: formatEdited(board.updatedAt)}
 							</span>
 						</button>
 					</>
@@ -270,30 +253,24 @@ function CardAction({
 	)
 }
 
-/** How far along each stage of a move is, as a share of the bar. Files fill the stretch in between. */
+/** How far along each stage of an upload is, as a share of the bar. Files fill the stretch in between. */
 const STAGE_SHARE = { waiting: 0, starting: 0.05, board: 0.85, finishing: 0.95 } as const
 
-/** Where a moving board has got to, over its preview: a line of words and a bar. */
+/** Where a board going up to the server has got to, over its preview: a line of words and a bar. */
 function MoveOverlay({
 	job,
 	onRetry,
-	onDismiss,
 }: {
 	job: MoveJob
 	onRetry?: () => void
-	onDismiss?: () => void
 }) {
-	const where = job.to === 'server' ? 'to the server' : 'to this device'
 	if (job.error) {
 		return (
 			<div className="lb-card__moving lb-card__moving--failed" role="alert">
-				<p>Couldn’t move {where}. {job.error}</p>
+				<p>Couldn’t upload this board. {job.error}</p>
 				<div className="lb-card__moving-actions">
 					<button className="lb-btn lb-btn--tiny" onClick={onRetry}>
 						Retry
-					</button>
-					<button className="lb-btn lb-btn--ghost lb-btn--tiny" onClick={onDismiss}>
-						Dismiss
 					</button>
 				</div>
 			</div>
@@ -301,10 +278,10 @@ function MoveOverlay({
 	}
 	const label =
 		job.stage === 'waiting'
-			? `Waiting to move ${where}`
+			? 'Waiting to upload'
 			: job.stage === 'files' && job.filesTotal > 0
-				? `Moving ${where} · files ${job.filesDone} of ${job.filesTotal}`
-				: `Moving ${where}…`
+				? `Uploading · files ${job.filesDone} of ${job.filesTotal}`
+				: 'Uploading…'
 	// Files are most of the work; the board and the tidy-up are the last stretch.
 	const share =
 		job.stage === 'files'

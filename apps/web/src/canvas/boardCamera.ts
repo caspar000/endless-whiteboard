@@ -37,9 +37,12 @@ const SAVE_MS = 400
  * Puts the board back where it was looked at, then keeps that up to date. Returns the stop, which
  * writes the view one last time. Stop it after quick look is closed, so the camera saved is the board's
  * and not a preview's.
+ *
+ * `restore` is off for a board kept in this browser, which has put itself back already. Its view is
+ * still written down, for when the board goes up to a server.
  */
-export function keepBoardCamera(editor: Editor, boardId: string): () => void {
-	const saved = read(boardId)
+export function keepBoardCamera(editor: Editor, boardId: string, { restore }: { restore: boolean }): () => void {
+	const saved = restore ? read(boardId) : null
 	if (saved) {
 		const page = saved.page as TLPageId
 		if (page !== editor.getCurrentPageId() && editor.getPage(page)) editor.setCurrentPage(page)

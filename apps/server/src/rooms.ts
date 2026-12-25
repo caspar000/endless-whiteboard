@@ -3,8 +3,8 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { SyncRoom, type JoinOptions, type RoomSocket, type SyncRoomOptions } from '@lifeboard/canvas-sync'
 import { SqliteRoomStorage } from '@lifeboard/canvas-sync/sqlite'
-import { DocumentRecordType, PageRecordType, TLDOCUMENT_ID, type TLRecord, type TLSchema } from '@tldraw/tlschema'
-import type { IndexKey } from '@tldraw/utils'
+import { emptyBoardRecords } from '@lifeboard/schema'
+import type { TLRecord, TLSchema } from '@tldraw/tlschema'
 
 interface OpenRoom {
 	room: SyncRoom<TLRecord>
@@ -143,7 +143,7 @@ export class Rooms {
 			room = new SyncRoom<TLRecord>({
 				schema: this.options.schema,
 				storage: new SqliteRoomStorage(db),
-				initial: emptyBoard(this.options.schema),
+				initial: { store: emptyBoardRecords(), schema: this.options.schema.serialize() },
 				onChange: () => this.options.onChange(boardId),
 				onEmpty: () => this.close(boardId),
 				...(this.options.log ? { log: this.options.log } : {}),
@@ -163,20 +163,5 @@ export class Rooms {
 		this.open.delete(boardId)
 		if (!entry.room.isClosed()) entry.room.close()
 		entry.db.close()
-	}
-}
-
-/**
- * A new board's first records: the document and one page, with the ids an empty editor would give
- * them. Made here rather than by the first client, so two clients opening a new board at once don't
- * each make a page.
- */
-function emptyBoard(schema: TLSchema) {
-	return {
-		store: {
-			[TLDOCUMENT_ID]: DocumentRecordType.create({ id: TLDOCUMENT_ID }),
-			'page:page': PageRecordType.create({ id: PageRecordType.createId('page'), name: 'Page 1', index: 'a1' as IndexKey }),
-		} as Record<string, TLRecord>,
-		schema: schema.serialize(),
 	}
 }

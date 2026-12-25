@@ -5,13 +5,19 @@
  * import. The app's copy is TypeScript compiled by vite with `moduleResolution: bundler`; this
  * package is compiled by `tsc` for Node under `nodenext`, and importing across that boundary would
  * drag React and tldraw into a Node build to get four interfaces. The types are small, the wire
- * format is versioned, and `AGENT_PROTOCOL_VERSION` is checked on every handshake — so a drift
- * between the two copies is caught at connect time rather than becoming a silent mismatch.
+ * format is versioned, and both ends compare versions in the handshake.
  *
  * If you change anything here, change the app's copy and bump the version.
  */
 
-export const AGENT_PROTOCOL_VERSION = 8
+export const AGENT_PROTOCOL_VERSION = 9
+
+/**
+ * The oldest app this can serve. The app comes from the server and the desktop app is installed by hand,
+ * so either can be older. A newer app is always let in: it knows what this version speaks, from the
+ * welcome, and says so itself if that is too little (`MIN_HOST_VERSION` in the app's copy).
+ */
+export const MIN_APP_VERSION = 8
 
 /** One operation, as the app describes it. Mirrors node-kit's `OperationManifestEntry`. */
 export interface OperationManifestEntry {
@@ -158,10 +164,10 @@ export interface ChatsMessage {
 	sessionId?: string
 }
 
-/** A token the user pasted into the sign-in view. */
-export interface AuthTokenMessage {
-	type: 'auth.token'
-	token: string
+/** The panel's Sign in button. The agent's own command line opens its login page in the browser. */
+export interface AgentLoginMessage {
+	type: 'agent.login'
+	agent: string
 }
 
 export type ClientMessage =
@@ -171,7 +177,7 @@ export type ClientMessage =
 	| PromptMessage
 	| InterruptMessage
 	| ChatsMessage
-	| AuthTokenMessage
+	| AgentLoginMessage
 
 // --- server → app ---------------------------------------------------------
 
@@ -262,17 +268,39 @@ export interface ChatHistoryMessage {
 	events: ChatEvent[]
 }
 
+/** A model the agent offers. */
+export interface AgentModelInfo {
+	/** What goes back as the prompt's `model`. */
+	slug: string
+	name: string
+	/** The reasoning levels it takes, empty for one with no such control. */
+	efforts: EffortLevel[]
+}
+
 /**
- * Whether the agent can talk to Claude at all.
+ * Whether an agent can be used on this machine, and what it offers.
  *
- * `signed-out` is not an error state to recover from — it is the normal first run, and the panel
- * shows sign-in instructions rather than a failed turn.
+ * `missing` is not installed, and `signed-out` is the normal first run: the panel shows what to do about
+ * each rather than a failed turn.
  */
-export interface AuthMessage {
-	type: 'auth'
-	state: 'ok' | 'signed-out' | 'checking'
-	/** Shown under the sign-in prompt when there is something specific to say. */
+export interface AgentInfo {
+	id: string
+	name: string
+	state: 'checking' | 'missing' | 'signed-out' | 'signing-in' | 'ok'
+	/** Something specific to say under the state, such as why a login failed. */
 	detail?: string
+	/** The installed command being run, and its version. */
+	path?: string
+	version?: string
+	/** The user picked that command, rather than it being found. */
+	chosen?: boolean
+	models: AgentModelInfo[]
+}
+
+/** Every agent the host knows, sent whole whenever one of them changes. */
+export interface AgentsMessage {
+	type: 'agents'
+	agents: AgentInfo[]
 }
 
 export type ServerMessage =
@@ -282,7 +310,7 @@ export type ServerMessage =
 	| ChatMessage
 	| ChatsListMessage
 	| ChatHistoryMessage
-	| AuthMessage
+	| AgentsMessage
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -463,10 +491,8 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
 			if (action === 'delete' && !sessionId) return null
 			return { type: 'chats', action, ...(sessionId ? { sessionId } : {}) }
 		}
-		case 'auth.token': {
-			if (typeof parsed.token !== 'string' || !parsed.token.trim()) return null
-			return { type: 'auth.token', token: parsed.token.trim() }
-		}
+		case 'agent.login':
+			return typeof parsed.agent === 'string' ? { type: 'agent.login', agent: parsed.agent } : null
 		default:
 			return null
 	}

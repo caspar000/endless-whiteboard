@@ -1,8 +1,15 @@
 import { getVisibleOperations, subscribeToOperations } from '@lifeboard/node-kit'
 import { Bot, Eye, MousePointer2 } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
-import { getAgentStatus, subscribeToAgentStatus } from '../../agent/bridge'
-import { getDevHost, subscribeToDevHost } from '../../agent/devHost'
+import { getAgents, subscribeToAgents } from '../../agent/agents'
+import {
+	getAgentStatus,
+	getExternalAgentStatus,
+	signInToAgent,
+	subscribeToAgentStatus,
+	type AgentStatus,
+} from '../../agent/bridge'
+import { getManagedHost, subscribeToManagedHost, type ManagedHost } from '../../agent/managedHost'
 import {
 	DEFAULT_AGENT_PORT,
 	getAgentPrefs,
@@ -10,57 +17,52 @@ import {
 	subscribeToAgentPrefs,
 	type AgentPrefs,
 } from '../../agent/prefs'
+import type { AgentInfo } from '../../agent/protocol'
+import { desktop } from '../../desktop/desktop'
 import { Toggle } from './controls'
 
-const STATUS_LABEL: Record<string, string> = {
-	off: 'Off',
-	connecting: 'Waiting for the server…',
-	connected: 'Connected',
-	error: 'Not connected',
+const STATUS_LABEL: Record<AgentStatus['connection'], string> = {
+	off: 'Off.',
+	connecting: 'Waiting for it to answer.',
+	connected: 'Connected.',
+	error: 'Not connected.',
+}
+
+const STATE_LABEL: Record<AgentInfo['state'], string> = {
+	checking: 'Looking for it',
+	missing: 'Not installed',
+	'signed-out': 'Not signed in',
+	'signing-in': 'Finish signing in in your browser',
+	ok: 'Ready',
 }
 
 /**
- * Settings → Agents: the switch, the secret, and a live account of what is being done to your boards.
+ * Settings → Agents: what an agent may do, the one in the panel, and letting in one of your own.
  *
- * The visibility is the feature. An agent editing a board silently is the failure mode this whole
- * subsystem has to be designed against, so the page says whether something is connected and what it
- * last ran, and the switch is a kill switch that takes effect immediately.
- *
- * Its own tab rather than a section under Extensions, even though both live under Add-ons: an
- * extension is something you install, and this is something you *grant*. Putting a "let a process
- * outside the browser change my boards" switch at the bottom of a list of node types would be the
- * one setting nobody scrolls to.
+ * An agent editing a board silently is the failure mode this whole subsystem has to be designed
+ * against, so the page says what is connected and what it last ran, and its switches take effect at
+ * once. It has its own tab rather than a section under Extensions, because an extension is something you
+ * install and this is something you grant.
  */
 export function AgentsPanel() {
 	const prefs = useSyncExternalStore(subscribeToAgentPrefs, getAgentPrefs)
-	const status = useSyncExternalStore(subscribeToAgentStatus, getAgentStatus)
-	const operations = useSyncExternalStore(subscribeToOperations, getVisibleOperations)
-	const devHost = useSyncExternalStore(subscribeToDevHost, getDevHost)
+	const host = useSyncExternalStore(subscribeToManagedHost, getManagedHost)
+	const external = useSyncExternalStore(subscribeToAgentStatus, getExternalAgentStatus)
 
-	// Writes to the store; App owns the connection and follows it. Deliberately not started here —
+	// Writes to the store; App owns the connections and follows it. Deliberately not started here:
 	// this page unmounts the moment you leave Settings, which is when an agent's work begins.
 	const update = (next: Partial<AgentPrefs>) => setAgentPrefs({ ...prefs, ...next })
-
-	const offered = prefs.readOnly ? operations.filter((op) => op.readOnly).length : operations.length
 
 	return (
 		<>
 			<section className="lb-settings">
-				<h2>Access</h2>
+				<h2>What an agent may do</h2>
 				<p className="lb-settings__hint">
-					Lets an MCP server on this machine read and change your boards, so a coding agent can
-					create boards, add nodes and draw relations. Start the server first — it prints a token —
-					then paste that token below and switch this on.
+					Everything an agent does goes into the board’s undo history, one step per action, so you can take
+					back its work the way you take back your own. Deleting a board can’t be undone, so that asks you
+					first.
 				</p>
-
 				<div className="lb-appearance__card">
-					<Toggle
-						label="Allow agent access"
-						hint="Off by default. Nothing outside this browser can reach your boards until you turn it on."
-						icon={Bot}
-						checked={prefs.enabled}
-						onChange={(enabled) => update({ enabled })}
-					/>
 					<Toggle
 						label="Read-only"
 						hint="Offers only the operations that read. Anything that would change a board is withheld."
@@ -79,21 +81,31 @@ export function AgentsPanel() {
 			</section>
 
 			<section className="lb-settings">
-				<h2>Connection</h2>
-
-				{devHost && (
-					// The fields below are still shown, and still editable, but they are not what is in
-					// effect — saying so is the difference between "these are ignored" and a user changing
-					// a port and wondering why nothing happened.
+				<h2>The agent in the panel</h2>
+				{host ? (
+					<PanelAgents host={host} />
+				) : (
 					<p className="lb-settings__hint">
-						<strong>Managed by the dev server.</strong> It started an agent host on port{' '}
-						{devHost.port} and handed the app its token, so there is nothing to set up here. The
-						settings below are used instead when you connect to an MCP server yourself — note that
-						the app holds one agent connection at a time, so the managed host has this one.
+						The Lifeboard desktop app runs Claude Code for the panel. A page in a browser can’t.
 					</p>
 				)}
+			</section>
+
+			<section className="lb-settings">
+				<h2>An agent of your own</h2>
+				<p className="lb-settings__hint">
+					Lets a coding agent you run on this machine work on your boards through Lifeboard’s MCP server. Start
+					the server, paste the token it prints, and switch this on.
+				</p>
 
 				<div className="lb-appearance__card">
+					<Toggle
+						label="Allow agent access"
+						hint="Off by default. Only a process on this machine that has the token can connect."
+						icon={Bot}
+						checked={prefs.enabled}
+						onChange={(enabled) => update({ enabled })}
+					/>
 					<div className="lb-appearance__row">
 						<label className="lb-appearance__label" htmlFor="lb-agent-token">
 							Token
@@ -127,34 +139,89 @@ export function AgentsPanel() {
 							onChange={(e) => update({ port: Number(e.target.value) || DEFAULT_AGENT_PORT })}
 						/>
 					</div>
-
-					<p className="lb-appearance__hint lb-agent__status" data-state={status.connection}>
-						<strong>{STATUS_LABEL[status.connection] ?? status.connection}</strong>
-						{status.detail ? ` — ${status.detail}` : ''}
-						{status.connection === 'connected' && (
-							<>
-								{' '}
-								Offering {offered} operations{prefs.readOnly ? ' (reading only)' : ''}.{' '}
-								{status.handled} run this session
-								{status.lastOperation ? `, most recently ${status.lastOperation}` : ''}.
-							</>
-						)}
-					</p>
-				</div>
-			</section>
-
-			<section className="lb-settings">
-				<h2>What an agent can do</h2>
-
-				<div className="lb-appearance__card">
-					<p className="lb-appearance__hint">
-						The connection is to 127.0.0.1 only, and one app at a time. Everything an agent does
-						goes into the board’s undo history, one step per action — so you can take back its work
-						the same way you take back your own. Deleting a board is the exception: it cannot be
-						undone, so that operation asks for confirmation.
-					</p>
+					<ConnectionLine status={external} />
 				</div>
 			</section>
 		</>
+	)
+}
+
+/** The agents the desktop app or the dev server runs, each with what it needs from the user. */
+function PanelAgents({ host }: { host: ManagedHost }) {
+	const agents = useSyncExternalStore(subscribeToAgents, getAgents)
+	const status = useSyncExternalStore(subscribeToAgentStatus, getAgentStatus)
+	const controls = desktop?.agentHost
+
+	return (
+		<>
+			<p className="lb-settings__hint">
+				{host.by === 'desktop' ? 'The desktop app' : 'The dev server'} runs the Claude Code installed on this Mac,
+				signed in as you are there. It has the board’s operations and web search, and no shell and no files.
+			</p>
+			<div className="lb-appearance__card">
+				{agents.map((agent) => (
+					<div key={agent.id} className="lb-agent__install">
+						<div>
+							<strong>
+								{agent.name}
+								{agent.version && ` ${agent.version}`}
+							</strong>
+							<p className="lb-appearance__hint">
+								{STATE_LABEL[agent.state]}
+								{agent.path && (
+									<>
+										, <code>{agent.path}</code>
+									</>
+								)}
+							</p>
+						</div>
+						<div className="lb-agent__install-actions">
+							{agent.state === 'signed-out' && (
+								<button className="lb-btn lb-btn--tiny" onClick={() => signInToAgent(agent.id)}>
+									Sign in
+								</button>
+							)}
+							{controls && agent.chosen && (
+								<button className="lb-btn lb-btn--tiny" onClick={() => controls.resetCommand(agent.id)}>
+									Find it for me
+								</button>
+							)}
+							{controls && (
+								<button className="lb-btn lb-btn--tiny" onClick={() => controls.chooseCommand(agent.id)}>
+									Choose…
+								</button>
+							)}
+						</div>
+					</div>
+				))}
+				{host.state === 'failed' ? (
+					<p className="lb-appearance__hint lb-agent__status" data-state="error">
+						<strong>Not running.</strong> {host.reason}
+					</p>
+				) : (
+					<ConnectionLine status={status} />
+				)}
+			</div>
+		</>
+	)
+}
+
+function ConnectionLine({ status }: { status: AgentStatus }) {
+	const { readOnly } = useSyncExternalStore(subscribeToAgentPrefs, getAgentPrefs)
+	const operations = useSyncExternalStore(subscribeToOperations, getVisibleOperations)
+	const offered = readOnly ? operations.filter((op) => op.readOnly).length : operations.length
+
+	return (
+		<p className="lb-appearance__hint lb-agent__status" data-state={status.connection}>
+			<strong>{STATUS_LABEL[status.connection]}</strong>
+			{status.connection === 'error' && ` ${status.detail}`}
+			{status.connection === 'connected' && (
+				<>
+					{' '}
+					Offering {offered} operations{readOnly ? ' (reading only)' : ''}. {status.handled} run this session
+					{status.lastOperation ? `, most recently ${status.lastOperation}` : ''}.
+				</>
+			)}
+		</p>
 	)
 }

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { DesktopApi } from '../../web/src/desktop/api.ts'
+import type { AgentHostState, DesktopApi } from '../../web/src/desktop/api.ts'
 import { CHANNEL, type ConnectState, type RoleReply } from './channels.ts'
 
 /** What the built-in connect page can do (static/connect.js). */
@@ -26,6 +26,16 @@ if (role === 'app') {
 			return listen(CHANNEL.fullScreen, listener)
 		},
 		closeWindow: () => ipcRenderer.send(CHANNEL.closeWindow),
+		agentHost: {
+			onState: (listener: (state: AgentHostState) => void) => {
+				const stop = listen(CHANNEL.agentHost, listener)
+				ipcRenderer.send(CHANNEL.agentHost)
+				return stop
+			},
+			restart: () => ipcRenderer.send(CHANNEL.agentRestart),
+			chooseCommand: (agent) => ipcRenderer.send(CHANNEL.agentChoose, agent),
+			resetCommand: (agent) => ipcRenderer.send(CHANNEL.agentReset, agent),
+		},
 	}
 	contextBridge.exposeInMainWorld('lifeboardDesktop', api)
 }

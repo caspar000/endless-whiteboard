@@ -30,9 +30,6 @@ export function AgentModelControls({ disabled }: { disabled?: boolean }) {
 		value: option.value,
 		label: option.label,
 		description: option.description,
-		// The model's own default, not the panel's — worth marking so somebody comparing against Claude
-		// Code's behaviour can see which row that is.
-		isDefault: option.value === model?.defaultEffort,
 	}))
 
 	return (
@@ -43,7 +40,7 @@ export function AgentModelControls({ disabled }: { disabled?: boolean }) {
 						{/* The mark rather than the word: "Claude Sonnet 5" would spend a third of a 360px row
 						    saying "Claude", and the icon says it in 14px. */}
 						<ClaudeMark size={13} />
-						{model?.shortName ?? selection.model}
+						{model?.name ?? selection.model}
 					</>
 				}
 				value={selection.model}

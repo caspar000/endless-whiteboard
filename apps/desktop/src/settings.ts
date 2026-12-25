@@ -6,12 +6,18 @@ export interface Settings {
 	server: string
 	/** The window, where it was last. */
 	bounds?: Rectangle
+	/** The commands picked by hand, by agent: `{ claude: '/opt/homebrew/bin/claude' }`. */
+	commands?: Record<string, string>
 }
 
 function isRectangle(value: unknown): value is Rectangle {
 	if (typeof value !== 'object' || value === null) return false
 	const { x, y, width, height } = value as Record<string, unknown>
 	return [x, y, width, height].every((n) => typeof n === 'number' && Number.isFinite(n))
+}
+
+function isCommands(value: unknown): value is Record<string, string> {
+	return typeof value === 'object' && value !== null && Object.values(value).every((path) => typeof path === 'string')
 }
 
 /** Read field by field, so a hand-edited or half-written file costs only what is wrong in it. */
@@ -26,6 +32,7 @@ export function parseSettings(text: string): Settings {
 	return {
 		server: (typeof raw.server === 'string' && parseServer(raw.server)) || DEFAULT_SERVER,
 		...(isRectangle(raw.bounds) ? { bounds: raw.bounds } : {}),
+		...(isCommands(raw.commands) ? { commands: raw.commands } : {}),
 	}
 }
 

@@ -1,6 +1,6 @@
 import { Check, Search, Star } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { AGENT_MODELS, type AgentModel } from '../agent/models'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { getAgentModels, subscribeToAgentModelSelection, type AgentModel } from '../agent/models'
 import { ClaudeMark, OpenAiMark } from './AgentBrandIcons'
 
 /**
@@ -59,17 +59,18 @@ export function AgentModelPicker({
 	const [provider, setProvider] = useState('claude')
 	const [query, setQuery] = useState('')
 	const search = useRef<HTMLInputElement>(null)
+	const offered = useSyncExternalStore(subscribeToAgentModelSelection, getAgentModels)
 
 	const models = useMemo(() => {
 		// Only Claude has models to list. The other rail entry is unpickable, so this never has to ask
 		// which provider a model belongs to — every model in the catalog is Anthropic's.
 		if (provider !== 'claude') return []
 		const needle = query.trim().toLowerCase()
-		if (!needle) return AGENT_MODELS
-		return AGENT_MODELS.filter((model) =>
-			`${model.name} ${model.shortName} ${model.slug}`.toLowerCase().includes(needle)
+		if (!needle) return offered
+		return offered.filter((model) =>
+			`${model.name} ${model.slug}`.toLowerCase().includes(needle)
 		)
-	}, [provider, query])
+	}, [offered, provider, query])
 
 	// The caret starts in the search box, which is what makes typing the first thing that happens.
 	useEffect(() => {

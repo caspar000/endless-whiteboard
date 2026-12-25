@@ -5,7 +5,6 @@ import {
 	getChatState,
 	loadHistory,
 	recordPrompt,
-	setAuth,
 	setChats,
 } from './chat'
 
@@ -118,15 +117,13 @@ describe('turn lifecycle', () => {
 	})
 })
 
-describe('chats, history and auth', () => {
+describe('chats and history', () => {
 	/**
 	 * The bug this pins: the transcript writers used to publish a fresh state object without
-	 * spreading the rest, so sending a prompt silently emptied the chat list and forgot who was
-	 * signed in — invisible until you opened the history panel mid-conversation.
+	 * spreading the rest, so sending a prompt silently emptied the chat list — invisible until you opened the history panel mid-conversation.
 	 */
-	it('keeps the chat list and auth across a turn', () => {
+	it('keeps the chat list across a turn', () => {
 		setChats([{ sessionId: 'a', title: 'Trip planning', updatedAt: 1 }], 'a')
-		setAuth('ok')
 
 		recordPrompt('add a note')
 		applyChatEvent({ kind: 'text', text: 'Done.' })
@@ -134,7 +131,6 @@ describe('chats, history and auth', () => {
 
 		expect(getChatState().chats).toHaveLength(1)
 		expect(getChatState().activeId).toBe('a')
-		expect(getChatState().auth).toBe('ok')
 	})
 
 	it('clearing the transcript does not forget the chat list', () => {
@@ -167,13 +163,6 @@ describe('chats, history and auth', () => {
 
 		expect(getChatState().rows).toHaveLength(1)
 		expect(getChatState().activeId).toBe('b')
-	})
-
-	/** Signed-out is what swaps the composer for the sign-in view, so it has to survive a turn. */
-	it('carries the reason a sign-in is needed', () => {
-		setAuth('signed-out', 'That account is not allowed.')
-		expect(getChatState().auth).toBe('signed-out')
-		expect(getChatState().authDetail).toBe('That account is not allowed.')
 	})
 })
 

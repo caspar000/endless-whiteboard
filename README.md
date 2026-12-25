@@ -20,7 +20,7 @@ pnpm dev          # http://localhost:5173
 | `pnpm test` | Vitest units (properties, facts, table queries, collections, registry, snapshot fixtures) |
 | `pnpm test:e2e` | Playwright, against the **production build**. Serves on 4173; set `LB_E2E_PORT` to run two checkouts at once |
 | `pnpm --filter @lifeboard/web gen:icons` | Regenerate PWA icons from `public/favicon.svg` |
-| `pnpm agent` | Run the agent host by hand — only needed against a production build, since `pnpm dev` starts it |
+| `pnpm agent` | Run the agent host by hand. Rarely needed, since the desktop app and `pnpm dev` start one |
 
 ## The two screens
 
@@ -98,8 +98,9 @@ what the chrome leaves (`Editor.setSafeInsets`).
 On a board, the round button in the top right corner opens **the agent panel** (<kbd>⌘⇧A</kbd>), which
 takes its place down the right-hand side. Both stay with the boards: the other screens don't show them. It runs Claude Code against the board you are looking at — ask it to research
 something and add what it finds, and you watch the nodes appear. It gets the board operations and web
-search and nothing else: no shell, no filesystem. Every change is a normal undo step. There is
-nothing to configure; `pnpm dev` starts the process behind it. Its composer carries a **model** and a
+search and nothing else: no shell, no filesystem. Every change is a normal undo step. The desktop
+app runs the Claude Code installed on your Mac with your own subscription, and the panel has a button for signing in;
+in development `pnpm dev` runs it, and a page in a browser has none. Its composer carries a **model** and a
 **reasoning** picker, so a request that is really three tool calls does not get answered at the effort
 Claude Code would spend on writing code; changing either steers the conversation already running
 rather than starting a new one. Beside them is a **context-window ring**, because a full window has no
@@ -490,6 +491,8 @@ A coding agent can drive a board — create boards, add nodes, set properties, d
   (`agentPresence.ts`); the board draws a cursor there with the verb on it and rings the shapes
   involved (`canvas/AgentPresence.tsx`). node-kit owns the channel and the app owns the drawing, so
   the SDK stays free of the DOM.
+- **Two connections.** The panel's agent and an agent of your own are separate WebSockets
+  (`agent/bridge.ts`), so both can be on the board at once. Read-only holds for both.
 - **Consent and reach.** Loopback only, token *and* `Origin` checked, off by default, with a
   read-only mode that withholds every operation that would change anything. See the package README
   for what each gate is actually worth.

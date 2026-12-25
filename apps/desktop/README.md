@@ -9,6 +9,8 @@ offline copy are the web app's, so a deploy updates this app too. The plan is in
 - `src/window.ts` is the window and the rules for what may load in it.
 - `src/preload.ts` puts `window.lifeboardDesktop` on the server's pages. Its type is in
   `apps/web/src/desktop/api.ts`, next to the code that uses it.
+- `src/agentHost.ts` runs `packages/agent-host` as a process of its own, starts it again when it stops, and
+  tells the page where it is. Lifeboard → Server Address also changes which page may connect to it.
 - `src/menu.ts` and `src/contextMenu.ts` are the menu bar and the right-click menu.
 - `static/connect.html` is the page for when the server can't be reached.
 
@@ -28,6 +30,8 @@ under Lifeboard → Server Address.
 `pnpm --filter @lifeboard/desktop test:e2e` drives the app against a throwaway server. It opens windows
 for a few seconds each. Playwright's Electron launcher never sees a first page that comes from the service
 worker, so tests that open a used profile attach over the debugging port (`relaunch` in `e2e/app.ts`).
+
+`LB_REAL_CLAUDE=1` adds a test with the Claude Code installed here. It spends a few short Haiku turns.
 
 A key pressed in the window goes to the page first, and to the menu bar only if the page leaves it. The
 app's own keymap therefore wins over the menu's keys.

@@ -14,6 +14,25 @@ export interface DesktopApi {
 	onFullScreen(listener: (fullScreen: boolean) => void): () => void
 	/** Puts the window away. The app keeps running, as Mac apps do. */
 	closeWindow(): void
+	/** The process that runs the agents. Since 0.2.0. */
+	agentHost?: DesktopAgentHost
+}
+
+/** Where the agent host is, for the page to connect to. */
+export type AgentHostState =
+	| { state: 'starting' }
+	| { state: 'ready'; port: number; token: string }
+	/** It kept stopping, and starting it again is up to the user. */
+	| { state: 'failed'; reason: string }
+
+export interface DesktopAgentHost {
+	/** Told the state now, and each time it changes. Returns the unsubscribe. */
+	onState(listener: (state: AgentHostState) => void): () => void
+	restart(): void
+	/** Asks the user for the command to run for that agent (`claude`), and restarts with it. */
+	chooseCommand(agent: string): void
+	/** Goes back to the one found on its own. */
+	resetCommand(agent: string): void
 }
 
 declare global {

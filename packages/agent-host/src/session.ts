@@ -23,6 +23,7 @@ import type {
 	TurnSelection,
 } from '@lifeboard/mcp-server/protocol'
 import { toolNameFor } from '@lifeboard/mcp-server/tools'
+import { environmentFor } from './findCommand.js'
 import { buildToolServer } from './tools.js'
 
 /**
@@ -211,6 +212,10 @@ export interface SessionOptions {
 	 * decides what a conversation started by an older panel (or a script) runs on.
 	 */
 	model?: string
+	/** The Claude Code to run, asked for as each conversation opens. */
+	claudePath: () => string | undefined
+	/** A turn was refused because Claude Code has no usable login. */
+	onSignedOut: (detail?: string) => void
 	log?: (message: string) => void
 	/**
 	 * Called when the agent finishes everything queued.
@@ -219,6 +224,11 @@ export interface SessionOptions {
 	 * message is queued rather than when the work is done.
 	 */
 	onIdle?: () => void
+	/**
+	 * The conversation has an id. The panel is told at once rather than when the turn ends, because it is
+	 * what brings the conversation back if this process dies halfway through.
+	 */
+	onChatStarted?: () => void
 }
 
 export class AgentSession {
@@ -247,20 +257,18 @@ export class AgentSession {
 	/** Drops the manifest watcher when the conversation ends. */
 	private unwatchManifest: (() => void) | null = null
 	private readonly onIdle: () => void
-	/**
-	 * A token the user pasted, if they did.
-	 *
-	 * Held in memory only. Writing it anywhere would be this process inventing its own credential
-	 * store beside the one Claude Code already owns — and the normal path is that there is no token
-	 * here at all, because the user is signed in through the CLI.
-	 */
-	private token: string | undefined
+	private readonly onChatStarted: () => void
+	private readonly claudePath: () => string | undefined
+	private readonly onSignedOut: (detail?: string) => void
 
 	constructor(options: SessionOptions) {
 		this.bridge = options.bridge
 		this.model = options.model
 		this.log = options.log ?? (() => {})
 		this.onIdle = options.onIdle ?? (() => {})
+		this.onChatStarted = options.onChatStarted ?? (() => {})
+		this.claudePath = options.claudePath
+		this.onSignedOut = options.onSignedOut
 		// Claude Code creates the session log itself, but only if the directory it is told to use
 		// exists.
 		mkdirSync(SESSION_DIR, { recursive: true })
@@ -269,11 +277,6 @@ export class AgentSession {
 	/** The conversation on screen, or `null` for a new one that has not been saved yet. */
 	get activeId(): string | null {
 		return this.resumeId ?? null
-	}
-
-	setToken(token: string): void {
-		this.token = token
-		this.log('Using a pasted token for this session.')
 	}
 
 	/** Starts a fresh conversation. The previous one stays on disk and in the list. */
@@ -329,6 +332,8 @@ export class AgentSession {
 
 		try {
 			const messages = await getSessionMessages(sessionId, { dir: SESSION_DIR })
+			// Nothing was saved, so there is nothing to resume and the next turn starts it afresh.
+			if (messages.length === 0) this.resumeId = undefined
 			return replayEvents(messages)
 		} catch (error) {
 			this.log(`Could not open chat: ${error instanceof Error ? error.message : String(error)}`)
@@ -506,7 +511,10 @@ export class AgentSession {
 	}
 
 	private optionsFor(manifest: readonly OperationManifestEntry[]): Options {
+		const claude = this.claudePath()
 		return {
+			...(claude ? { pathToClaudeCodeExecutable: claude } : {}),
+			env: environmentFor(claude ?? null),
 			// The panel's choice wins over `--model`; the flag is only the fallback for a client that
 			// does not send one. See `SessionOptions.model`.
 			model: this.wanted?.model ?? this.model,
@@ -518,9 +526,11 @@ export class AgentSession {
 			// Conversations live here rather than in whatever directory the host was started from —
 			// see SESSION_DIR.
 			cwd: SESSION_DIR,
-			// Only set when the user pasted a token. Otherwise the SDK resolves the existing Claude
-			// Code login, which is the normal path and the one that needs no configuration.
-			...(this.token ? { env: { ...process.env, ANTHROPIC_API_KEY: this.token } } : {}),
+			// The built-in tools this conversation has at all. The gate below would refuse the rest, but
+			// a tool that was never offered can't be asked for.
+			tools: [...WEB_TOOLS],
+			// Only the server below, and none of the ones the user set up for their own projects.
+			strictMcpConfig: true,
 			mcpServers: {
 				lifeboard: {
 					type: 'sdk',
@@ -576,8 +586,9 @@ export class AgentSession {
 	private forward(message: SDKMessage): void {
 		// Captured from anything that carries one — including the system init, so a conversation
 		// stopped before its first result can still be resumed rather than silently starting over.
-		if ('session_id' in message && typeof message.session_id === 'string') {
+		if ('session_id' in message && typeof message.session_id === 'string' && message.session_id !== this.resumeId) {
 			this.resumeId = message.session_id
+			this.onChatStarted()
 		}
 
 		switch (message.type) {
@@ -585,20 +596,19 @@ export class AgentSession {
 				/**
 				 * Not signed in.
 				 *
-				 * Reported as an auth state rather than a failed turn: it is the ordinary first run, and
-				 * the panel's answer is a sign-in screen, not an error message the user can only stare
-				 * at. Everything else in `SDKAssistantMessageError` is a genuine fault and falls through
-				 * to the turn's own error handling.
+				 * Reported as the agent's state rather than a failed turn: it is the ordinary first run, and
+				 * the panel answers it with a sign-in screen. Everything else in `SDKAssistantMessageError`
+				 * is a genuine fault and falls through to the turn's own error handling.
 				 */
 				if (message.error === 'authentication_failed' || message.error === 'oauth_org_not_allowed') {
-					this.bridge.send({
-						type: 'auth',
-						state: 'signed-out',
-						detail:
-							message.error === 'oauth_org_not_allowed'
-								? 'That account is not allowed to use Claude Code in this organization.'
-								: undefined,
-					})
+					this.onSignedOut(
+						message.error === 'oauth_org_not_allowed'
+							? 'That account is not allowed to use Claude Code in this organization.'
+							: undefined
+					)
+					// Closed, so the first turn after signing in starts a process that has the new login.
+					this.emit({ kind: 'done' })
+					this.end()
 					return
 				}
 				for (const block of message.message.content) {

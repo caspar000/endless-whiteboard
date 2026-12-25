@@ -5,6 +5,11 @@ export const CHANNEL = {
 	command: 'lb:command',
 	fullScreen: 'lb:full-screen',
 	closeWindow: 'lb:close-window',
+	/** Page → main: the state now, and then each change comes on the same channel. */
+	agentHost: 'lb:agent-host',
+	agentRestart: 'lb:agent-restart',
+	agentChoose: 'lb:agent-choose',
+	agentReset: 'lb:agent-reset',
 	/** The built-in page that asks for a server. */
 	connectState: 'lb:connect-state',
 	connect: 'lb:connect',

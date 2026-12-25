@@ -1,7 +1,7 @@
 import { getVisibleOperations, subscribeToOperations } from '@lifeboard/node-kit'
 import { ArrowUp, ChevronDown } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
-import { AGENT_MODELS, DEFAULT_EFFORT, DEFAULT_MODEL_SLUG } from '../../../agent/models'
+import { DEFAULT_EFFORT, findAgentModel, getAgentModels, resolveSelection } from '../../../agent/models'
 import { ClaudeMark } from '../../AgentBrandIcons'
 import { AgentContextMeter } from '../../AgentContextMeter'
 import { Hint, Jump, Keys, Section, useDemo, type SectionProps } from '../kit'
@@ -118,15 +118,14 @@ function CursorDemo() {
 	)
 }
 
-/**
- * The composer's model and reasoning controls.
- *
- * Real classes again, and the labels come from the catalog rather than being retyped — a model list
- * written out here would be wrong the first time one is added or dropped. Only the *first* two models
- * are named, because the point of the picture is the shape of the control, not the roster.
- */
+/** What a fresh install starts on, from the catalogue rather than retyped. */
+function startingModel() {
+	return findAgentModel(resolveSelection(null, null).model) ?? getAgentModels()[0]
+}
+
+/** The composer's model and reasoning controls, in their real classes. */
 function ComposerDemo() {
-	const model = AGENT_MODELS.find((entry) => entry.slug === DEFAULT_MODEL_SLUG) ?? AGENT_MODELS[0]
+	const model = startingModel()
 	const effort = model?.efforts.find((option) => option.value === DEFAULT_EFFORT)
 
 	return (
@@ -145,7 +144,7 @@ function ComposerDemo() {
 							<span className="lb-agent-control">
 								<span className="lb-agent-control__label">
 									<ClaudeMark size={13} />
-									{model?.shortName}
+									{model?.name}
 								</span>
 								<ChevronDown size={13} strokeWidth={2.25} aria-hidden="true" className="lb-agent-control__chevron" />
 							</span>
@@ -183,8 +182,10 @@ export function Agent({ go }: SectionProps) {
 				</p>
 				<TurnDemo />
 				<p>
-					There is nothing to set up. The agent signs in with the Claude Code login already on your
-					machine, and the app starts it for you.
+					The agent is the Claude Code installed on your Mac, and Lifeboard’s desktop app starts it for you.
+					It uses the Claude subscription you are signed in to there. If Claude Code is missing or signed
+					out, the panel says so and has the button for it. A page in a browser can’t start a program on
+					your Mac, so the panel answers only in the desktop app.
 				</p>
 			</Section>
 
@@ -239,11 +240,8 @@ export function Agent({ go }: SectionProps) {
 				<ComposerDemo />
 				<p>
 					The panel therefore starts on{' '}
-					<strong>{AGENT_MODELS.find((model) => model.slug === DEFAULT_MODEL_SLUG)?.name}</strong> at{' '}
-					<strong>
-						{AGENT_MODELS.find((model) => model.slug === DEFAULT_MODEL_SLUG)
-							?.efforts.find((effort) => effort.value === DEFAULT_EFFORT)?.label}
-					</strong>
+					<strong>{startingModel()?.name}</strong> at{' '}
+					<strong>{startingModel()?.efforts.find((effort) => effort.value === DEFAULT_EFFORT)?.label}</strong>
 					, which is enough to build and edit a board. Move up when a turn keeps going wrong; move
 					down to <em>Low</em> for bulk edits you have already described exactly. Each menu row says
 					what picking it means, and your choice sticks between sessions.
@@ -255,11 +253,9 @@ export function Agent({ go }: SectionProps) {
 					just explained.
 				</Hint>
 				<p>
-					The cheapest model has no reasoning control at all, so the second picker disappears rather
-					than offering a setting that would be ignored. The model list also has a provider rail:
-					only Claude has models behind it, because the panel runs Claude Code — the greyed-out
-					entry beside it is saying so, not waiting to be configured. Type to filter, or press{' '}
-					<Keys keys={['⌘1']} /> to <Keys keys={['⌘4']} /> to jump straight to one.
+					The list is what your Claude Code offers, so a new model appears once Claude Code has it. A model
+					with no reasoning control hides the second picker. Type to filter, or press{' '}
+					<Keys keys={['⌘1']} /> to <Keys keys={['⌘9']} /> to pick a row.
 				</p>
 			</Section>
 
@@ -341,8 +337,17 @@ export function Agent({ go }: SectionProps) {
 				<p>
 					You can narrow it further in <strong>Settings → Agents</strong>. Read-only withholds every
 					operation that would change a board, which is the setting to use when you want it to
-					answer questions about a board rather than edit one. The same switch governs an external
-					agent connected over MCP — there is one place that decides what any agent may do.
+					answer questions about a board rather than edit one. It holds for an agent of your own as
+					well.
+				</p>
+			</Section>
+
+			<Section title="An agent of your own">
+				<p>
+					A coding agent you already use, such as Claude Code in a terminal, can work on your boards too. It
+					connects through Lifeboard's MCP server. Start the server, then paste the token it prints into{' '}
+					<strong>Settings → Agents</strong>. It gets the same operations as the panel's agent, and both can
+					be connected at once.
 				</p>
 			</Section>
 
@@ -350,9 +355,12 @@ export function Agent({ go }: SectionProps) {
 				<p>
 					A turn that names a node type the board does not have, or asks for an operation an
 					extension provides while that extension is switched off, comes back as a refusal the agent
-					can read and work around — it is told what is available rather than left guessing. If the
-					panel says it is waiting for the agent, the process that runs it is not up; restarting the
-					dev server starts it again.
+					can read and work around — it is told what is available rather than left guessing.
+				</p>
+				<p>
+					If the agent stops halfway, the panel says so and starts it again within a second or two. The
+					conversation is still there, so send another message to carry on. If it keeps stopping, the panel
+					says why and has a button to try again.
 				</p>
 				<p>
 					It should not spend turns working out what it can do. “Add a text node” is one action, not

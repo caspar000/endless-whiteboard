@@ -155,7 +155,7 @@ export function Tabs<T extends string>({
 	)
 }
 
-/** The caption under a demo: what just happened, and why it matters. */
+/** A note beside the prose: true and worth knowing, and safe to skip. */
 export function Hint({ children }: { children: ReactNode }) {
-	return <div className="lb-demo__hint">{children}</div>
+	return <p className="lb-help__aside">{children}</p>
 }

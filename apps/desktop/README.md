@@ -14,10 +14,17 @@ offline copy are the web app's, so a deploy updates this app too. The plan is in
 - `src/menu.ts` and `src/contextMenu.ts` are the menu bar and the right-click menu.
 - `static/connect.html` is the page for when the server can't be reached.
 
+## Installing it
+
+`pnpm desktop:install` from the repo root builds `Lifeboard.app`, signs it, and puts it in `/Applications`
+in place of the one there. It signs with a certificate from your keychain when there is one, so macOS sees
+the same app each time. `--to <folder>` installs somewhere else. The icon comes from the web app's
+`gen:icons`.
+
 ## Working on it
 
 `pnpm install` leaves out Electron's own 270 MB binary, because the server and CI never need it. Fetch it
-once:
+once for running from the repo; installing fetches its own copy:
 
 ```sh
 pnpm --filter @lifeboard/desktop electron:download

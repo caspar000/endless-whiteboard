@@ -6,6 +6,7 @@ import {
 	HardDrive,
 	LayoutGrid,
 	LoaderCircle,
+	MonitorDown,
 	PanelLeftClose,
 	PanelLeftOpen,
 	Plus,
@@ -20,6 +21,7 @@ import type { BoardMeta } from '../boards/boardIndex'
 import { getMoveBatch } from '../boards/moveQueue'
 import { getImportProgress, importDetail, importShare, subscribeToImportProgress } from '../persistence/importProgress'
 import { usePlatform } from '../platform/PlatformContext'
+import { desktopIsTooOld } from '../desktop/desktop'
 import { isUpdateReady, reloadToUpdate, subscribeToUpdate } from '../pwa/registerServiceWorker'
 import { BoardBadgeButton } from './boardLook/BoardBadge'
 import { formatBytes } from './settings/StoragePanel'
@@ -261,6 +263,7 @@ export function Sidebar({
 			</div>
 
 			<UpdateStatus />
+			<DesktopStatus />
 			<ImportStatus />
 			<MoveStatus onShow={onAllBoards} />
 
@@ -429,6 +432,22 @@ function UpdateStatus() {
 				<span className="lb-sidebar__moves-detail">Reload to use it</span>
 			</span>
 		</button>
+	)
+}
+
+/** The desktop app updates by hand, so it can be left behind by the page the server sends it. */
+function DesktopStatus() {
+	if (!desktopIsTooOld) return null
+	return (
+		<div className="lb-sidebar__moves lb-sidebar__moves--still">
+			<span className="lb-sidebar__moves-icon" aria-hidden="true">
+				<MonitorDown size={16} />
+			</span>
+			<span className="lb-sidebar__moves-text" role="status">
+				<span className="lb-sidebar__moves-title">The desktop app is out of date</span>
+				<span className="lb-sidebar__moves-detail">Run pnpm desktop:install</span>
+			</span>
+		</div>
 	)
 }
 

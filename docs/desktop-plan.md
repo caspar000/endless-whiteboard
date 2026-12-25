@@ -1,6 +1,6 @@
 # Desktop app: implementation plan
 
-Status: **Agreed 2026-12-25. Phases 1 to 3 are built and wait for review.** Written against `develop` at `c582e46`.
+Status: **Agreed 2026-12-25. Phases 1 to 4 are built and wait for review.** Written against `develop` at `c582e46`.
 
 Lifeboard becomes a Mac app built with Electron. It shows the same boards as
 `lifeboard.darkroomlab.net` and runs your own Claude Code in the agent panel, with no terminal and no
@@ -166,6 +166,9 @@ can be on a board at once. Before, the panel's host took the only one.
   desktop app, compare the board lists, then remove the PWA from the Mac. Theme, open tabs and
   shortcuts are kept per device, so you set those again.
 - Update the README, Help, `docs/self-hosting-plan.md` and `docs/deploying.md`.
+
+Built as `pnpm desktop:install`. The page behind it must be deployed first: the live one doesn't know the
+desktop app yet, so its window buttons cover the sidebar and the agent panel stays off.
 
 After this phase you have what you asked for. Phases 5 and 6 are extra.
 

@@ -9,11 +9,13 @@
 		"bundle": "rolldown -c && node scripts/copy-static.mjs",
 		"start": "pnpm run bundle && electron .",
 		"electron:download": "install-electron",
+		"install:app": "pnpm run bundle && node scripts/install.mjs",
 		"typecheck": "tsc -p tsconfig.json",
 		"test": "vitest run",
 		"test:e2e": "pnpm run bundle && playwright test"
 	},
 	"devDependencies": {
+		"@electron/packager": "^20.3.1",
 		"@playwright/test": "^1.62.0",
 		"@types/node": "^26.1.2",
 		"electron": "45.8.2",

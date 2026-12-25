@@ -10,8 +10,6 @@ import {
 	type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk'
 import { mkdirSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
 import type { AgentBridge } from '@lifeboard/mcp-server/bridge'
 import type {
 	ChatEvent,
@@ -23,6 +21,7 @@ import type {
 	TurnSelection,
 } from '@lifeboard/mcp-server/protocol'
 import { toolNameFor } from '@lifeboard/mcp-server/tools'
+import { formatTurnContext, isRecord, SESSION_DIR, summarise, systemPrompt } from './agent.js'
 import { environmentFor } from './findCommand.js'
 import { buildToolServer } from './tools.js'
 
@@ -44,16 +43,6 @@ import { buildToolServer } from './tools.js'
  *   mechanism and the only one available in streaming mode. It stops at a safe boundary rather than
  *   severing the process, which is what lets the conversation carry on afterwards.
  */
-
-/**
- * Where this host's conversations live.
- *
- * A directory of its own, not the process's cwd. Claude Code stores sessions per project directory,
- * so sharing a cwd with whatever repository the host was started from would mix board chats into
- * that project's history — and, worse, list the user's unrelated coding sessions in the board
- * panel. The agent has no filesystem tools, so nothing is written here but the session log itself.
- */
-const SESSION_DIR = join(homedir(), '.lifeboard', 'agent')
 
 /**
  * Tools the model may use beyond the board itself.
@@ -127,20 +116,6 @@ export function contextUsageFrom(
 	return { used, max: window > 0 ? window : null }
 }
 
-const SYSTEM_PROMPT = `You are the agent built into Lifeboard, an infinite-canvas whiteboard app where the user keeps notes, books, tables and the relations between them.
-
-You act on the user's boards through the Lifeboard tools. They run inside the user's open tab, against the board they are looking at, so the user watches every change happen and can undo it — one undo step per operation.
-
-Working rules:
-- **Act on a clear request; do not survey first.** The tool schemas already tell you what is possible — \`node.insert\`'s type parameter lists every type this board accepts right now. "Add a text node" is one call, not a check followed by a call.
-- Each turn begins with a context block naming the board on screen and what the user has selected. It is current and authoritative: do not call \`board.list\` or \`view.selection\` to learn what it already told you.
-- Look first only when the request depends on what is already there — "find every node with no Status", "tidy this up", anything about existing structure. Then \`node.find\` and \`board.query\` are the right first move.
-- If a request needs a board and the context block says none is open, open one with \`board.open\` or make one with \`board.create\`.
-- When a call is refused, read the refusal. It names the alternatives, so it is a correction rather than a reason to go exploring.
-- You can research on the web. When you do, put what you found on the board as nodes rather than only summarising it in chat — that is usually the point of the request.
-- Say what you did in a sentence or two. The user can see the board, so do not narrate every operation back to them.
-
-You cannot read or write files and you have no shell. If a request needs either, say so plainly.`
 
 
 /**
@@ -297,6 +272,7 @@ export class AgentSession {
 			return sessions
 				.map((session) => ({
 					sessionId: session.sessionId,
+					agent: 'claude',
 					title: session.customTitle || session.summary || session.firstPrompt || 'New chat',
 					updatedAt: session.lastModified,
 				}))
@@ -522,7 +498,7 @@ export class AgentSession {
 			// should apply, and it is not this process's business to guess what that is.
 			...(this.wanted?.effort ? { effort: this.wanted.effort } : {}),
 			resume: this.resumeId,
-			systemPrompt: SYSTEM_PROMPT,
+			systemPrompt: systemPrompt({ web: true }),
 			// Conversations live here rather than in whatever directory the host was started from —
 			// see SESSION_DIR.
 			cwd: SESSION_DIR,
@@ -552,7 +528,7 @@ export class AgentSession {
 			 *
 			 * Their `CLAUDE.md` and settings describe whatever repository they last worked in, which has
 			 * nothing to do with a board — and their permission rules could re-enable the very tools the
-			 * gate below exists to withhold. This session gets its instructions from `SYSTEM_PROMPT` and
+			 * gate below exists to withhold. This session gets its instructions from `systemPrompt` and
 			 * nowhere else.
 			 */
 			settingSources: [],
@@ -767,40 +743,6 @@ function replayEvents(messages: readonly { type: string; message: unknown }[]): 
  * Text goes last, after the pictures, because that is the order the Anthropic docs recommend for
  * vision — the question reads better once the images are in context.
  */
-/**
- * The turn's context, as the model reads it.
- *
- * A tagged block before the user's words rather than a sentence woven into them: the model has to be
- * able to tell at a glance which part of the message is the person talking. It is deliberately terse —
- * ids, types and labels only — because it is prepended to *every* turn, and the agent has `node.find`
- * for anything more once it knows which ids to ask about.
- *
- * Returns `''` when there is nothing worth saying, so an older panel that sends no context produces
- * exactly the message it always did.
- */
-export function formatTurnContext(context: TurnContext | null): string {
-	if (!context) return ''
-
-	const lines: string[] = [
-		context.boardId
-			? `board: ${context.boardName ?? 'untitled'} (${context.boardId})`
-			: 'board: none open — the user is on the board list',
-	]
-
-	if (context.selection.length > 0) {
-		const total = context.selectionTotal ?? context.selection.length
-		// Says so when the list was cut, or a model reading three of thirty ids would reasonably
-		// conclude that three is all there are.
-		const more = total > context.selection.length ? ` (${context.selection.length} of ${total})` : ''
-		lines.push(`selected${more}:`)
-		for (const shape of context.selection) {
-			lines.push(`  ${shape.id} ${shape.type}${shape.label ? ` — ${shape.label}` : ''}`)
-		}
-	}
-
-	return `<lifeboard-context>\n${lines.join('\n')}\n</lifeboard-context>`
-}
-
 function userMessage(
 	text: string,
 	images: readonly PromptImage[],
@@ -830,35 +772,4 @@ function userMessage(
 			],
 		},
 	}
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-/** A tool result as one short line. The panel shows the shape of what came back, not the payload. */
-function summarise(content: unknown): string {
-	const blocks = Array.isArray(content) ? content : []
-	const text =
-		typeof content === 'string'
-			? content
-			: blocks
-					.map((block) =>
-						typeof block === 'object' && block !== null && 'text' in block
-							? String((block as { text: unknown }).text)
-							: ''
-					)
-					.join('')
-
-	// Counted, never rendered: a `view.look` result carries a megabyte of base64, and the transcript
-	// should say a picture came back rather than try to be one.
-	const images = blocks.filter(
-		(block) => isRecord(block) && block.type === 'image'
-	).length
-
-	const collapsed = text.replace(/\s+/g, ' ').trim()
-	const trimmed = collapsed.length > 200 ? `${collapsed.slice(0, 200)}…` : collapsed
-	if (!images) return trimmed
-	const note = images === 1 ? '1 image' : `${images} images`
-	return trimmed ? `${trimmed} (+${note})` : `+${note}`
 }

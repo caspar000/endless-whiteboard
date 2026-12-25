@@ -105,13 +105,15 @@ board runs under all of it, so zoom to fit, quick look and panning a shape into 
 what the chrome leaves (`Editor.setSafeInsets`).
 
 On a board, the round button in the top right corner opens **the agent panel** (<kbd>⌘⇧A</kbd>), which
-takes its place down the right-hand side. Both stay with the boards: the other screens don't show them. It runs Claude Code against the board you are looking at — ask it to research
-something and add what it finds, and you watch the nodes appear. It gets the board operations and web
-search and nothing else: no shell, no filesystem. Every change is a normal undo step. The desktop
-app runs the Claude Code installed on your Mac with your own subscription, and the panel has a button for signing in;
+takes its place down the right-hand side. Both stay with the boards: the other screens don't show them. It runs an agent against the board you are looking at — ask it to research
+something and add what it finds, and you watch the nodes appear. It gets the board operations and the
+web and nothing else: no shell, no filesystem. Every change is a normal undo step. The desktop
+app runs the **Claude Code**, **Codex** or **OpenCode** installed on your Mac with your own subscription, picked in the
+model menu, and the panel has a button for signing in. Codex has no web search here, because limiting it to the board
+takes that away too;
 in development `pnpm dev` runs it, and a page in a browser has none. Its composer carries a **model** and a
 **reasoning** picker, so a request that is really three tool calls does not get answered at the effort
-Claude Code would spend on writing code; changing either steers the conversation already running
+a coding agent would spend on writing code; changing either steers the conversation already running
 rather than starting a new one. Beside them is a **context-window ring**, because a full window has no
 error message — it just quietly forgets the top of the conversation. A running turn shows one live
 line — `Working for 1m 4s` — and folds its work behind `Worked for 1m 12s` once it settles, keeping the
@@ -319,7 +321,7 @@ packages/randomizer/      @lifeboard/randomizer — the randomizer card: lists, 
 packages/ranking-tiers/   @lifeboard/ranking-tiers — tiers for any source's items, weighted for a randomizer if you want
 packages/backlog/         @lifeboard/backlog — one card gathering media from any source, and a source itself
 packages/mcp-server/      @lifeboard/mcp-server — the MCP server agents connect to (Node, not bundled)
-packages/agent-host/      @lifeboard/agent-host — runs Claude Code behind the in-app agent panel
+packages/agent-host/      @lifeboard/agent-host — runs Claude Code, Codex or OpenCode behind the in-app agent panel
 apps/server/              @lifeboard/server — the self-hosted server: login, board index, live sync rooms
 apps/desktop/             @lifeboard/desktop — the Mac app: an Electron window on the server's own page
 syllabi/                  syllabus YAML to drop on a board, and the scripts that write film, theatre and games, and /mu/core's covers

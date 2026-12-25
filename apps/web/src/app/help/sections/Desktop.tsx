@@ -8,7 +8,7 @@ export function Desktop({ go }: SectionProps) {
 				<p>
 					Lifeboard for the Mac is this same app in a window of its own, with the boards on your server. What
 					a page in a browser can’t have is the <Jump to="agent" go={go}>agent</Jump>: the Mac app runs your own
-					Claude Code for the panel.
+					Claude Code, Codex or OpenCode for the panel.
 				</p>
 				<p>
 					It has the keys a browser keeps for itself. <Keys keys={['⌘N']} /> makes a board,{' '}

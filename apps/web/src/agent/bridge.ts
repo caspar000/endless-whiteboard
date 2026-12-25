@@ -27,7 +27,7 @@ import {
 	type PromptImage,
 } from './protocol'
 import { getSendableContext, restoreSelection } from './boardContext'
-import { getAgentModelSelection } from './models'
+import { findAgentModel, getAgentModelSelection, setAgent, setAgentModel } from './models'
 import { agentUrl, getAgentPrefs, subscribeToAgentPrefs } from './prefs'
 
 /**
@@ -404,6 +404,7 @@ export function sendPrompt(text: string, images: readonly PromptImage[] = []): v
 		...(images.length
 			? { images: images.map(({ mediaType, data }) => ({ mediaType, data })) }
 			: {}),
+		agent: selection.agent,
 		model: selection.model,
 		// Omitted when the model has no reasoning control, which is how the host tells "no level" from
 		// "a panel too old to have an opinion".
@@ -442,11 +443,26 @@ export function listChats(): void {
 
 /** Opens a past conversation, or starts a new one when given `null`. */
 export function openChat(sessionId: string | null): void {
+	const chat = getChatState().chats.find((candidate) => candidate.sessionId === sessionId)
+	if (chat && chat.agent !== getAgentModelSelection().agent) setAgent(chat.agent)
 	chatConnection().send({ type: 'chats', action: 'open', ...(sessionId ? { sessionId } : {}) })
 }
 
 export function deleteChat(sessionId: string): void {
 	chatConnection().send({ type: 'chats', action: 'delete', sessionId })
+}
+
+/** Puts another agent in the panel. It can't carry on another's conversation, so it starts a new one. */
+export function switchAgent(agent: string): void {
+	if (agent === getAgentModelSelection().agent) return
+	setAgent(agent)
+	if (getChatState().rows.length > 0) openChat(null)
+}
+
+/** The model picker's choice. */
+export function pickModel(slug: string): void {
+	switchAgent(findAgentModel(slug)?.agent ?? getAgentModelSelection().agent)
+	setAgentModel(slug)
 }
 
 /** Opens that agent's own login page in the browser. */

@@ -18,7 +18,9 @@ test('the app’s keys work in the window and on the board', async () => {
 	await page.keyboard.press('Meta+t')
 	await page.keyboard.press('Meta+t')
 	await expect(tabs).toHaveCount(3)
+	// One at a time: two within one render close the same tab.
 	await page.keyboard.press('Meta+w')
+	await expect(tabs).toHaveCount(2)
 	await page.keyboard.press('Meta+w')
 	await expect(tabs).toHaveCount(1)
 	await page.keyboard.press('Meta+n')

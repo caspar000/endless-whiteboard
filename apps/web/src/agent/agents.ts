@@ -18,6 +18,6 @@ export function subscribeToAgents(listener: () => void): () => void {
 
 export function setAgents(next: readonly AgentInfo[]): void {
 	agents = next
-	setAgentModels(next.flatMap((agent) => agent.models))
+	setAgentModels(next)
 	for (const listener of listeners) listener()
 }

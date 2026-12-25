@@ -123,7 +123,7 @@ describe('chats and history', () => {
 	 * spreading the rest, so sending a prompt silently emptied the chat list — invisible until you opened the history panel mid-conversation.
 	 */
 	it('keeps the chat list across a turn', () => {
-		setChats([{ sessionId: 'a', title: 'Trip planning', updatedAt: 1 }], 'a')
+		setChats([{ sessionId: 'a', agent: 'claude', title: 'Trip planning', updatedAt: 1 }], 'a')
 
 		recordPrompt('add a note')
 		applyChatEvent({ kind: 'text', text: 'Done.' })
@@ -134,7 +134,7 @@ describe('chats and history', () => {
 	})
 
 	it('clearing the transcript does not forget the chat list', () => {
-		setChats([{ sessionId: 'a', title: 'Trip planning', updatedAt: 1 }], 'a')
+		setChats([{ sessionId: 'a', agent: 'claude', title: 'Trip planning', updatedAt: 1 }], 'a')
 		recordPrompt('hello')
 		clearChat()
 

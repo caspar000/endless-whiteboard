@@ -12,6 +12,7 @@ const FOLDERS = [
 	'/opt/homebrew/bin',
 	'/usr/local/bin',
 	join(homedir(), '.claude', 'local'),
+	join(homedir(), '.opencode', 'bin'),
 	join(homedir(), '.bun', 'bin'),
 	join(homedir(), '.npm-global', 'bin'),
 ]

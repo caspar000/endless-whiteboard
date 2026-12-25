@@ -38,7 +38,8 @@ export function GeneralPanel() {
 					<p className="lb-appearance__hint">
 						Your boards go to your own server if you have one (Help → Server), and otherwise stay on this
 						device. Only three other things go out: exchange rates (above), the page behind a link you drop in, for its
-						preview, and what you ask the agent, to Claude.
+						preview, and what you ask the agent, to the company whose model
+						answers.
 					</p>
 				</div>
 			</section>

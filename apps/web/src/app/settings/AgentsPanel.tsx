@@ -19,6 +19,7 @@ import {
 } from '../../agent/prefs'
 import type { AgentInfo } from '../../agent/protocol'
 import { desktop } from '../../desktop/desktop'
+import { brandOf } from '../agentBrands'
 import { Toggle } from './controls'
 
 const STATUS_LABEL: Record<AgentStatus['connection'], string> = {
@@ -30,7 +31,7 @@ const STATUS_LABEL: Record<AgentStatus['connection'], string> = {
 
 const STATE_LABEL: Record<AgentInfo['state'], string> = {
 	checking: 'Looking for it',
-	missing: 'Not installed',
+	missing: 'Not ready',
 	'signed-out': 'Not signed in',
 	'signing-in': 'Finish signing in in your browser',
 	ok: 'Ready',
@@ -86,7 +87,8 @@ export function AgentsPanel() {
 					<PanelAgents host={host} />
 				) : (
 					<p className="lb-settings__hint">
-						The Lifeboard desktop app runs Claude Code for the panel. A page in a browser can’t.
+						The Lifeboard desktop app runs Claude Code, Codex or OpenCode for the panel. A page in a browser
+						can’t.
 					</p>
 				)}
 			</section>
@@ -155,8 +157,9 @@ function PanelAgents({ host }: { host: ManagedHost }) {
 	return (
 		<>
 			<p className="lb-settings__hint">
-				{host.by === 'desktop' ? 'The desktop app' : 'The dev server'} runs the Claude Code installed on this Mac,
-				signed in as you are there. It has the board’s operations and web search, and no shell and no files.
+				{host.by === 'desktop' ? 'The desktop app' : 'The dev server'} runs the agents installed on this Mac, signed
+				in as you are there. Pick one in the panel’s model menu. They have the board’s operations and, except for
+				Codex, the web. None has a shell or your files.
 			</p>
 			<div className="lb-appearance__card">
 				{agents.map((agent) => (
@@ -167,7 +170,7 @@ function PanelAgents({ host }: { host: ManagedHost }) {
 								{agent.version && ` ${agent.version}`}
 							</strong>
 							<p className="lb-appearance__hint">
-								{STATE_LABEL[agent.state]}
+								{agent.state === 'missing' && !agent.path ? 'Not installed' : STATE_LABEL[agent.state]}
 								{agent.path && (
 									<>
 										, <code>{agent.path}</code>
@@ -176,7 +179,7 @@ function PanelAgents({ host }: { host: ManagedHost }) {
 							</p>
 						</div>
 						<div className="lb-agent__install-actions">
-							{agent.state === 'signed-out' && (
+							{agent.state === 'signed-out' && brandOf(agent.id).signIn && (
 								<button className="lb-btn lb-btn--tiny" onClick={() => signInToAgent(agent.id)}>
 									Sign in
 								</button>

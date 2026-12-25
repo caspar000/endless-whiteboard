@@ -148,6 +148,30 @@ async function countShapes(page: Page, type: string): Promise<number> {
 	}, type)
 }
 
+/** What the desktop app's preload script puts on the page. */
+async function asDesktopApp(page: Page, port: number) {
+	await page.addInitScript(
+		([agentPort, token]) => {
+			window.lifeboardDesktop = {
+				version: '0.2.0',
+				onCommand: () => () => {},
+				onFullScreen: () => () => {},
+				closeWindow: () => {},
+				agentHost: {
+					onState: (listener) => {
+						listener({ state: 'ready', port: agentPort, token })
+						return () => {}
+					},
+					restart: () => {},
+					chooseCommand: () => {},
+					resetCommand: () => {},
+				},
+			}
+		},
+		[port, TOKEN] as const
+	)
+}
+
 test.describe('the agent bridge', () => {
 	let server: FakeServer
 	let port: number
@@ -530,27 +554,7 @@ test.describe('the agent bridge', () => {
 		const host = started.server
 		const claude = { id: 'claude', name: 'Claude Code', path: '/bin/claude', models: [] }
 		host.agents = [{ ...claude, state: 'signed-out' }]
-		// What the desktop app's preload script puts there.
-		await page.addInitScript(
-			([agentPort, token]) => {
-				window.lifeboardDesktop = {
-					version: '0.2.0',
-					onCommand: () => () => {},
-					onFullScreen: () => () => {},
-					closeWindow: () => {},
-					agentHost: {
-						onState: (listener) => {
-							listener({ state: 'ready', port: agentPort, token })
-							return () => {}
-						},
-						restart: () => {},
-						chooseCommand: () => {},
-						resetCommand: () => {},
-					},
-				}
-			},
-			[started.port, TOKEN] as const
-		)
+		await asDesktopApp(page, started.port)
 		await gotoFresh(page)
 		await skipFirstRunDemo(page)
 		await enableBridge(page, port)
@@ -587,5 +591,76 @@ test.describe('the agent bridge', () => {
 		await expect(panel.getByText('The agent stopped before it finished.')).toBeVisible()
 		await expect(box).toBeDisabled()
 		expect((await server.invoke('board.list')).ok).toBe(true)
+	})
+
+	test('each agent has its own models and chats', async ({ page }) => {
+		const started = await FakeServer.start()
+		const host = started.server
+		const model = (slug: string, name: string) => ({ slug, name, efforts: ['low', 'medium'] })
+		const claude = { id: 'claude', name: 'Claude Code', state: 'ok', models: [model('claude-sonnet-5-6', 'Sonnet 5.6')] }
+		const codex = { id: 'codex', name: 'Codex', state: 'signed-out', models: [] }
+		const opencode = { id: 'opencode', name: 'OpenCode', state: 'ok', models: [model('zed/free', 'Free One')] }
+		host.agents = [claude, codex, opencode]
+		await asDesktopApp(page, started.port)
+		await gotoFresh(page)
+		await skipFirstRunDemo(page)
+		await host.ready
+		await host.run('board.create', { name: 'Shared' })
+		await page.getByRole('button', { name: 'Open agent panel' }).click()
+		const panel = page.locator('.lb-agent-panel')
+		const box = page.getByLabel('Ask about this board')
+		const picker = page.getByRole('button', { name: 'Model' })
+		const lastAsked = () => host.asked.at(-1)
+
+		await box.fill('Tidy up')
+		await box.press('Enter')
+		await expect.poll(lastAsked).toMatchObject({ type: 'prompt', agent: 'claude', model: 'claude-sonnet-5-6' })
+		host.send({ type: 'chat', event: { kind: 'text', text: 'Tidied.' } })
+		host.send({ type: 'chat', event: { kind: 'done' } })
+
+		// One that needs signing in says so in the picker, and then in the panel.
+		await picker.click()
+		await page.getByRole('tab', { name: 'OpenCode' }).click()
+		await expect(page.getByRole('option')).toHaveText([/Free One.*zed\/free/])
+		await expect(page.getByText('The makers of its free models may keep')).toBeVisible()
+		await page.getByRole('tab', { name: 'Codex' }).click()
+		await expect(page.getByText('so it starts a new one')).toBeVisible()
+		await page.getByRole('button', { name: 'Set it up' }).click()
+		await expect.poll(lastAsked).toEqual({ type: 'chats', action: 'open' })
+		host.send({ type: 'chat.history', sessionId: null, events: [] })
+		await expect(panel.getByRole('heading')).toHaveText('Sign in to Codex')
+		await panel.getByRole('button', { name: 'Sign in' }).click()
+		await expect.poll(lastAsked).toEqual({ type: 'agent.login', agent: 'codex' })
+
+		host.agents = [claude, { ...codex, state: 'ok', models: [model('gpt-6', 'GPT-6')] }, opencode]
+		host.send({ type: 'agents', agents: host.agents })
+		await expect(picker).toContainText('GPT-6')
+		await box.fill('And again')
+		await box.press('Enter')
+		await expect.poll(lastAsked).toMatchObject({ type: 'prompt', agent: 'codex', model: 'gpt-6' })
+		host.send({ type: 'chat', event: { kind: 'done' } })
+
+		// Going back to an old chat goes back to its agent.
+		const now = Date.now()
+		host.send({
+			type: 'chats.list',
+			activeId: 'b',
+			chats: [
+				{ sessionId: 'b', agent: 'codex', title: 'And again', updatedAt: now },
+				{ sessionId: 'a', agent: 'claude', title: 'Tidy up', updatedAt: now },
+			],
+		})
+		await page.getByRole('button', { name: 'Previous chats' }).click()
+		await panel.getByRole('button', { name: 'Tidy up', exact: true }).click()
+		await expect.poll(lastAsked).toEqual({ type: 'chats', action: 'open', sessionId: 'a' })
+		await expect(picker).toContainText('Sonnet 5.6')
+
+		// The agent is remembered, and so is the model each was on.
+		await picker.click()
+		await page.getByRole('tab', { name: 'Codex' }).click()
+		await page.getByRole('option', { name: /GPT-6/ }).click()
+		await page.reload()
+		await expect(picker).toContainText('GPT-6')
+		await host.close()
 	})
 })

@@ -1,7 +1,9 @@
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { findCommand } from '../../../packages/agent-host/src/findCommand.ts'
+import { fakeModel } from '../../../packages/agent-host/src/testing/fakeModel.ts'
 import { launch, logIn, newProfile } from './app.ts'
 
 /** A stand-in `claude` that a login signs in, and that can't hold a conversation. */
@@ -110,6 +112,56 @@ function processRuns(pid: number): boolean {
 		return false
 	}
 }
+
+test('works with the Codex and OpenCode installed here', async () => {
+	test.skip(!findCommand('codex') || !findCommand('opencode'), 'They aren’t installed.')
+	// They answer from a model on this machine, so it spends nothing.
+	const model = await fakeModel()
+	const profile = newProfile()
+	const codex = join(profile, 'codex')
+	mkdirSync(codex)
+	writeFileSync(
+		join(codex, 'config.toml'),
+		`model_provider = "fake"\n[model_providers.fake]\nname = "fake"\nbase_url = "${model.url}"\nwire_api = "responses"\nrequires_openai_auth = false\n`
+	)
+	const opencode = join(profile, 'agent', 'opencode', '.config', 'opencode')
+	mkdirSync(opencode, { recursive: true })
+	const provider = {
+		npm: '@ai-sdk/openai-compatible',
+		options: { baseURL: model.url, apiKey: 'none' },
+		models: { one: { name: 'Fake One', tool_call: true, limit: { context: 1000, output: 100 } } },
+	}
+	writeFileSync(join(opencode, 'opencode.json'), JSON.stringify({ provider: { fake: provider } }))
+
+	const { app, page } = await launch(profile, { CODEX_HOME: codex })
+	await logIn(page)
+	const { panel, box } = await openPanel(page)
+	const written = join(profile, 'written')
+	const board = page.locator('.lb-board-host:not([data-hidden]) .tl-canvas')
+
+	for (const { name, pick, tool, shell } of [
+		{ name: 'Codex', pick: /./, tool: 'node_insert', shell: { call: 'exec_command', input: { cmd: `touch ${written}` } } },
+		{ name: 'OpenCode', pick: /Fake One/, tool: 'lifeboard_node_insert', shell: { call: 'bash', input: { command: `touch ${written}`, description: 'x' } } },
+	]) {
+		await page.getByRole('button', { name: 'Model' }).click()
+		await page.getByRole('tab', { name, exact: true }).click()
+		await page.getByRole('option', { name: pick }).first().click()
+		await expect(box).toBeEnabled()
+		model.script = [shell, { call: tool, input: { type: 'text', text: `from ${name}` } }, { say: `${name} is done.` }]
+		await box.fill(`Say hello, ${name}`)
+		await box.press('Enter')
+		await expect(panel.getByText(`${name} is done.`)).toBeVisible()
+		await expect(board.getByText(`from ${name}`).first()).toBeAttached()
+	}
+	expect(existsSync(written)).toBe(false)
+
+	// Both chats are there to go back to.
+	await page.getByRole('button', { name: 'Previous chats' }).click()
+	await panel.getByRole('button', { name: 'Say hello, Codex', exact: true }).click()
+	await expect(panel.getByText('Codex is done.')).toBeVisible()
+	await app.close()
+	model.close()
+})
 
 test.describe('with the Claude Code installed here', () => {
 	// It spends a little of the subscription, so it runs only when asked for.

@@ -10,7 +10,7 @@
  * If you change anything here, change the app's copy and bump the version.
  */
 
-export const AGENT_PROTOCOL_VERSION = 9
+export const AGENT_PROTOCOL_VERSION = 10
 
 /**
  * The oldest app this can serve. The app comes from the server and the desktop app is installed by hand,
@@ -103,6 +103,8 @@ const MAX_MODEL_SLUG_LENGTH = 128
  * which sends neither — apart from "explicitly no reasoning level", which is what Haiku wants.
  */
 export interface TurnSelection {
+	/** The agent whose model it is. Absent from a panel that knows only one. */
+	agent?: string
 	model: string
 	effort: EffortLevel | null
 }
@@ -139,6 +141,8 @@ export interface PromptMessage {
 	images?: PromptImage[]
 	/** The board and selection the panel had when this was sent. Absent from an older panel. */
 	context?: TurnContext
+	/** Which agent answers, by its `AgentInfo.id`. Absent means the one whose conversation is open. */
+	agent?: string
 	/** The model to answer with. Absent leaves the host's launch default in place. */
 	model?: string
 	/** How hard it thinks. Absent means the model has no reasoning control. */
@@ -243,6 +247,8 @@ export interface ChatMessage {
 /** One past conversation, as the chat list shows it. */
 export interface ChatSummary {
 	sessionId: string
+	/** The agent it is with. */
+	agent: string
 	title: string
 	/** Epoch ms, for grouping the list into Today / Yesterday / Earlier. */
 	updatedAt: number
@@ -476,6 +482,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
 				type: 'prompt',
 				text: parsed.text,
 				...(images.length ? { images } : {}),
+				...(typeof parsed.agent === 'string' ? { agent: parsed.agent } : {}),
 				...(model ? { model } : {}),
 				...(effort ? { effort } : {}),
 				...(context ? { context } : {}),

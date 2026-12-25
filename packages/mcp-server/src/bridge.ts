@@ -308,7 +308,7 @@ export class AgentBridge {
 					// what an absent field means. A model with no effort field is a real selection (the
 					// model has no reasoning control); no model at all is no selection.
 					const selection: TurnSelection | null = message.model
-						? { model: message.model, effort: message.effort ?? null }
+						? { model: message.model, effort: message.effort ?? null, ...(message.agent ? { agent: message.agent } : {}) }
 						: null
 					for (const listener of this.promptListeners) {
 						listener(message.text, message.images ?? [], selection, message.context ?? null)

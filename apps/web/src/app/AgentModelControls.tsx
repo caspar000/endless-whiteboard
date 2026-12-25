@@ -3,11 +3,11 @@ import {
 	findAgentModel,
 	getAgentModelSelection,
 	setAgentEffort,
-	setAgentModel,
 	subscribeToAgentModelSelection,
 	type EffortLevel,
 } from '../agent/models'
-import { ClaudeMark } from './AgentBrandIcons'
+import { pickModel } from '../agent/bridge'
+import { brandOf } from './agentBrands'
 import { AgentMenu, AgentMenuShell, type AgentMenuOption } from './AgentMenu'
 import { AgentModelPicker } from './AgentModelPicker'
 
@@ -25,6 +25,7 @@ import { AgentModelPicker } from './AgentModelPicker'
 export function AgentModelControls({ disabled }: { disabled?: boolean }) {
 	const selection = useSyncExternalStore(subscribeToAgentModelSelection, getAgentModelSelection)
 	const model = findAgentModel(selection.model)
+	const { Mark, model: brand } = brandOf(selection.agent)
 
 	const effortOptions: AgentMenuOption<EffortLevel>[] = (model?.efforts ?? []).map((option) => ({
 		value: option.value,
@@ -39,12 +40,11 @@ export function AgentModelControls({ disabled }: { disabled?: boolean }) {
 					<>
 						{/* The mark rather than the word: "Claude Sonnet 5" would spend a third of a 360px row
 						    saying "Claude", and the icon says it in 14px. */}
-						<ClaudeMark size={13} />
-						{model?.name ?? selection.model}
+						<Mark size={13} />
+						{model?.name ?? brand}
 					</>
 				}
 				value={selection.model}
-				disabled={disabled}
 			/>
 			{selection.effort && effortOptions.length > 0 && (
 				<AgentMenu
@@ -64,17 +64,16 @@ export function AgentModelControls({ disabled }: { disabled?: boolean }) {
  * The model trigger, which opens the picker rather than a menu.
  *
  * Separated from `AgentMenu` because the picker is not a list of options — it has a rail, a search box
- * and its own keyboard handling. What the two share is the trigger and the popover placement, and that
+ * and its own keyboard handling. It opens even while the agent isn't ready, since picking another agent is
+ * one way out of that. What the two share is the trigger and the popover placement, and that
  * is what `AgentMenuShell` is.
  */
 function ModelTrigger({
 	label,
 	value,
-	disabled,
 }: {
 	label: React.ReactNode
 	value: string
-	disabled?: boolean
 }) {
 	const [open, setOpen] = useState(false)
 
@@ -84,10 +83,9 @@ function ModelTrigger({
 			trigger={label}
 			open={open}
 			onOpenChange={setOpen}
-			disabled={disabled}
 			wide
 		>
-			<AgentModelPicker value={value} onPick={setAgentModel} onClose={() => setOpen(false)} />
+			<AgentModelPicker value={value} onPick={pickModel} onClose={() => setOpen(false)} />
 		</AgentMenuShell>
 	)
 }

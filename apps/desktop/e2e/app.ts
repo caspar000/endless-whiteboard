@@ -13,7 +13,12 @@ export const SERVER = `http://127.0.0.1:${process.env.LB_E2E_SERVER_PORT ?? 4394
 const ELECTRON = createRequire(import.meta.url)('electron') as unknown as string
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
-const environment = (profile: string) => ({ ...(process.env as Record<string, string>), LIFEBOARD_DESKTOP_DATA: profile })
+const environment = (profile: string) => ({
+	...(process.env as Record<string, string>),
+	LIFEBOARD_DESKTOP_DATA: profile,
+	// Not the user's own conversations.
+	LIFEBOARD_AGENT_DIR: join(profile, 'agent'),
+})
 
 /** An empty profile, pointed at `server`. */
 export function newProfile(server = SERVER): string {
@@ -22,8 +27,8 @@ export function newProfile(server = SERVER): string {
 	return dir
 }
 
-export async function launch(profile: string): Promise<{ app: ElectronApplication; page: Page }> {
-	const app = await _electron.launch({ args: [ROOT], env: environment(profile) })
+export async function launch(profile: string, env: Record<string, string> = {}): Promise<{ app: ElectronApplication; page: Page }> {
+	const app = await _electron.launch({ args: [ROOT], env: { ...environment(profile), ...env } })
 	const page = await app.firstWindow()
 	return { app, page }
 }

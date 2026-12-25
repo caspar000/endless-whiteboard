@@ -120,7 +120,7 @@ function CursorDemo() {
 
 /** What a fresh install starts on, from the catalogue rather than retyped. */
 function startingModel() {
-	return findAgentModel(resolveSelection(null, null).model) ?? getAgentModels()[0]
+	return findAgentModel(resolveSelection('claude', null, null).model) ?? getAgentModels()[0]
 }
 
 /** The composer's model and reasoning controls, in their real classes. */
@@ -182,10 +182,10 @@ export function Agent({ go }: SectionProps) {
 				</p>
 				<TurnDemo />
 				<p>
-					The agent is the Claude Code installed on your Mac, and Lifeboard’s desktop app starts it for you.
-					It uses the Claude subscription you are signed in to there. If Claude Code is missing or signed
-					out, the panel says so and has the button for it. A page in a browser can’t start a program on
-					your Mac, so the panel answers only in the desktop app.
+					The agent is Claude Code, Codex or OpenCode, whichever you have installed on your Mac. Lifeboard’s
+					desktop app starts it for you, and it uses the subscription you are signed in to there. If the one
+					you picked is missing or signed out, the panel says so and shows what to do. A page in a browser
+					can’t start a program on your Mac, so the panel answers only in the desktop app.
 				</p>
 			</Section>
 
@@ -218,9 +218,10 @@ export function Agent({ go }: SectionProps) {
 					ones you have selected, with no need to describe them.
 				</p>
 				<p>
-					It can also search the web, which is what makes research requests work end to end: it will
+					It can also use the web, which is what makes research requests work end to end: it will
 					look something up, then put what it found on the board as notes and pictures rather than
-					only describing it back to you.
+					only describing it back to you. Codex is the exception. Keeping it away from your files takes its
+					web search away too, so pick another agent for research.
 				</p>
 				<Hint>
 					Everything it does is an ordinary undo step, one per operation. If a turn goes somewhere
@@ -233,8 +234,8 @@ export function Agent({ go }: SectionProps) {
 				<p>
 					The composer carries two pickers: <strong>which model answers</strong>, and{' '}
 					<strong>how hard it thinks</strong>. They matter more here than in a coding tool, because
-					most requests to a board are a handful of tool calls rather than a problem — and Claude
-					Code's own default reasoning level is set for writing code, so left alone it will spend
+					most requests to a board are a handful of tool calls rather than a problem — and a coding
+					agent's own reasoning level is set for writing code, so left alone it will spend
 					longer thinking about “add a note per city” than doing it.
 				</p>
 				<ComposerDemo />
@@ -253,10 +254,19 @@ export function Agent({ go }: SectionProps) {
 					just explained.
 				</Hint>
 				<p>
-					The list is what your Claude Code offers, so a new model appears once Claude Code has it. A model
-					with no reasoning control hides the second picker. Type to filter, or press{' '}
-					<Keys keys={['⌘1']} /> to <Keys keys={['⌘9']} /> to pick a row.
+					The icons down the side of the menu are the agents. Each list is what that agent offers on your
+					Mac, so a new model appears once the agent has it. A model with no reasoning control hides the
+					second picker. Type to filter, or press <Keys keys={['⌘1']} /> to <Keys keys={['⌘9']} /> to pick a
+					row.
 				</p>
+				<p>
+					One agent can’t carry on another’s chat, so picking a model of a different agent starts a new
+					one. The old chat stays in the list, with its agent’s icon beside it.
+				</p>
+				<Hint>
+					OpenCode offers some free models without an account. Several of their makers keep what they are sent
+					and use it to improve the model, and that includes whatever the agent reads from your board.
+				</Hint>
 			</Section>
 
 			<Section title="How full the context is">
@@ -331,8 +341,9 @@ export function Agent({ go }: SectionProps) {
 			<Section title="What it cannot do">
 				<p>
 					It has no shell and no access to your files. The only tools it is given are the board
-					operations and web search — everything else is refused, so leaving the panel open is not
-					the same as leaving a terminal open.
+					operations and the web — everything else is refused, so leaving the panel open is not
+					the same as leaving a terminal open. The same goes for all three agents, and Lifeboard won’t
+					run a version of one that it can’t limit like this.
 				</p>
 				<p>
 					You can narrow it further in <strong>Settings → Agents</strong>. Read-only withholds every

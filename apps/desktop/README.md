@@ -42,7 +42,8 @@ under Lifeboard → Server Address.
 for a few seconds each. Playwright's Electron launcher never sees a first page that comes from the service
 worker, so tests that open a used profile attach over the debugging port (`relaunch` in `e2e/app.ts`).
 
-`LB_REAL_CLAUDE=1` adds a test with the Claude Code installed here. It spends a few short Haiku turns.
+The agent test uses the Codex and OpenCode installed here with a model that runs in the test, so it costs
+nothing. `LB_REAL_CLAUDE=1` adds a test with the Claude Code installed here. It spends a few short Haiku turns.
 
 A key pressed in the window goes to the page first, and to the menu bar only if the page leaves it. The
 app's own keymap therefore wins over the menu's keys.

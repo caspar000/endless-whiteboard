@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import { randomBytes } from 'node:crypto'
 import { AgentBridge } from '@lifeboard/mcp-server/bridge'
-import { ClaudeCli } from './claudeCli.js'
-import { AgentSession } from './session.js'
+import type { Agent, AgentEvents } from './agent.js'
+import { ClaudeAgent } from './claude.js'
+import { CodexAgent } from './codex.js'
+import { OpenCodeAgent } from './opencode.js'
 
 /**
  * The entry point for the in-app agent.
@@ -26,7 +28,7 @@ function say(message: string): void {
 
 const DEFAULT_PORT = 8787
 
-/** How often a missing or signed-out Claude Code is looked at again, while the app is connected. */
+/** How often a missing or signed-out agent is looked at again, while the app is connected. */
 const RECHECK_MS = 5_000
 
 /** Marks the machine-readable startup line. Parsed by the dev-server plugin; see `main` below. */
@@ -86,29 +88,45 @@ async function main(): Promise<void> {
 		log: say,
 	})
 
-	/** Pushes the chat list, so the panel's sidebar reflects whatever just changed. */
-	const sendChats = async () => {
-		bridge.send({ type: 'chats.list', chats: await session.chats(), activeId: session.activeId })
-	}
-
-	const claude = new ClaudeCli({
-		path: process.env.LIFEBOARD_CLAUDE_PATH,
-		log: say,
+	const events: AgentEvents = {
 		onChange: () => sendAgents(),
-	})
-	const sendAgents = () => bridge.send({ type: 'agents', agents: [claude.status] })
-
-	const session = new AgentSession({
-		bridge,
-		model: args.model,
-		claudePath: () => claude.path,
-		onSignedOut: (detail) => claude.signedOut(detail),
-		log: say,
 		// The list is refreshed when the agent goes idle rather than when a message is queued: a
 		// brand-new conversation has no entry on disk until it has been written to.
 		onIdle: () => void sendChats(),
 		onChatStarted: () => void sendChats(),
-	})
+		log: say,
+	}
+	const claude = new ClaudeAgent(bridge, events, { path: process.env.LIFEBOARD_CLAUDE_PATH, model: args.model })
+	const agents: readonly Agent[] = [
+		claude,
+		new CodexAgent(bridge, events, { path: process.env.LIFEBOARD_CODEX_PATH }),
+		new OpenCodeAgent(bridge, events, { path: process.env.LIFEBOARD_OPENCODE_PATH }),
+	]
+	/** The one whose conversation is on screen. */
+	let current: Agent = claude
+
+	const sendAgents = () => bridge.send({ type: 'agents', agents: agents.map((agent) => agent.status) })
+
+	const listChats = async () =>
+		(await Promise.all(agents.map((agent) => agent.chats()))).flat().sort((a, b) => b.updatedAt - a.updatedAt)
+
+	/** Pushes the chat list, so the panel's sidebar reflects whatever just changed. */
+	const sendChats = async () => {
+		bridge.send({ type: 'chats.list', chats: await listChats(), activeId: current.activeId })
+	}
+
+	/** The agent that has this conversation. */
+	const ownerOf = async (sessionId: string): Promise<Agent> => {
+		const chat = (await listChats()).find((candidate) => candidate.sessionId === sessionId)
+		return agents.find((agent) => agent.status.id === chat?.agent) ?? current
+	}
+
+	/** Puts another agent on screen. A conversation can't move between them, so the one there is closes. */
+	const switchTo = (agent: Agent) => {
+		if (agent === current) return
+		void current.openChat(null)
+		current = agent
+	}
 
 	bridge.onPrompt((text, images, selection, context) => {
 		const attached = images.length ? `  [${images.length} image${images.length > 1 ? 's' : ''}]` : ''
@@ -118,14 +136,15 @@ async function main(): Promise<void> {
 			? `  (${selection.model}${selection.effort ? `, ${selection.effort}` : ''})`
 			: ''
 		say(`› ${text}${attached}${on}`)
+		switchTo(agents.find((agent) => agent.status.id === selection?.agent) ?? current)
 		// Returns once queued, not once answered — which is exactly what lets a second message arrive
 		// mid-turn and steer the work already running.
-		void session.run(text, images, selection, context)
+		void current.run({ text, images, selection, context })
 	})
 
 	bridge.onInterrupt(() => {
 		say('Stopped by the user.')
-		session.interrupt()
+		current.interrupt()
 	})
 
 	bridge.onChats((message) => {
@@ -135,7 +154,8 @@ async function main(): Promise<void> {
 					await sendChats()
 					return
 				case 'open': {
-					const events = await session.openChat(message.sessionId ?? null)
+					if (message.sessionId) switchTo(await ownerOf(message.sessionId))
+					const events = await current.openChat(message.sessionId ?? null)
 					bridge.send({
 						type: 'chat.history',
 						sessionId: message.sessionId ?? null,
@@ -146,10 +166,11 @@ async function main(): Promise<void> {
 				}
 				case 'delete': {
 					if (!message.sessionId) return
-					await session.removeChat(message.sessionId)
+					const { activeId } = current
+					await (await ownerOf(message.sessionId)).removeChat(message.sessionId)
 					// Deleting the open chat leaves nothing on screen, so clear the panel too rather than
 					// showing a transcript whose conversation no longer exists.
-					if (session.activeId === null) {
+					if (activeId === message.sessionId) {
 						bridge.send({ type: 'chat.history', sessionId: null, events: [] })
 					}
 					await sendChats()
@@ -159,19 +180,18 @@ async function main(): Promise<void> {
 		})()
 	})
 
-	bridge.onLogin((agent) => {
-		if (agent === claude.status.id) claude.signIn()
-	})
+	bridge.onLogin((id) => agents.find((agent) => agent.status.id === id)?.signIn())
 
 	// A tab that just connected has an empty panel and no way to know what exists. Push rather than
 	// wait to be asked, including across a reload mid-conversation.
 	bridge.onAttach(() => {
 		sendAgents()
-		void claude.check()
+		for (const agent of agents) void agent.check()
 		void sendChats()
 	})
 	const recheck = setInterval(() => {
-		if (bridge.isConnected() && claude.status.state !== 'ok') void claude.check()
+		if (!bridge.isConnected()) return
+		for (const agent of agents) if (agent.status.state !== 'ok') void agent.check()
 	}, RECHECK_MS)
 
 	const port = await bridge.ready()
@@ -196,13 +216,12 @@ async function main(): Promise<void> {
 		say('  This token is new on every start. Set LIFEBOARD_AGENT_TOKEN to keep it stable.')
 		say('')
 	}
-	say('  Then open the agent panel in the app and type. Uses your existing Claude Code login.')
+	say('  Then open the agent panel in the app and type. It uses the agents installed here, with the logins they have.')
 	say('')
 
 	const shutdown = () => {
-		session.interrupt()
 		clearInterval(recheck)
-		claude.close()
+		for (const agent of agents) agent.close()
 		void bridge.close().then(() => process.exit(0))
 	}
 	process.on('SIGINT', shutdown)

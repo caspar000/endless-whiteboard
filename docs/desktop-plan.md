@@ -1,6 +1,6 @@
 # Desktop app: implementation plan
 
-Status: **Agreed 2026-12-25. Phases 1 to 5 are built and wait for review.** Written against `develop` at `c582e46`.
+Status: **Agreed 2026-12-25. All six phases are built and wait for review.** Written against `develop` at `c582e46`.
 
 Lifeboard becomes a Mac app built with Electron. It shows the same boards as
 `lifeboard.darkroomlab.net` and runs your own Claude Code in the agent panel, with no terminal and no
@@ -14,7 +14,7 @@ token. The web version stays for the phone and for other computers.
 | Where the interface comes from | **The server.** App and server always match, and one deploy updates both. The service worker keeps a copy for offline |
 | Boards | **With a server, every board is a server board.** One made offline waits on the device and uploads by itself. No "move to this device", no "keep them here" |
 | No server at all | Boards are local, as today. This stays for `pnpm dev`. **The desktop app itself always has a server** |
-| Agent | **Your installed `claude`**, on your own login, limited to board tools and web search as today |
+| Agent | **Your installed `claude`**, on your own login, limited to board tools and web search as today. Codex and OpenCode since phase 6 |
 | Platform | **Mac, Apple Silicon**, for you. No notarization or automatic updates of the shell |
 
 ## What was checked first
@@ -186,13 +186,31 @@ After this phase you have what you asked for. Phases 5 and 6 are extra.
 
 ## Phase 6: more agents
 
-- Split `agent-host` into a common part and one adapter per agent. Claude's moves first, unchanged.
-- **Codex** through `codex app-server`, which its CLI still marks experimental. It would reach the board
-  through a local, token-protected MCP endpoint in the agent host.
-- **OpenCode** through the Agent Client Protocol.
-- **Each agent needs its own proof that it can't touch your files.** Claude's limit is one function that
-  refuses every other tool. Codex has a shell tool on by default, so it ships only once a test shows that
-  shell and file requests are refused.
+Built as `Agent` in `packages/agent-host/src/agent.ts`, with one class for each: `claude.ts`, `codex.ts` and
+`opencode.ts`. Claude's is the code from before. The panel's model menu has an icon for each agent.
+
+| | Codex | OpenCode |
+|---|---|---|
+| Runs through | `codex app-server` | `opencode acp`, the Agent Client Protocol |
+| Gets the board's tools | in the same conversation | from a small MCP server on `127.0.0.1` with a new token each time |
+| What limits it | `isolatedDynamicTools`: the model is offered the board's tools and nothing else | a rule that denies every tool but the board's and the web, and a home folder of its own |
+| Checked before each use | that this version knows the option | that the tools it says are on are only those |
+| Your own settings, MCP servers and instructions | not loaded | not loaded |
+| Web | **none.** The option that limits it takes the web search away too | pages and search, public addresses only |
+| Chats are kept by | Lifeboard, in `~/.lifeboard/agent/chats` | OpenCode, in a database of its own, and Lifeboard |
+
+**The proof.** `codex.test.ts` and `opencode.test.ts` run the real programs against a model on the same
+machine that asks for a shell, for files and for the user's settings. Everything is refused, nothing is
+written, and only the board's tools run. The setup around them is as open as it gets: full access allowed,
+an MCP server of the user's own, instructions of the user's own. CI installs both, so this runs before every
+release.
+
+What was found on the way: OpenCode reads `~/.opencode` even when told to use another settings folder, and
+started an MCP server listed there. That is why it gets a home folder of its own.
+
+Limits: an agent can't carry on another's chat, so picking another starts a new one. OpenCode can't be
+signed in from the panel, only with `opencode auth login` in the Terminal. Several of its free models learn
+from what they are sent, so the menu says so and Lifeboard never picks OpenCode by itself.
 
 ---
 

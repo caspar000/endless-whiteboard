@@ -14,7 +14,7 @@ import type { OperationManifestEntry, OperationResult } from '@lifeboard/node-ki
  */
 
 /** The protocol revision. Bumped when a message changes, here and in mcp-server's copy. */
-export const AGENT_PROTOCOL_VERSION = 9
+export const AGENT_PROTOCOL_VERSION = 10
 
 /** The oldest host this page can use. The desktop app is installed by hand, so it can fall behind. */
 export const MIN_HOST_VERSION = 9
@@ -57,7 +57,7 @@ export interface PromptImage {
 }
 
 /**
- * The reasoning levels the Claude Agent SDK accepts.
+ * The reasoning levels an agent may take.
  *
  * Spelled out here as well as in `agent/models.ts` so the wire has its own vocabulary: the catalog is
  * the app's opinion about which levels are worth offering, this is what the far side will accept.
@@ -96,6 +96,8 @@ export interface PromptMessage {
 	 * knowing what the user is looking at and pointing at.
 	 */
 	context?: TurnContext
+	/** Which agent answers, by its `AgentInfo.id`. A host that has only Claude ignores it. */
+	agent?: string
 	/**
 	 * The model to answer with, chosen in the composer.
 	 *
@@ -206,6 +208,8 @@ export interface ChatMessage {
 /** One past conversation, as the chat list shows it. */
 export interface ChatSummary {
 	sessionId: string
+	/** The agent it is with. */
+	agent: string
 	title: string
 	/** Epoch ms, for grouping the list into Today / Yesterday / Earlier. */
 	updatedAt: number
@@ -402,6 +406,8 @@ export function parseServerMessage(raw: unknown): ServerMessage | null {
 				if (typeof raw.sessionId !== 'string' || typeof raw.title !== 'string') return null
 				chats.push({
 					sessionId: raw.sessionId,
+					// A host from before there were others has only this one.
+					agent: typeof raw.agent === 'string' ? raw.agent : 'claude',
 					title: raw.title,
 					updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0,
 				})

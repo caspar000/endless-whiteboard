@@ -43,7 +43,7 @@ import { AgentWorkGroup, WorkRow } from './AgentWorkGroup'
 import { ImageLightbox } from '@lifeboard/node-kit'
 
 /**
- * The agent panel: a conversation with Claude Code, floating at the right of the board.
+ * The agent panel: a conversation with an agent on the user's own machine, floating at the right of the board.
  *
  * The point of it being *here* rather than in a terminal is that the board is the shared subject.
  * You watch nodes appear as they are created, on the board you are already looking at, and every one
@@ -472,7 +472,7 @@ function Examples() {
 				<li>“Find every node with no Status and set it to Todo.”</li>
 			</ul>
 			<p className="lb-agent-panel__note">
-				Everything it does is a normal undo step, and it can search the web but cannot touch your files.
+				Everything it does is a normal undo step, and it cannot touch your files.
 			</p>
 		</div>
 	)

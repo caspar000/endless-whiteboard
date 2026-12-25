@@ -1,14 +1,14 @@
 # @lifeboard/agent-host
 
-Runs Claude Code against your boards, so the agent lives in a panel inside Lifeboard instead of in a
+Runs Claude Code, Codex or OpenCode against your boards, so the agent lives in a panel inside Lifeboard instead of in a
 terminal somewhere else.
 
 ## How it fits together
 
 ```
-  you  ──▶  agent panel  ──WebSocket──▶  agent-host  ──▶  claude  (Claude Code)
-            (in the app)     127.0.0.1    (this pkg)         │
-                  ▲                            │             │ in-process MCP
+  you  ──▶  agent panel  ──WebSocket──▶  agent-host  ──▶  claude, codex
+            (in the app)     127.0.0.1    (this pkg)       or opencode
+                  ▲                            │             │ board tools
                   └────── turn events ─────────┘◀────────────┘
                                                │
                                           the live editor
@@ -33,10 +33,23 @@ None. Two things start it, each on a free port with a token that is new every ti
 - `pnpm dev` builds it and the dev server runs it (`apps/web/vite/agentHost.ts`). `LIFEBOARD_NO_AGENT=1`
   stops that.
 
-It runs the Claude Code installed on the machine, with the login that has. `claudeCli.ts` finds it: the
-`PATH`, the usual install folders, then your login shell. It asks Claude Code whether it is signed in and
-which models it has, and sends the answer to the panel, which shows what to do when something is missing.
-Sign in there runs `claude auth login`.
+It runs the agents installed on the machine, with the logins they have. `install.ts` finds each: the `PATH`,
+the usual install folders, then your login shell. It asks each whether it is signed in and which models it
+has, and sends the answers to the panel, which shows what to do when something is missing. Sign in there
+runs `claude auth login` or `codex login`. OpenCode's login needs a terminal.
+
+## The agents
+
+`agent.ts` says what one is. `index.ts` has one of each and gives the panel's messages to the one whose chat
+is open.
+
+- **Claude Code** (`claude.ts`) runs through its SDK: `claudeCli.ts` is the install and `session.ts` the
+  conversation. It keeps its own transcripts.
+- **Codex** (`codex.ts`) runs as `codex app-server`.
+- **OpenCode** (`opencode.ts`) runs as `opencode acp`, and gets the board's tools from `boardServer.ts`.
+
+The last two share `hostedAgent.ts`, which runs a process per conversation and writes the chat down in
+`~/.lifeboard/agent/chats` (`chatStore.ts`). `LIFEBOARD_AGENT_DIR` puts all of this somewhere else.
 
 To run it by hand, `pnpm agent` starts it on 8787. Paste the token it prints into **Settings → Agents** and
 switch the bridge on.
@@ -45,15 +58,23 @@ switch the bridge on.
 |---|---|---|
 | `--port` (`0` binds an ephemeral one and reports it) | `LIFEBOARD_AGENT_PORT` | `8787` |
 | `--token` | `LIFEBOARD_AGENT_TOKEN` | generated per start |
-| `--model` (a *fallback* — the panel sends a model per turn) | `LIFEBOARD_AGENT_MODEL` | whatever Claude Code would pick |
+| `--model` (Claude's *fallback* — the panel sends a model per turn) | `LIFEBOARD_AGENT_MODEL` | whatever Claude Code would pick |
 | `--origin` (repeatable) | — | any loopback origin |
-| which `claude` to run | `LIFEBOARD_CLAUDE_PATH` | the one it finds |
+| which command to run | `LIFEBOARD_CLAUDE_PATH`, `LIFEBOARD_CODEX_PATH`, `LIFEBOARD_OPENCODE_PATH` | the one it finds |
 
 ## What the agent can and cannot do
 
-It gets the operations the connected tab offers, plus `WebSearch` and `WebFetch` so it can research
-something and put the answer on the board. It gets **nothing else** — no shell, no filesystem, no
-subagents.
+It gets the operations the connected tab offers, plus the web so it can research something and put the
+answer on the board. It gets **nothing else** — no shell, no filesystem, no subagents. Codex has no web
+either.
+
+An agent belongs here only with a test that runs the real program against a model asking for a shell and for
+files, and shows them refused. `codex.test.ts` and `opencode.test.ts` are those tests. They are skipped where
+the program isn't installed, except in CI. Before using either, the host also asks the installed version
+whether it can still be limited (`canBeLimited` in `codex.ts`, `isLimited` in `opencode.ts`), since you
+update them and not Lifeboard. A version that can't isn't run.
+
+### Claude Code
 
 That boundary is one pure function, `decidePermission` in `session.ts`, and it is asserted directly
 in `session.test.ts` rather than inferred from how the model behaves. A model declining to read a

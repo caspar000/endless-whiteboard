@@ -16220,10 +16220,14 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 }
 .lb-backlog__panel-head {
 	display: flex;
-	justify-content: space-between;
+	align-items: center;
+	gap: 10px;
 	font-weight: 600;
 }
-.lb-backlog__panel-head span:last-child {
+.lb-backlog__panel-head span:first-child {
+	flex: 1;
+}
+.lb-backlog__panel-head span + span {
 	font: 11px var(--lb-col-mono);
 	color: var(--lb-text-dim);
 }
@@ -16244,9 +16248,252 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	color: var(--lb-text-dim);
 	font-size: 10px;
 }
+.lb-backlog__panel-head .lb-backlog__btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 8px;
+	border: 1px solid var(--lb-border);
+	font-size: 11px;
+}
+.lb-backlog__panel-head .lb-backlog__btn[aria-expanded='true'] {
+	border-color: var(--lb-accent);
+}
 .lb-backlog__panel-foot {
+	padding: 0;
+	border: 0;
+	background: none;
 	color: var(--lb-text-faint);
 	font-size: 11px;
+	text-align: left;
+}
+button.lb-backlog__panel-foot {
+	cursor: pointer;
+}
+button.lb-backlog__panel-foot:hover {
+	color: var(--lb-text);
+}
+.lb-backlog__search,
+.lb-list-filter input:not([type='checkbox']),
+.lb-list-filter select {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 6px 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 6px;
+	background: var(--lb-surface);
+	color: var(--lb-text);
+	font: 12px var(--lb-font);
+}
+
+/* A list's card (packages/lists): the backlog's look, with what it is chosen and made from. */
+.lb-backlog.lb-lists {
+	cursor: default;
+}
+.lb-lists__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+}
+.lb-lists--tall {
+	--lb-rank-aspect: 2 / 3;
+}
+.lb-lists__work {
+	position: relative;
+	cursor: grab;
+}
+.lb-lists__work:hover .lb-backlog__remove {
+	opacity: 1;
+}
+.lb-lists__choose,
+.lb-lists__choose section {
+	display: grid;
+	gap: 8px;
+}
+.lb-lists__choose {
+	gap: 16px;
+}
+.lb-lists h4 {
+	margin: 0;
+	font-size: 12px;
+	font-weight: 600;
+}
+.lb-lists__offer {
+	display: grid;
+	gap: 2px;
+	padding: 10px 12px;
+	border: 1px solid var(--lb-border);
+	border-radius: 10px;
+	background: var(--lb-bg-raised);
+	font-size: 12px;
+	line-height: 1.4;
+	text-align: left;
+	cursor: pointer;
+}
+.lb-lists__offer:hover {
+	border-color: var(--lb-border-strong);
+}
+.lb-lists__offer span {
+	color: var(--lb-text-dim);
+}
+.lb-lists__pair {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+.lb-lists label:not(.lb-list-filter label, .lb-lists__file, h4 label) {
+	display: grid;
+	gap: 4px;
+	color: var(--lb-text-dim);
+	font-size: 11px;
+}
+.lb-lists input[type='text'],
+.lb-lists__text {
+	box-sizing: border-box;
+	width: 100%;
+	height: 32px;
+	padding: 0 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 8px;
+	background: var(--lb-bg-raised);
+	color: var(--lb-text);
+	font: 12px var(--lb-font);
+}
+.lb-lists .lb-lists__text {
+	height: auto;
+	padding: 8px;
+	line-height: 1.5;
+	resize: vertical;
+	pointer-events: auto;
+}
+.lb-lists__row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.lb-lists__file {
+	pointer-events: auto;
+	color: var(--lb-text-dim);
+	text-decoration: underline;
+	cursor: pointer;
+}
+/* Hidden from sight, not from the keyboard. */
+.lb-lists__file input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+.lb-lists__file:focus-within {
+	outline: 2px solid var(--lb-accent);
+	outline-offset: 2px;
+}
+.lb-lists__save {
+	display: flex;
+	align-items: flex-end;
+	gap: 8px;
+	padding-top: 10px;
+	border-top: 1px solid var(--lb-border);
+}
+.lb-lists__save label {
+	flex: 1;
+}
+.lb-lists__row .lb-backlog__btn,
+.lb-lists__save .lb-backlog__btn {
+	height: 32px;
+}
+
+/* What a list is narrowed to (its ListFilters), in the panel it opens in. */
+.lb-list-filter {
+	display: grid;
+	gap: 12px;
+	font-size: 12px;
+}
+.lb-list-filter fieldset {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.lb-list-filter legend {
+	display: flex;
+	justify-content: space-between;
+	width: 100%;
+	margin-bottom: 6px;
+	padding: 0;
+	font-weight: 600;
+}
+.lb-list-filter h4 {
+	margin: 4px 0 0;
+	color: var(--lb-text-dim);
+	font-size: 11px;
+	font-weight: 600;
+}
+.lb-list-filter__hint {
+	margin: 0;
+	color: var(--lb-text-dim);
+}
+.lb-list-filter__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+.lb-list-filter .lb-list-filter__chip {
+	padding: 3px 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 999px;
+	background: none;
+	color: var(--lb-text-dim);
+	font-size: 11px;
+	cursor: pointer;
+}
+.lb-list-filter .lb-list-filter__chip--only {
+	border-color: var(--lb-accent);
+	background: var(--lb-accent);
+	color: var(--lb-on-accent);
+}
+.lb-list-filter .lb-list-filter__chip--without {
+	border-style: dashed;
+	text-decoration: line-through;
+}
+.lb-list-filter .lb-list-filter__link {
+	justify-self: start;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text-dim);
+	font-size: 11px;
+	font-weight: 400;
+	text-decoration: underline;
+	cursor: pointer;
+}
+.lb-list-filter fieldset.lb-list-filter__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 8px;
+}
+.lb-list-filter .lb-list-filter__row input {
+	width: 72px;
+}
+.lb-list-filter__pair {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+.lb-list-filter__pair label {
+	display: grid;
+	gap: 6px;
+	font-weight: 600;
+}
+.lb-list-filter__check {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	line-height: 1.4;
+	cursor: pointer;
 }
 .lb-backlog__more {
 	cursor: pointer;

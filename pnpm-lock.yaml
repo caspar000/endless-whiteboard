@@ -147,6 +147,9 @@ importers:
       '@lifeboard/canvas-sync':
         specifier: workspace:*
         version: link:../../packages/canvas-sync
+      '@lifeboard/lists':
+        specifier: workspace:*
+        version: link:../../packages/lists
       '@lifeboard/schema':
         specifier: workspace:*
         version: link:../../packages/schema
@@ -214,6 +217,9 @@ importers:
       '@lifeboard/library':
         specifier: workspace:*
         version: link:../../packages/library
+      '@lifeboard/lists':
+        specifier: workspace:*
+        version: link:../../packages/lists
       '@lifeboard/node-kit':
         specifier: workspace:*
         version: link:../../packages/node-kit
@@ -1040,6 +1046,49 @@ importers:
         specifier: ^4.1.10
         version: 4.1.10(@types/node@26.1.2)(jsdom@30.1.1)(vite@8.1.5(@types/node@26.1.2)(terser@5.49.0)(yaml@2.9.1))
 
+  packages/lists:
+    dependencies:
+      '@lifeboard/canvas':
+        specifier: workspace:*
+        version: link:../canvas
+      '@lifeboard/node-kit':
+        specifier: workspace:*
+        version: link:../node-kit
+      lucide-react:
+        specifier: ^1.28.0
+        version: 1.28.0(react@19.2.8)
+    devDependencies:
+      '@testing-library/dom':
+        specifier: ^10.4.1
+        version: 10.4.2
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@tldraw/tlschema':
+        specifier: 5.5.2
+        version: 5.5.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.2.3
+        version: 19.3.0(@types/react@19.3.0)
+      jsdom:
+        specifier: ^30.1.1
+        version: 30.1.1
+      react:
+        specifier: ^19.2.8
+        version: 19.2.8
+      react-dom:
+        specifier: ^19.2.8
+        version: 19.2.8(react@19.2.8)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.10
+        version: 4.1.10(@types/node@26.1.2)(jsdom@30.1.1)(vite@8.1.5(@types/node@26.1.2)(terser@5.49.0)(yaml@2.9.1))
+
   packages/mcp-server:
     dependencies:
       '@modelcontextprotocol/sdk':
@@ -1382,6 +1431,9 @@ importers:
       '@lifeboard/feeds':
         specifier: workspace:*
         version: link:../feeds
+      '@lifeboard/lists':
+        specifier: workspace:*
+        version: link:../lists
       '@lifeboard/node-kit':
         specifier: workspace:*
         version: link:../node-kit

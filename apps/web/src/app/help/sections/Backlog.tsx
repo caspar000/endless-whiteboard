@@ -45,7 +45,11 @@ export function Backlog({ go }: SectionProps) {
 				<p>
 					<strong>+</strong> adds an item you type, as <em>Title — creator</em>; it gets a cover drawn from
 					its title. Below it, <strong>Or a whole collection</strong> adds anything your other extensions
-					offer as one tile: a syllabus track, a feed, everything you liked.
+					offer as one tile: a syllabus track, a feed, everything you liked, or a{' '}
+					<Jump to="lists" go={go}>
+						list
+					</Jump>{' '}
+					of every game there is.
 				</p>
 				<p>
 					<strong>What it holds.</strong> At the top of <strong>+</strong>, choose <strong>Music</strong> or{' '}
@@ -61,10 +65,10 @@ export function Backlog({ go }: SectionProps) {
 					<Jump to="ranking-tiers" go={go}>
 						Ranking Tiers
 					</Jump>{' '}
-					card, a randomizer's last picks or another backlog. <strong>Drop a syllabus track's card on it</strong> and the whole track
-					goes in as one collection, a square stack the size of an album, while the track's card goes back
+					card, a randomizer's last picks or another backlog. <strong>Drop a syllabus track's card on it</strong>, or a List card, and the whole of it
+					goes in as one collection, a square stack the size of an album, while the card goes back
 					where it was. A collection lists what its source holds now, so what is added to the track later is
-					in the backlog too. Click it to see inside.
+					in the backlog too. Click it to see inside and search it.
 				</p>
 				<p>
 					<strong>Nothing goes in twice.</strong> An album is the same album however it is spelled: case,

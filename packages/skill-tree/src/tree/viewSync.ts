@@ -571,6 +571,12 @@ function linesWanted(items: ReadonlyMap<string, { variant: 'entry' | 'work'; par
 		.sort()
 }
 
+/** What an arrow's end is attached to; nothing for a loose end, which a line can be dragged into having. */
+const endShape = (editor: Editor, ends: readonly TLArrowBinding[], terminal: 'start' | 'end'): TLShape | undefined => {
+	const to = ends.find((b) => b.props.terminal === terminal)?.toId
+	return to && editor.getShape(to)
+}
+
 const keyOfShape = (s: TLShape | undefined) => (isSkill(s) ? s.props.nodeId : isEntry(s) ? itemKey(s.props.itemId) : '?')
 
 function lineArrows(editor: Editor) {
@@ -578,9 +584,8 @@ function lineArrows(editor: Editor) {
 }
 
 function endsOf(editor: Editor, arrow: TLShape): string {
-	const ends = editor.getBindingsFromShape(arrow, 'arrow')
-	const end = (t: string) => keyOfShape(editor.getShape(ends.find((b) => b.props.terminal === t)?.toId as never))
-	return `${end('start')}>${end('end')}`
+	const ends = editor.getBindingsFromShape<TLArrowBinding>(arrow, 'arrow')
+	return `${keyOfShape(endShape(editor, ends, 'start'))}>${keyOfShape(endShape(editor, ends, 'end'))}`
 }
 
 function linesDrawn(editor: Editor): string[] {
@@ -674,8 +679,8 @@ export function tidyLines(editor: Editor, moved?: ReadonlySet<TLShapeId>): void 
 	const bends: { id: TLShapeId; type: 'arrow'; props: { bend: number } }[] = []
 	for (const line of lines) {
 		const ends = editor.getBindingsFromShape<TLArrowBinding>(line, 'arrow')
-		const a = editor.getShape(ends.find((b) => b.props.terminal === 'start')?.toId as never)
-		const b = editor.getShape(ends.find((b) => b.props.terminal === 'end')?.toId as never)
+		const a = endShape(editor, ends, 'start')
+		const b = endShape(editor, ends, 'end')
 		let bend = 0
 		if (isEntry(a) && isEntry(b) && a.props.variant === 'work' && b.props.variant === 'work') {
 			const parent = getTreeItem(b.props.itemId)?.parent
@@ -744,8 +749,8 @@ export function curveSkillArrows(editor: Editor, moved?: ReadonlySet<TLShapeId>)
 	const centre = (s: TLShape) => (isEntry(s) ? discCentre(s) : editor.getShapePageBounds(s.id)!.center)
 	const ends = (a: TLShape) => {
 		const bound = editor.getBindingsFromShape<TLArrowBinding>(a, 'arrow')
-		const from = editor.getShape(bound.find((b) => b.props.terminal === 'start')?.toId as never)
-		const to = editor.getShape(bound.find((b) => b.props.terminal === 'end')?.toId as never)
+		const from = endShape(editor, bound, 'start')
+		const to = endShape(editor, bound, 'end')
 		return from && to ? { from, to } : null
 	}
 	const shapes = editor.getCurrentPageShapes()

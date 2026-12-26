@@ -75,6 +75,8 @@ The syllabus already writes citations as text, for example "Card College 1, ch. 
 
 It opens books in the existing reader, in a window, at the cited pages. A new operation gives Claude the text of those pages, or a picture of the page for scanned books.
 
+Since 2026-12-26 Claude can also propose a source's title, author, other names and page numbering (`library.edit`), and `library.find` lists the cited books no source goes by the name of. Before that it could see that a book didn't match its citations, and had no way to put it right.
+
 ### Recall, new
 
 Flashcards and quizzes, each linked to a skill and a source page. It decides when a theory skill is passed. Claude checks an answer idea by idea when it is connected. Without Claude you compare with the source and grade yourself.

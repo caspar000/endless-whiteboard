@@ -87,8 +87,12 @@ export function setTreeDefsPersistence(listener: ((value: TreeDefs) => void) | n
 	persist = listener
 }
 
+/** Trees a change left alone are the same objects, so only the others are compared whole. */
 function commit(next: TreeDefs): void {
-	if (JSON.stringify(next) === JSON.stringify(trees.get())) return
+	const now = trees.get()
+	const ids = Object.keys(next)
+	const same = (id: string) => next[id] === now[id] || JSON.stringify(next[id]) === JSON.stringify(now[id])
+	if (ids.length === Object.keys(now).length && ids.every(same)) return
 	trees.set(next)
 	persist?.(next)
 }
@@ -277,13 +281,22 @@ export const hasTreeDrafts = (boardId: string): boolean =>
 	Object.values(trees.get()).some((t) => t.draft === boardId || t.nodes.some((n) => n.draft === boardId))
 
 /** Deletes a node from its tree, leaving a tombstone. */
-export function removeNodeDef(treeId: string, nodeId: string): void {
-	const tree = trees.get()[treeId]
-	if (!tree || !tree.nodes.some((n) => n.nodeId === nodeId)) return
-	commit({
-		...trees.get(),
-		[treeId]: { ...tree, nodes: tree.nodes.filter((n) => n.nodeId !== nodeId), removed: [...new Set([...tree.removed, nodeId])] },
-	})
+export const removeNodeDef = (treeId: string, nodeId: string): void => removeNodeDefs(new Map([[treeId, [nodeId]]]))
+
+/**
+ * Deletes many nodes, by tree, in a single change. Everything that follows the trees works itself out
+ * again on each change, so hundreds of nodes deleted one at a time held the page up for half a minute.
+ */
+export function removeNodeDefs(byTree: ReadonlyMap<string, readonly string[]>): void {
+	const next = { ...trees.get() }
+	for (const [treeId, nodeIds] of byTree) {
+		const tree = next[treeId]
+		const ids = new Set(nodeIds)
+		const gone = tree?.nodes.filter((n) => ids.has(n.nodeId)) ?? []
+		if (!tree || !gone.length) continue
+		next[treeId] = { ...tree, nodes: tree.nodes.filter((n) => !ids.has(n.nodeId)), removed: [...new Set([...tree.removed, ...gone.map((n) => n.nodeId)])] }
+	}
+	commit(next)
 }
 
 /** Sets a tree's name, goal, sectors, rings, mount, draft mark or makers, making the tree if there is none. */

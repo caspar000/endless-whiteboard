@@ -14,6 +14,7 @@ import {
 	NODE_FIELDS,
 	reconcile,
 	removeNodeDef,
+	removeNodeDefs,
 	shapeFieldsOf,
 	updateTreeMeta,
 	upsertNodeDef,
@@ -101,16 +102,24 @@ export function watchTrees(editor: Editor): void {
 		// A view switched (everything, skill nodes, another root) shows different nodes: a draft's as well.
 		if (isTree(next) && isTree(prev) && VIEW_FIELDS.some((f) => prev.props[f] !== next.props[f])) schedule(editor)
 	})
-	editor.sideEffects.registerAfterDeleteHandler('shape', (shape) => {
+	editor.sideEffects.registerAfterDeleteHandler('shape', (shape, source) => {
 		// Deleting a node on a board deletes it from its tree; undo writes it back. A bulk change only
 		// ever deletes drafts, which the vault never had. Decided once the deletion has finished
 		// (`settleDeletions`), because a node that went with its frame or with its tree's header was
 		// taken off the board, not deleted from the tree.
 		if (isImporting() || syncing) return
 		if (live(shape) || liveHeader(shape)) deletedBy(editor).push(shape)
-		if (liveHeader(shape)) schedule(editor)
+		if (source === 'remote') followed.add(editor)
+		// Settled first, so the sync doesn't lay out what the header is about to take with it.
 		if (live(shape) || liveHeader(shape)) settleDeletions(editor)
+		if (liveHeader(shape)) schedule(editor)
 	})
+
+	// Emitted within the undo or redo, so before the deletions it made are settled.
+	const onHistory = ({ reason }: { reason: string }) => {
+		if (reason !== 'push' && deleted.get(editor)?.length) followed.add(editor)
+	}
+	editor.on('change-history', onHistory)
 
 	// Trees decide which skill nodes a view shows; items (their tags, their works) which entries.
 	const stop = react('lifeboard:skill-tree-sync', () => {
@@ -127,6 +136,7 @@ export function watchTrees(editor: Editor): void {
 		})
 	})
 	editor.disposables.add(() => {
+		editor.off('change-history', onHistory)
 		stop()
 		stopStyle()
 		disposed.add(editor)
@@ -165,6 +175,17 @@ const deletedBy = (editor: Editor) => {
 	return list
 }
 const settling = new WeakSet<Editor>()
+/** Boards whose unsettled deletion was an undo, a redo or another device's: what follows from it is not a step to undo here. */
+const followed = new WeakSet<Editor>()
+
+/** The node shapes these views show and no other view on the board does. */
+function shownOnlyBy(editor: Editor, going: readonly TreeShape[]): SkillShape[] {
+	const ids = new Set(going.map((h) => h.id))
+	const shapes = editor.getCurrentPageShapes()
+	const kept = new Set(shapes.filter(isTree).filter((h) => !ids.has(h.id)).flatMap((h) => [...contentsOf(editor, h).skills]))
+	const shown = new Set(going.flatMap((h) => [...contentsOf(editor, h).skills]).filter((id) => !kept.has(id)))
+	return shapes.filter((s): s is SkillShape => isSkill(s) && !isDraft(s) && shown.has(s.props.nodeId))
+}
 
 /**
  * What one deletion meant for the vault, decided after it has finished:
@@ -172,7 +193,13 @@ const settling = new WeakSet<Editor>()
  * - A node whose frame or group went with it, or whose tree's header went with it, was taken off the
  *   board along with them: the vault keeps it, and a header of its tree left on the board goes too,
  *   so the board doesn't draw the tree straight back.
+ * - Every node a view shows, deleted at once, is the tree taken off the board (its header is hidden
+ *   unless Settings shows headers, so selecting everything there is to see leaves it out).
+ * - A node no header on the board shows was only a leftover of a view: the vault keeps it.
  * - Any other node was deleted on purpose, and is deleted from its tree.
+ *
+ * A header takes the nodes only it showed with it. ⌘Z after showing a tree deletes just the header,
+ * as the nodes were drawn by the sync, which isn't recorded.
  *
  * Then the headers whose view has nothing left to show go, as before.
  */
@@ -183,29 +210,42 @@ function settleDeletions(editor: Editor): void {
 		settling.delete(editor)
 		const list = deleted.get(editor) ?? []
 		deleted.delete(editor)
+		// Recorded with the deletion it follows from, so one undo brings back the tree whole.
+		const history = followed.delete(editor) ? 'ignore' : 'record'
 		if (disposed.has(editor)) return
-		const headersGone = new Set(list.filter(isTree).map((h) => h.props.treeId))
+		const shapes = editor.getCurrentPageShapes()
+		const views = shapes.filter(isTree).map((header) => ({ header, skills: [...contentsOf(editor, header).skills] }))
+		const goneHeaders = list.filter(isTree)
+		const headersGone = new Set(goneHeaders.map((h) => h.props.treeId))
+		const shown = new Set(views.flatMap((v) => v.skills))
+		const left = new Set(shapes.filter(isSkill).map((s) => s.props.nodeId))
+		const went = new Set(list.filter(live).map((s) => s.props.nodeId))
+		const emptied = views.filter((v) => v.skills.some((id) => went.has(id)) && !v.skills.some((id) => left.has(id)))
+		const cleared = new Set(emptied.flatMap((v) => v.skills))
 		const takenOff = new Set<string>()
+		const removed = new Map<string, string[]>()
 		for (const shape of list) {
 			if (!live(shape)) continue
+			const { treeId, nodeId } = shape.props
 			const frameGone = shape.parentId.startsWith('shape:') && !editor.getShape(shape.parentId)
-			if (frameGone || headersGone.has(shape.props.treeId)) takenOff.add(shape.props.treeId)
-			else removeNodeDef(shape.props.treeId, shape.props.nodeId)
+			if (frameGone || headersGone.has(treeId) || cleared.has(nodeId)) takenOff.add(treeId)
+			else if (shown.has(nodeId)) removed.set(treeId, [...(removed.get(treeId) ?? []), nodeId])
 		}
-		const leftBehind = editor
-			.getCurrentPageShapes()
-			.filter((s): s is TreeShape => isTree(s) && takenOff.has(s.props.treeId))
+		const leftBehind = [
+			...views.filter((v) => takenOff.has(v.header.props.treeId) || emptied.includes(v)).map((v) => v.header),
+			...shownOnlyBy(editor, goneHeaders),
+		]
+		removeNodeDefs(removed)
 		if (leftBehind.length) {
-			// Recorded with the deletion that took the nodes, so one undo brings back the tree whole.
 			syncing = true
 			try {
-				editor.deleteShapes(leftBehind.map((h) => h.id))
+				editor.run(() => editor.deleteShapes(leftBehind.map((s) => s.id)), { history })
 			} finally {
 				syncing = false
 			}
 			schedule(editor)
 		}
-		dropEmptyHeaders(editor)
+		dropEmptyHeaders(editor, history)
 	})
 }
 
@@ -216,7 +256,7 @@ const dropping = new WeakSet<Editor>()
  * them has finished. It is recorded with that deletion, so one undo brings back the tree and its
  * header. A draft's header stays, for its Confirm/Discard bar.
  */
-function dropEmptyHeaders(editor: Editor): void {
+function dropEmptyHeaders(editor: Editor, history: 'record' | 'ignore'): void {
 	if (dropping.has(editor)) return
 	dropping.add(editor)
 	queueMicrotask(() => {
@@ -226,7 +266,7 @@ function dropEmptyHeaders(editor: Editor): void {
 			.getCurrentPageShapes()
 			.filter(liveHeader)
 			.filter((h) => !contentsOf(editor, h).skills.size)
-		if (empty.length) editor.deleteShapes(empty.map((h) => h.id))
+		if (empty.length) editor.run(() => editor.deleteShapes(empty.map((h) => h.id)), { history })
 	})
 }
 
@@ -240,9 +280,7 @@ export function takeTreeOffBoard(editor: Editor, treeId: string): number | null 
 	const headers = editor.getCurrentPageShapes().filter(isTree)
 	const going = headers.filter((h) => h.props.treeId === treeId)
 	if (!going.length) return null
-	const kept = new Set(headers.filter((h) => h.props.treeId !== treeId).flatMap((h) => [...contentsOf(editor, h).skills]))
-	const shown = new Set(going.flatMap((h) => [...contentsOf(editor, h).skills]).filter((id) => !kept.has(id)))
-	const nodes = editor.getCurrentPageShapes().filter((s): s is SkillShape => isSkill(s) && shown.has(s.props.nodeId))
+	const nodes = shownOnlyBy(editor, going)
 	syncing = true
 	try {
 		editor.run(() => {

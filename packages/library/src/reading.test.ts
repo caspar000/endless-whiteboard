@@ -20,6 +20,9 @@ describe('citations', () => {
 		expect(endOf(31, [15, 31, 90])).toBe(43)
 		expect(endOf(90, [15, 90])).toBe(93)
 		expect(sameName('Card College, Vol. 1')).toBe(sameName('card college vol 1'))
+		for (const title of ['Card College. Volume 1', 'Card College Vol.1', 'Card College 1']) expect(sameName(title)).toBe('card college 1')
+		expect(sameName('The Volume 12 Songs of Volta')).toBe('the 12 songs of volta')
+		expect(sameName('Volume and Tone')).toBe('volume and tone')
 	})
 })
 

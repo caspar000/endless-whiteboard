@@ -57,15 +57,26 @@ export function curveArrows(arrows: readonly Curvable[], lines: readonly Curvabl
 	const bend = new Map(arrows.map((a) => [a.id, only && !only.has(a.id) ? a.bend : 0]))
 	const path = new Map<string, Point[]>()
 	const boxOf = (p: readonly Point[]) => {
-		let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
-		for (const q of p) [x0, y0, x1, y1] = [Math.min(x0, q.x), Math.min(y0, q.y), Math.max(x1, q.x), Math.max(y1, q.y)]
-		return { x0, y0, x1, y1 }
+		const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+		for (const q of p) {
+			if (q.x < box.x0) box.x0 = q.x
+			if (q.y < box.y0) box.y0 = q.y
+			if (q.x > box.x1) box.x1 = q.x
+			if (q.y > box.y1) box.y1 = q.y
+		}
+		return box
 	}
 	const lineShapes = lines.map((l) => {
 		const p = arc(l.from, l.to, l.bend)
 		return { ends: l.ends, p, box: boxOf(p) }
 	})
-	for (const a of arrows) path.set(a.id, arc(a.from, a.to, bend.get(a.id)!))
+	// Each path's box, kept with it: every bend tried is held against every other arrow's.
+	const boxes = new Map<string, ReturnType<typeof boxOf>>()
+	const setPath = (id: string, p: Point[]) => {
+		path.set(id, p)
+		boxes.set(id, boxOf(p))
+	}
+	for (const a of arrows) setPath(a.id, arc(a.from, a.to, bend.get(a.id)!))
 	const discOf = new Map(discs.map((d) => [d.id, d]))
 
 	// The light lines' pieces and the discs in a grid, so each piece of an arrow is checked only against
@@ -99,12 +110,11 @@ export function curveArrows(arrows: readonly Curvable[], lines: readonly Curvabl
 		const near = (b: { x0: number; y0: number; x1: number; y1: number }) => b.x0 <= box.x1 && b.x1 >= box.x0 && b.y0 <= box.y1 && b.y1 >= box.y0
 		let n = 0
 		for (const o of arrows) {
-			if (o.id === a.id) continue
+			if (o.id === a.id || !near(boxes.get(o.id)!)) continue
 			// Two arrows out of one node may cross too once curved, outside the node (inside, it covers them).
 			const shared = o.ends.filter((e) => a.ends.includes(e))
 			if (shared.length > 1) continue
-			const q = path.get(o.id)!
-			if (near(boxOf(q)) && polylinesCross(p, q, shared.length ? discOf.get(shared[0]!) : undefined)) n++
+			if (polylinesCross(p, path.get(o.id)!, shared.length ? discOf.get(shared[0]!) : undefined)) n++
 		}
 		const crossedLines = new Set<number>()
 		const crossedDiscs = new Set<number>()
@@ -170,6 +180,7 @@ export function curveArrows(arrows: readonly Curvable[], lines: readonly Curvabl
 			const length = Math.hypot(a.to.x - a.from.x, a.to.y - a.from.y) || 1
 			const straight = arc(a.from, a.to, 0)
 			let best = { bend: 0, p: straight, ...cost(a, 0, straight, length) }
+			const crossedStraight = best.n
 			// Only dodging: an arrow that crosses nothing straight stays straight.
 			if (best.n || even) {
 				for (const f of even ? EVEN_TRIES : TRIES) {
@@ -178,14 +189,14 @@ export function curveArrows(arrows: readonly Curvable[], lines: readonly Curvabl
 						const p = arc(a.from, a.to, b)
 						const c = cost(a, b, p, length)
 						// A deep bend only to clear a crossing, never for evenness alone.
-						if (f > EVEN_DEEPEST && c.n >= crossings(a, straight)) continue
+						if (f > EVEN_DEEPEST && c.n >= crossedStraight) continue
 						if (c.score < best.score) best = { bend: b, p, ...c }
 					}
 					if (!even && !best.n) break
 				}
 			}
 			bend.set(a.id, best.bend)
-			path.set(a.id, best.p)
+			setPath(a.id, best.p)
 		}
 	}
 	return bend

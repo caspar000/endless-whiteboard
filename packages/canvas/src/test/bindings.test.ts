@@ -254,3 +254,38 @@ describe('arrows joined through the API', () => {
 		expect(editor.getShapeUtil('arrow').canBind({ ...opts, toShapeType: 'arrow' })).toBe(false)
 	})
 })
+
+describe('undoing a deletion that took an arrow with it', () => {
+	const arrow = createShapeId('arrow')
+	const ends = () => {
+		const { start, end } = getArrowBindings(editor, editor.getShape(arrow) as TLArrowShape)
+		return [start?.toId, end?.toId]
+	}
+
+	beforeEach(() => {
+		// As the app does (node-kit's deleteRelationsWithShapes): an arrow goes with what it was attached to.
+		editor.sideEffects.registerAfterDeleteHandler('binding', (binding) => {
+			if (!editor.getShape(binding.toId) && editor.getShape(binding.fromId)) editor.deleteShapes([binding.fromId])
+		})
+		editor.createShape({ id: arrow, type: 'arrow' })
+		editor.createBindings<TLArrowBinding>([
+			{ type: 'arrow', fromId: arrow, toId: A, props: { terminal: 'start' } },
+			{ type: 'arrow', fromId: arrow, toId: B, props: { terminal: 'end' } },
+		])
+		editor.markHistoryStoppingPoint()
+	})
+
+	it('attaches the arrow at both ends again, the end on the shape that stayed too', () => {
+		editor.deleteShapes([A])
+		expect(editor.getShape(arrow)).toBeUndefined()
+		editor.undo()
+		expect(ends()).toEqual([A, B])
+	})
+
+	it('leaves an end loose when what it was on has gone since', () => {
+		editor.deleteShapes([A])
+		editor.run(() => editor.deleteShapes([B]), { history: 'ignore' })
+		editor.undo()
+		expect(ends()).toEqual([A, undefined])
+	})
+})

@@ -4660,7 +4660,7 @@ div.lb-sidebar__moves {
 	z-index: 2147483000 !important;
 }
 /* The selection's outline and the edges you resize by lie over everything, the menu too. */
-[data-lb-popup-open] :is(.tl-selection__fg, .tl-overlays__canvas) {
+[data-lb-popup-open] :is(.tl-selection__fg, .tl-overlays__canvas, [class*='tl-user-indicator__']) {
 	visibility: hidden;
 }
 
@@ -15740,6 +15740,8 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	padding: 4px 8px;
 	border: 1px solid var(--lb-border);
 	border-radius: 999px;
+	background: none;
+	color: inherit;
 	font-size: 12px;
 }
 .lb-rank__pop .lb-rank__stamp-picks button[aria-checked='true'] {
@@ -15748,8 +15750,11 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 }
 .lb-rank__pop .lb-rank__stamp-all {
 	padding: 4px 0;
-	color: var(--lb-accent) !important;
+	border: 0;
+	background: none;
+	color: var(--lb-accent);
 	font-size: 12px;
+	text-align: left;
 }
 .lb-rank__gives {
 	display: inline-flex;

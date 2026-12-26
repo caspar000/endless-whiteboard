@@ -2,7 +2,7 @@
  * `@lifeboard/node-kit` — the smart-node system.
  *
  * This package is precisely the code that becomes the plugin SDK, gets reused by a future sync
- * server for schema/validation, and ships unchanged into a Tauri build. Nothing in here may reach
+ * server for schema/validation, and runs unchanged outside a browser. Nothing in here may reach
  * for the DOM's storage or file APIs — that belongs behind the app's `PlatformAdapter` (§4.5).
  */
 

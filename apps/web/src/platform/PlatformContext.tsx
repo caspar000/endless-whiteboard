@@ -2,8 +2,8 @@ import { createContext, useContext, type ReactNode } from 'react'
 import type { PlatformAdapter } from './PlatformAdapter'
 
 /**
- * Injecting the adapter rather than importing a singleton is what makes the Tauri port (§4.5) and
- * the tests a one-line change: swap the value, not the call sites.
+ * Injecting the adapter rather than importing a singleton is what makes the tests a one-line change:
+ * swap the value, not the call sites.
  */
 const PlatformContext = createContext<PlatformAdapter | null>(null)
 

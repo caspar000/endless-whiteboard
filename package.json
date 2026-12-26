@@ -7,6 +7,7 @@
     "dev": "pnpm agent:build && pnpm --filter @lifeboard/web dev",
     "agent:build": "pnpm --filter @lifeboard/mcp-server build && pnpm --filter @lifeboard/agent-host build",
     "build": "pnpm --filter @lifeboard/node-kit build && pnpm --filter @lifeboard/web build && pnpm --filter @lifeboard/server build",
+    "desktop:install": "pnpm --filter @lifeboard/desktop install:app",
     "agent": "pnpm agent:build && pnpm --filter @lifeboard/agent-host start",
     "prepare": "pnpm types:canvas",
     "types:canvas": "pnpm --filter @lifeboard/canvas-editor build:types && pnpm --filter @lifeboard/canvas build:types",

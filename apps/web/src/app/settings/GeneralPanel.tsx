@@ -1,6 +1,8 @@
 import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
+import { desktop } from '../../desktop/desktop'
 import { isAutoFetchEnabled, setAutoFetchEnabled } from '../../persistence/rateStore'
+import { DesktopCard } from './DesktopCard'
 import { Toggle } from './controls'
 
 const APP_VERSION = __APP_VERSION__
@@ -22,6 +24,8 @@ export function GeneralPanel() {
 				</div>
 			</section>
 
+			<DesktopCard />
+
 			<section className="lb-settings">
 				<h2>About</h2>
 
@@ -29,11 +33,13 @@ export function GeneralPanel() {
 					<div className="lb-appearance__row">
 						<div className="lb-appearance__label">Version</div>
 						<div className="lb-appearance__value">Lifeboard {APP_VERSION}</div>
+						{desktop && <div className="lb-appearance__value">Desktop app {desktop.version}</div>}
 					</div>
 					<p className="lb-appearance__hint">
 						Your boards go to your own server if you have one (Help → Server), and otherwise stay on this
 						device. Only three other things go out: exchange rates (above), the page behind a link you drop in, for its
-						preview, and what you ask the agent, to Claude.
+						preview, and what you ask the agent, to the company whose model
+						answers.
 					</p>
 				</div>
 			</section>

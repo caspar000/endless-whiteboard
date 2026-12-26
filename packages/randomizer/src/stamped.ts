@@ -429,11 +429,20 @@ const latestByItem = computed('lifeboard:randomizer-stamp-by-item', () => {
  * puts in its queue. A ranking's stamp from before stamps had boards counts on every board.
  */
 export function stampOf(entry: Pick<SourceEntry, 'title' | 'creator'>, boardId: string): ItemStamp | null {
+	if (!latestByItem.get().size) return null
 	const folded = foldedItem(entry)
 	const here = latestByItem.get().get(onBoardKey(boardId, folded))
 	const before = boardId ? latestByItem.get().get(onBoardKey('', folded)) : undefined
 	const e = here && before ? (later(here, before) ? here : before) : (here ?? before)
 	return e ? { kind: e.kind, date: e.date } : null
+}
+
+/** What was stamped on a board from one source key, newest first, as it was then: see the kit's `ItemStamps`. */
+export function stampedFrom(source: string, boardId: string): SourceEntry[] {
+	return Object.values(stamped.get())
+		.filter((e) => e.source === source && onBoard(e, boardId))
+		.sort((a, b) => b.date.localeCompare(a.date))
+		.map(({ id, title, creator, year, cover, url }) => ({ id, title, creator, year, cover, url }))
 }
 
 /**
@@ -488,7 +497,9 @@ export const rankingCard = (rankingId: string) => `${RANKING_CARD}${rankingId}`
 export function stampRanked(all: Stamped, item: { entry: SourceEntry; from: string; rankingId: string; boardId: string }, today: string): Stamped {
 	const { entry, boardId } = item
 	const folded = foldedItem(entry)
-	if (Object.values(all).some((e) => onBoard(e, boardId) && foldedItem(e) === folded)) return all
+	// Another item of the same name from the same source (a game's version for another machine) is not this one.
+	const isThis = (e: StampedEntry) => foldedItem(e) === folded && !(e.source === item.from && e.id !== entry.id)
+	if (Object.values(all).some((e) => onBoard(e, boardId) && isThis(e))) return all
 	const itemKey = stampedKey(item.from, entry.id)
 	const card = rankingCard(item.rankingId)
 	const key = `${card}#${itemKey}`
@@ -559,6 +570,7 @@ export const itemStamps: ItemStamps = {
 	sourceId: SOURCE_ID,
 	kinds: STAMP_KINDS.map((kind) => ({ id: kind, label: STAMPS[kind].label, ink: STAMPS[kind].ink })),
 	stampOf,
+	stampedFrom,
 	scopeToBoard,
 	stamp: (stamp) => stamped.set(stampOutside(stamped.get(), stamp)),
 }

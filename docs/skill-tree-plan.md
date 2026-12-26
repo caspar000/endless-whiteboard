@@ -71,7 +71,12 @@ syllabus whose file had no tree had nothing to hang. Decided with the user:
   so the vault keeps them (`takeTreeOffBoard` in `treeSync.ts`).
   A node deleted along with its frame or group, or with its tree's header, is taken off the board the
   same way (`settleDeletions`, decided once the deletion ends), and a header of that tree left behind
-  goes with it. Only a node deleted on its own is deleted from its tree. Before this, deleting a frame
+  goes with it. Since 2026-12-26 so is every node a view shows, deleted at once (its header is hidden
+  by default, so selecting all there is to see leaves it out), and a node no header on the board
+  shows; and a header that goes takes the nodes only it showed. ⌘Z after showing a tree deletes just
+  the header, because the sync draws the nodes outside the history: they used to stay, and deleting
+  them emptied the tree in the vault, one write per node. Any other node is deleted from its tree, all
+  of a deletion's in one write (`removeNodeDefs`). Before this, deleting a frame
   emptied the tree in the vault; `makeTrees` now makes a tree with no nodes left again from its
   syllabus, and `skill.tree.show` replaces a header with nothing drawn beside it.
 - **Deleting a tree** (`skill.tree.delete`, ⌘K: Delete a skill tree everywhere, or × in Settings) leaves a

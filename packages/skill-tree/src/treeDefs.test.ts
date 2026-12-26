@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { getTreeDef, reconcile, removeNodeDef, replaceTreeDefs, resetTreeDefs, setTreeDefsPersistence, upsertNodeDef, type NodeDef } from './treeDefs'
+import { getTreeDef, reconcile, removeNodeDef, removeNodeDefs, replaceTreeDefs, resetTreeDefs, setTreeDefsPersistence, upsertNodeDef, type NodeDef } from './treeDefs'
 
 const node = (nodeId: string, over: Partial<NodeDef> = {}): NodeDef => ({
 	nodeId,
@@ -23,6 +23,22 @@ describe('tree definitions', () => {
 		removeNodeDef('t', 't/a')
 		expect(getTreeDef('t')!.nodes.map((n) => n.nodeId)).toEqual(['t/b'])
 		expect(getTreeDef('t')!.removed).toEqual(['t/a'])
+	})
+
+	it('deletes many nodes in one change, however many trees they are in', () => {
+		for (const id of ['t/a', 't/b', 't/c']) upsertNodeDef('t', node(id))
+		upsertNodeDef('u', node('u/a'))
+		let changes = 0
+		setTreeDefsPersistence(() => changes++)
+		try {
+			removeNodeDefs(new Map([['t', ['t/a', 't/c', 't/never']], ['u', ['u/a']], ['gone', ['x']]]))
+		} finally {
+			setTreeDefsPersistence(null)
+		}
+		expect(changes).toBe(1)
+		expect(getTreeDef('t')).toMatchObject({ nodes: [node('t/b')], removed: ['t/a', 't/c'] })
+		expect(getTreeDef('u')).toMatchObject({ nodes: [], removed: ['u/a'] })
+		expect(getTreeDef('gone')).toBeUndefined()
 	})
 
 	it('takes a deleted node back when it is written again, as an undo does', () => {

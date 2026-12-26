@@ -144,9 +144,10 @@ export function SkillTrees({ go }: SectionProps) {
 				</p>
 				<p>
 					Edit a node anywhere and every board showing it follows. Deleting a node deletes it from the tree,
-					on every board; undo brings it back. Deleting the frame or group a tree is in only takes the tree
-					off that board, and <code>Show a skill tree on this board</code> brings it back whole. To show less
-					on one board, change its view instead.
+					on every board; undo brings it back. Deleting every node a tree shows, or the frame or group it
+					is in, only takes the tree off that board. So does <kbd>⌘Z</kbd> right after showing it.{' '}
+					<code>Show a skill tree on this board</code> brings it back whole. To show less on one board,
+					change its view instead.
 				</p>
 				<p className="lb-help__aside">
 					<code>Hang a skill tree from a node</code> mounts one tree on other trees' nodes, usually

@@ -21,8 +21,6 @@ export interface AgentMenuOption<T extends string> {
 	label: string
 	/** Shown under the label. What this choice costs, in the panel's terms. */
 	description?: string
-	/** Marks the provider's own default, so a deliberate choice is distinguishable from inheriting one. */
-	isDefault?: boolean
 }
 
 export function AgentMenuShell({
@@ -172,7 +170,6 @@ export function AgentMenu<T extends string>({
 						<span className="lb-agent-menu__body">
 							<span className="lb-agent-menu__label">
 								{option.label}
-								{option.isDefault && <span className="lb-agent-menu__badge">Default</span>}
 							</span>
 							{option.description && (
 								<span className="lb-agent-menu__description">{option.description}</span>

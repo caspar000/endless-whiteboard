@@ -6,8 +6,8 @@ import { atom } from '@lifeboard/canvas'
  */
 const asker = atom<((text: string) => void) | null>('lifeboard:agent-asker', null)
 
-/** Set by the app while an agent is connected, and cleared when it goes. */
+/** Set by the app while an agent is ready for a message, and cleared when it isn't. */
 export const setAgentAsker = (ask: ((text: string) => void) | null): void => void asker.set(ask)
 
-/** Sends a message to the agent, or null when none is connected: a button for it is not drawn then. */
+/** Sends a message to the agent, or null when none is ready: a button for it is not drawn then. */
 export const agentAsker = (): ((text: string) => void) | null => asker.get()

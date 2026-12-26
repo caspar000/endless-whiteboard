@@ -3,11 +3,11 @@
  *
  * Two brand glyphs, drawn rather than imported: `lucide-react` carries no brand icons, and the picker
  * is the one place in the app where "which company's model is this" is the question being answered —
- * a generic sparkle would not answer it. Both are the official marks, at their published paths.
+ * a generic sparkle would not answer it. All are the official marks, at their published paths.
  *
  * The Claude mark keeps its own colour (`#d97757`) rather than inheriting `currentColor`, because it is
- * a brand mark and a grey Claude burst reads as a disabled one. OpenAI's is monochrome by design and
- * does inherit, which is what lets the disabled rail button grey it out.
+ * a brand mark and a grey Claude burst reads as a disabled one. The others are monochrome by design and
+ * do inherit.
  */
 
 const CLAUDE_PATH =
@@ -42,6 +42,22 @@ export function OpenAiMark({ size = 14, className }: { size?: number; className?
 			focusable="false"
 		>
 			<path d={OPENAI_PATH} />
+		</svg>
+	)
+}
+
+export function OpenCodeMark({ size = 14, className }: { size?: number; className?: string }) {
+	return (
+		<svg
+			width={size}
+			height={size}
+			viewBox="96 96 320 320"
+			className={className ? `lb-brand ${className}` : 'lb-brand'}
+			aria-hidden="true"
+			focusable="false"
+		>
+			<path d="M320 224V352H192V224H320Z" opacity="0.4" />
+			<path fillRule="evenodd" d="M384 416H128V96H384V416ZM320 160H192V352H320V160Z" />
 		</svg>
 	)
 }

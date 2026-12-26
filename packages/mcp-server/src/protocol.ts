@@ -5,13 +5,19 @@
  * import. The app's copy is TypeScript compiled by vite with `moduleResolution: bundler`; this
  * package is compiled by `tsc` for Node under `nodenext`, and importing across that boundary would
  * drag React and tldraw into a Node build to get four interfaces. The types are small, the wire
- * format is versioned, and `AGENT_PROTOCOL_VERSION` is checked on every handshake — so a drift
- * between the two copies is caught at connect time rather than becoming a silent mismatch.
+ * format is versioned, and both ends compare versions in the handshake.
  *
  * If you change anything here, change the app's copy and bump the version.
  */
 
-export const AGENT_PROTOCOL_VERSION = 8
+export const AGENT_PROTOCOL_VERSION = 10
+
+/**
+ * The oldest app this can serve. The app comes from the server and the desktop app is installed by hand,
+ * so either can be older. A newer app is always let in: it knows what this version speaks, from the
+ * welcome, and says so itself if that is too little (`MIN_HOST_VERSION` in the app's copy).
+ */
+export const MIN_APP_VERSION = 8
 
 /** One operation, as the app describes it. Mirrors node-kit's `OperationManifestEntry`. */
 export interface OperationManifestEntry {
@@ -97,6 +103,8 @@ const MAX_MODEL_SLUG_LENGTH = 128
  * which sends neither — apart from "explicitly no reasoning level", which is what Haiku wants.
  */
 export interface TurnSelection {
+	/** The agent whose model it is. Absent from a panel that knows only one. */
+	agent?: string
 	model: string
 	effort: EffortLevel | null
 }
@@ -135,6 +143,8 @@ export interface PromptMessage {
 	images?: PromptImage[]
 	/** The board and selection the panel had when this was sent. Absent from an older panel. */
 	context?: TurnContext
+	/** Which agent answers, by its `AgentInfo.id`. Absent means the one whose conversation is open. */
+	agent?: string
 	/** The model to answer with. Absent leaves the host's launch default in place. */
 	model?: string
 	/** How hard it thinks. Absent means the model has no reasoning control. */
@@ -160,10 +170,10 @@ export interface ChatsMessage {
 	sessionId?: string
 }
 
-/** A token the user pasted into the sign-in view. */
-export interface AuthTokenMessage {
-	type: 'auth.token'
-	token: string
+/** The panel's Sign in button. The agent's own command line opens its login page in the browser. */
+export interface AgentLoginMessage {
+	type: 'agent.login'
+	agent: string
 }
 
 export type ClientMessage =
@@ -173,7 +183,7 @@ export type ClientMessage =
 	| PromptMessage
 	| InterruptMessage
 	| ChatsMessage
-	| AuthTokenMessage
+	| AgentLoginMessage
 
 // --- server → app ---------------------------------------------------------
 
@@ -239,6 +249,8 @@ export interface ChatMessage {
 /** One past conversation, as the chat list shows it. */
 export interface ChatSummary {
 	sessionId: string
+	/** The agent it is with. */
+	agent: string
 	title: string
 	/** Epoch ms, for grouping the list into Today / Yesterday / Earlier. */
 	updatedAt: number
@@ -264,17 +276,39 @@ export interface ChatHistoryMessage {
 	events: ChatEvent[]
 }
 
+/** A model the agent offers. */
+export interface AgentModelInfo {
+	/** What goes back as the prompt's `model`. */
+	slug: string
+	name: string
+	/** The reasoning levels it takes, empty for one with no such control. */
+	efforts: EffortLevel[]
+}
+
 /**
- * Whether the agent can talk to Claude at all.
+ * Whether an agent can be used on this machine, and what it offers.
  *
- * `signed-out` is not an error state to recover from — it is the normal first run, and the panel
- * shows sign-in instructions rather than a failed turn.
+ * `missing` is not installed, and `signed-out` is the normal first run: the panel shows what to do about
+ * each rather than a failed turn.
  */
-export interface AuthMessage {
-	type: 'auth'
-	state: 'ok' | 'signed-out' | 'checking'
-	/** Shown under the sign-in prompt when there is something specific to say. */
+export interface AgentInfo {
+	id: string
+	name: string
+	state: 'checking' | 'missing' | 'signed-out' | 'signing-in' | 'ok'
+	/** Something specific to say under the state, such as why a login failed. */
 	detail?: string
+	/** The installed command being run, and its version. */
+	path?: string
+	version?: string
+	/** The user picked that command, rather than it being found. */
+	chosen?: boolean
+	models: AgentModelInfo[]
+}
+
+/** Every agent the host knows, sent whole whenever one of them changes. */
+export interface AgentsMessage {
+	type: 'agents'
+	agents: AgentInfo[]
 }
 
 export type ServerMessage =
@@ -284,7 +318,7 @@ export type ServerMessage =
 	| ChatMessage
 	| ChatsListMessage
 	| ChatHistoryMessage
-	| AuthMessage
+	| AgentsMessage
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -456,6 +490,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
 				type: 'prompt',
 				text: parsed.text,
 				...(images.length ? { images } : {}),
+				...(typeof parsed.agent === 'string' ? { agent: parsed.agent } : {}),
 				...(model ? { model } : {}),
 				...(effort ? { effort } : {}),
 				...(context ? { context } : {}),
@@ -471,10 +506,8 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
 			if (action === 'delete' && !sessionId) return null
 			return { type: 'chats', action, ...(sessionId ? { sessionId } : {}) }
 		}
-		case 'auth.token': {
-			if (typeof parsed.token !== 'string' || !parsed.token.trim()) return null
-			return { type: 'auth.token', token: parsed.token.trim() }
-		}
+		case 'agent.login':
+			return typeof parsed.agent === 'string' ? { type: 'agent.login', agent: parsed.agent } : null
 		default:
 			return null
 	}

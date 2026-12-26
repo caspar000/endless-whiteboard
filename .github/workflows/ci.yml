@@ -28,6 +28,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # agent-host's types and tests import mcp-server's build.
       - run: pnpm agent:build
+      # The tests that prove neither can reach the user's files run the real ones.
+      - name: Install Codex and OpenCode
+        run: |
+          echo "$PNPM_HOME/bin" >> "$GITHUB_PATH"
+          PATH="$PNPM_HOME/bin:$PATH" pnpm add -g --allow-build=opencode-ai @openai/codex@0.180.0 opencode-ai@1.19.6
       - run: pnpm typecheck
       - run: pnpm test
 

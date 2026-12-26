@@ -205,6 +205,7 @@ Follows the box's convention (see `/opt/stacks/admin-configurator` for the patte
 
 ## Deferred
 
-- Desktop app (Tauri), then mobile, with offline for server vaults.
-- The agent on the server.
+- The desktop app and offline for server vaults came later, as `docs/desktop-plan.md`: Electron rather than
+  the Tauri this plan had in mind. Its agent runs on the Mac.
+- Mobile apps, and an agent on the server.
 - Selling hosting: a commercial tldraw licence, off-site backups (restic), S3-backed assets.

@@ -34,8 +34,13 @@ export function parseCitation(title: string): Citation | null {
 /** Whether a title seems to say where in a book, for one that `parseCitation` can't read. */
 export const looksCited = (title: string): boolean => PLACE.test(title)
 
-/** A book's name for comparing: case, dots and spaces don't matter. */
-export const sameName = (name: string): string => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+/** A book's name for comparing: case, dots and spaces don't matter, and `Volume 1`, `Vol. 1` and `1` are the same. */
+export const sameName = (name: string): string =>
+	name
+		.toLowerCase()
+		.replace(/[^\p{L}\p{N}]+/gu, ' ')
+		.replace(/\bvol(?:ume)? ?(?=\d)/g, '')
+		.trim()
 
 /** The most pages shown for a citation that gives only its first. */
 const LONGEST = 12

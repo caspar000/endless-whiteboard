@@ -189,7 +189,8 @@ it paused. The rest is in the stores named `ext.practice.*`, which the server sy
 **Library** (`packages/library`) — what you learn from, as a page (`#/library`, `source/<id>`), a window a
 source opens in, and a part of every skill's window (`registerSkillPart` in `@lifeboard/skill-tree`). A
 place is a stored link or a citation. `places.ts` reads citations from the titles and addresses of syllabus
-items each time and stores none of them, so a renamed item follows. `citations.ts` has what counts as one.
+items each time and stores none of them, so a renamed item follows. `citations.ts` has what counts as one, and when two names are the same book
+(`Volume 1` is `1`). The agent proposes names and page numbering with `library.edit`.
 Printed pages become file pages through the source's `offset`. PDFs open in `BookPane`, the book reader
 without its board, held to the cited pages. Articles are saved as a list of text blocks, never as HTML.
 "Show its skills on the tree" sets `lightNodes` in `@lifeboard/skill-tree`.
@@ -580,7 +581,7 @@ A coding agent can drive a board — create boards, add nodes, set properties, d
   involved (`canvas/AgentPresence.tsx`). node-kit owns the channel and the app owns the drawing, so
   the SDK stays free of the DOM.
 - **Some changes ask first.** An operation with a `propose` (`skill.tree.change`, `practice.teach`,
-  `library.link`…) says in words what it would do. Called by an agent it does nothing yet: the call is
+  `library.link`, `library.edit`…) says in words what it would do. Called by an agent it does nothing yet: the call is
   kept in the store `ext.lifeboard.proposals` (`node-kit/src/proposals.ts`) and runs when the person
   accepts it in *Changes from the agent* (`app/Proposals.tsx`). Node types whose shapes stand for vault data
   set `agentEdits`, so `node.update` and `node.delete` are not a way round it.

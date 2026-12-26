@@ -822,6 +822,16 @@ tree:
 		await expect(page.locator('.lb-window--wide')).toContainText('1:30')
 		await shot('claude-cited')
 		await expect(page).toHaveURL(/#\/practice/)
+
+		// It can put right what the Library says of a source, which waits as well.
+		await server.run('library.edit', { source: added.id, title: 'The pass, slowly', author: 'A magician' })
+		await panel.getByRole('button', { name: 'The agent proposes a change' }).click()
+		await expect(changes).toContainText('Title: The pass, slowly')
+		await expect(changes).toContainText('Author: A magician')
+		await shot('claude-source')
+		await changes.getByRole('button', { name: 'Accept', exact: true }).click()
+		await expect(changes).toBeHidden()
+		await expect(page.locator('.lb-window--wide')).toContainText('The pass, slowly')
 	})
 
 	test('in the desktop app, the panel’s agent and one of your own work side by side', async ({ page }) => {

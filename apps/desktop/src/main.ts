@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { app, dialog, ipcMain, Notification, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import type { CaptureBoard, PreferenceValues } from '../../web/src/desktop/api.ts'
@@ -9,6 +9,7 @@ import { installMenu } from './menu.ts'
 import { OpenedFiles } from './openedFiles.ts'
 import { QuickCapture } from './quickCapture.ts'
 import { SettingsFile } from './settings.ts'
+import { Updates } from './updates.ts'
 import { guardSession, MainWindow } from './window.ts'
 
 /**
@@ -37,6 +38,41 @@ if (!app.requestSingleInstanceLock()) {
 		() => window.send(CHANNEL.filesWaiting, undefined),
 		(message, detail) => void window.ask((parent) => dialog.showMessageBox(parent, { type: 'warning', message, detail }))
 	)
+
+	const updates = new Updates({
+		version: app.getVersion(),
+		// …/Lifeboard.app/Contents/MacOS/Lifeboard
+		bundle: app.isPackaged ? resolve(app.getPath('exe'), '../../..') : null,
+		bundleId: 'net.darkroomlab.lifeboard',
+		onState: (state) => window.send(CHANNEL.updates, state),
+		quit: () => app.quit(),
+		latest: process.env.LIFEBOARD_DESKTOP_LATEST,
+		environment: ['LIFEBOARD_DESKTOP_DATA', 'LIFEBOARD_DESKTOP_LATEST'].flatMap((name) =>
+			process.env[name] ? [`${name}=${process.env[name]}`] : []
+		),
+	})
+	const tell = (type: 'info' | 'warning', message: string, detail?: string, buttons: string[] = ['OK']) =>
+		window.ask((parent) => dialog.showMessageBox(parent, { type, message, ...(detail ? { detail } : {}), buttons, defaultId: 0, cancelId: buttons.length - 1 }))
+	/** From the menu bar, where every answer is a dialog. The page shows the same in its sidebar. */
+	const checkForUpdates = async () => {
+		window.show()
+		const problem = await updates.check()
+		if (problem) return void tell('warning', 'Lifeboard couldn’t check for updates', problem)
+		const found = updates.state
+		if (found.state === 'off') return void tell('info', 'This copy runs from the repo, so it has no updates.')
+		if (found.state === 'none') return void tell('info', 'Lifeboard is up to date', `Version ${app.getVersion()} is the newest.`)
+		if (found.state === 'downloading') return void tell('info', `Lifeboard ${found.version} is downloading`)
+		if (found.state !== 'ready') {
+			const answer = await tell('info', `Lifeboard ${found.version} is out`, `You have ${app.getVersion()}.`, ['Update', 'Later'])
+			if (answer?.response !== 0) return
+			await updates.download()
+		}
+		const { state } = updates
+		if (state.state === 'failed') return void tell('warning', 'The update didn’t work', state.reason)
+		if (state.state !== 'ready') return
+		const answer = await tell('info', `Lifeboard ${state.version} is ready`, 'Restart to use it.', ['Restart', 'Later'])
+		if (answer?.response === 0) updates.restart()
+	}
 
 	const roleOf = ({ sender, senderFrame }: IpcMainEvent | IpcMainInvokeEvent): Role =>
 		capture.owns(sender) ? 'capture' : window.roleOf(sender, senderFrame)
@@ -112,6 +148,11 @@ if (!app.requestSingleInstanceLock()) {
 		return preferences()
 	})
 
+	onPage(CHANNEL.updates, () => window.send(CHANNEL.updates, updates.state))
+	answer('app', CHANNEL.updatesCheck, () => updates.check())
+	onPage(CHANNEL.updatesDownload, () => void updates.download())
+	onPage(CHANNEL.updatesRestart, () => updates.restart())
+
 	answer('connect', CHANNEL.connectState, () => window.connectState)
 	answer('connect', CHANNEL.connect, (address) => {
 		const before = window.server
@@ -129,7 +170,10 @@ if (!app.requestSingleInstanceLock()) {
 	})
 	app.on('second-instance', () => window.show())
 	app.on('activate', () => window.show())
-	app.on('will-quit', () => agentHost.stop())
+	app.on('will-quit', () => {
+		agentHost.stop()
+		updates.swap()
+	})
 	// On a Mac the app stays open without a window.
 	app.on('window-all-closed', () => {})
 
@@ -141,11 +185,13 @@ if (!app.requestSingleInstanceLock()) {
 			chooseServer: () => window.chooseServer(),
 			showWindow: () => window.show(),
 			quickCapture: () => capture.show(),
+			checkForUpdates: () => void checkForUpdates(),
 		})
 		capture.register()
 		// Started by the Mac at login, it waits in the Dock.
 		if (app.getLoginItemSettings().wasOpenedAtLogin) window.prepare()
 		else window.show()
 		agentHost.restart()
+		updates.start()
 	})
 }

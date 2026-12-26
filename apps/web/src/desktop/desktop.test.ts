@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { isOlder } from './desktop'
+import { isOlder } from './version'
 
 it('compares versions number by number', () => {
 	expect(isOlder('0.9.0', '0.10.0')).toBe(true)

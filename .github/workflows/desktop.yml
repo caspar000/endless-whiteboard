@@ -97,6 +97,8 @@ jobs:
           Lifeboard for Macs with Apple Silicon. Download `Lifeboard-mac.zip`, open it and move Lifeboard to Applications.
 
           Apple hasn't checked this app, so macOS stops it the first time you open it. Go to System Settings → Privacy & Security and click **Open Anyway**.
+
+          From 0.5.0 on, Lifeboard updates itself: click **Update** in its sidebar.
           NOTES
           gh release create "$TAG" Lifeboard-mac.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Lifeboard for Mac ${TAG#desktop-v}" --notes-file notes.md --latest

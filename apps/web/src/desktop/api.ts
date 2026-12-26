@@ -2,7 +2,7 @@
  * What the desktop app (apps/desktop) gives the page it shows, as `window.lifeboardDesktop`. Its preload
  * script implements this; a browser has nothing there.
  *
- * The page comes from the server and the desktop app is installed by hand, so either can be the older
+ * The page comes from the server and the desktop app is installed on the Mac, so either can be the older
  * one. Anything added after version 0.1.0 is optional here, and the page checks for it before using it.
  */
 export interface DesktopApi {
@@ -24,6 +24,31 @@ export interface DesktopApi {
 	notify?(notification: { title: string; body: string }): void
 	/** Lifeboard's own settings on this Mac. Since 0.3.0. */
 	preferences?: DesktopPreferences
+	/** Newer versions of the desktop app itself. Since 0.5.0. */
+	updates?: DesktopUpdates
+}
+
+export type UpdateState =
+	/** A copy run from the repo, which has nothing to replace. */
+	| { state: 'off' }
+	/** This is the newest, as far as it knows. */
+	| { state: 'none' }
+	| { state: 'available'; version: string }
+	/** `share` goes from 0 to 1. */
+	| { state: 'downloading'; version: string; share: number }
+	/** Downloaded and checked. Restarting moves to it. */
+	| { state: 'ready'; version: string }
+	| { state: 'failed'; version: string; reason: string }
+
+export interface DesktopUpdates {
+	/** Told the state now, and each time it changes. Returns the unsubscribe. */
+	onState(listener: (state: UpdateState) => void): () => void
+	/** Asks whether there is a newer one. Resolves with what is wrong when it can't tell. */
+	check(): Promise<string | null>
+	/** Downloads the one that is available, or tries again after it failed. */
+	download(): void
+	/** Quits, and opens the downloaded one. */
+	restart(): void
 }
 
 export interface CaptureBoard {

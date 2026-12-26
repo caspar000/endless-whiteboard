@@ -21,7 +21,8 @@ import type { BoardMeta } from '../boards/boardIndex'
 import { getMoveBatch } from '../boards/moveQueue'
 import { getImportProgress, importDetail, importShare, subscribeToImportProgress } from '../persistence/importProgress'
 import { usePlatform } from '../platform/PlatformContext'
-import { DESKTOP_DOWNLOAD, desktopIsTooOld } from '../desktop/desktop'
+import { desktop, DESKTOP_DOWNLOAD, desktopIsTooOld } from '../desktop/desktop'
+import { useDesktopUpdate } from '../desktop/updates'
 import { isUpdateReady, reloadToUpdate, subscribeToUpdate } from '../pwa/registerServiceWorker'
 import { BoardBadgeButton } from './boardLook/BoardBadge'
 import { formatBytes } from './settings/StoragePanel'
@@ -435,8 +436,48 @@ function UpdateStatus() {
 	)
 }
 
-/** The desktop app updates by hand, so it can be left behind by the page the server sends it. */
+/** A newer desktop app: one click downloads it, and another restarts into it. */
 function DesktopStatus() {
+	const update = useDesktopUpdate()
+	if (update.state === 'downloading') {
+		return (
+			<div className="lb-sidebar__moves">
+				<span className="lb-sidebar__moves-icon" aria-hidden="true">
+					<LoaderCircle size={16} />
+				</span>
+				<span className="lb-sidebar__moves-text">
+					<span className="lb-sidebar__moves-title">Downloading Lifeboard {update.version}</span>
+					<span className="lb-sidebar__moves-detail">{Math.round(update.share * 100)}%</span>
+					<span className="lb-progress" aria-hidden="true">
+						<span className="lb-progress__bar" style={{ width: `${update.share * 100}%` }} />
+					</span>
+				</span>
+			</div>
+		)
+	}
+	if (update.state === 'available' || update.state === 'ready' || update.state === 'failed') {
+		const [title, detail] = {
+			available: [`Update to Lifeboard ${update.version}`, 'A new Mac app is out'],
+			ready: ['Restart to update', `Lifeboard ${update.version} is ready`],
+			failed: ['The update didn’t work. Try again', update.state === 'failed' ? update.reason : ''],
+		}[update.state]
+		return (
+			<button
+				type="button"
+				className={`lb-sidebar__moves lb-sidebar__moves--still${update.state === 'failed' ? ' lb-sidebar__moves--failed' : ''}`}
+				onClick={() => (update.state === 'ready' ? desktop?.updates?.restart() : desktop?.updates?.download())}
+			>
+				<span className="lb-sidebar__moves-icon" aria-hidden="true">
+					{update.state === 'ready' ? <RefreshCw size={16} /> : <MonitorDown size={16} />}
+				</span>
+				<span className="lb-sidebar__moves-text">
+					<span className="lb-sidebar__moves-title">{title}</span>
+					<span className="lb-sidebar__moves-detail lb-sidebar__moves-detail--whole">{detail}</span>
+				</span>
+			</button>
+		)
+	}
+	// Before 0.5.0 it couldn't update itself, so it can be left behind by the page the server sends it.
 	if (!desktopIsTooOld) return null
 	return (
 		<a className="lb-sidebar__moves lb-sidebar__moves--still" href={DESKTOP_DOWNLOAD} target="_blank" rel="noreferrer">

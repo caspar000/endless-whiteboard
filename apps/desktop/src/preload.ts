@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { AgentHostState, DesktopApi, OpenedFile, PreferenceValues } from '../../web/src/desktop/api.ts'
+import type { AgentHostState, DesktopApi, OpenedFile, PreferenceValues, UpdateState } from '../../web/src/desktop/api.ts'
 import { CHANNEL, type CaptureState, type ConnectState, type RoleReply } from './channels.ts'
 
 /** What the built-in connect page can do (static/connect.js). */
@@ -64,6 +64,16 @@ if (role === 'app') {
 		preferences: {
 			get: () => ipcRenderer.invoke(CHANNEL.preferences) as Promise<PreferenceValues>,
 			set: (change) => ipcRenderer.invoke(CHANNEL.preferencesSet, change) as Promise<PreferenceValues>,
+		},
+		updates: {
+			onState: (listener: (state: UpdateState) => void) => {
+				const stop = listen(CHANNEL.updates, listener)
+				ipcRenderer.send(CHANNEL.updates)
+				return stop
+			},
+			check: () => ipcRenderer.invoke(CHANNEL.updatesCheck) as Promise<string | null>,
+			download: () => ipcRenderer.send(CHANNEL.updatesDownload),
+			restart: () => ipcRenderer.send(CHANNEL.updatesRestart),
 		},
 	}
 	contextBridge.exposeInMainWorld('lifeboardDesktop', api)

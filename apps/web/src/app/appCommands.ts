@@ -131,6 +131,18 @@ registerCommand({
 })
 
 registerCommand({
+	id: 'desktop.update',
+	title: 'Check for updates',
+	group: NAVIGATE_GROUP,
+	when: () => !!desktop?.updates,
+	run: () => {
+		// Settings says what comes of it.
+		void desktop?.updates?.check()
+		void api?.goSettings('general')
+	},
+})
+
+registerCommand({
 	id: 'board.share',
 	title: 'Share this board…',
 	group: BOARDS_GROUP,

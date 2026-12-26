@@ -1726,6 +1726,9 @@ div.lb-sidebar__moves {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+.lb-sidebar__moves-detail--whole {
+	white-space: normal;
+}
 @keyframes lb-spin {
 	to {
 		transform: rotate(360deg);

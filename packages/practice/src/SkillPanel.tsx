@@ -1,8 +1,8 @@
 import { useValue, type Editor } from '@lifeboard/canvas'
-import { getAssetBridge, getBoardBridge, ImageLightbox, openAppLink, useAssetUrl, type ExtensionWindowProps } from '@lifeboard/node-kit'
+import { agentAsker, getAssetBridge, getBoardBridge, ImageLightbox, openAppLink, useAssetUrl, type ExtensionWindowProps } from '@lifeboard/node-kit'
 import { getTreeDef, setTicked, skillParts } from '@lifeboard/skill-tree'
 import { Check, ImagePlus, Map as MapIcon, Pencil, Play, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Markdown from 'react-markdown'
 import { dayOf, daysBetween, sayAgo, sayDay, sayIn, sayOn } from './days'
 import { coldStep, planSkillSession, planTierTest, TIER_PICKS } from './plan'
@@ -10,7 +10,7 @@ import { sayResult, sayTier } from './rules'
 import { startSession } from './session'
 import { theoryPart } from './theory'
 import { Choice, IconButton, SkillMark, SkillRow } from './parts'
-import { areaOf, around, drillOf, missingFor, nodeName, PLAIN_DRILL, practisedSkills, recordOf, skillInfo, skillLabel, skillState, testOf, testWriter, tierSkills, today, treesToPractise, waitOf, type SkillInfo } from './skills'
+import { areaOf, around, branchOf, conditionsOf, drillOf, missingFor, nodeName, PLAIN_DRILL, practisedSkills, recordOf, skillInfo, skillLabel, skillState, testOf, testWriter, tierSkills, today, treesToPractise, waitOf, type SkillInfo } from './skills'
 import { editSkill, newRecordId, notesOf, practiceFields, practiceNotes, putInList, settings, skillNotes, type NoteFile, type PracticeNote, type SkillType, type WrittenBy } from './store'
 import './practice.css'
 
@@ -26,15 +26,17 @@ export function SkillPanel({ nodeId }: { nodeId: string }) {
 	return (
 		<div className="lb-prac lb-prac-skill">
 			<Head nodeId={nodeId} />
-			{!practised && <NotPractised nodeId={nodeId} />}
+			<About nodeId={nodeId} />
+			{skill.type === 'branch' && <Branch nodeId={nodeId} />}
+			{!practised && <NotPractised nodeId={nodeId} branch={skill.type === 'branch'} />}
 			{practised && skill.type === 'physical' && <Passes nodeId={nodeId} />}
 			{practised && skill.type === 'tier' && <TierTest nodeId={nodeId} />}
 			{practised && skill.type === 'theory' && <Theory nodeId={nodeId} />}
 			{practised && (skill.type === 'performance' || skill.type === 'tier') && <ByHand nodeId={nodeId} type={skill.type} />}
-			<Test nodeId={nodeId} type={skill.type} />
+			{skill.type !== 'branch' && <Test nodeId={nodeId} type={skill.type} />}
 			<Parts nodeId={nodeId} />
 			{skill.type === 'physical' && <DrillPart nodeId={nodeId} practised={practised} />}
-			{practised && skill.type !== 'tier' && <Options nodeId={nodeId} type={skill.type} />}
+			{practised && skill.type !== 'tier' && skill.type !== 'branch' && <Options nodeId={nodeId} type={skill.type} />}
 			<Notes nodeId={nodeId} />
 			<InTree nodeId={nodeId} />
 		</div>
@@ -52,7 +54,7 @@ function Head({ nodeId }: { nodeId: string }) {
 		'lifeboard:practice-head',
 		() => {
 			const day = recordOf(nodeId)?.lastDay
-			return { label: skillLabel(nodeId), area: areaOf(nodeId) && areaOf(nodeId) !== nodeId ? nodeName(areaOf(nodeId)) : '', last: day ? `Last practised ${sayAgo(daysBetween(day, today()))}` : '' }
+			return { label: skillInfo(nodeId)?.type === 'branch' && branchOf(nodeId).skills.length ? '' : skillLabel(nodeId), area: areaOf(nodeId) && areaOf(nodeId) !== nodeId ? nodeName(areaOf(nodeId)) : '', last: day ? `Last practised ${sayAgo(daysBetween(day, today()))}` : '' }
 		},
 		[nodeId]
 	)
@@ -63,7 +65,7 @@ function Head({ nodeId }: { nodeId: string }) {
 			<div>
 				<h3>{nodeName(nodeId)}</h3>
 				<p>
-					<b>{label}</b>
+					{label && <b>{label}</b>}
 					{area && <span>{area}</span>}
 					{last && <span>{last}</span>}
 				</p>
@@ -108,20 +110,61 @@ function useBoardShowing(nodeId: string): (() => void) | null {
 			})
 }
 
-function NotPractised({ nodeId }: { nodeId: string }) {
-	const trees = useValue(
+/** What grows from a node with nothing to tick by hand, or what its tree counts to open it. */
+function Branch({ nodeId }: { nodeId: string }) {
+	const { skills, unlocked, inReach, conditions, missing } = useValue('lifeboard:practice-branch', () => ({ ...branchOf(nodeId), conditions: conditionsOf(nodeId), missing: missingFor(nodeId) }), [nodeId])
+	return (
+		<section className="lb-prac-branch">
+			{missing.length > 0 && (
+				<>
+					<h4>{missing.length === 1 ? 'One skill comes first' : `${missing.length} skills come first`}</h4>
+					<Some ids={missing} />
+				</>
+			)}
+			{conditions.length > 0 && (
+				<>
+					<h4>What it asks for</h4>
+					<ul>
+						{conditions.map((c, i) => (
+							<li key={i}>
+								<span>{c.label}</span>
+								<span>
+									{c.have} of {c.need}
+								</span>
+							</li>
+						))}
+					</ul>
+				</>
+			)}
+			{skills.length > 0 && (
+				<>
+					<h4>
+						{unlocked} of {skills.length} {skills.length === 1 ? 'skill' : 'skills'} unlocked
+					</h4>
+					<progress max={skills.length} value={unlocked} aria-label="Skills unlocked" />
+					{inReach.length > 0 && <h4>In reach now</h4>}
+					<Some ids={inReach} />
+				</>
+			)}
+		</section>
+	)
+}
+
+function NotPractised({ nodeId, branch }: { nodeId: string; branch: boolean }) {
+	const tree = useValue(
 		'lifeboard:practice-could',
 		() => {
+			if (branch && branchOf(nodeId).skills.some((id) => practisedSkills().has(id))) return undefined
 			const own = skillInfo(nodeId)?.treeId
-			return treesToPractise().filter((t) => t.id === own)
+			return treesToPractise().find((t) => t.id === own)
 		},
-		[nodeId]
+		[nodeId, branch]
 	)
-	const tree = trees[0]
+	if (branch && !tree) return null
 	return (
 		<section className="lb-prac-now">
 			<h4>You don’t practise this tree yet</h4>
-			<p>{tree ? 'Practise it to keep a log, count passes and see what fades. Its nodes and ticks stay as they are.' : 'This node has nothing to tick by hand, so there is nothing to practise.'}</p>
+			<p>{tree ? 'Practise it to keep a log, count passes and see what fades. Its nodes and ticks stay as they are.' : 'It is still a draft. Confirm it on its board first.'}</p>
 			{tree && (
 				<button type="button" className="lb-btn lb-btn--primary" onClick={() => practiceFields.put({ id: tree.id, at: Date.now() })}>
 					Practise {tree.name}
@@ -370,42 +413,66 @@ function ByHand({ nodeId, type }: { nodeId: string; type: SkillInfo['type'] }) {
 export const Source = ({ by, from }: { by: WrittenBy; from?: string }) =>
 	from ? <span className="lb-prac-dim">From {from}</span> : by === 'claude' ? <span className="lb-prac-made">Not from a source</span> : null
 
+/** What it is, in a few words: yours, or the agent's once you accept them. */
+function About({ nodeId }: { nodeId: string }) {
+	const { about, aboutBy, aboutFrom } = useValue('lifeboard:practice-about', () => skillNotes(nodeId), [nodeId])
+	const ask = useValue('lifeboard:practice-asker', agentAsker, [])
+	return (
+		<Words label="What it is" text={about} by={aboutBy} from={aboutFrom} write="Describe it" onSave={(text) => editSkill(nodeId, { about: text, aboutBy: 'you', aboutFrom: '' })}>
+			{!about && ask && (
+				<button type="button" className="lb-prac-link" onClick={() => ask(`Describe "${nodeName(nodeId)}" (${nodeId}) in one to three sentences: what it is and what it is for. Read the pages that teach it first, if there are any.`)}>
+					Ask the agent to
+				</button>
+			)}
+		</Words>
+	)
+}
+
 function Test({ nodeId, type }: { nodeId: string; type: SkillInfo['type'] }) {
 	const { test, own, by, from } = useValue('lifeboard:practice-test', () => ({ test: testOf(nodeId), own: !!skillNotes(nodeId).test, ...testWriter(nodeId) }), [nodeId])
-	const [text, setText] = useState<string | null>(null)
+	return (
+		<Words label="Test" heading={type === 'physical' ? 'What counts as clean' : 'The test'} text={test} by={by} from={from} onSave={(text) => editSkill(nodeId, { test: text, testBy: 'you', testFrom: '' })}>
+			{own && (
+				<button type="button" className="lb-prac-link" onClick={() => editSkill(nodeId, { test: '', testBy: 'you', testFrom: '' })}>
+					Use the tree’s
+				</button>
+			)}
+		</Words>
+	)
+}
+
+/** Words about a skill, with who wrote them, edited in place. `write` is what the button says while there are none. */
+function Words({ label, heading, text, by, from, write, onSave, children }: { label: string; heading?: string; text: string; by: WrittenBy; from: string; write?: string; onSave: (text: string) => void; children?: ReactNode }) {
+	const [draft, setDraft] = useState<string | null>(null)
 	return (
 		<section>
-			<h4>{type === 'physical' ? 'What counts as clean' : 'The test'}</h4>
-			{text === null ? (
+			{heading && <h4>{heading}</h4>}
+			{draft === null ? (
 				<>
-					<p className="lb-prac-says">{test || 'Nothing written yet.'}</p>
+					{(text || !write) && <p className="lb-prac-says">{text || 'Nothing written yet.'}</p>}
 					<p className="lb-prac-under">
-						<Source by={by} from={from} />
-						<button type="button" className="lb-prac-link" onClick={() => setText(test)}>
-							Edit
+						{text && <Source by={by} from={from} />}
+						<button type="button" className="lb-prac-link" onClick={() => setDraft(text)}>
+							{text || !write ? 'Edit' : write}
 						</button>
-						{own && (
-							<button type="button" className="lb-prac-link" onClick={() => editSkill(nodeId, { test: '', testBy: 'you', testFrom: '' })}>
-								Use the tree’s
-							</button>
-						)}
+						{children}
 					</p>
 				</>
 			) : (
 				<>
-					<textarea rows={3} aria-label="Test" autoFocus value={text} onChange={(e) => setText(e.target.value)} />
+					<textarea rows={3} aria-label={label} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} />
 					<div className="lb-prac-actions">
 						<button
 							type="button"
 							className="lb-btn lb-btn--primary"
 							onClick={() => {
-								if (text.trim() !== test) editSkill(nodeId, { test: text.trim(), testBy: 'you', testFrom: '' })
-								setText(null)
+								if (draft.trim() !== text) onSave(draft.trim())
+								setDraft(null)
 							}}
 						>
 							Save
 						</button>
-						<button type="button" className="lb-btn lb-btn--ghost" onClick={() => setText(null)}>
+						<button type="button" className="lb-btn lb-btn--ghost" onClick={() => setDraft(null)}>
 							Cancel
 						</button>
 					</div>

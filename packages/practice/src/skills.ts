@@ -1,5 +1,5 @@
 import { atom, computed } from '@lifeboard/canvas'
-import { asksForTick, getTreeDef, getTreeDefs, grownFrom, liveTreeDefs, parentsOf, parseRequirements, reachFrom, treeGraph, treeStatus, type NodeDef, type NodeStanding } from '@lifeboard/skill-tree'
+import { AGGREGATE_KINDS, asksForTick, getTreeDef, getTreeDefs, grownFrom, liveTreeDefs, parentsOf, parseRequirements, reachFrom, treeGraph, treeStatus, type NodeDef, type NodeStanding } from '@lifeboard/skill-tree'
 import { dayOf, type Day } from './days'
 import { freshnessOn, nextStop, readLog, sayState, stateOf, waitFor, type Rules, type SkillRecord, type SkillState } from './rules'
 import { practiceFields, practiceLog, practicePauses, practiceSkills, settings, skillNotes, type Drill, type SkillType, type WrittenBy } from './store'
@@ -21,8 +21,8 @@ export interface SkillInfo {
 	treeId: string
 	name: string
 	icon: string
-	/** `tier` for a node that ends a tier: a test of the skills it needs. */
-	type: SkillType | 'tier'
+	/** `tier` for a node that ends a tier: a test of the skills it needs. `branch` for one with nothing to tick by hand: a pillar, the middle of a tree, or a node its tree opens by itself. */
+	type: SkillType | 'tier' | 'branch'
 }
 
 const SHOWN_TO_PEOPLE = /\b(for|to|on|at|with|before|in front of)\b[^.;]*\b(people|persons?|audience|someone|somebody|strangers?|friends?|spectators?)\b/i
@@ -69,7 +69,7 @@ const infoOf = (treeId: string, def: NodeDef): SkillInfo => ({
 	treeId,
 	name: def.name,
 	icon: def.icon,
-	type: !skillNotes(def.nodeId).type && tierSkills(def.nodeId).length ? 'tier' : typeOf(def),
+	type: !asksForTick(def.requires) ? 'branch' : !skillNotes(def.nodeId).type && tierSkills(def.nodeId).length ? 'tier' : typeOf(def),
 })
 
 /** Every skill of the fields you practise, by node id, in the order it is reached from the middle. */
@@ -174,9 +174,27 @@ export function skillState(nodeId: string): SkillState {
 	return stateOf(record, !!status && status.state !== 'locked', settings().rules)
 }
 
+/** What grows from a node, in every tree hung there: its skills in the order they are reached, how many are unlocked, and those in reach. */
+export function branchOf(nodeId: string): { skills: string[]; unlocked: number; inReach: string[] } {
+	const graph = treeGraph(getTreeDefs())
+	const skills = [...reachFrom(graph, nodeId)].filter((id) => {
+		const kind = graph.nodes.get(id)!.def.kind
+		return id !== nodeId && kind !== 'root' && !AGGREGATE_KINDS.includes(kind)
+	})
+	const stateOfNode = (id: string) => treeStatus(null, graph.nodes.get(id)!.treeId).get(id)?.state
+	return { skills, unlocked: skills.filter((id) => stateOfNode(id) === 'unlocked').length, inReach: skills.filter((id) => stateOfNode(id) === 'available') }
+}
+
+/** What a node asks for besides the nodes before it, as its tree counts it. */
+export const conditionsOf = (nodeId: string) => (treeState(nodeId)?.conditions ?? []).filter((c) => !c.prerequisite)
+
 /** A skill's state in words, `2 of 3` while it is being learnt. */
 export function skillLabel(nodeId: string): string {
 	const type = skillInfo(nodeId)?.type
+	if (type === 'branch') {
+		const { skills, unlocked } = branchOf(nodeId)
+		if (skills.length) return `${unlocked} of ${skills.length} unlocked`
+	}
 	const record = recordOf(nodeId)
 	if (type === 'tier' && record?.open) return 'Passed'
 	const state = skillState(nodeId)

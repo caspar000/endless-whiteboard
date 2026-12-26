@@ -93,10 +93,15 @@ export function Practice({ go }: SectionProps) {
 
 			<Section title="A skill">
 				<p>
-					Select a skill on a board and press <strong>Open skill</strong>, or use ⌘K →{' '}
-					<em>Open a skill to practise</em>. Its window has its passes and last results, what counts as clean,
-					its drill, the skills around it, and your own notes, photos and videos. You can edit the test and the
-					drill. <em>Show me this more often</em> moves it forward when a session is planned.
+					Double-click a node of a tree on a board, or use ⌘K → <em>Open a skill to practise</em>. Its window
+					opens on the right with what it is, its passes and last results, what counts as clean, where to learn
+					it, its flashcards and drill, the skills around it, and your own notes, photos and videos. You can
+					edit the description, the test and the drill. <em>Show me this more often</em> moves it forward when
+					a session is planned.
+				</p>
+				<p>
+					A pillar, or the middle of a tree, has nothing to tick by hand. Its window shows how many of the
+					skills that grow from it are unlocked, which are in reach now, and the sources that teach them.
 				</p>
 			</Section>
 
@@ -108,7 +113,7 @@ export function Practice({ go }: SectionProps) {
 					</Jump>{' '}
 					what you did, for example “20 minutes on the pass, nine clean of my first ten”, and it writes that
 					in the log. Ask where a skill stands, or to put one in your queue. Press ✦ in a skill’s window to
-					ask about that skill. A test or a drill it writes is a proposal that waits for you to accept it.
+					ask about that skill. A description, a test or a drill it writes is a proposal that waits for you to accept it.
 				</p>
 			</Section>
 

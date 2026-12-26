@@ -1,12 +1,12 @@
 import { commandFromOperation, getOpenWindows, openWindow, panelCommand, type BoardPanel, type Command, type Extension } from '@lifeboard/node-kit'
-import { asksForTick, LEARNING, rootsOn } from '@lifeboard/skill-tree'
+import { LEARNING, rootsOn } from '@lifeboard/skill-tree'
 import { Dumbbell, NotebookPen } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { startFree, FREE_WINDOW, freeMayClose } from './free'
 import { openOperation, practiceOperations, skillContext } from './operations'
 import { endPause, pauseNow, startPause } from './pauses'
 import { finish, getSession, leaveSession, openSkill, NOTE_WINDOW, REVIEW_WINDOW, SESSION_WINDOW, SKILL_WINDOW } from './session'
-import { fields, nodeName, practisedSkills } from './skills'
+import { fields, nodeName, practisedSkills, skillInfo } from './skills'
 import { practiceFields, practiceLog, practiceNotes, practicePauses, practiceRoutines, practiceSettings, practiceSkills } from './store'
 
 export const PRACTICE_EXTENSION_ID = 'lifeboard.practice'
@@ -135,7 +135,7 @@ export const practiceExtension: Extension = {
 			label: 'Open skill',
 			icon: Dumbbell,
 			onBar: true,
-			appliesTo: (shape) => shape.type === 'node.skill' && asksForTick(((shape as { props?: { requires?: string } }).props?.requires ?? '')),
+			appliesTo: (shape) => shape.type === 'node.skill' && !!skillInfo((shape as unknown as { props: { nodeId: string } }).props.nodeId),
 			run: ({ shape }) => openSkill((shape as unknown as { props: { nodeId: string } }).props.nodeId),
 		},
 	],

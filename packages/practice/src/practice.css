@@ -1154,3 +1154,42 @@ label.lb-prac-form {
 		font-size: 16px;
 	}
 }
+
+/* A pillar, or the middle of a tree: how much of what grows from it is unlocked. */
+.lb-prac-branch h4:not(:first-child) {
+	margin-top: 16px;
+}
+.lb-prac-branch progress {
+	width: 100%;
+	height: 6px;
+	border: 0;
+	border-radius: 999px;
+	overflow: hidden;
+	appearance: none;
+	background: var(--lb-border);
+}
+.lb-prac-branch progress::-webkit-progress-bar {
+	background: var(--lb-border);
+}
+.lb-prac-branch progress::-webkit-progress-value {
+	background: var(--lb-accent);
+}
+.lb-prac-branch progress::-moz-progress-bar {
+	background: var(--lb-accent);
+}
+.lb-prac-branch ul {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.lb-prac-branch li {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+}
+.lb-prac-branch li span:last-child {
+	color: var(--lb-text-dim);
+	white-space: nowrap;
+}

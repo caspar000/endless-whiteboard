@@ -76,11 +76,17 @@ function WindowTitle({ window, open }: { window: ExtensionWindow; open: OpenWind
 
 function Frame({ open, window, depth, onAsk }: { open: OpenWindow; window: ExtensionWindow; depth: number; onAsk?: (() => void) | undefined }) {
 	const frame = useRef<HTMLElement>(null)
+	const body = useRef<HTMLDivElement>(null)
 	const { id, params, minimised } = open
 	// Focus comes along, so Escape and the keys inside work at once and the board's don't.
 	useEffect(() => {
 		if (!minimised) frame.current?.focus({ preventScroll: true })
 	}, [id, params, minimised])
+
+	// Opened on something else, it starts from the top again.
+	useEffect(() => {
+		if (body.current) body.current.scrollTop = 0
+	}, [params])
 
 	/*
 	 * The canvas listens for its keys on the document, so a letter typed here would pick a tool on the
@@ -121,7 +127,7 @@ function Frame({ open, window, depth, onAsk }: { open: OpenWindow; window: Exten
 					<X size={16} aria-hidden="true" />
 				</button>
 			</header>
-			<div className="lb-window__body">
+			<div ref={body} className="lb-window__body">
 				<Suspense fallback={<p className="lb-window__loading">Loading…</p>}>
 					<window.Component params={params} close={() => closeWindow(id)} minimise={() => minimiseWindow(id)} />
 				</Suspense>

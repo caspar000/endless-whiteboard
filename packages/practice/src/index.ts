@@ -2,8 +2,9 @@
  * `@lifeboard/practice`: practising the skills of a tree, as an extension with a page and windows of its
  * own. It reaches the host only through node-kit's barrel, and the trees through the skill tree's.
  */
-import { minimiseWindow, openWindow } from '@lifeboard/node-kit'
+import { isExtensionEnabled, minimiseWindow, openWindow } from '@lifeboard/node-kit'
 import { registerTreeSource } from '@lifeboard/skill-tree'
+import { PRACTICE_EXTENSION_ID } from './extension'
 import { getSession, openSkill, SESSION_WINDOW } from './session'
 import { checkDay, skillInfo, standing } from './skills'
 
@@ -13,7 +14,7 @@ registerTreeSource({
 	id: 'practice',
 	standing,
 	open: (nodeId) => {
-		if (!skillInfo(nodeId)) return false
+		if (!isExtensionEnabled(PRACTICE_EXTENSION_ID) || !skillInfo(nodeId)) return false
 		openSkill(nodeId)
 		return true
 	},

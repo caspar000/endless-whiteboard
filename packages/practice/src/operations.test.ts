@@ -3,7 +3,7 @@ import { registerTreeSource, replaceTreeDefs } from '@lifeboard/skill-tree'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { practiceOperations } from './operations'
 import { standing, testOf, testWriter } from './skills'
-import { practiceFields, practiceLog, practiceSkills } from './store'
+import { practiceFields, practiceLog, practiceSkills, skillNotes } from './store'
 
 const node = (nodeId: string, name: string, requires: string, kind = 'skill') => ({ nodeId, name, kind, icon: '', sector: '', ring: '', requires })
 registerTreeSource({ id: 'practice', standing })
@@ -58,6 +58,16 @@ describe('Practice for the agent', () => {
 		expect(testOf('pass')).toBe('Ten with no flash')
 		expect(testWriter('pass')).toEqual({ by: 'claude', from: 'Card College 3' })
 		expect(openProposals()).toEqual([])
+	})
+
+	it('describes any node, and a branch only that', async () => {
+		await data('practice.teach', { skill: 'root', about: 'Everything done with a deck.' })
+		expect((await acceptProposal(openProposals()[0]!.id, null)).ok).toBe(true)
+		expect(skillNotes('root')).toMatchObject({ about: 'Everything done with a deck.', aboutBy: 'claude', aboutFrom: '' })
+		expect(await error('practice.teach', { skill: 'root', test: 'Ten clean' })).toContain('nothing to tick by hand')
+		const read = await data('practice.read', { skill: 'root' })
+		expect(read).toMatchObject({ type: 'branch', standing: '0 of 2 unlocked', about: 'Everything done with a deck.', aboutFrom: 'made up', inReach: ['Mechanic’s Grip'] })
+		expect(read).not.toHaveProperty('drill')
 	})
 
 	it('tells where a skill stands', async () => {

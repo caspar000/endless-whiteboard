@@ -4,7 +4,7 @@ import { blankDraft, problemWith } from './entryDraft'
 import { isDay } from './days'
 import { sayQuiz, sayResult, type LogItem } from './rules'
 import { openSkill } from './session'
-import { drillOf, fields, freshOf, missingFor, nodeName, practisedSkills, recordOf, skillInfo, skillLabel, skillState, testOf, testWriter, today, waitOf } from './skills'
+import { branchOf, conditionsOf, drillOf, fields, freshOf, missingFor, nodeName, practisedSkills, recordOf, skillInfo, skillLabel, skillState, testOf, testWriter, today, waitOf } from './skills'
 import { editSkill, notesOf, practiceLog, practiceNotes, putInList, settings, skillNotes, skillsIn } from './store'
 
 /** Practice for the agent: it reads where you stand, writes down what you say you did, and proposes tests and drills. */
@@ -23,6 +23,9 @@ export const findSkill = (asked: string): string | undefined => {
 	const all = skillChoices()
 	return (practisedSkills().has(want) ? want : undefined) ?? (all.find((s) => s.label === want) ?? all.find((s) => s.label.toLowerCase() === want.toLowerCase()))?.nodeId
 }
+
+/** Any node, a pillar or the middle of a tree too: by its id, as the agent is told of an open window. */
+const findNode = (asked: string): string | undefined => findSkill(asked) ?? (skillInfo(asked.trim()) ? asked.trim() : undefined)
 
 /** Why a name found nothing, with the names nearest to it. */
 function noSkill(asked: string): string {
@@ -73,12 +76,13 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 					latest: log.slice(0, 8).map((e) => ({ day: e.day, minutes: e.minutes, skills: e.items.map((i) => i.name), note: e.note })),
 				})
 			}
-			const nodeId = findSkill(skill) ?? (skillInfo(skill) ? skill : undefined)
+			const nodeId = findNode(skill)
 			const info = nodeId && skillInfo(nodeId)
 			if (!info) return fail(noSkill(skill))
 			const record = recordOf(info.nodeId)
 			const { by, from } = testWriter(info.nodeId)
 			const drill = drillOf(info.nodeId)
+			const notes = skillNotes(info.nodeId)
 			return ok({
 				id: info.nodeId,
 				name: info.name,
@@ -88,9 +92,14 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 				...(record?.open ? { fresh: Math.round(freshOf(info.nodeId) * 100) / 100 } : {}),
 				...(info.type === 'theory' ? { read: record?.read || 'not yet' } : { nextPassCountsInDays: waitOf(info.nodeId) }),
 				comesFirst: missingFor(info.nodeId),
-				test: testOf(info.nodeId),
-				...(by === 'claude' ? { testFrom: from || 'made up' } : {}),
-				drill: { steps: drill.steps, from: drill.from || (drill.by === 'claude' ? 'made up' : '') },
+				...(notes.about ? { about: notes.about, ...(notes.aboutBy === 'claude' ? { aboutFrom: notes.aboutFrom || 'made up' } : {}) } : {}),
+				...(info.type === 'branch'
+					? { needs: conditionsOf(info.nodeId).map((c) => `${c.label}: ${c.have} of ${c.need}`), inReach: branchOf(info.nodeId).inReach.slice(0, 20).map(nodeName) }
+					: {
+							test: testOf(info.nodeId),
+							...(by === 'claude' ? { testFrom: from || 'made up' } : {}),
+							drill: { steps: drill.steps, from: drill.from || (drill.by === 'claude' ? 'made up' : '') },
+						}),
 				results: (record?.results ?? []).slice(0, 10).map((r) => `${r.day}: ${info.type === 'theory' ? sayQuiz(r) : sayResult(r)}`),
 				notes: notesOf(info.nodeId).slice(0, 20).map((n) => `${n.day}: ${n.text}`),
 			})
@@ -172,41 +181,45 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 	}),
 	defineOperation({
 		id: 'practice.teach',
-		title: 'Write a test or a drill for a skill',
+		title: 'Write a description, a test or a drill for a skill',
 		description:
-			'Proposes a test, a drill, or both for one skill, which the user accepts or rejects. A test says what counts as one clean try. A drill is two to six steps. Read the pages that teach the skill first (library.find, library.read) and say in source where it comes from. One without a source is marked for the user as made up.',
+			'Proposes a description, a test or a drill for one skill, or several of them together, which the user accepts or rejects. A description says in a sentence or three what the skill is and what it is for, and any node can have one: give a pillar or the middle of a tree by its id. A test says what counts as one clean try. A drill is two to six steps. Read the pages that teach the skill first (library.find, library.read) and say in source where it comes from. One without a source is marked for the user as made up.',
 		params: {
 			skill: SKILL,
+			about: { type: 'string', description: 'What it is, in one to three sentences.' },
 			test: { type: 'string', description: 'What counts as clean, in a sentence.' },
 			drill: { type: 'string[]', description: 'The steps of the drill, in order.' },
 			harder: { type: 'string', description: 'What to do when it gets easy.' },
 			shorter: { type: 'string', description: 'A shorter drill for once the skill is solid.' },
 			source: { type: 'string', description: 'Where it comes from, e.g. "Card College 3, p. 495". Leave it out for your own words.' },
 		},
-		propose: (_ctx, { skill, test, drill, harder, shorter, source }) => {
-			const nodeId = findSkill(skill)
+		propose: (_ctx, { skill, about, test, drill, harder, shorter, source }) => {
+			const nodeId = findNode(skill)
 			if (!nodeId) return { refuse: noSkill(skill) }
 			const changes = [
+				...(about?.trim() ? [`What it is: ${about.trim()}`] : []),
 				...(test?.trim() ? [`Test: ${test.trim()}`] : []),
 				...(drill ?? []).filter((s) => s.trim()).map((s, i) => `Drill ${i + 1}: ${s.trim()}`),
 				...(harder?.trim() ? [`Harder: ${harder.trim()}`] : []),
 				...(shorter?.trim() ? [`Once it is solid: ${shorter.trim()}`] : []),
 			]
-			if (!changes.length) return { refuse: 'Give a test, a drill, or both.' }
+			if (!changes.length) return { refuse: 'Give a description, a test or a drill.' }
+			if (skillInfo(nodeId)?.type === 'branch' && changes.length > (about?.trim() ? 1 : 0)) return { refuse: `${nodeName(nodeId)} has nothing to tick by hand, so it takes a description and no test or drill.` }
 			return { title: nodeName(nodeId), changes: [...changes, source?.trim() ? `From ${source.trim()}` : 'Not from a source'] }
 		},
-		run: async (_ctx, { skill, test, drill, harder, shorter, source }) => {
-			const nodeId = findSkill(skill)
+		run: async (_ctx, { skill, about, test, drill, harder, shorter, source }) => {
+			const nodeId = findNode(skill)
 			if (!nodeId) return fail(noSkill(skill))
 			const from = source?.trim() ?? ''
 			const steps = (drill ?? []).map((s) => s.trim()).filter(Boolean)
 			editSkill(nodeId, {
+				...(about?.trim() ? { about: about.trim(), aboutBy: 'claude', aboutFrom: from } : {}),
 				...(test?.trim() ? { test: test.trim(), testBy: 'claude', testFrom: from } : {}),
 				...(steps.length ? { drill: { steps, from, by: 'claude' } } : {}),
 				...(harder?.trim() ? { harder: harder.trim() } : {}),
 				...(shorter?.trim() ? { shorter: shorter.trim() } : {}),
 			})
-			return ok({ skill: nodeName(nodeId), test: testOf(nodeId), drill: skillNotes(nodeId).drill?.steps ?? [] })
+			return ok({ skill: nodeName(nodeId), about: skillNotes(nodeId).about, test: testOf(nodeId), drill: skillNotes(nodeId).drill?.steps ?? [] })
 		},
 	}),
 ]

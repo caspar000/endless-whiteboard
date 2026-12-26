@@ -10,6 +10,7 @@ import './shape-types'
 
 export { skillTreeExtension, SKILL_TREE_EXTENSION } from './extension'
 export {
+	AGGREGATE_KINDS,
 	DRAFT_META,
 	draftClass,
 	ENTRY_TYPE,

@@ -65,6 +65,10 @@ export interface SkillNotes extends StoreRecord {
 	more: boolean
 	/** Your answer to what kind of skill it is, or '' for what its test suggests. */
 	type: SkillType | ''
+	/** What it is, in words. */
+	about: string
+	aboutBy: WrittenBy
+	aboutFrom: string
 	/** Your wording of what counts as clean, or '' for the tree's. */
 	test: string
 	testBy: WrittenBy
@@ -76,7 +80,7 @@ export interface SkillNotes extends StoreRecord {
 	harder: string
 }
 
-export const BLANK_SKILL: Omit<SkillNotes, 'id'> = { list: '', order: 0, more: false, type: '', test: '', testBy: 'you', testFrom: '', drill: null, shorter: '', harder: '' }
+export const BLANK_SKILL: Omit<SkillNotes, 'id'> = { list: '', order: 0, more: false, type: '', about: '', aboutBy: 'you', aboutFrom: '', test: '', testBy: 'you', testFrom: '', drill: null, shorter: '', harder: '' }
 
 const writer = (v: unknown): WrittenBy => (v === 'claude' || v === 'source' ? v : 'you')
 
@@ -93,6 +97,9 @@ export const practiceSkills = extensionStore<SkillNotes>('ext.practice.skills', 
 	order: num(r.order, 0),
 	more: r.more === true,
 	type: r.type === 'physical' || r.type === 'theory' || r.type === 'performance' ? r.type : '',
+	about: str(r.about),
+	aboutBy: writer(r.aboutBy),
+	aboutFrom: str(r.aboutFrom),
 	test: str(r.test),
 	testBy: writer(r.testBy),
 	testFrom: str(r.testFrom),
@@ -106,7 +113,7 @@ export const skillNotes = (nodeId: string): SkillNotes => practiceSkills.one(nod
 /** Changes what is kept of a skill. One with nothing left to say is dropped. */
 export function editSkill(nodeId: string, patch: Partial<Omit<SkillNotes, 'id'>>): void {
 	const next = { ...skillNotes(nodeId), ...patch }
-	if (JSON.stringify({ ...next, order: 0 }) === JSON.stringify({ id: nodeId, ...BLANK_SKILL, testBy: next.testBy, testFrom: next.testFrom })) practiceSkills.remove(nodeId)
+	if (JSON.stringify({ ...next, order: 0 }) === JSON.stringify({ id: nodeId, ...BLANK_SKILL, aboutBy: next.aboutBy, aboutFrom: next.aboutFrom, testBy: next.testBy, testFrom: next.testFrom })) practiceSkills.remove(nodeId)
 	else practiceSkills.put(next)
 }
 

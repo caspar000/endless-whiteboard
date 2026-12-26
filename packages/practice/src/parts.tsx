@@ -5,7 +5,7 @@ import { Search, X } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { nextStop } from './rules'
 import { openSkill } from './session'
-import { areaOf, chooseField, currentField, fields, freshOf, nodeName, practisedSkills, recordOf, skillInfo, skillLabel, skillState } from './skills'
+import { areaOf, branchOf, chooseField, currentField, fields, freshOf, nodeName, practisedSkills, recordOf, skillInfo, skillLabel, skillState } from './skills'
 import { settings } from './store'
 
 /** The small parts Practice's page and windows share. */
@@ -22,11 +22,12 @@ export function SkillMark({ nodeId, size = 26 }: { nodeId: string; size?: number
 			const passes = recordOf(nodeId)?.passes ?? 0
 			const type = skillInfo(nodeId)?.type
 			const physical = type === 'physical'
+			const branch = type === 'branch' ? branchOf(nodeId) : null
 			const open = state === 'unlocked' || state === 'solid' || state === 'mastered'
 			return {
 				state,
 				theory: type === 'theory',
-				fill: state === 'locked' ? 0 : physical ? (open && passes < settings().rules.unlock ? 1 : (nextStop(passes, settings().rules)?.fraction ?? 1)) : open ? 1 : type === 'theory' && recordOf(nodeId)?.read ? 0.5 : 0,
+				fill: branch?.skills.length ? branch.unlocked / branch.skills.length : state === 'locked' ? 0 : physical ? (open && passes < settings().rules.unlock ? 1 : (nextStop(passes, settings().rules)?.fraction ?? 1)) : open ? 1 : type === 'theory' && recordOf(nodeId)?.read ? 0.5 : 0,
 				keep: open && (physical || type === 'theory') ? Math.round(30 + 70 * freshOf(nodeId)) : 100,
 			}
 		},

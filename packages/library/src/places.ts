@@ -105,6 +105,20 @@ const byNode = computed('lifeboard:library-places', () => {
 export const placesOf = (nodeId: string): readonly Place[] => byNode.get().get(nodeId) ?? []
 /** The sources that teach a skill grown from these nodes. */
 export const teaching = (roots: string): Set<string> => new Set([...grownFrom(roots)].flatMap((id) => placesOf(id).map((p) => p.sourceId)))
+/** The sources that teach what grows from a node, the ones that teach the most of it first. */
+export function sourcesUnder(nodeId: string): { place: Place; skills: number }[] {
+	const under = new Map<string, { place: Place; nodes: Set<string> }>()
+	for (const id of grownFrom(nodeId)) {
+		if (id === nodeId) continue
+		for (const place of placesOf(id)) {
+			const key = place.sourceId || sameName(place.name)
+			const had = under.get(key)
+			if (had) had.nodes.add(id)
+			else under.set(key, { place, nodes: new Set([id]) })
+		}
+	}
+	return [...under.values()].map(({ place, nodes }) => ({ place, skills: nodes.size })).sort((a, b) => b.skills - a.skills)
+}
 export const placesIn = (sourceId: string): Place[] =>
 	[...byNode.get().values()]
 		.flat()

@@ -68,13 +68,15 @@ export interface SkillNotes extends StoreRecord {
 	/** Your wording of what counts as clean, or '' for the tree's. */
 	test: string
 	testBy: WrittenBy
+	/** The source it is from. */
+	testFrom: string
 	drill: Drill | null
 	/** For once it is solid, and for when it is too easy. */
 	shorter: string
 	harder: string
 }
 
-export const BLANK_SKILL: Omit<SkillNotes, 'id'> = { list: '', order: 0, more: false, type: '', test: '', testBy: 'you', drill: null, shorter: '', harder: '' }
+export const BLANK_SKILL: Omit<SkillNotes, 'id'> = { list: '', order: 0, more: false, type: '', test: '', testBy: 'you', testFrom: '', drill: null, shorter: '', harder: '' }
 
 const writer = (v: unknown): WrittenBy => (v === 'claude' || v === 'source' ? v : 'you')
 
@@ -93,6 +95,7 @@ export const practiceSkills = extensionStore<SkillNotes>('ext.practice.skills', 
 	type: r.type === 'physical' || r.type === 'theory' || r.type === 'performance' ? r.type : '',
 	test: str(r.test),
 	testBy: writer(r.testBy),
+	testFrom: str(r.testFrom),
 	drill: readDrill(r.drill),
 	shorter: str(r.shorter),
 	harder: str(r.harder),
@@ -103,7 +106,7 @@ export const skillNotes = (nodeId: string): SkillNotes => practiceSkills.one(nod
 /** Changes what is kept of a skill. One with nothing left to say is dropped. */
 export function editSkill(nodeId: string, patch: Partial<Omit<SkillNotes, 'id'>>): void {
 	const next = { ...skillNotes(nodeId), ...patch }
-	if (JSON.stringify({ ...next, order: 0 }) === JSON.stringify({ id: nodeId, ...BLANK_SKILL, testBy: next.testBy })) practiceSkills.remove(nodeId)
+	if (JSON.stringify({ ...next, order: 0 }) === JSON.stringify({ id: nodeId, ...BLANK_SKILL, testBy: next.testBy, testFrom: next.testFrom })) practiceSkills.remove(nodeId)
 	else practiceSkills.put(next)
 }
 

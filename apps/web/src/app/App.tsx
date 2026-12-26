@@ -1,7 +1,7 @@
 import { Sparkles } from 'lucide-react'
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
-import { getBoardKind, type CommandContext } from '@lifeboard/node-kit'
-import { configureGpuSnapshotCache, getGpuScene, getGpuSnapshots, getRendererMode, msSinceInput, setRendererMode, type Editor } from '@lifeboard/canvas'
+import { getBoardKind, getExtensionPage, getOpenWindows, type CommandContext } from '@lifeboard/node-kit'
+import { configureGpuSnapshotCache, getGpuScene, getGpuSnapshots, getRendererMode, msSinceInput, setRendererMode, useValue, type Editor } from '@lifeboard/canvas'
 import { getBoard, markDemoSeeded, wasDemoSeeded, type BoardMeta } from '../boards/boardIndex'
 import { markPendingBoardKind } from '../boards/pendingKind'
 import { deleteIfUntouched, hasContent, markUntouched, snapshotHasContent } from '../boards/untouchedBoards'
@@ -24,6 +24,7 @@ import { readBoardSnapshotResult, TLDRAW_PERSIST_THROTTLE_MS } from '../persiste
 import { usePlatform } from '../platform/PlatformContext'
 import { setAgentBoardApi } from '../agent/boardBridge'
 import { watchBoard } from '../agent/boardContext'
+import { setPageInView } from '../agent/lookingAt'
 import { setAgentEditorSource, startAgentBridge, startPanelBridge } from '../agent/bridge'
 import { followManagedHost, getManagedHost, subscribeToManagedHost } from '../agent/managedHost'
 import { getAgentPrefs, subscribeToAgentPrefs } from '../agent/prefs'
@@ -337,8 +338,9 @@ export function App() {
 	const contentRef = useRef<HTMLDivElement>(null)
 	const [splitDraft, setSplitDraft] = useState<number | null>(null)
 	useKeyboardInset()
-	/** The agent works on a board, so its button and panel only show on one; the open state is kept. */
-	const agentShown = agentPanelOpen && route.view === 'board'
+	/** The agent shows beside a board, or a page of an extension, which it is told about (agent/lookingAt.ts); the open state is kept. */
+	const agentHere = route.view === 'board' || route.view === 'page'
+	const agentShown = agentPanelOpen && agentHere
 	const agentButton = useRef<HTMLButtonElement>(null)
 
 	/**
@@ -356,6 +358,12 @@ export function App() {
 			return next
 		})
 	}, [])
+
+	/** With no room beside the panel it covers the windows, so one opened from it, a cited page say, takes its place. */
+	const frontWindow = useValue('lifeboard:front-window', () => getOpenWindows().findLast((w) => !w.minimised), [])
+	useEffect(() => {
+		if (frontWindow && window.matchMedia('(max-width: 1023px)').matches) setAgentPanelOpen(false)
+	}, [frontWindow])
 
 	/** Closing from the panel's own button hands focus back to the button that opened it. */
 	const closeAgentPanel = useCallback(() => {
@@ -1075,6 +1083,7 @@ export function App() {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [])
 
+	useEffect(() => setPageInView(route.view === 'page' ? { id: route.page, path: route.path } : null), [route])
 	// The tab-change half. The mount half is in `onEditor` below.
 	useEffect(syncAgentContext, [activeBoardId, activeCopyTab, api.boards, syncAgentContext])
 
@@ -1479,10 +1488,10 @@ export function App() {
 				/>
 				<SidebarReopen collapsed={sidebarCollapsed} onExpand={() => updateSidebarCollapsed(false)} />
 
-				<ExtensionWindows />
+				<ExtensionWindows {...(agentHere && !agentPanelOpen ? { onAsk: toggleAgentPanel } : {})} />
 
 				{/* The button and the panel take turns: one is always hidden, and inert while it is. */}
-				{route.view === 'board' && (
+				{agentHere && (
 					<button
 						ref={agentButton}
 						type="button"
@@ -1508,7 +1517,7 @@ export function App() {
 				<AgentPanel
 					open={agentShown}
 					onClose={closeAgentPanel}
-					boardName={route.view === 'board' ? routedBoard?.name : undefined}
+					subject={route.view === 'board' ? routedBoard?.name : route.view === 'page' ? getExtensionPage(route.page)?.page.label : undefined}
 					divider={agentDivider}
 				/>
 			</div>

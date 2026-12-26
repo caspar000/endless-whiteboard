@@ -28,6 +28,7 @@ import {
 	type NodeDefinition,
 	type NodeToolbarIcon,
 } from './registry'
+import { proposals } from './proposals'
 import { filesIn, type ExtensionStore } from './stores'
 import type { ExtensionWindow } from './windows'
 
@@ -178,6 +179,16 @@ export interface ExtensionPageProps {
 	onOpenBoard: (boardId: string) => void
 }
 
+/** A button under an answer of the agent's: keep it as a note, make a card of it. */
+export interface AnswerAction {
+	/** Namespaced like an extension id: `<extension>.<verb>`. */
+	id: string
+	label: string
+	icon: LucideIcon
+	/** Given the answer as markdown. */
+	run: (text: string) => void
+}
+
 /**
  * An extension is a named bag of contributions the app composes at startup — today that means node
  * definitions; later contribution kinds (store migrations, text-editor extensions, expression
@@ -274,6 +285,13 @@ export interface Extension {
 	stores?: readonly ExtensionStore[]
 	/** Windows it opens over boards and pages alike: see {@link ExtensionWindow}. */
 	windows?: readonly ExtensionWindow[]
+	/**
+	 * Opens a link of the app's own (`#/library/read/…`) where the person is, for text that isn't on a page:
+	 * an agent's answer cites a page of a book, and it opens over the board. `false` for one that isn't its.
+	 */
+	openLink?: (href: string) => boolean
+	/** What can be done with an answer of the agent's, as buttons under it: see {@link AnswerAction}. */
+	answers?: readonly AnswerAction[]
 	/** Actions offered on a shape's context menu. Gated by enablement when the menu opens. */
 	actions?: readonly ShapeAction[]
 	/**
@@ -474,10 +492,15 @@ export function getExtensionFiles(): Set<string> {
 	return files
 }
 
-/** Every extension's stores, switched-off ones' included: what they hold is kept and synced all the same. */
+/** The app's own store of proposals and every extension's, switched-off ones' included: what they hold is kept and synced all the same. */
 export function getExtensionStores(): ExtensionStore[] {
-	return [...extensions.values()].flatMap((ext) => [...(ext.stores ?? [])])
+	return [proposals, ...[...extensions.values()].flatMap((ext) => [...(ext.stores ?? [])])]
 }
+
+/** Opens one of the app's own links through the extension it belongs to; `false` when none takes it. */
+export const openAppLink = (href: string): boolean => [...extensions.values()].some((ext) => isExtensionEnabled(ext.id) && ext.openLink?.(href))
+
+export const getAnswerActions = (): AnswerAction[] => [...extensions.values()].flatMap((ext) => (isExtensionEnabled(ext.id) ? [...(ext.answers ?? [])] : []))
 
 /** A window by its id, if its extension is on. */
 export function getExtensionWindow(id: string): ExtensionWindow | undefined {

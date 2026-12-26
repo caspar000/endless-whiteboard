@@ -105,7 +105,7 @@ board runs under all of it, so zoom to fit, quick look and panning a shape into 
 what the chrome leaves (`Editor.setSafeInsets`).
 
 On a board, the round button in the top right corner opens **the agent panel** (<kbd>⌘⇧A</kbd>), which
-takes its place down the right-hand side. Both stay with the boards: the other screens don't show them. It runs an agent against the board you are looking at — ask it to research
+takes its place down the right-hand side. Both also show beside an extension's page (Practice, the Library), and a window of an extension that tells the agent what it shows (`agentContext`) has a ✦ button that opens the panel beside it. It runs an agent against the board you are looking at — ask it to research
 something and add what it finds, and you watch the nodes appear. It gets the board operations and the
 web and nothing else: no shell, no filesystem. Every change is a normal undo step. The desktop
 app runs the **Claude Code**, **Codex** or **OpenCode** installed on your Mac with your own subscription, picked in the
@@ -539,6 +539,14 @@ A coding agent can drive a board — create boards, add nodes, set properties, d
   (`agentPresence.ts`); the board draws a cursor there with the verb on it and rings the shapes
   involved (`canvas/AgentPresence.tsx`). node-kit owns the channel and the app owns the drawing, so
   the SDK stays free of the DOM.
+- **Some changes ask first.** An operation with a `propose` (`skill.tree.change`, `practice.teach`,
+  `library.link`…) says in words what it would do. Called by an agent it does nothing yet: the call is
+  kept in the store `ext.lifeboard.proposals` (`node-kit/src/proposals.ts`) and runs when the person
+  accepts it in *Changes from Claude* (`app/Proposals.tsx`). Node types whose shapes stand for vault data
+  set `agentEdits`, so `node.update` and `node.delete` are not a way round it.
+- **It knows what else is open.** `agent/lookingAt.ts` adds a line for the extension page and each
+  open window to every message, from their `agentContext`. An extension's `openLink` opens its own `#/`
+  links from an answer over what is on screen, and its `answers` are buttons under each answer.
 - **Two connections.** The panel's agent and an agent of your own are separate WebSockets
   (`agent/bridge.ts`), so both can be on the board at once. Read-only holds for both.
 - **Consent and reach.** Loopback only, token *and* `Origin` checked, off by default, with a

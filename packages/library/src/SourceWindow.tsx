@@ -1,4 +1,4 @@
-import { BookPane, type ReaderApi } from '@lifeboard/book-reader'
+import { BookPane, findChapter, type ReaderApi } from '@lifeboard/book-reader'
 import { useValue } from '@lifeboard/canvas'
 import { newRecordId, useAssetUrl, type ExtensionWindowProps } from '@lifeboard/node-kit'
 import { ExternalLink } from 'lucide-react'
@@ -72,8 +72,7 @@ function Book({ params, source }: { params: Params; source: Source }) {
 	const jumped = useRef(false)
 	useEffect(() => {
 		if (whole || jumped.current || params.location || cited || !params.chapter || !api?.toc.length) return
-		const named = new RegExp(`^\\W*(chapter|ch\\.?)?\\s*${params.chapter}\\b`, 'i')
-		const chapter = api.toc.find((t) => named.test(t.label))
+		const chapter = api.toc[findChapter(api.toc.map((t) => t.label), params.chapter)]
 		jumped.current = true
 		if (chapter) api.goTo(chapter.target)
 	}, [api, whole, params, cited])

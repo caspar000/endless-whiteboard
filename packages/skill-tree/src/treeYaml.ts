@@ -111,13 +111,13 @@ export function parseTrees(raw: Raw, goal: string, errors: string[]): DocTree[] 
  * (mastery.ts), and anywhere else it is a skill. A pillar, a node whose ring is the share of
  * everything below it unlocked, can be in any tree (/mu/core's categories are).
  */
-function kindOf(kind: string, nodeId: string): string {
+export function kindOf(kind: string, nodeId: string): string {
 	if (kind === MASTERY) return nodeId === MASTERY_NODE ? MASTERY : 'skill'
 	return ['root', 'skill', 'theory', 'method', 'keystone', 'pillar'].includes(kind) ? kind : 'skill'
 }
 
 /** Requirements written as YAML, with node ids and every kind's own ids qualified, back to stored YAML. */
-function qualifyRequirements(value: unknown, treeId: string, goal: string, path: string, errors: string[]): string {
+export function qualifyRequirements(value: unknown, treeId: string, goal: string, path: string, errors: string[]): string {
 	if (value === undefined || value === null || value === '') return ''
 	const source = typeof value === 'string' ? value : stringifyYaml(value)
 	const result = qualifyConditions(source, { goal: (id) => qualify(goal, slug(id)), tree: (id) => qualify(treeId, slug(id)) })

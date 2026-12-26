@@ -1,3 +1,4 @@
+import { openAppLink } from '@lifeboard/node-kit'
 import { Check, Copy } from 'lucide-react'
 import { memo, useEffect, useState, type ReactNode } from 'react'
 import Markdown from 'react-markdown'
@@ -59,6 +60,19 @@ export const AgentMarkdown = memo(function AgentMarkdown({
 					 * `noreferrer` hands the opened page a handle on this window.
 					 */
 					a: ({ children, href }) => {
+						// The app's own links, to a page of a book say, open over what is on screen.
+						if (href?.startsWith('#/')) {
+							return (
+								<a
+									href={href}
+									onClick={(e) => {
+										if (!e.metaKey && !e.ctrlKey && openAppLink(href)) e.preventDefault()
+									}}
+								>
+									{children}
+								</a>
+							)
+						}
 						const safe = typeof href === 'string' && /^https?:\/\//i.test(href)
 						return safe ? (
 							<a href={href} target="_blank" rel="noreferrer noopener">

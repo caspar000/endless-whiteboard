@@ -84,6 +84,8 @@ export interface TurnContext {
 	boardName: string | null
 	selection: { id: string; type: string; label: string }[]
 	selectionTotal?: number
+	/** What else is open, a line each: a page of a book, a skill. */
+	looking?: string[]
 }
 
 export interface PromptMessage {

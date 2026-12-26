@@ -669,7 +669,7 @@ button {
 	--fl-left: 0px;
 	--fl-right: 0px;
 	/* Where the page views (home, settings, help) start: clear of the sidebar, or of the round button
-	   that reopens it. The agent shows on boards only, so pages have the right-hand side to themselves. */
+	   that reopens it. On the right, clear of the agent where it shows. */
 	--fl-page-left: calc(var(--fl-edge) * 2 + 44px);
 	--fl-page-right: 0px;
 	/* The tab strip starts past the button that reopens the sidebar, or past the sidebar itself. */
@@ -690,6 +690,7 @@ button {
 	}
 	.lb-shell--agent-open {
 		--fl-right: calc(var(--fl-edge) + var(--lb-agent-width, var(--fl-agent-w)));
+		--fl-page-right: var(--fl-right);
 	}
 }
 /*
@@ -1940,6 +1941,78 @@ div.lb-sidebar__moves {
 		padding-bottom: env(safe-area-inset-bottom);
 		border-radius: 0;
 	}
+}
+
+/* Where the agent has no room beside a window it covers it, so a window can be asked about there too. */
+@media (max-width: 1023px) {
+	.lb-shell--agent-open .lb-agent-panel {
+		z-index: 230;
+	}
+}
+/* What Claude proposes (app/Proposals.tsx). With the panel open it says so there. */
+.lb-shell--agent-open .lb-window-bars .lb-proposals-open {
+	display: none;
+}
+.lb-agent-panel .lb-proposals-open {
+	margin: 0 12px 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: var(--fl-radius-ctl);
+}
+.lb-proposals {
+	display: grid;
+	gap: 20px;
+	padding: 16px 20px 24px;
+	font-size: 14px;
+	line-height: 1.5;
+}
+.lb-proposals__none {
+	margin: 0;
+	padding: 20px;
+	color: var(--lb-text-dim);
+	font-size: 14px;
+	line-height: 1.5;
+}
+.lb-proposals section {
+	padding-top: 16px;
+	border-top: 1px solid var(--lb-border);
+}
+.lb-proposals section:first-child {
+	padding-top: 0;
+	border-top: 0;
+}
+.lb-proposals h3 {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 650;
+}
+.lb-proposals ul {
+	margin: 8px 0 0;
+	padding-left: 18px;
+}
+.lb-proposals li {
+	margin: 3px 0;
+	overflow-wrap: anywhere;
+}
+.lb-proposals__more {
+	padding: 6px 0;
+	border: 0;
+	background: none;
+	color: var(--lb-accent);
+	font: inherit;
+	font-size: 13px;
+	cursor: pointer;
+}
+.lb-proposals__problem {
+	margin: 10px 0 0;
+	color: var(--lb-danger);
+}
+.lb-proposals__actions {
+	display: flex;
+	gap: 8px;
+	margin-top: 12px;
+}
+.lb-proposals > .lb-proposals__actions {
+	margin-top: 0;
 }
 
 /* --------------------------------------------------------------- main panel */
@@ -10983,16 +11056,30 @@ button.lb-props__eye:hover {
 }
 /* Copy appears on hover, top-right, over the reply. Always-visible would put a button beside every
    one-line acknowledgement in the transcript. */
-.lb-agent-row__copy {
+.lb-agent-row__actions {
 	position: absolute;
 	top: -2px;
 	right: 0;
+	display: flex;
+	gap: 4px;
 	opacity: 0;
 	transition: opacity 120ms ease;
 }
-.lb-agent-row--agent:hover .lb-agent-row__copy,
-.lb-agent-row__copy:focus-visible {
+.lb-agent-row--agent:hover .lb-agent-row__actions,
+.lb-agent-row__actions:focus-within {
 	opacity: 1;
+}
+/* A finger can't hover, so there the buttons stand under the answer. */
+@media (hover: none) {
+	.lb-agent-row__actions {
+		position: static;
+		margin-top: 6px;
+		opacity: 1;
+	}
+	.lb-agent-row__actions .lb-agent-copy {
+		width: 36px;
+		height: 36px;
+	}
 }
 .lb-agent-copy {
 	display: inline-flex;
@@ -16983,7 +17070,7 @@ button.lb-backlog__panel-foot:hover {
 		display: block;
 		position: fixed;
 		inset: 0;
-		z-index: 55;
+		z-index: 229;
 		padding: 0;
 		border: 0;
 		background: var(--lb-backdrop);

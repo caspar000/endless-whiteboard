@@ -92,6 +92,18 @@ export function Practice({ go }: SectionProps) {
 				</p>
 			</Section>
 
+			<Section title="With Claude">
+				<p>
+					Tell{' '}
+					<Jump to="agent" go={go}>
+						Claude
+					</Jump>{' '}
+					what you did, for example “20 minutes on the pass, nine clean of my first ten”, and it writes that
+					in the log. Ask where a skill stands, or to put one in your queue. Press ✦ in a skill’s window to
+					ask about that skill. A test or a drill it writes is a proposal that waits for you to accept it.
+				</p>
+			</Section>
+
 			<Section title="The log">
 				<p>
 					Everything you do goes into one log (⌘K → <em>Open the practice log</em>). Add practice you did away

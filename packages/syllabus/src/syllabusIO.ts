@@ -8,6 +8,7 @@ import {
 	getTreeDef,
 	importTrees,
 	isDraft,
+	NODE_FIELDS,
 	SKILL_TREE_EXTENSION,
 	treeDoc,
 	treeGoals,
@@ -62,6 +63,31 @@ export type ImportShows = 'lists' | 'trees'
 
 export function importSyllabus(editor: Editor, doc: SyllabusDoc, at: { x: number; y: number }, shows: ImportShows = 'lists'): ImportResult {
 	return whileImporting(editor, () => importNow(editor, doc, at, shows))
+}
+
+/** What an import would change of what the vault has already, a line each. What it only adds is a draft, to look over on the board. */
+export function changesOf(doc: SyllabusDoc): string[] {
+	const items = getItems()
+	const tracks = getTracks()
+	const merged = mergeDoc(doc, items, tracks, '')
+	const lines: string[] = []
+	for (const track of merged.tracks) if (tracks[track.trackId] && JSON.stringify(tracks[track.trackId]) !== JSON.stringify(track)) lines.push(`Change the list ${track.name}`)
+	for (const item of merged.items) {
+		const had = items[item.itemId]
+		if (!had || JSON.stringify(had) === JSON.stringify(item)) continue
+		lines.push(had.title === item.title ? `Change ${item.title}` : `Rename ${had.title} to ${item.title}`)
+	}
+	const makers = new Set(doc.tracks.map((t) => makerId(t.trackId)))
+	for (const tree of doc.trees) {
+		const def = getTreeDef(tree.treeId)
+		if (!def || def.deleted || (doc.tracks.length && !def.madeFrom.some((m) => makers.has(m)))) continue
+		const had = new Map(def.nodes.map((n) => [n.nodeId, n]))
+		for (const node of tree.nodes) {
+			const old = had.get(node.nodeId)
+			if (old && NODE_FIELDS.some((f) => old[f] !== node[f])) lines.push(`Change the skill ${old.name}`)
+		}
+	}
+	return lines
 }
 
 const LIST_GAP = 40

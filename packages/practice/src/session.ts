@@ -7,6 +7,7 @@ import { practiceLog, settings, type Step } from './store'
 
 export const SESSION_WINDOW = 'practice.session'
 export const REVIEW_WINDOW = 'practice.review'
+export const NOTE_WINDOW = 'practice.note'
 export const SKILL_WINDOW = 'practice.skill'
 
 /**

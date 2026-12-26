@@ -1,10 +1,11 @@
-import { commandFromOperation, defineOperation, fail, ok, openWindow, type Command, type Extension } from '@lifeboard/node-kit'
+import { commandFromOperation, getOpenWindows, openWindow, type Command, type Extension } from '@lifeboard/node-kit'
 import { asksForTick } from '@lifeboard/skill-tree'
-import { Dumbbell } from 'lucide-react'
+import { Dumbbell, NotebookPen } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { startFree, FREE_WINDOW, freeMayClose } from './free'
+import { openOperation, practiceOperations, skillContext } from './operations'
 import { endPause, pauseNow, startPause } from './pauses'
-import { finish, getSession, leaveSession, openSkill, REVIEW_WINDOW, SESSION_WINDOW, SKILL_WINDOW } from './session'
+import { finish, getSession, leaveSession, openSkill, NOTE_WINDOW, REVIEW_WINDOW, SESSION_WINDOW, SKILL_WINDOW } from './session'
 import { fields, nodeName, practisedSkills } from './skills'
 import { practiceFields, practiceLog, practiceNotes, practicePauses, practiceRoutines, practiceSettings, practiceSkills } from './store'
 
@@ -15,35 +16,6 @@ const go = (path = '') => {
 	window.location.hash = `#/${PRACTICE_PAGE_ID}${path && `/${path}`}`
 }
 const practises = () => fields().length > 0
-
-/** Every practised skill by name, with its id after it when two share one. */
-export function skillChoices(): { label: string; nodeId: string }[] {
-	const skills = [...practisedSkills().values()]
-	const count = new Map<string, number>()
-	for (const s of skills) count.set(s.name, (count.get(s.name) ?? 0) + 1)
-	return skills.map((s) => ({ nodeId: s.nodeId, label: count.get(s.name)! > 1 ? `${s.name} (${s.nodeId})` : s.name }))
-}
-
-/** A practised skill by its label, its name or its id. */
-export const findSkill = (asked: string): string | undefined => {
-	const want = asked.trim()
-	const all = skillChoices()
-	return (practisedSkills().has(want) ? want : undefined) ?? (all.find((s) => s.label === want) ?? all.find((s) => s.label.toLowerCase() === want.toLowerCase()))?.nodeId
-}
-
-const openOperation = defineOperation({
-	id: 'practice.skill.open',
-	title: 'Open a skill to practise',
-	description: 'Opens the window of a skill the person practises: its passes, test, drill, notes and recordings.',
-	params: { skill: { type: 'string', description: 'The skill, by name or node id.', required: true, liveChoices: () => skillChoices().map((s) => s.label) } },
-	readOnly: true,
-	run: async (_ctx, { skill }) => {
-		const nodeId = findSkill(skill)
-		if (!nodeId) return fail(`No practised skill "${skill}".`)
-		openSkill(nodeId)
-		return ok({ opened: nodeId, name: nodeName(nodeId) })
-	},
-})
 
 const commands: Command[] = [
 	{ id: 'view.practice', title: 'Open Practice', group: 'Navigate', run: () => go() },
@@ -72,6 +44,7 @@ const SkillWindow = lazy(() => import('./SkillPanel'))
 const SessionWindow = lazy(() => import('./SessionWindow'))
 const ReviewWindow = lazy(() => import('./ReviewWindow'))
 const FreeWindow = lazy(() => import('./FreeWindow'))
+const NoteWindow = lazy(() => import('./NoteWindow'))
 const Settings = lazy(() => import('./PracticeSettings'))
 const SessionBar = lazy(() => import('./SessionWindow').then((m) => ({ default: m.SessionBar })))
 const FreeBar = lazy(() => import('./FreeWindow').then((m) => ({ default: m.FreeBar })))
@@ -95,10 +68,11 @@ export const practiceExtension: Extension = {
 		'Switching Practice off hides its page and windows. The log and your notes stay in your vault, and the trees keep showing how each skill stands.',
 	],
 	nodes: [],
-	pages: [{ id: PRACTICE_PAGE_ID, label: 'Practice', icon: Dumbbell, Component: Page }],
+	pages: [{ id: PRACTICE_PAGE_ID, label: 'Practice', icon: Dumbbell, Component: Page, agentContext: () => 'page: Practice' }],
 	stores: [practiceLog, practiceSkills, practiceNotes, practiceRoutines, practiceFields, practiceSettings, practicePauses],
 	windows: [
-		{ id: SKILL_WINDOW, title: ({ nodeId }) => nodeName(nodeId ?? ''), size: 'side', Component: SkillWindow },
+		{ id: SKILL_WINDOW, title: ({ nodeId }) => nodeName(nodeId ?? ''), size: 'side', Component: SkillWindow, agentContext: ({ nodeId }) => skillContext(nodeId ?? '') },
+		{ id: NOTE_WINDOW, title: () => 'Save as a note', size: 'side', Component: NoteWindow },
 		{ id: REVIEW_WINDOW, title: () => 'Review', size: 'wide', Component: ReviewWindow },
 		{
 			id: SESSION_WINDOW,
@@ -132,6 +106,15 @@ export const practiceExtension: Extension = {
 			mayClose: freeMayClose,
 		},
 	],
+	answers: [
+		{
+			id: 'practice.note',
+			label: 'Save as a note on a skill',
+			icon: NotebookPen,
+			// On the skill in front, unless another is picked.
+			run: (text) => openWindow(NOTE_WINDOW, { text, nodeId: getOpenWindows().filter((w) => w.id === SKILL_WINDOW).at(-1)?.params.nodeId ?? '' }),
+		},
+	],
 	actions: [
 		{
 			id: 'practice.open-skill',
@@ -143,7 +126,7 @@ export const practiceExtension: Extension = {
 		},
 	],
 	commands,
-	operations: [openOperation],
+	operations: [...practiceOperations],
 	settings: { title: 'Trees and rules', Component: () => (
 		<Suspense fallback={<p className="lb-settings__hint">Loading…</p>}>
 			<Settings />

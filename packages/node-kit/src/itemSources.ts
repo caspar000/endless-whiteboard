@@ -115,6 +115,11 @@ export interface ItemSource {
 	 * still loading. An item missing from it then isn't gone, so a ranking goes on showing it.
 	 */
 	partial?(choiceId: string): boolean
+	/**
+	 * Whether a choice's entries are all different things, even two of one name: a game made for two
+	 * machines. A card that shows each thing once then takes them as they are, without comparing names.
+	 */
+	distinct?(choiceId: string): boolean
 	/** Why a choice has no entries now (still loading, no server), in place of the card's own words. */
 	emptyNote?(choiceId: string): { title: string; hint: string } | null
 	/**
@@ -224,6 +229,20 @@ export function sourceEntries(key: string): readonly SourceEntry[] {
 	} finally {
 		reading.pop()
 	}
+}
+
+/**
+ * An item typed on one line, `Title — Creator — Year`: an em dash, an en dash, a spaced hyphen, a tab
+ * or a `|` separate. `null` for a line with no title.
+ */
+export function parseTypedItem(line: string): Pick<SourceEntry, 'title' | 'creator' | 'year'> | null {
+	const text = line.trim()
+	if (!text) return null
+	const parts = text.split(/\s+[—–-]\s+|\s*[—–|\t]\s*/).map((p) => p.trim())
+	const [title = '', second = '', third = ''] = parts
+	if (!title) return null
+	if (parts.length === 2 && /^\d{4}$/.test(second)) return { title, creator: '', year: second }
+	return { title, creator: second, year: third }
 }
 
 /* ----------------------------------------------------------------- dragging an item between cards */

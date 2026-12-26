@@ -34,6 +34,9 @@ export function collectGarbage(vault: Vault, rooms: Rooms, assets: AssetFiles, n
 	// So are the pictures and the drawings on the notebook's paper.
 	for (const sheets of vault.settingInEveryVault('journalSheets')) for (const hash of sheetHashes(sheets)) referenced.add(hash)
 
+	// And the items of each list someone made.
+	for (const lists of vault.settingInEveryVault('lists')) for (const hash of listHashes(lists)) referenced.add(hash)
+
 	let deleted = 0
 	for (const { hash, writtenAt } of assets.list()) {
 		if (referenced.has(hash) || now - writtenAt < GRACE_MS) continue
@@ -73,6 +76,15 @@ export function sheetHashes(sheets: unknown): string[] {
 			...(sheet?.ink && typeof sheet.ink === 'object' ? Object.values(sheet.ink) : []),
 		])
 		.filter((hash): hash is string => typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash))
+}
+
+/** The files a vault's own lists keep their items in: each one's `from`, `file:<hash>` (`packages/lists/src/model.ts`). */
+export function listHashes(lists: unknown): string[] {
+	if (!lists || typeof lists !== 'object') return []
+	return Object.values(lists).flatMap((list: { from?: unknown } | null) => {
+		const hash = typeof list?.from === 'string' ? /^file:([0-9a-f]{64})$/.exec(list.from)?.[1] : undefined
+		return hash ? [hash] : []
+	})
 }
 
 /** Once at startup and then daily. `unref`, so a pending sweep never keeps the process alive. */

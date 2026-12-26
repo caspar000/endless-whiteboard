@@ -1,7 +1,7 @@
 /**
- * Large lists a backlog can hold whole: a hundred thousand things or more, too many to keep in the
- * vault, where every device would sync them all. The server keeps them (`apps/server/src/lists.ts`), and
- * a backlog keeps only which list it holds and how it is filtered.
+ * How a list's items are written down, whichever list it is: a large one the server keeps
+ * (`apps/server/src/lists.ts`), a hundred thousand things or more, or one someone made (`own.ts`). The
+ * vault keeps only which list it is and how it is filtered (`model.ts`).
  *
  * A list describes itself: what its items are called, the fields to filter by, its pictures. So the app
  * has no code about any one list, and adding another is a file on the server.
@@ -25,7 +25,7 @@ export interface ListKind {
 
 /** A list the server has to offer. `GET /api/lists` answers with these. */
 export interface ListInfo {
-	/** Lasting: backlogs store it, and an item's id starts with it. */
+	/** Lasting: lists in vaults name it. */
 	id: string
 	name: string
 	/** One line for a picker: what it is and where it comes from. */
@@ -52,7 +52,7 @@ export interface ListField {
 }
 
 /**
- * What a backlog shows of a list. Options are kept by name, which outlasts a list being renewed.
+ * What a list shows of its items. Options are kept by name, which outlasts a list being renewed.
  * An item has to pass every part of it.
  */
 export interface ListFilter {
@@ -86,7 +86,7 @@ export interface ListIndex {
 	/** The first field divides the list: there is a file for each of its options, and a draw is spread over them. */
 	fields: ListField[]
 	pictures: ListPictures
-	/** An item's page, with `{id}` where its id goes. */
+	/** An item's page, with `{id}` where its id goes, or '' when rows have their own. */
 	page: string
 	/** The filter it starts with. */
 	start: ListFilter
@@ -113,4 +113,6 @@ export type ListRow = [
 	pictures: string[],
 	/** One for each field: the option it is, or the ones, by their place in the field's options. */
 	values: Array<number | number[]>,
+	/** Its own page, when `ListIndex.page` can't say it. */
+	url?: string,
 ]

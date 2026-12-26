@@ -3,11 +3,11 @@ import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
-import { LISTS_API, MIN_VOTES, WHOLE, type ListIndex, type ListInfo, type ListRow, type ListState } from '@lifeboard/backlog/list-format'
+import { LISTS_API, MIN_VOTES, WHOLE, type ListIndex, type ListInfo, type ListRow, type ListState } from '@lifeboard/lists/format'
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify'
 
 /**
- * The large lists a backlog can hold (`@lifeboard/backlog/list-format`), kept here so that no browser
+ * The large lists the app offers (`@lifeboard/lists/format`), kept here so that no browser
  * has to fetch a whole database, and no vault has to hold one.
  *
  * Nothing here knows what a list is of. A `ListMaker` fetches one from wherever it comes from and hands

@@ -17,7 +17,7 @@ export function BacklogSettings() {
 					id: b.backlogId,
 					name: b.name,
 					items: entriesOfBacklog(b.backlogId).length,
-					collections: b.entries.filter((e) => e.kind !== 'item').length,
+					collections: b.entries.filter((e) => e.kind === 'collection').length,
 				}))
 				.sort((a, b) => a.name.localeCompare(b.name)),
 		[]

@@ -46,7 +46,7 @@ export function ListFilters({ index, filter, onChange }: { index: ListIndex; fil
 								{s}% or more
 							</option>
 						))}
-						{first && <option value="best">Best quarter of its {first.label.toLowerCase()}</option>}
+						{first?.options.some((o) => o.best) && <option value="best">Best quarter of its {first.label.toLowerCase()}</option>}
 						<option value="few">Hardly anyone has rated it</option>
 					</select>
 				</label>

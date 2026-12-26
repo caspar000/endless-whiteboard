@@ -45,7 +45,11 @@ export function Backlog({ go }: SectionProps) {
 				<p>
 					<strong>+</strong> adds an item you type, as <em>Title — creator</em>; it gets a cover drawn from
 					its title. Below it, <strong>Or a whole collection</strong> adds anything your other extensions
-					offer as one tile: a syllabus track, a feed, everything you liked.
+					offer as one tile: a syllabus track, a feed, everything you liked, or a{' '}
+					<Jump to="lists" go={go}>
+						list
+					</Jump>{' '}
+					of every game there is.
 				</p>
 				<p>
 					<strong>What it holds.</strong> At the top of <strong>+</strong>, choose <strong>Music</strong> or{' '}
@@ -61,10 +65,10 @@ export function Backlog({ go }: SectionProps) {
 					<Jump to="ranking-tiers" go={go}>
 						Ranking Tiers
 					</Jump>{' '}
-					card, a randomizer's last picks or another backlog. <strong>Drop a syllabus track's card on it</strong> and the whole track
-					goes in as one collection, a square stack the size of an album, while the track's card goes back
+					card, a randomizer's last picks or another backlog. <strong>Drop a syllabus track's card on it</strong>, or a List card, and the whole of it
+					goes in as one collection, a square stack the size of an album, while the card goes back
 					where it was. A collection lists what its source holds now, so what is added to the track later is
-					in the backlog too. Click it to see inside.
+					in the backlog too. Click it to see inside and search it.
 				</p>
 				<p>
 					<strong>Nothing goes in twice.</strong> An album is the same album however it is spelled: case,
@@ -76,36 +80,6 @@ export function Backlog({ go }: SectionProps) {
 				<p>
 					Hover a tile for <strong>×</strong> to take it out. Four rows show at first; <strong>Show all</strong>{' '}
 					shows the rest.
-				</p>
-			</Section>
-			<Section title="Large lists">
-				<p>
-					Under <strong>+</strong>, <strong>Or a large list</strong> adds one the Lifeboard server keeps.
-					There is one for now: every console, computer and arcade game LaunchBox knows, about 175,000 of
-					them. It goes in as one tile. Click the tile to search it, and use <strong>Filters</strong> to
-					narrow it.
-				</p>
-				<p>
-					<strong>Filters.</strong> Click a platform or a genre for only those, again to leave it out, and
-					once more to undo that. Set years and a rating too. <strong>Best quarter of its platform</strong>{' '}
-					compares a game with others on the same machine, which is kinder to old and odd ones than a fixed
-					score. <strong>Hardly anyone has rated it</strong> finds the unknown ones. Sports, board, casino,
-					quiz and education games and compilations start left out.
-				</p>
-				<p>
-					<strong>Drawing from it.</strong> Point a randomizer at the backlog. It picks a platform first and
-					then a game on it, so one with fifty games comes up as often as Windows with its thousands; untick
-					that at the bottom of the filters to draw every game alike. A game you stamp stays stamped, and one
-					you ranked stays in its tier, when the filters change. For two different filters, make two
-					backlogs.
-				</p>
-				<p>
-					The server fetches a list the first time a backlog holds it, which takes a minute or two, and again
-					each month. A device then downloads only the platforms a filter asks for, or about 12 MB for all of
-					them. Pictures come from LaunchBox as they are shown. The games themselves are not included.
-					Add-ons, ROM hacks, unreleased games and games with no picture are left out, and so are adult games
-					as far as their descriptions give them away: a few get through. A copy of Lifeboard without a
-					server has no large lists.
 				</p>
 			</Section>
 			<Section title="Using it">

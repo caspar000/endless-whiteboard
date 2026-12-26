@@ -2,9 +2,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { createBoard, gotoFresh, skipFirstRunDemo } from './helpers'
 
 /**
- * A backlog holding a large list, from + to a tier: a randomizer draws from the backlog, a changed
- * filter takes nothing back, and a last pick goes on to another backlog. The server's answers are given
- * here, so nothing is asked of anyone else.
+ * A list from its card to a tier: put in a backlog, which a randomizer draws from and a ranking ranks. A
+ * changed filter takes nothing back, and a last pick goes on to another backlog. The server's answers
+ * are given here, so nothing is asked of anyone else.
  */
 
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
@@ -39,28 +39,33 @@ const add = (page: Page, shape: { type: string; x: number; y: number; props?: ob
 		;(window as unknown as { editor: { createShapes(shapes: unknown[]): void } }).editor.createShapes([s])
 	}, shape)
 
-// Room for the three cards, and the one a pick is dragged to, clear of the dock.
-test.use({ viewport: { width: 1720, height: 1500 } })
+// Room for the four cards, and the one a pick is dragged to, clear of the dock.
+test.use({ viewport: { width: 1980, height: 1500 } })
 
-test('a backlog holds a large list, for a randomizer to draw from and a ranking to rank', async ({ page }) => {
+test('a list goes in a backlog, for a randomizer to draw from and a ranking to rank', async ({ page }) => {
 	await serveLists(page)
 	await gotoFresh(page)
 	await skipFirstRunDemo(page)
 	await createBoard(page)
-	await add(page, { type: 'node.backlog', x: 260, y: 40 })
-	const backlog = page.locator('.lb-backlog').first()
-	await backlog.getByRole('button', { name: 'Add to the backlog' }).click()
-	await backlog.getByLabel('Or a large list').selectOption('games')
-	const count = backlog.locator('.lb-backlog__count')
+	await add(page, { type: 'node.list', x: 100, y: 40 })
+	const list = page.locator('.lb-lists')
+	await list.getByRole('button', { name: /^Every game/ }).click()
 	// The list starts without sports.
+	await expect(list.locator('.lb-backlog__count')).toHaveText('3 games')
+
+	await add(page, { type: 'node.backlog', x: 600, y: 40 })
+	const backlog = page.getByLabel('Backlog', { exact: true }).first()
+	await backlog.getByRole('button', { name: 'Add to the backlog' }).click()
+	await backlog.getByLabel('Or a whole collection').selectOption({ label: 'Every game' })
+	const count = backlog.locator('.lb-backlog__count')
 	await expect(count).toHaveText('3')
 
 	// Narrowed to one game, before anything draws from it.
-	await backlog.getByRole('button', { name: 'Filters' }).click()
-	await backlog.getByLabel('To year').fill('1985')
+	await list.getByRole('button', { name: 'Filters' }).click()
+	await list.getByLabel('To year').fill('1985')
 	await expect(count).toHaveText('1')
 
-	await add(page, { type: 'node.randomizer', x: 680, y: 40 })
+	await add(page, { type: 'node.randomizer', x: 1020, y: 40 })
 	await page.locator('.lb-rand__source').click()
 	await page.getByLabel('Shuffle from').selectOption({ label: 'Backlog' })
 	await page.getByRole('button', { name: 'Done' }).click()
@@ -69,7 +74,7 @@ test('a backlog holds a large list, for a randomizer to draw from and a ranking 
 	await page.getByRole('button', { name: 'Stamp this game' }).click()
 	await page.getByRole('menuitem', { name: /^Liked/ }).click()
 
-	await add(page, { type: 'node.ranking', x: 680, y: 740 })
+	await add(page, { type: 'node.ranking', x: 1020, y: 740 })
 	await page.locator('.lb-rank__source').click()
 	await page.getByLabel('Rank from').selectOption({ label: 'Backlog' })
 	await page.getByRole('button', { name: 'Done' }).click()
@@ -79,11 +84,11 @@ test('a backlog holds a large list, for a randomizer to draw from and a ranking 
 	await expect(page.getByText('Mine Storm moved to Heavy rotation.')).toBeAttached()
 
 	// Only Playstation games now: the one ranked stays in its tier, and once back, is still out of the shuffle.
-	await backlog.getByLabel('To year').fill('')
-	await backlog.getByRole('button', { name: 'Sony Playstation' }).click()
+	await list.getByLabel('To year').fill('')
+	await list.getByRole('button', { name: 'Sony Playstation' }).click()
 	await expect(page.locator('.lb-rand__count')).toHaveText('2 games')
 	await expect(mine).toBeVisible()
-	await backlog.getByRole('button', { name: 'Clear' }).first().click()
+	await list.getByRole('button', { name: 'Clear' }).first().click()
 	await expect(page.locator('.lb-rand__count')).toContainText('2 of 3')
 
 	// A game drawn earlier, dragged to a backlog of what to play next.
@@ -92,9 +97,47 @@ test('a backlog holds a large list, for a randomizer to draw from and a ranking 
 	await expect(page.locator('.lb-rand--busy')).toHaveCount(0, { timeout: 20_000 })
 	await page.locator('.lb-rand__shuffle').click()
 	await expect(picks).not.toHaveCount(0, { timeout: 20_000 })
-	await add(page, { type: 'node.backlog', x: 1120, y: 40 })
-	const next = page.locator('.lb-backlog:not(:has(.lb-backlog__stack))')
+	await add(page, { type: 'node.backlog', x: 1460, y: 40 })
+	const next = page.locator('.lb-backlog:not(.lb-lists, :has(.lb-backlog__stack))')
 	await picks.first().dragTo(next)
 	await expect(next.locator('.lb-backlog__count')).toHaveText('1')
 	await expect(next.locator('.lb-backlog__via')).toHaveText('from Backlogs')
+})
+
+test('a CSV dropped on a board is a list, kept through a reload, and its card dropped on a backlog adds it', async ({ page }) => {
+	await gotoFresh(page)
+	await skipFirstRunDemo(page)
+	await createBoard(page)
+	const csv = 'Title,Director,Year,Country\n"Paris, Texas",Wim Wenders,1984,Germany\nMirror,Andrei Tarkovsky,1975,USSR\nStalker,Andrei Tarkovsky,1979,USSR\nAlice in the Cities,Wim Wenders,1974,Germany\n'
+	await page.evaluate(async (text) => {
+		const { editor } = window as unknown as { editor: { putExternalContent(content: unknown): Promise<void> } }
+		await editor.putExternalContent({ type: 'files', files: [new File([text], 'To see.csv', { type: 'text/csv' })], point: { x: 760, y: 40 } })
+	}, csv)
+	const list = page.locator('.lb-lists')
+	const count = list.locator('.lb-backlog__count')
+	await expect(count).toHaveText('4 films')
+	await list.getByRole('button', { name: 'Filters' }).click()
+	await list.getByRole('button', { name: 'USSR' }).click()
+	await expect(count).toHaveText('2 films')
+	await list.getByLabel('Keep this as a list of its own').fill('Soviet films')
+	await list.getByRole('button', { name: 'Save' }).click()
+	await expect(list.getByRole('button', { name: 'Soviet films' })).toBeVisible()
+
+	await page.waitForTimeout(1500)
+	await page.reload()
+	await expect(count).toHaveText('2 films')
+
+	await add(page, { type: 'node.backlog', x: 100, y: 40 })
+	const backlog = page.getByLabel('Backlog', { exact: true })
+	const box = (await list.boundingBox())!
+	const to = (await backlog.boundingBox())!
+	await page.mouse.move(box.x + 6, box.y + 6)
+	await page.mouse.down()
+	await page.mouse.move(to.x + 120, to.y + 120, { steps: 12 })
+	await expect(backlog.getByText('Drop to add to Backlog')).toBeVisible()
+	await page.mouse.up()
+	await expect(backlog.getByText('Soviet films')).toBeVisible()
+	await expect(backlog.locator('.lb-backlog__count')).toHaveText('2')
+	// The card goes back where it was.
+	expect((await list.boundingBox())!.x).toBeCloseTo(box.x, 0)
 })

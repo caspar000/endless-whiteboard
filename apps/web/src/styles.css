@@ -15945,7 +15945,124 @@ button.lb-backlog__panel-foot:hover {
 	font: 12px var(--lb-font);
 }
 
-/* What a large list is narrowed to (packages/backlog's ListFilters), in its open panel. */
+/* A list's card (packages/lists): the backlog's look, with what it is chosen and made from. */
+.lb-backlog.lb-lists {
+	cursor: default;
+}
+.lb-lists__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+}
+.lb-lists--tall {
+	--lb-rank-aspect: 2 / 3;
+}
+.lb-lists__work {
+	position: relative;
+	cursor: grab;
+}
+.lb-lists__work:hover .lb-backlog__remove {
+	opacity: 1;
+}
+.lb-lists__choose,
+.lb-lists__choose section {
+	display: grid;
+	gap: 8px;
+}
+.lb-lists__choose {
+	gap: 16px;
+}
+.lb-lists h4 {
+	margin: 0;
+	font-size: 12px;
+	font-weight: 600;
+}
+.lb-lists__offer {
+	display: grid;
+	gap: 2px;
+	padding: 10px 12px;
+	border: 1px solid var(--lb-border);
+	border-radius: 10px;
+	background: var(--lb-bg-raised);
+	font-size: 12px;
+	line-height: 1.4;
+	text-align: left;
+	cursor: pointer;
+}
+.lb-lists__offer:hover {
+	border-color: var(--lb-border-strong);
+}
+.lb-lists__offer span {
+	color: var(--lb-text-dim);
+}
+.lb-lists__pair {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+.lb-lists label:not(.lb-list-filter label, .lb-lists__file, h4 label) {
+	display: grid;
+	gap: 4px;
+	color: var(--lb-text-dim);
+	font-size: 11px;
+}
+.lb-lists input[type='text'],
+.lb-lists__text {
+	box-sizing: border-box;
+	width: 100%;
+	height: 32px;
+	padding: 0 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 8px;
+	background: var(--lb-bg-raised);
+	color: var(--lb-text);
+	font: 12px var(--lb-font);
+}
+.lb-lists .lb-lists__text {
+	height: auto;
+	padding: 8px;
+	line-height: 1.5;
+	resize: vertical;
+	pointer-events: auto;
+}
+.lb-lists__row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.lb-lists__file {
+	pointer-events: auto;
+	color: var(--lb-text-dim);
+	text-decoration: underline;
+	cursor: pointer;
+}
+/* Hidden from sight, not from the keyboard. */
+.lb-lists__file input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+.lb-lists__file:focus-within {
+	outline: 2px solid var(--lb-accent);
+	outline-offset: 2px;
+}
+.lb-lists__save {
+	display: flex;
+	align-items: flex-end;
+	gap: 8px;
+	padding-top: 10px;
+	border-top: 1px solid var(--lb-border);
+}
+.lb-lists__save label {
+	flex: 1;
+}
+.lb-lists__row .lb-backlog__btn,
+.lb-lists__save .lb-backlog__btn {
+	height: 32px;
+}
+
+/* What a list is narrowed to (its ListFilters), in the panel it opens in. */
 .lb-list-filter {
 	display: grid;
 	gap: 12px;

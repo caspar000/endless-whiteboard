@@ -148,6 +148,7 @@ export {
 	isSourceShapeType,
 	offeredItemSources,
 	parseSourceKey,
+	parseTypedItem,
 	registerItemSource,
 	resolveItemSource,
 	setDraggedItem,

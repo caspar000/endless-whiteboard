@@ -6,23 +6,21 @@ import {
 	getDraggedItem,
 	hasDraggedItem,
 	matchesSearch,
+	parseTypedItem,
 	resolveItemSource,
 	setDraggedItem,
+	sourceEntries,
 	type NodeComponentProps,
 	type SourceKind,
 } from '@lifeboard/node-kit'
-import { ArrowDown, ChevronRight, Pencil, Plus, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowDown, ChevronRight, Pencil, Plus, X } from 'lucide-react'
 import { memo, useEffect, useMemo, useRef, useState, type DragEvent, type SyntheticEvent } from 'react'
 import { Art } from './Art'
-import { ListFilters } from './lists/ListFilters'
-import { describe } from './lists/filter'
-import type { ListFilter, ListInfo } from './lists/format'
-import { filterOf, indexOf, noteOf, offeredLists } from './lists/library'
 import type { Found } from './lookup'
 import { MediaSearch } from './MediaSearch'
-import { addCollection, addItem, addList, addTyped, collectionKey, filterList, parseTyped, removeEntry, renameBacklog, setMedia, whereIs, type BacklogCollection, type BacklogEntry, type BacklogItem, type BacklogList, type BacklogMedia } from './model'
+import { addCollection, addItem, addTyped, collectionKey, removeEntry, renameBacklog, setMedia, whereIs, type BacklogCollection, type BacklogEntry, type BacklogItem, type BacklogMedia } from './model'
 import type { BacklogProps } from './props'
-import { BACKLOG_SOURCE_ID, entriesOfBacklog, entriesOfHolding, watchBacklog } from './source'
+import { BACKLOG_SOURCE_ID, entriesOfBacklog, noteOf, watchBacklog } from './source'
 import { backlogOrNew, shapeDropHint, updateBacklog } from './store'
 
 /** Clicks on the card's controls are the card's, not the canvas's: no select, no drag. */
@@ -86,50 +84,36 @@ function ItemTile({ item, shape, onRemove }: { item: BacklogItem; shape: SourceK
 	)
 }
 
-/** A collection or a list, as its tile and its open panel say it. Read reactively. */
-function infoOf(holding: BacklogCollection | BacklogList) {
-	const entries = entriesOfHolding(holding)
-	if (holding.kind === 'list') {
-		const index = indexOf(holding.id)
-		return {
-			name: holding.name,
-			kind: holding.of,
-			// A list with nothing in it says why: it is being fetched, or its filters leave nothing.
-			empty: noteOf(holding).title,
-			under: (index && describe(filterOf(holding), index)) || 'the whole list',
-			entries,
-		}
-	}
-	const { name, kind, type } = resolveItemSource(collectionKey(holding))
-	return { name, kind, empty: type === 'source' ? 'Empty' : 'Gone', under: viaText(holding.via), entries }
-}
-
-const nameOf = (entry: BacklogEntry): string => (entry.kind === 'item' ? entry.title : entry.kind === 'list' ? entry.name : resolveItemSource(collectionKey(entry)).name)
-
 /**
  * A whole source, kept as one square tile the size of an album's (the acceptance's "like in 2A"): its
- * first covers fanned in a stack, its name and how many it holds. Click to open it out below. A large
- * list is one too, with its filter in place of where it came from.
+ * first covers fanned in a stack, its name and how many it holds. Click to open it out below.
  */
-function HoldingTile({ holding, open, onToggle, onRemove }: { holding: BacklogCollection | BacklogList; open: boolean; onToggle: () => void; onRemove: () => void }) {
-	const info = useValue('lifeboard:backlog-holding', () => infoOf(holding), [holding])
-	const count = `${info.entries.length.toLocaleString('en')} ${info.entries.length === 1 ? info.kind.one : info.kind.noun}`
+function CollectionTile({ collection, open, onToggle, onRemove }: { collection: BacklogCollection; open: boolean; onToggle: () => void; onRemove: () => void }) {
+	const info = useValue(
+		'lifeboard:backlog-collection',
+		() => {
+			const resolved = resolveItemSource(collectionKey(collection))
+			const entries = sourceEntries(collectionKey(collection))
+			return { name: resolved.name, kind: resolved.kind, empty: resolved.type !== 'source' ? 'Gone' : (noteOf([collectionKey(collection)])?.title ?? 'Empty'), count: entries.length, first: entries.slice(0, 3) }
+		},
+		[collection.id, collection.key]
+	)
 	return (
 		<div className="lb-backlog__tile lb-backlog__tile--stack" role="listitem">
 			<button
 				type="button"
 				className="lb-backlog__thumb lb-backlog__stack"
 				aria-expanded={open}
-				aria-label={`${info.name}, a collection of ${count}. ${open ? 'Close' : 'Open'}`}
+				aria-label={`${info.name}, a collection of ${info.count.toLocaleString('en')} ${info.kind.noun}. ${open ? 'Close' : 'Open'}`}
 				onPointerDown={swallow}
 				onClick={onToggle}
 			>
-				{info.entries.slice(0, 3).map((entry, i) => (
+				{info.first.map((entry, i) => (
 					<span key={entry.id} className={`lb-backlog__fan lb-backlog__fan--${i}`} aria-hidden="true">
 						<Art item={entry} />
 					</span>
 				))}
-				{info.entries.length === 0 && <span className="lb-backlog__stack-empty">{info.empty}</span>}
+				{info.first.length === 0 && <span className="lb-backlog__stack-empty">{info.empty}</span>}
 			</button>
 			<button type="button" className="lb-backlog__remove" aria-label={`Remove ${info.name}`} title="Remove" onPointerDown={swallow} onClick={onRemove}>
 				<X size={12} aria-hidden />
@@ -139,53 +123,40 @@ function HoldingTile({ holding, open, onToggle, onRemove }: { holding: BacklogCo
 					<span>{info.name}</span>
 					<ChevronRight size={14} aria-hidden className={open ? 'lb-backlog__chev lb-backlog__chev--open' : 'lb-backlog__chev'} />
 				</span>
-				<span className="lb-backlog__creator">{count}</span>
-				<span className="lb-backlog__via" title={info.under}>
-					{info.under}
+				<span className="lb-backlog__creator">
+					{info.count.toLocaleString('en')} {info.count === 1 ? info.kind.one : info.kind.noun}
 				</span>
+				<span className="lb-backlog__via">{viaText(collection.via)}</span>
 			</span>
 		</div>
 	)
 }
 
-/** A collection or a list opened out: its items a dozen at a time, a search through them, and a list's filters. */
-function HoldingPanel({ holding, editor, id, onFilter }: { holding: BacklogCollection | BacklogList; editor: Editor; id: string; onFilter: (filter: ListFilter) => void }) {
-	const info = useValue('lifeboard:backlog-panel', () => infoOf(holding), [holding])
-	const list = useValue('lifeboard:backlog-panel-list', () => (holding.kind === 'list' ? { index: indexOf(holding.id), filter: filterOf(holding), note: noteOf(holding) } : null), [holding])
+/** A collection opened out: its items a dozen at a time, and a search through them. */
+function CollectionPanel({ collection, editor, id }: { collection: BacklogCollection; editor: Editor; id: string }) {
+	const key = collectionKey(collection)
+	const { name, entries, note } = useValue('lifeboard:backlog-panel', () => ({ name: resolveItemSource(key).name, entries: sourceEntries(key), note: noteOf([key]) }), [key])
 	const [query, setQuery] = useState('')
 	const [shown, setShown] = useState(PANEL_SHOWN)
-	const [filtering, setFiltering] = useState(false)
 	const [typing, setTyping] = useState(false)
 	useOpenMenu(editor, id, typing)
-	const found = useMemo(() => (query.trim() ? info.entries.filter((entry) => matchesSearch(entry, query)) : info.entries), [info.entries, query])
+	const found = useMemo(() => (query.trim() ? entries.filter((entry) => matchesSearch(entry, query)) : entries), [entries, query])
 	return (
-		<div
-			className="lb-backlog__panel"
-			role="region"
-			aria-label={`${info.name}: what it holds`}
-			onPointerDown={swallow}
-			// Typing here is not the board's: its keys stay out of it.
-			onKeyDown={swallow}
-			onFocus={(e) => setTyping(e.target instanceof HTMLInputElement)}
-			onBlur={() => setTyping(false)}
-		>
+		// Typing here is not the board's: its keys stay out of it.
+		<div className="lb-backlog__panel" role="region" aria-label={`${name}: what it holds`} onPointerDown={swallow} onKeyDown={swallow}>
 			<div className="lb-backlog__panel-head">
-				<span>{info.name}</span>
+				<span>{name}</span>
 				<span>{found.length.toLocaleString('en')}</span>
-				{list?.index && (
-					<button type="button" className="lb-backlog__btn" aria-expanded={filtering} onClick={() => setFiltering(!filtering)}>
-						<SlidersHorizontal size={12} aria-hidden /> Filters
-					</button>
-				)}
 			</div>
-			{list?.index && filtering && <ListFilters index={list.index} filter={list.filter} onChange={onFilter} />}
-			{(info.entries.length > PANEL_SHOWN || query) && (
+			{(entries.length > PANEL_SHOWN || query) && (
 				<input
 					type="search"
 					className="lb-backlog__search"
-					aria-label={`Search ${info.name}`}
+					aria-label={`Search ${name}`}
 					placeholder="Search"
 					value={query}
+					onFocus={() => setTyping(true)}
+					onBlur={() => setTyping(false)}
 					onChange={(e) => {
 						setQuery(e.target.value)
 						setShown(PANEL_SHOWN)
@@ -200,49 +171,13 @@ function HoldingPanel({ holding, editor, id, onFilter }: { holding: BacklogColle
 					</span>
 				))}
 			</div>
-			{found.length === 0 && <span className="lb-backlog__panel-foot">{query && info.entries.length ? 'Nothing matches' : list ? `${list.note.title}. ${list.note.hint}` : info.empty}</span>}
+			{found.length === 0 && <span className="lb-backlog__panel-foot">{entries.length ? 'Nothing matches' : note ? `${note.title}. ${note.hint}` : 'Empty'}</span>}
 			{found.length > shown && (
 				<button type="button" className="lb-backlog__panel-foot" onClick={() => setShown(shown + PANEL_SHOWN)}>
-					+{(found.length - shown).toLocaleString('en')} more · {info.under}
+					+{(found.length - shown).toLocaleString('en')} more · {viaText(collection.via)}
 				</button>
 			)}
 		</div>
-	)
-}
-
-/** The large lists the server has, to add whole. Nothing at all without a server that has some. */
-function ListSelect({ id, onChoose }: { id: string; onChoose: (list: ListInfo) => void }) {
-	const [offered, setOffered] = useState<readonly ListInfo[]>([])
-	useEffect(() => {
-		let gone = false
-		void offeredLists().then((lists) => !gone && setOffered(lists))
-		return () => {
-			gone = true
-		}
-	}, [])
-	if (!offered.length) return null
-	return (
-		<>
-			<label htmlFor={id}>Or a large list</label>
-			<select
-				id={id}
-				className="lb-source-select"
-				value=""
-				onChange={(e) => {
-					const list = offered.find((l) => l.id === e.target.value)
-					if (list) onChoose(list)
-				}}
-			>
-				<option value="" disabled>
-					Thousands of things at once, to filter…
-				</option>
-				{offered.map((list) => (
-					<option key={list.id} value={list.id}>
-						{list.name}: {list.about}
-					</option>
-				))}
-			</select>
-		</>
 	)
 }
 
@@ -295,15 +230,15 @@ function BacklogCardImpl({ shape, editor }: NodeComponentProps<BacklogProps>) {
 	 * left there: adding it again would show it twice. As an item, adding it moves it to the top.
 	 */
 	const already = (thing: { title: string; creator: string }): { said: string; add: boolean } | null => {
-		const at = whereIs(backlog, entriesOfHolding, thing)
+		const at = whereIs(backlog, sourceEntries, thing)
 		if (!at) return null
 		const what = `${thing.title}${thing.creator ? ` by ${thing.creator}` : ''}`
 		if (at.kind === 'item') return { said: `${what} was already in ${backlog.name}: moved to the top.`, add: true }
-		return { said: `${what} is already in ${backlog.name}, in ${nameOf(at)}.`, add: false }
+		return { said: `${what} is already in ${backlog.name}, in ${resolveItemSource(collectionKey(at)).name}.`, add: false }
 	}
 
 	const addLine = (line: string) => {
-		const parsed = parseTyped(line)
+		const parsed = parseTypedItem(line)
 		const had = parsed && already(parsed)
 		if (had) {
 			if (had.add) change((b) => addTyped(b, line), had.said)
@@ -363,22 +298,21 @@ function BacklogCardImpl({ shape, editor }: NodeComponentProps<BacklogProps>) {
 	const crowded = !showAll && backlog.entries.length > SHOWN
 	const shown = crowded ? backlog.entries.slice(0, SHOWN - 1) : backlog.entries
 	const more = backlog.entries.length - shown.length
-	const open = backlog.entries.find((e): e is BacklogCollection | BacklogList => e.kind !== 'item' && e.id === openId) ?? null
+	const open = backlog.entries.find((e): e is BacklogCollection => e.kind === 'collection' && e.id === openId) ?? null
 	// The open collection's panel goes in after the row its tile is in.
 	const openAt = open ? shown.indexOf(open) : -1
 	const panelAfter = openAt < 0 ? -1 : Math.min(shown.length - 1, openAt - (openAt % 3) + 2)
 
 	const tile = (entry: BacklogEntry, i: number) => {
-		const remove = () => change((b) => removeEntry(b, entry.id), `${nameOf(entry)} removed from ${backlog.name}.`)
+		const remove = () =>
+			change((b) => removeEntry(b, entry.id), `${entry.kind === 'item' ? entry.title : resolveItemSource(collectionKey(entry)).name} removed from ${backlog.name}.`)
 		const cell =
 			entry.kind === 'item' ? (
 				<ItemTile key={entry.id} item={entry} shape={backlog.media === 'film' ? 'poster' : 'square'} onRemove={remove} />
 			) : (
-				<HoldingTile key={entry.id} holding={entry} open={openId === entry.id} onToggle={() => setOpenId(openId === entry.id ? null : entry.id)} onRemove={remove} />
+				<CollectionTile key={entry.id} collection={entry} open={openId === entry.id} onToggle={() => setOpenId(openId === entry.id ? null : entry.id)} onRemove={remove} />
 			)
-		if (i !== panelAfter || !open) return [cell]
-		const filter = (next: ListFilter) => updateBacklog(backlogId, (b) => filterList(b, open.id, next), boardId)
-		return [cell, <HoldingPanel key={`panel-${open.id}`} holding={open} editor={editor} id={`backlog-panel-${shape.id}`} onFilter={filter} />]
+		return i === panelAfter && open ? [cell, <CollectionPanel key={`panel-${open.id}`} collection={open} editor={editor} id={`backlog-panel-${shape.id}`} />] : [cell]
 	}
 
 	return (
@@ -496,18 +430,10 @@ function BacklogCardImpl({ shape, editor }: NodeComponentProps<BacklogProps>) {
 						value=""
 						exclude={[BACKLOG_SOURCE_ID]}
 						boardId={boardId}
-						placeholder="A syllabus track, a feed, everything you liked…"
+						placeholder="A list, a syllabus track, a feed…"
 						onChange={(key) => {
 							const resolved = resolveItemSource(key)
 							change((b) => addCollection(b, key, resolved.source?.label ?? ''), `${resolved.name} added to ${backlog.name}.`)
-						}}
-					/>
-					<ListSelect
-						id={`${shape.id}-list`}
-						onChoose={(list) => {
-							change((b) => addList(b, list), `${list.name} added to ${backlog.name}.`)
-							setAdding(false)
-							setOpenId(list.id)
 						}}
 					/>
 				</div>

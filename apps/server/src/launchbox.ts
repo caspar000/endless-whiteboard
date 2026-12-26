@@ -5,7 +5,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream } from 'node:stream/web'
 import { createInflateRaw } from 'node:zlib'
-import type { ListRow } from '@lifeboard/backlog/list-format'
+import type { ListRow } from '@lifeboard/lists/format'
 import type { ListMaker, MadeList } from './lists.ts'
 
 /**

@@ -118,14 +118,14 @@ export function Randomizer({ go }: SectionProps) {
 					2:3 for posters and others, the flap still splitting it in two equal halves.
 				</p>
 				<p>
-					An album nobody stamped that you rank on a{' '}
+					A tier on a{' '}
 					<Jump to="ranking-tiers" go={go}>
 						Ranking Tiers
 					</Jump>{' '}
-					card is Liked on every randomizer on that board: out of the shuffle, with the stamp on its cover,
-					marked as the ranking's in the stamp history. It is the ranking's stamp, so the card's Undo leaves
-					it. One you had already stamped keeps that stamp. A card drawing from a ranking itself still draws
-					its ranked albums.
+					card can be set to stamp what you put in it, and that stamp counts on every randomizer on that
+					board: an album stamped Liked by a tier is out of the shuffle, with the stamp on its cover, marked
+					as the ranking's in the stamp history. It is the ranking's stamp, so take it back there. A card
+					drawing from a ranking itself still draws its ranked albums.
 				</p>
 				<p>
 					The speaker button mutes the sound, and the card remembers. With reduced motion switched on in

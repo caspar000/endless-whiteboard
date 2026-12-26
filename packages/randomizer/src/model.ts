@@ -52,6 +52,8 @@ export interface Stamp {
 	 * the card (`storeItem` leaves it out, `withRankings` puts it in).
 	 */
 	ranked?: boolean
+	/** When a ranking gave it, in ms, to order it among the card's own of the same day. Never stored on the card. */
+	at?: number
 }
 
 export interface RandomItem {
@@ -421,16 +423,21 @@ export function storeItem(stored: readonly RandomItem[], item: RandomItem, chang
 }
 
 /**
- * The card's items with the stamps rankings gave them (DARK-13) among their own, by day, a ranking's
- * after the card's on the same day. A ranked album is Liked on every card: out of the shuffle, with the
- * stamp on its cover.
+ * The card's items with the stamps rankings gave them (DARK-13) among their own, in the order they were
+ * given. Two of one day go by `ownAt`, when the card's latest stamp was given, or else the ranking's is
+ * the later. An album a tier stamped Liked is Liked on every card: out of the shuffle, with the stamp on
+ * its cover.
  */
-export function withRankings(items: readonly RandomItem[], rankedOf: (item: RandomItem) => readonly Stamp[]): RandomItem[] {
+export function withRankings(items: readonly RandomItem[], rankedOf: (item: RandomItem) => readonly Stamp[], ownAt: (item: RandomItem) => number = () => 0): RandomItem[] {
 	return items.map((item) => {
 		const ranked = rankedOf(item)
 		if (!ranked.length) return item
-		const stamps = [...item.stamps.map((s, i) => ({ s, i })), ...ranked.map((s, i) => ({ s: { ...s, ranked: true }, i: item.stamps.length + i }))]
-			.sort((a, b) => a.s.date.localeCompare(b.s.date) || a.i - b.i)
+		const last = item.stamps.length - 1
+		const stamps = [
+			...item.stamps.map((s, i) => ({ s, i, at: i === last ? ownAt(item) : 0 })),
+			...ranked.map((s, i) => ({ s: { ...s, ranked: true }, i: last + 1 + i, at: s.at ?? 0 })),
+		]
+			.sort((a, b) => a.s.date.localeCompare(b.s.date) || a.at - b.at || a.i - b.i)
 			.map(({ s }) => s)
 		return { ...item, stamps }
 	})

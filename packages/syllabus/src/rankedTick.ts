@@ -45,6 +45,8 @@ export const rankedTickReaction: ItemReaction = {
 	extensionId: 'lifeboard.syllabus',
 	ranked: ({ entry, from }) => {
 		const all = getItems()
-		for (const itemId of worksFor(entry, from, all)) if (!all[itemId]!.done) tick(itemId, true)
+		const ticked = worksFor(entry, from, all).filter((itemId) => !all[itemId]!.done)
+		for (const itemId of ticked) tick(itemId, true)
+		return () => ticked.forEach((itemId) => tick(itemId, false))
 	},
 }

@@ -35,6 +35,9 @@ const ALBUMS = 'shelf:albums'
 let albums: SourceEntry[] = []
 const album = (i: number): SourceEntry => ({ id: `a${i}`, title: `Album ${i}`, creator: `Band ${i}`, year: '', cover: '', url: '' })
 
+/** What the card put on the board's undo stack, oldest first. */
+let steps: Array<{ undo: () => void; redo: () => void }> = []
+
 /** A ranking card on a board: the editor opens its picker, as the real one does. */
 function Board({ rankingId }: { rankingId: string }) {
 	const [editing, setEditing] = useState(false)
@@ -49,6 +52,7 @@ function Board({ rankingId }: { rankingId: string }) {
 			getViewportScreenBounds: () => ({ x: 0, y: 0, w: 1440, h: 900 }),
 			pageToScreen: (p: { x: number; y: number }) => p,
 			getContainer: () => document.body,
+			recordOutside: (step: { undo: () => void; redo: () => void }) => void steps.push(step),
 		}),
 		[]
 	)
@@ -96,7 +100,8 @@ beforeEach(() => {
 		kind: () => ({ noun: 'albums', one: 'album', creator: 'Artist', tag: '', shape: 'square' }),
 	})
 	rankings.replace({})
-	setPrefs({ percent: false })
+	steps = []
+	setPrefs({ percent: false, open: [] })
 })
 
 afterEach(() => {
@@ -159,16 +164,17 @@ describe('a ranking card', () => {
 		expect(offered.some((key) => key.startsWith('ranking:'))).toBe(false)
 	})
 
-	it('starts with everything unranked in the rail, and the four listening tiers', () => {
+	it('starts with everything in the Unranked block, closed, and the four listening tiers', () => {
 		rankAlbums()
 		expect(within(card()).getByText('5 albums')).toBeTruthy()
 		expect(within(card()).getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual([
+			'Unranked, 5',
 			'Heavy rotation tier',
 			'Often tier',
 			'Now and then tier',
 			'Rarely tier',
 		])
-		fireEvent.click(within(card()).getByRole('button', { name: /^Unranked, 5/ }))
+		fireEvent.click(within(card()).getByRole('button', { name: 'Unranked 5' }))
 		expect(within(screen.getByRole('list', { name: 'Unranked' })).getAllByRole('listitem')).toHaveLength(5)
 	})
 
@@ -176,11 +182,11 @@ describe('a ranking card', () => {
 		rankAlbums()
 		fireEvent.click(within(card()).getByRole('button', { name: /^Unranked/ }))
 		const first = within(screen.getByRole('list', { name: 'Unranked' })).getAllByRole('listitem')[0]!
-		fireEvent.keyDown(first, { key: 'ArrowUp' })
-		expect(coversIn('Rarely')).toEqual(['a1'])
-		fireEvent.keyDown(within(band('Rarely')).getAllByRole('listitem')[0]!, { key: 'ArrowUp' })
-		expect(coversIn('Now and then')).toEqual(['a1'])
-		expect(coversIn('Rarely')).toEqual([])
+		fireEvent.keyDown(first, { key: 'ArrowDown' })
+		expect(coversIn('Heavy rotation')).toEqual(['a1'])
+		fireEvent.keyDown(within(band('Heavy rotation')).getAllByRole('listitem')[0]!, { key: 'ArrowDown' })
+		expect(coversIn('Often')).toEqual(['a1'])
+		expect(coversIn('Heavy rotation')).toEqual([])
 	})
 
 	it('moves a cover between tiers by dragging it, and carries it as an item other cards take', () => {
@@ -202,7 +208,7 @@ describe('a ranking card', () => {
 		expect(within(card()).queryByText(/more$/)).toBeNull()
 	})
 
-	it('adds, renames, moves and removes tiers, and a removed tier’s covers go back to the rail', () => {
+	it('adds, renames, moves and removes tiers, and a removed tier’s covers go back to Unranked', () => {
 		rankAlbums()
 		fireEvent.click(within(card()).getByRole('button', { name: 'Add a tier' }))
 		expect(band('New tier')).toBeTruthy()
@@ -216,6 +222,7 @@ describe('a ranking card', () => {
 		fireEvent.click(within(band('Once a year')).getByRole('button', { name: 'Once a year options' }))
 		fireEvent.click(screen.getByRole('menuitem', { name: /Move up/ }))
 		expect(within(card()).getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual([
+			'Unranked, 5',
 			'Heavy rotation tier',
 			'Often tier',
 			'Now and then tier',
@@ -227,7 +234,7 @@ describe('a ranking card', () => {
 		fireEvent.click(within(band('Heavy rotation')).getByRole('button', { name: 'Heavy rotation options' }))
 		fireEvent.click(screen.getByRole('menuitem', { name: /Remove tier/ }))
 		expect(within(card()).queryByRole('region', { name: 'Heavy rotation tier' })).toBeNull()
-		expect(within(card()).getByRole('button', { name: /^Unranked, 5/ })).toBeTruthy()
+		expect(within(card()).getByRole('button', { name: 'Unranked 5' })).toBeTruthy()
 	})
 
 	it('shows weights and odds only with weighted shuffle on, and only then is offered to randomizers', () => {
@@ -271,18 +278,18 @@ describe('a ranking card', () => {
 		expect(coversIn('Heavy rotation')).toEqual(['a1'])
 	})
 
-	it('searches the unranked rail by title or artist', () => {
+	it('searches the unranked by title or artist', () => {
 		rankAlbums()
 		fireEvent.click(within(card()).getByRole('button', { name: /^Unranked/ }))
 		const search = within(card()).getByRole('searchbox', { name: 'Search unranked' })
 		fireEvent.change(search, { target: { value: 'band 3' } })
-		const rail = () => within(screen.getByRole('list', { name: 'Unranked' }))
-		expect(rail().getAllByRole('listitem').map((el) => el.getAttribute('data-item-id'))).toEqual(['a3'])
+		const listed = () => within(screen.getByRole('list', { name: 'Unranked' }))
+		expect(listed().getAllByRole('listitem').map((el) => el.getAttribute('data-item-id'))).toEqual(['a3'])
 		fireEvent.change(search, { target: { value: 'nothing like it' } })
-		expect(rail().queryAllByRole('listitem')).toHaveLength(0)
-		expect(rail().getByText('Nothing matches')).toBeTruthy()
+		expect(listed().queryAllByRole('listitem')).toHaveLength(0)
+		expect(listed().getByText('Nothing matches')).toBeTruthy()
 		fireEvent.keyDown(search, { key: 'Escape' })
-		expect(rail().getAllByRole('listitem')).toHaveLength(5)
+		expect(listed().getAllByRole('listitem')).toHaveLength(5)
 	})
 
 	it('tells the other extensions when a cover is ranked out of Unranked, and only then', () => {
@@ -297,7 +304,7 @@ describe('a ranking card', () => {
 		fireEvent.drop(band('Often'), { dataTransfer: drag })
 		expect(heard).toEqual([{ entry: albums[3], from: ALBUMS, rankingId: 'r1', boardId: 'board-1', editor: expect.anything(), shapeId: 'shape:rank' }])
 
-		// Between tiers, or back to the rail, it is already ranked.
+		// Between tiers, or back to Unranked, it is already ranked.
 		fireEvent.keyDown(within(band('Often')).getAllByRole('listitem')[0]!, { key: 'ArrowUp' })
 		fireEvent.keyDown(within(band('Heavy rotation')).getAllByRole('listitem')[0]!, { key: 'ArrowDown' })
 		expect(heard).toHaveLength(1)
@@ -345,17 +352,17 @@ function stampAlbums(stamps: Record<string, string>, dates: Record<string, strin
 }
 
 const queued = () => within(within(card()).getByRole('list', { name: 'Rank queue' })).queryAllByRole('listitem').map((el) => el.getAttribute('data-item-id'))
-const railed = () => within(screen.getByRole('list', { name: 'Unranked' })).queryAllByRole('listitem').map((el) => el.getAttribute('data-item-id'))
+const unrankedIds = () => within(screen.getByRole('list', { name: 'Unranked' })).queryAllByRole('listitem').map((el) => el.getAttribute('data-item-id'))
 
 describe('the rank queue (DARK-14)', () => {
-	it('holds what was stamped, newest first, ready to drag into a tier, and the rail the rest', () => {
+	it('holds what was stamped, newest first, ready to drag into a tier, and Unranked the rest', () => {
 		const { seen } = stampAlbums({ 'Album 1': 'liked', 'Album 2': 'unsure', 'Album 3': 'disliked' }, { 'Album 1': '2026-11-01', 'Album 2': '2026-11-03', 'Album 3': '2026-11-02' })
 		rankAlbums()
 		expect(queued()).toEqual(['a2', 'a3', 'a1'])
 		// The stamps are this board's.
 		expect(new Set(seen)).toEqual(new Set(['board-1']))
-		fireEvent.click(within(card()).getByRole('button', { name: /^Unranked, 2/ }))
-		expect(railed()).toEqual(['a4', 'a5'])
+		fireEvent.click(within(card()).getByRole('button', { name: 'Unranked 2' }))
+		expect(unrankedIds()).toEqual(['a4', 'a5'])
 
 		const drag = dataTransfer()
 		fireEvent.dragStart(within(within(card()).getByRole('list', { name: 'Rank queue' })).getAllByRole('listitem')[0]!, { dataTransfer: drag })
@@ -396,6 +403,112 @@ describe('the rank queue (DARK-14)', () => {
 	})
 })
 
+describe('the stamp a tier gives, and undo', () => {
+	const drop = (id: string, to: HTMLElement) => {
+		const drag = dataTransfer()
+		fireEvent.dragStart(card().querySelector(`[data-item-id="${id}"]`)!, { dataTransfer: drag })
+		fireEvent.dragOver(to, { dataTransfer: drag })
+		fireEvent.drop(to, { dataTransfer: drag })
+	}
+	const setStamp = (tier: string, stamp: string) => {
+		fireEvent.click(within(band(tier)).getByRole('button', { name: `${tier} options` }))
+		fireEvent.click(within(screen.getByRole('radiogroup', { name: `${tier} stamp` })).getByRole('radio', { name: stamp }))
+		fireEvent.keyDown(document, { key: 'Escape' })
+	}
+	/** Stamps kept by album id, given and taken back as the randomizer does. */
+	function keepStamps(start: Record<string, string> = {}) {
+		const kept = atom<Record<string, string>>('test:kept', start)
+		const set = (id: string, kind: string | null) => {
+			const { [id]: before, ...rest } = kept.get()
+			if ((before ?? null) === kind) return null
+			act(() => void kept.set(kind ? { ...rest, [id]: kind } : rest))
+			return () => void set(id, before ?? null)
+		}
+		registerItemStamps({
+			sourceId: 'stamped',
+			kinds: [
+				{ id: 'liked', label: 'Liked', ink: '#2f9e44' },
+				{ id: 'unsure', label: 'Unsure', ink: '#f08c00' },
+				{ id: 'disliked', label: 'Disliked', ink: '#e03131' },
+			],
+			stampOf: (e) => {
+				const kind = kept.get()[(e as SourceEntry).id]
+				return kind ? { kind, date: '2026-12-26' } : null
+			},
+			stamp: ({ entry, kind }) => set(entry.id, kind),
+		})
+		return kept
+	}
+	const undo = () => act(() => steps.at(-1)!.undo())
+
+	it('stamps nothing until the tier is set to, and then what it is set to', () => {
+		const kept = keepStamps()
+		rankAlbums()
+		fireEvent.click(within(card()).getByRole('button', { name: 'Unranked 5' }))
+		drop('a1', band('Often'))
+		expect(kept.get()).toEqual({})
+		setStamp('Rarely', 'Disliked')
+		drop('a2', band('Rarely'))
+		expect(kept.get()).toEqual({ a2: 'disliked' })
+		// From another tier too, and over the stamp it had.
+		setStamp('Often', 'Unsure')
+		drop('a2', band('Often'))
+		expect(kept.get()).toEqual({ a2: 'unsure' })
+		// A tier with no stamp leaves it.
+		drop('a2', band('Heavy rotation'))
+		expect(kept.get()).toEqual({ a2: 'unsure' })
+	})
+
+	it('puts the cover and its stamp back with one undo, and does it again', () => {
+		const kept = keepStamps()
+		rankAlbums()
+		setStamp('Often', 'Liked')
+		fireEvent.click(within(card()).getByRole('button', { name: 'Unranked 5' }))
+		const before = steps.length
+		drop('a3', band('Often'))
+		expect(steps).toHaveLength(before + 1)
+		expect(kept.get()).toEqual({ a3: 'liked' })
+		undo()
+		expect(kept.get()).toEqual({})
+		expect(coversIn('Often')).toEqual([])
+		act(() => steps.at(-1)!.redo())
+		expect(kept.get()).toEqual({ a3: 'liked' })
+		expect(coversIn('Often')).toEqual(['a3'])
+		undo()
+		expect(kept.get()).toEqual({})
+		// The setting itself is a step before it.
+		act(() => steps.at(-2)!.undo())
+		expect(ranking().tiers[1]!.stamp).toBe('')
+	})
+
+	it('takes the stamp back when the cover is dropped on Unranked, and keeps it in the queue', () => {
+		const kept = keepStamps({ a1: 'liked' })
+		rankings.put('r1', { ...newRanking('r1', undefined, 'board-1'), source: ALBUMS, placed: { [ALBUMS]: { t1: ['a1'] } } })
+		render(<Board rankingId="r1" />)
+		drop('a1', within(card()).getByRole('region', { name: /^Rank queue/ }))
+		expect(queued()).toEqual(['a1'])
+		expect(kept.get()).toEqual({ a1: 'liked' })
+		drop('a1', within(card()).getByRole('region', { name: /^Unranked/ }))
+		expect(kept.get()).toEqual({})
+		expect(within(card()).getByRole('button', { name: 'Unranked 5' })).toBeTruthy()
+		undo()
+		expect(kept.get()).toEqual({ a1: 'liked' })
+	})
+
+	it('stamps the covers that were there before in one step', () => {
+		const kept = keepStamps({ a1: 'liked' })
+		rankings.put('r1', { ...newRanking('r1', undefined, 'board-1'), source: ALBUMS, placed: { [ALBUMS]: { t4: ['a1', 'a2'] } } })
+		render(<Board rankingId="r1" />)
+		setStamp('Rarely', 'Disliked')
+		expect(kept.get()).toEqual({ a1: 'liked' })
+		fireEvent.click(within(band('Rarely')).getByRole('button', { name: 'Rarely options' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Stamp the 2 already here Disliked' }))
+		expect(kept.get()).toEqual({ a1: 'disliked', a2: 'disliked' })
+		undo()
+		expect(kept.get()).toEqual({ a1: 'liked' })
+	})
+})
+
 describe('a tier’s look and the shelf (DARK-14)', () => {
 	it('takes a background, a border and an icon from its menu', () => {
 		rankAlbums()
@@ -417,6 +530,7 @@ describe('a tier’s look and the shelf (DARK-14)', () => {
 		expect(ranking().display).toBe('shelf')
 		expect(card().classList.contains('lb-rank--shelf')).toBe(true)
 		expect(within(card()).getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual([
+			'Unranked, 4',
 			'Rank queue, 1 waiting',
 			'Heavy rotation tier',
 			'Often tier',

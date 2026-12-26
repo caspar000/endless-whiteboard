@@ -57,7 +57,7 @@ import {
 import { Postmark } from './Postmark'
 import type { RandomizerProps } from './props'
 import { resolveSource } from './sources'
-import { getRankedStamps, rankedStampsIn } from './stamped'
+import { cardKey, getRankedStamps, rankedStampsIn, stampedAt } from './stamped'
 import { clack, isMuted, setMuted, stampThump, subscribeToMuted, thunk, wakeAudio } from './sound'
 import { Tiles, type TilesHandle } from './Tiles'
 
@@ -128,9 +128,9 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 	// Kept between renders: a shuffle draws the card for every flip, and the list can be a hundred thousand long.
 	const { items, ofList, pool } = useMemo(() => {
 		const base = view.type === 'source' ? withEntries(stored, list, view.entries) : stored
-		const items = view.source?.ranked || ranked.size === 0 ? base : withRankings(base, (item) => rankedStampsIn(ranked, item, boardId))
+		const items = view.source?.ranked || ranked.size === 0 ? base : withRankings(base, (item) => rankedStampsIn(ranked, item, boardId), (item) => stampedAt(cardKey(boardId, shape.id), item))
 		return { items, ofList: itemsOf(items, list), pool: inShuffle(items, list) }
-	}, [view, stored, list, ranked, boardId])
+	}, [view, stored, list, ranked, boardId, shape.id])
 	const { current, recent, position } = useMemo(() => {
 		const current = currentItem(items, picks, list)
 		return { current, recent: lastPicks(items, picks, list), position: current ? ofList.findIndex((item) => item.id === current.id) + 1 : 0 }

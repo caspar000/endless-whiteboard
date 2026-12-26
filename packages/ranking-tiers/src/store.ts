@@ -1,3 +1,4 @@
+import type { Editor } from '@lifeboard/canvas'
 import { getItemStamps, keyedStore } from '@lifeboard/node-kit'
 import { newRanking, readRanking, type Ranking } from './model'
 import { getPrefs } from './prefs'
@@ -21,6 +22,30 @@ export function rankingOrNew(rankingId: string, boardId = ''): Ranking {
 export function updateRanking(rankingId: string, change: (ranking: Ranking) => Ranking | null, boardId = ''): void {
 	const next = change(rankingOrNew(rankingId, boardId))
 	if (next) rankings.put(rankingId, next.boardId || !boardId ? next : { ...next, boardId })
+}
+
+/**
+ * Changes a ranking from its card, as a step of its board's undo stack, though the ranking is the
+ * vault's. `also` is what comes with the change (a stamp, a tick in the syllabus): it returns what takes
+ * it back. An undo puts back only the parts of the ranking this changed, so what another device did to
+ * the rest since stays.
+ */
+export function changeRanking(editor: Editor, rankingId: string, boardId: string, change: (ranking: Ranking) => Ranking | null, also: () => (() => void) | null = () => null): void {
+	const run = (): (() => void) | null => {
+		const before = rankingOrNew(rankingId, boardId)
+		const after = change(before) ?? before
+		const parts = (Object.keys(after) as Array<keyof Ranking>).filter((k) => JSON.stringify(after[k]) !== JSON.stringify(before[k]))
+		if (parts.length) updateRanking(rankingId, () => after, boardId)
+		const undoAlso = also()
+		if (!parts.length && !undoAlso) return null
+		const was = Object.fromEntries(parts.map((k) => [k, before[k]])) as Partial<Ranking>
+		return () => {
+			undoAlso?.()
+			if (parts.length) updateRanking(rankingId, (r) => ({ ...r, ...was }), boardId)
+		}
+	}
+	let undo = run()
+	if (undo) editor.recordOutside({ undo: () => undo?.(), redo: () => (undo = run()) })
 }
 
 /**

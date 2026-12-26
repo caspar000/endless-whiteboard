@@ -23,7 +23,7 @@ export const randomizerExtension: Extension = {
 		'Stamp the item on show from the stamp button: Liked and Disliked take it out of the shuffle, Unsure leaves it in. Stamps pile up on the cover with their dates, newest on top; click them for the history. Shuffling never stamps anything, and a stamp is an ordinary edit, so ⌘Z (or the Undo beside it) takes it back.',
 		'Where a shuffle lands is not an edit: undo skips it. The card keeps the last few picks under the button.',
 		'The window is square unless the card’s editor sets another shape: 16:9 for videos, 2:3 for posters, and others. A cover that hasn’t loaded in time shows its title on a blank card, never the last picture.',
-		'What you stamp lands in the rank queue of the board’s Ranking Tiers cards, to drag into a tier. Ranking an album nobody stamped stamps it Liked, and every randomizer on that board counts that stamp: the album is out of the shuffle, its stamp on the cover. One you had stamped keeps its stamp.',
+		'What you stamp lands in the rank queue of the board’s Ranking Tiers cards, to drag into a tier. A tier can be set to stamp what you put in it, and every randomizer on that board counts that stamp: an album a tier stamps Liked or Disliked is out of the shuffle, the stamp on its cover.',
 		'What you stamp is also listed in your vault, a list for each board, source and stamp: “Liked on /mu/core”, “Unsure on /mu/core”, “Disliked on /mu/core”. Any card on the board that takes a list can use them: a Ranking Tiers card can rank one, a Backlog can collect it.',
 		'Turning this off takes the card out of the node picker and ⌘K. Cards already on your boards keep their lists and keep working.',
 	],

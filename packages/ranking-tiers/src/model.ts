@@ -15,7 +15,7 @@ import type { ItemStamp, SourceEntry } from '@lifeboard/node-kit'
  *
  * DARK-14: a ranking belongs to the board it was made on. What you stamp waits in its queue until you
  * drag it into a tier, and the stamp filters choose only what the queue shows: a cover put in a tier
- * stays there. Each tier can wear a colour, a border and an icon, and the card draws as banded rows
+ * stays there. A tier can give the covers put in it a stamp (2026-12-26). Each tier can wear a colour, a border and an icon, and the card draws as banded rows
  * (`tiers`) or as a bookcase (`shelf`), one shelf a tier.
  */
 
@@ -30,6 +30,8 @@ export interface Tier {
 	border: string
 	/** Its icon (`TIER_ICONS` in tierLook.tsx), or '' for none. */
 	icon: string
+	/** The stamp it gives a cover put in it (`liked`, `unsure`, `disliked`), or '' for none, which every tier starts with. */
+	stamp: string
 }
 
 /** How a ranking is drawn: banded rows, or a bookcase with a shelf for each tier. */
@@ -135,6 +137,7 @@ export function newRanking(rankingId: string, tiers: readonly TierStart[] = DEFA
 			color: t.color ?? '',
 			border: t.border ?? '',
 			icon: t.icon ?? '',
+			stamp: '',
 		})),
 		placed: {},
 		stampFilter: {},
@@ -223,28 +226,28 @@ export interface RankingView {
 	unranked: SourceEntry[]
 }
 
-/** What isn't in a tier yet, split (DARK-14): what you stamped waits in the queue, the rest in the rail. */
+/** What isn't in a tier yet, split (DARK-14): what you stamped waits in the queue, the rest in the Unranked block. */
 export interface Unranked {
 	/** Stamped, of a kind the ranking shows: newest stamp first. */
 	queue: SourceEntry[]
 	/** Never stamped, in the source's own order. */
-	rail: SourceEntry[]
+	rest: SourceEntry[]
 }
 
 /**
- * The unranked split into the queue and the rail. A cover stamped a kind the ranking doesn't show is in
+ * The unranked split into the queue and the rest. A cover stamped a kind the ranking doesn't show is in
  * neither: switch Disliked off and the disliked wait nowhere, until it is switched back on.
  */
 export function splitUnranked(unranked: readonly SourceEntry[], stampOf: (entry: SourceEntry) => ItemStamp | null | undefined, shows: (kind: string) => boolean): Unranked {
 	const queue: Array<{ entry: SourceEntry; date: string; at: number }> = []
-	const rail: SourceEntry[] = []
+	const rest: SourceEntry[] = []
 	unranked.forEach((entry, at) => {
 		const stamp = stampOf(entry)
-		if (!stamp) rail.push(entry)
+		if (!stamp) rest.push(entry)
 		else if (shows(stamp.kind)) queue.push({ entry, date: stamp.date, at })
 	})
 	queue.sort((a, b) => b.date.localeCompare(a.date) || a.at - b.at)
-	return { queue: queue.map((q) => q.entry), rail }
+	return { queue: queue.map((q) => q.entry), rest }
 }
 
 /**
@@ -316,12 +319,12 @@ export function moveItem(ranking: Ranking, itemId: string, to: string, beforeId:
 /** A tier below the last, of the lightest weight. `null` at `MAX_TIERS`. */
 export function addTier(ranking: Ranking, name: string, newId: () => string = randomId): Ranking | null {
 	if (ranking.tiers.length >= MAX_TIERS) return null
-	const tier: Tier = { id: newId(), name: name.trim() || 'New tier', weight: 1, color: '', border: '', icon: '' }
+	const tier: Tier = { id: newId(), name: name.trim() || 'New tier', weight: 1, color: '', border: '', icon: '', stamp: '' }
 	return { ...ranking, tiers: [...ranking.tiers, tier] }
 }
 
-/** A tier's colour, border or icon changed (DARK-14). An unknown colour or icon is stored as none. */
-export function setTierLook(ranking: Ranking, tierId: string, look: Partial<Pick<Tier, 'color' | 'border' | 'icon'>>): Ranking {
+/** A tier's colour, border or icon changed (DARK-14), or the stamp it gives. */
+export function setTierLook(ranking: Ranking, tierId: string, look: Partial<Pick<Tier, 'color' | 'border' | 'icon' | 'stamp'>>): Ranking {
 	return { ...ranking, tiers: ranking.tiers.map((t) => (t.id === tierId ? { ...t, ...look } : t)) }
 }
 
@@ -379,7 +382,7 @@ export function readRanking(raw: Record<string, unknown>): Ranking | null {
 	if (!rankingId) return null
 	const tiers = (Array.isArray(raw.tiers) ? raw.tiers : [])
 		.filter(isObject)
-		.map((t) => ({ id: str(t.id), name: str(t.name), weight: clampWeight(Number(t.weight)), color: str(t.color), border: str(t.border), icon: str(t.icon) }))
+		.map((t) => ({ id: str(t.id), name: str(t.name), weight: clampWeight(Number(t.weight)), color: str(t.color), border: str(t.border), icon: str(t.icon), stamp: str(t.stamp) }))
 		.filter((t) => t.id)
 		.slice(0, MAX_TIERS)
 	if (!tiers.length) return null

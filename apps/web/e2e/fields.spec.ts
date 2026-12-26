@@ -89,7 +89,6 @@ test('a field is written in three stops, and grows an area at a time', async ({ 
 	await page.getByRole('button', { name: 'Show it on a new board' }).click()
 	await expect(page.locator('.lb-skillnode')).toHaveCount(10)
 	await expect(page.locator('.lb-skillnode').filter({ hasText: 'Cube' })).toBeVisible()
-	await page.getByRole('dialog', { name: 'Pressure Steps' }).getByRole('button', { name: 'Close' }).click()
 	await page.waitForTimeout(600)
 	await shot(page, 'field-board')
 

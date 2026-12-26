@@ -15044,7 +15044,6 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 .lb-rank button,
 .lb-rank input,
 .lb-rank__band,
-.lb-rank__rail,
 .lb-rank__cover,
 .lb-rank__pop,
 .lb-backlog,
@@ -15280,80 +15279,25 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	font-weight: 600;
 }
 
-/* The body: the unranked rail on the left, the bands beside it. */
+/* The body: what is unranked, the queue, then the tiers. */
 .lb-rank__body {
 	display: grid;
-	grid-template-columns: auto minmax(0, 1fr);
-	gap: 10px;
-	align-items: stretch;
-}
-.lb-rank__rail {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
 	gap: 8px;
-	width: 32px;
-	padding: 8px 0;
-	box-sizing: border-box;
-	border: 1px solid var(--lb-border);
-	border-radius: 10px;
-	background: var(--lb-bg-raised);
-}
-.lb-rank__rail--open {
-	width: 104px;
-}
-.lb-rank__rail--target {
-	border-color: var(--lb-accent);
-	background: var(--lb-accent-tint);
-}
-.lb-rank__rail-toggle {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 6px;
-	padding: 4px 0;
-	border: 0;
-	background: transparent;
-	color: var(--lb-text-dim) !important;
-	cursor: pointer;
-}
-.lb-rank__rail-toggle:hover {
-	color: var(--lb-text) !important;
-}
-.lb-rank__rail-n {
-	font: 600 12px/1 var(--lb-col-mono);
-	color: var(--lb-text);
-}
-.lb-rank__rail-label {
-	writing-mode: vertical-rl;
-	transform: rotate(180deg);
-	font-size: 11px;
-	font-weight: 500;
-	letter-spacing: 0.04em;
-}
-.lb-rank__rail--open .lb-rank__rail-label {
-	writing-mode: horizontal-tb;
-	transform: none;
-}
-.lb-rank__rail-list {
-	display: grid;
-	grid-template-columns: repeat(2, var(--lb-rank-small, 40px));
-	gap: 6px;
-}
-.lb-rank--shaped .lb-rank__rail--open {
-	width: max(104px, calc(var(--lb-rank-small) * 2 + 24px));
+	min-width: 0;
 }
 /* Searching the unranked (DARK-13). */
 .lb-rank__search {
 	display: flex;
 	align-items: center;
-	gap: 4px;
-	width: calc(100% - 12px);
-	height: 24px;
-	padding: 0 6px;
+	gap: 6px;
+	flex: 0 1 260px;
+	min-width: 0;
+	height: 30px;
+	margin-left: auto;
+	padding: 0 10px;
 	box-sizing: border-box;
 	border: 1px solid var(--lb-border);
-	border-radius: 6px;
+	border-radius: 8px;
 	background: var(--lb-surface);
 	color: var(--lb-text-faint);
 	cursor: text;
@@ -15370,27 +15314,24 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	border: 0;
 	background: transparent;
 	color: var(--lb-text);
-	font: 11px var(--lb-font);
+	font: 13px var(--lb-font);
 	outline: none;
 }
 .lb-rank__search input::-webkit-search-cancel-button {
 	display: none;
 }
-.lb-rank__rail-more {
-	width: var(--lb-rank-small, 40px);
+.lb-rank__more {
+	width: var(--lb-col-cover);
 	aspect-ratio: var(--lb-rank-aspect, 1);
 	border: 1px dashed var(--lb-border-strong);
-	border-radius: 5px;
+	border-radius: 6px;
 	background: transparent;
-	font: 11px var(--lb-col-mono);
+	font: 12px var(--lb-col-mono);
 	color: var(--lb-text-dim) !important;
 	cursor: pointer;
 }
-.lb-rank__rail-empty {
-	grid-column: 1 / -1;
-	color: var(--lb-text-faint);
-	font-size: 10px;
-	text-align: center;
+.lb-rank__more:hover {
+	color: var(--lb-text) !important;
 }
 
 .lb-rank__bands {
@@ -15492,9 +15433,6 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	cursor: grab;
 	outline-offset: 2px;
 }
-.lb-rank__cover--small {
-	width: var(--lb-rank-small, 40px);
-}
 /* The picture and its badge. */
 .lb-rank__frame {
 	position: relative;
@@ -15515,16 +15453,6 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	font: 700 9px/1 var(--lb-font);
 	box-shadow: 0 0 0 1.5px var(--lb-surface), 0 1px 3px rgb(16 16 28 / 25%);
 	pointer-events: none;
-}
-.lb-rank__cover--small .lb-rank__badge {
-	top: -3px;
-	right: -3px;
-	width: 13px;
-	height: 13px;
-}
-.lb-rank__cover--small .lb-rank__badge svg {
-	width: 8px;
-	height: 8px;
 }
 .lb-rank__art,
 .lb-backlog__art {
@@ -15787,6 +15715,39 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	outline-offset: 2px;
 }
 
+/* The stamp a tier gives: picked in its menu, and worn beside its ⋯. */
+.lb-rank__stamp-picks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+.lb-rank__pop .lb-rank__stamp-picks button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	width: auto;
+	padding: 4px 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 999px;
+	font-size: 12px;
+}
+.lb-rank__pop .lb-rank__stamp-picks button[aria-checked='true'] {
+	border-color: var(--lb-accent);
+	background: var(--lb-accent-tint);
+}
+.lb-rank__pop .lb-rank__stamp-all {
+	padding: 4px 0;
+	color: var(--lb-accent) !important;
+	font-size: 12px;
+}
+.lb-rank__gives {
+	display: inline-flex;
+	flex: none;
+}
+.lb-rank__gives .lb-rank__badge {
+	position: static;
+}
+
 /* The queue, above the banded rows. */
 .lb-rank__queue {
 	display: grid;
@@ -15794,6 +15755,25 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	padding: 8px 8px 10px;
 	border: 1px dashed var(--lb-border);
 	border-radius: 10px;
+}
+.lb-rank__unranked {
+	border-style: solid;
+	background: var(--lb-bg-raised);
+}
+/* The block's own title opens and closes it: the whole left of its line is the target. */
+.lb-rank__fold {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 6px;
+	min-height: 30px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text-dim);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
 }
 .lb-rank__queue--target {
 	border-color: var(--lb-accent);

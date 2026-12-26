@@ -179,7 +179,7 @@ describe('a stored ranking', () => {
 		expect(readRanking({ rankingId: '' })).toBeNull()
 		expect(readRanking({ rankingId: 'x', tiers: [] })).toBeNull()
 		const read = readRanking({ rankingId: 'x', tiers: [{ id: 't', name: 'T', weight: 'lots' }, { name: 'no id' }], placed: { k: { t: ['a', 3] }, bad: 4 } })
-		expect(read?.tiers).toEqual([{ id: 't', name: 'T', weight: 1, color: '', border: '', icon: '' }])
+		expect(read?.tiers).toEqual([{ id: 't', name: 'T', weight: 1, color: '', border: '', icon: '', stamp: '' }])
 		// Made before DARK-14: no board until one claims it, and drawn as tiers.
 		expect(read).toMatchObject({ boardId: '', display: 'tiers' })
 		expect(read?.placed).toEqual({ k: { t: ['a'] } })
@@ -220,7 +220,7 @@ describe('stamps on a ranking (DARK-13, DARK-14)', () => {
 		expect(rankedKeys(of(''), 'stamped', KINDS)).toEqual([])
 	})
 
-	it('puts the stamped of a shown kind in the queue, newest first, the never stamped in the rail, and the hidden nowhere', () => {
+	it('puts the stamped of a shown kind in the queue, newest first, the never stamped in the rest, and the hidden nowhere', () => {
 		const stamps: Record<string, { kind: string; date: string }> = {
 			a: { kind: 'liked', date: '2026-11-01' },
 			b: { kind: 'disliked', date: '2026-11-03' },
@@ -229,11 +229,11 @@ describe('stamps on a ranking (DARK-13, DARK-14)', () => {
 		const split = (shown: string[]) => splitUnranked(entries, (e) => stamps[e.id], (k) => shown.includes(k))
 		const all = split(KINDS)
 		expect(all.queue.map((e) => e.id)).toEqual(['d', 'b', 'a'])
-		expect(all.rail.map((e) => e.id)).toEqual(['c', 'e'])
+		expect(all.rest.map((e) => e.id)).toEqual(['c', 'e'])
 		// Unsure and Disliked switched off: the queue holds only the liked, and they wait nowhere else.
 		const likedOnly = split(['liked'])
 		expect(likedOnly.queue.map((e) => e.id)).toEqual(['a'])
-		expect(likedOnly.rail.map((e) => e.id)).toEqual(['c', 'e'])
+		expect(likedOnly.rest.map((e) => e.id)).toEqual(['c', 'e'])
 	})
 
 	it('merges lists as one, each item once', () => {

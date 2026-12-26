@@ -21,7 +21,7 @@ export interface MadeTrees {
 }
 
 /** A tree id no tree in the vault has (a deleted tree's may be taken again), never Mastery's. */
-function freeTreeId(name: string): string {
+export function freeTreeId(name: string): string {
 	const all = getTreeDefs()
 	const base = slug(name).replace(/\//g, '-') || 'tree'
 	let id = base
@@ -39,7 +39,7 @@ function writeTree(doc: DocTree, from: readonly string[], mounts: readonly strin
 	const had = live(doc.treeId)
 	upsertNodeDefs(
 		doc.treeId,
-		doc.nodes.map(({ nodeId, name, kind, icon, sector, ring, requires, after, item }) => ({
+		doc.nodes.map(({ nodeId, name, kind, icon, sector, ring, requires, after, item, wrote }) => ({
 			nodeId,
 			name,
 			kind,
@@ -49,6 +49,7 @@ function writeTree(doc: DocTree, from: readonly string[], mounts: readonly strin
 			requires,
 			...(after ? { after } : {}),
 			...(item ? { item } : {}),
+			...(wrote ? { wrote } : {}),
 		}))
 	)
 	updateTreeMeta(doc.treeId, {

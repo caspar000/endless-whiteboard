@@ -46,7 +46,7 @@ const asDoc = (def: TreeDef): DocTree => ({
 	sectors: def.sectors.split(',').map((s) => s.trim()).filter(Boolean),
 	rings: def.rings.split(',').map((s) => s.trim()).filter(Boolean),
 	mounts: [...def.mounts],
-	nodes: def.nodes.map(({ nodeId, name, kind, icon, sector, ring, requires, after, item }) => ({ nodeId, name, kind, icon, sector, ring, requires, after: after ?? '', item: item ?? '' })),
+	nodes: def.nodes.map(({ nodeId, name, kind, icon, sector, ring, requires, after, item, wrote }) => ({ nodeId, name, kind, icon, sector, ring, requires, after: after ?? '', item: item ?? '', ...(wrote ? { wrote } : {}) })),
 })
 
 /** The id for a path made from a track: its own (`adler/canon` → `adler-canon`), unless another tree has it. */

@@ -92,6 +92,10 @@ export function SkillTrees({ go }: SectionProps) {
 					the lines between them turn gold. A skill with nothing below it stays blue until
 					the rest of its parent's branch is unlocked too.
 				</p>
+				<p>
+					Nodes are round. <strong>Skill nodes</strong> in Settings › Extensions › Skill trees makes them
+					hexagons, on every tree.
+				</p>
 				<p className="lb-help__aside">
 					A tree's header card, which holds its view, isn't drawn. Settings › Extensions › Skill trees can
 					draw it again (to change where its view starts, or lay it out again with Re-calculate),

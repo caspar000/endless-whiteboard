@@ -7,7 +7,8 @@ import { getTreePrefs } from './treePrefs'
 import { deleteTree, EMPTY_TREE, findMaker, findTree, makerLabels, makeTrees, treeLabels } from './treeMaking'
 import { takeTreeOffBoard } from './treeSync'
 import { treeGraph } from './views'
-import { applyTreePlan, asks, planTreeChange, testIn } from './changeTree'
+import { applyTreePlan, asks, planTreeChange } from './changeTree'
+import { testIn } from './requirements'
 import { treeStatus } from './tree/status'
 
 /**

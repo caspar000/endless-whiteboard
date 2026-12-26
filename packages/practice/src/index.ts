@@ -4,12 +4,20 @@
  */
 import { minimiseWindow, openWindow } from '@lifeboard/node-kit'
 import { registerTreeSource } from '@lifeboard/skill-tree'
-import { getSession, SESSION_WINDOW } from './session'
-import { checkDay, standing } from './skills'
+import { getSession, openSkill, SESSION_WINDOW } from './session'
+import { checkDay, skillInfo, standing } from './skills'
 
 // A practised node shows its passes and how faded it is. At module load, like the syllabus's source, so a
 // board shows it whichever loads first.
-registerTreeSource({ id: 'practice', standing })
+registerTreeSource({
+	id: 'practice',
+	standing,
+	open: (nodeId) => {
+		if (!skillInfo(nodeId)) return false
+		openSkill(nodeId)
+		return true
+	},
+})
 
 if (typeof window !== 'undefined') {
 	setInterval(checkDay, 60_000)
@@ -29,6 +37,6 @@ export { findSkill, skillChoices } from './operations'
 export { Choice, IconButton, Remove, SkillMark, SkillPicker, SkillRow } from './parts'
 export { sayQuiz, type SkillRecord } from './rules'
 export { openSkill } from './session'
-export { missingFor, nodeName, practisedSkills, recordOf, skillInfo, skillLabel, skillState, today } from './skills'
-export { practiceLog, type WrittenBy } from './store'
+export { chooseField, missingFor, nodeName, practisedSkills, recordOf, skillInfo, skillLabel, skillState, today } from './skills'
+export { editSkill, practiceFields, practiceLog, type WrittenBy } from './store'
 export { registerTheory, type TheoryPart } from './theory'

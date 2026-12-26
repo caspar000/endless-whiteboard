@@ -121,6 +121,8 @@ export interface TreeSource {
 	id: string
 	/** How a node stands, or null for one the source keeps no score of. */
 	standing?(nodeId: string): NodeStanding | null
+	/** Opens a node's own window. `false` for a node it has none for. */
+	open?(nodeId: string): boolean
 	requirements?: readonly RequirementKind[]
 	/** Every piece of evidence the source has. */
 	evidence?(): readonly Evidence[]
@@ -168,6 +170,9 @@ export function standingOf(nodeId: string): NodeStanding | null {
 	}
 	return null
 }
+
+/** Opens a node's own window, whichever source has one. */
+export const openNode = (nodeId: string): boolean => getTreeSources().some((source) => source.open?.(nodeId))
 
 export function lookOf(itemId: string): TreeItemLook | null {
 	for (const source of getTreeSources()) {

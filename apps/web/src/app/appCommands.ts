@@ -24,7 +24,7 @@ import { canHaveFillColor, readFillColor, setNextFillColor } from '../canvas/sha
 import { openProperties } from '../canvas/propertiesTarget'
 import { openLayoutEditor } from '../canvas/layoutEditorTarget'
 import { PHONE_QUERY } from './usePhone'
-import { canQuickLook, getQuickLook, toggleQuickLook } from '../canvas/quickLook'
+import { canQuickLook, getQuickLook, present, slidesOf, toggleQuickLook } from '../canvas/quickLook'
 import { runTldrawAction } from '../canvas/tldrawUi'
 import { toggleOverview } from '../canvas/overview'
 import { toggleTracing } from '../canvas/tracing'
@@ -411,6 +411,16 @@ registerCommand({
 		ctx.editor !== null && (getQuickLook(ctx.editor) !== null || canQuickLook(ctx.editor)),
 	run: (ctx) => {
 		if (ctx.editor) toggleQuickLook(ctx.editor)
+	},
+})
+
+registerCommand({
+	id: 'view.present',
+	title: 'Present the frames on this board as slides',
+	group: CANVAS_GROUP,
+	when: (ctx) => ctx.editor !== null && slidesOf(ctx.editor).length > 0,
+	run: (ctx) => {
+		if (ctx.editor) present(ctx.editor)
 	},
 })
 

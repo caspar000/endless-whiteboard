@@ -1,7 +1,7 @@
-import { openWindow } from '@lifeboard/node-kit'
+import { newRecordId, openWindow } from '@lifeboard/node-kit'
 import { LIBRARY_PAGE, openSource, SOURCE_WINDOW } from './open'
 import { sayWhere } from './places'
-import { librarySources, type Source } from './store'
+import { BLANK_LINK, libraryLinks, librarySources, type Source } from './store'
 
 /**
  * Links to a place in a source, for text that cites one: `#/library/read/<id>/28-31` for printed pages or
@@ -26,6 +26,24 @@ export function readLink(href: string): (Spot & { sourceId: string }) | null {
 	} catch {
 		return null
 	}
+}
+
+/** What a link to a source says, and the link written the one way. `null` for one that opens nothing here. */
+export function citeLink(href: string): { from: string; link: string } | null {
+	const spot = readLink(href)
+	const source = spot && librarySources.one(spot.sourceId)
+	if (!spot || !source) return null
+	return { from: [source.title, sayWhere(spotOf(source, spot))].filter(Boolean).join(', '), link: linkTo(source.id, spot) }
+}
+
+/** Links a skill to the place a link opens, for something Claude drafted from it. */
+export function linkSkill(nodeId: string, href: string): void {
+	const spot = readLink(href)
+	const source = spot && librarySources.one(spot.sourceId)
+	if (!spot || !source) return
+	const { from, to, chapter, heading } = spotOf(source, spot)
+	const same = libraryLinks.all().some((l) => l.nodeId === nodeId && l.sourceId === source.id && l.from === from && l.chapter === chapter && l.heading === heading)
+	if (!same) libraryLinks.put({ ...BLANK_LINK, id: newRecordId(), nodeId, sourceId: source.id, from: from ?? 0, to: to ?? 0, chapter, heading, by: 'claude' })
 }
 
 export const spotOf = (source: Source, { from = 0, to = 0, within = '' }: Spot) => {

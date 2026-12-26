@@ -181,6 +181,9 @@ importers:
       '@lifeboard/feeds':
         specifier: workspace:*
         version: link:../../packages/feeds
+      '@lifeboard/fields':
+        specifier: workspace:*
+        version: link:../../packages/fields
       '@lifeboard/journal':
         specifier: workspace:*
         version: link:../../packages/journal
@@ -857,6 +860,61 @@ importers:
         specifier: ^4.1.10
         version: 4.1.10(@types/node@26.1.2)(jsdom@30.1.1)(vite@8.1.5(@types/node@26.1.2)(terser@5.49.0)(yaml@2.9.1))
 
+  packages/fields:
+    dependencies:
+      '@lifeboard/canvas':
+        specifier: workspace:*
+        version: link:../canvas
+      '@lifeboard/library':
+        specifier: workspace:*
+        version: link:../library
+      '@lifeboard/node-kit':
+        specifier: workspace:*
+        version: link:../node-kit
+      '@lifeboard/practice':
+        specifier: workspace:*
+        version: link:../practice
+      '@lifeboard/skill-tree':
+        specifier: workspace:*
+        version: link:../skill-tree
+      lucide-react:
+        specifier: ^1.28.0
+        version: 1.28.0(react@19.2.8)
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+    devDependencies:
+      '@testing-library/dom':
+        specifier: ^10.4.1
+        version: 10.4.2
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@types/node':
+        specifier: ^26.1.2
+        version: 26.1.2
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.2.3
+        version: 19.3.0(@types/react@19.3.0)
+      jsdom:
+        specifier: ^30.1.1
+        version: 30.1.1
+      react:
+        specifier: ^19.2.8
+        version: 19.2.8
+      react-dom:
+        specifier: ^19.2.8
+        version: 19.2.8(react@19.2.8)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.10
+        version: 4.1.10(@types/node@26.1.2)(jsdom@30.1.1)(vite@8.1.5(@types/node@26.1.2)(terser@5.49.0)(yaml@2.9.1))
+
   packages/journal:
     dependencies:
       '@fontsource-variable/literata':
@@ -1315,6 +1373,9 @@ importers:
       '@lifeboard/skill-tree':
         specifier: workspace:*
         version: link:../skill-tree
+      '@lifeboard/study-boards':
+        specifier: workspace:*
+        version: link:../study-boards
       '@lifeboard/syllabus':
         specifier: workspace:*
         version: link:../syllabus
@@ -1365,6 +1426,52 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.3
         version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: ^19.2.8
+        version: 19.2.8
+      react-dom:
+        specifier: ^19.2.8
+        version: 19.2.8(react@19.2.8)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.10
+        version: 4.1.10(@types/node@26.1.2)(jsdom@30.1.1)(vite@8.1.5(@types/node@26.1.2)(terser@5.49.0)(yaml@2.9.1))
+
+  packages/study-boards:
+    dependencies:
+      '@lifeboard/canvas':
+        specifier: workspace:*
+        version: link:../canvas
+      '@lifeboard/library':
+        specifier: workspace:*
+        version: link:../library
+      '@lifeboard/node-kit':
+        specifier: workspace:*
+        version: link:../node-kit
+      '@lifeboard/skill-tree':
+        specifier: workspace:*
+        version: link:../skill-tree
+      '@tldraw/tlschema':
+        specifier: 5.5.2
+        version: 5.5.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      lucide-react:
+        specifier: ^1.28.0
+        version: 1.28.0(react@19.2.8)
+    devDependencies:
+      '@types/node':
+        specifier: ^26.1.2
+        version: 26.1.2
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.2.3
+        version: 19.3.0(@types/react@19.3.0)
+      jsdom:
+        specifier: ^30.1.1
+        version: 30.1.1
       react:
         specifier: ^19.2.8
         version: 19.2.8

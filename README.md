@@ -182,6 +182,20 @@ the words, and the person or Claude (`recall.answers`, `recall.check`) changes i
 `sheet.ts`, unsaved. A theory skill is known by its log like every other: a `quiz` item counts unless the skill
 was first read that same day (`readLog`). Cards are in `ext.recall.cards`.
 
+**New Field** (`packages/fields`) — a skill tree for a whole field, drafted from sources in three stops, as a
+page (`#/new-field/<draft>`) and no node types. A draft is areas, tiers and skills, each with where it is from
+and who wrote it (`draft.ts`). `field.write` refuses whatever belongs to a later stop, so only the person moves
+on. Approving the first area makes the tree (`plant.ts`); later areas are added to it one at a time and never
+overwrite a skill changed since. Drafts are in `ext.fields.drafts`.
+
+**Slides and Mind Maps** (`packages/study-boards`) — boards of ordinary shapes, made by `slides.make`,
+`mindmap.make` or by hand. A slide is a frame whose `meta` says where it is from. Presenting is the app's, not
+the extension's (`PresentOverlay.tsx`), because it shares Quick look's camera, and it works on any board with
+frames. A mind map is `node.topic` shapes joined by elbow arrows, and an arrow is what says a topic grows from
+another. `topics/layout.ts` places them. What a folded topic puts away names that topic in its `meta`, so hiding
+is one lookup (`Extension.shapeVisibility`, which arrows go through too). The node type is part of the board
+schema, so this one is in `SHIPPED_EXTENSIONS`.
+
 **Journal** (`packages/journal`) — an extension with a page of its own (`Extension.pages`: a route, a
 sidebar row and a tab), switched off in Settings → Extensions like the others, which hides its sidebar
 row and commands and keeps its data. It has no node types, so the app registers it rather than
@@ -268,6 +282,8 @@ and the user can toggle in **Settings → Extensions**:
 | **Practice** (`@lifeboard/practice`) | — | The skills on your trees as things to do (sidebar → Practice): cold tests, passes, timed sessions and routines, free practice, one log you can correct, and a window per skill with its test, drill, notes and recordings. It never reminds you and never says something is due. Its Settings page holds the trees you practise and how passes count. | — |
 | **Library** (`@lifeboard/library`) | — | Books, videos, saved articles and paper books (sidebar → Library). Each opens at the pages or seconds that teach a skill, by your links and by what your syllabi already cite. | — |
 | **Flashcards** (`@lifeboard/recall`) | — | Questions for the skills you practise (sidebar → Flashcards). You write the answer, it is checked idea by idea, and you grade it. A quiz of a theory skill's cards makes the skill known. Nothing is ever due. | — |
+| **New Field** (`@lifeboard/fields`) | — | A skill tree for a new field, drafted by Claude from your sources or written by you (sidebar → New Field). You approve it in three stops: areas and tiers, tests, and the skills of one area. What no source backs is marked. | — |
+| **Slides and Mind Maps** (`@lifeboard/study-boards`) | Topic | Slides are frames, and Present shows them one at a time. A mind map grows both ways from its middle, folds, and links its topics to pages and skills. Made by Claude, or by hand from ⌘K or a skill's window. | — |
 | **Backlog** (`@lifeboard/backlog`) | `node.backlog` | Media you mean to get to, from anywhere: typed, a cover dragged from another card (the kit's `setDraggedItem`), or a whole source kept as one collection, a square stack the size of an album, listing what the source holds now. A syllabus track's card dropped on it adds its track (`ItemSource.fromShape`, the node's `drop` spec) and goes back where it was. A backlog set to Music or Film (`media`) searches online from its + (`lookup.ts`, through `NetworkBridge`, no API keys): albums in iTunes and MusicBrainz, which answer a browser themselves, and Deezer through the server's text proxy; films in Wikidata (its search matches a title in any language) with the poster from the film's Wikipedia article. MusicBrainz turns away about half its callers when busy, so it is tried up to four times, a second apart, and results show as each service answers. Each backlog is a source itself, collections opened out. Vault data (`backlogs`), each a board's (DARK-14): only cards on its board are offered it. | — |
 
 Turning an extension off removes its tools, menu entries and shortcuts; **its shapes stay on your
@@ -340,6 +356,8 @@ packages/journal/         @lifeboard/journal — the notebook: quests.ts and mod
 packages/practice/        @lifeboard/practice — rules.ts works out every skill from the log, plan.ts plans a session, session.ts runs one, the rest the screens
 packages/library/         @lifeboard/library — places.ts finds where each skill is taught, add.ts takes in files, videos and articles, the rest the screens
 packages/recall/          @lifeboard/recall — flashcards: check.ts reads an answer, run.ts goes through cards, quiz.ts makes theory known, the rest the screens
+packages/fields/          @lifeboard/fields — new fields: draft.ts is the draft, operations.ts what Claude may write in it, plant.ts makes the tree, the rest the screens
+packages/study-boards/    @lifeboard/study-boards — slides.ts draws a deck, topics/ is the mind map: map.ts on the board, layout.ts where each topic stands
 packages/randomizer/      @lifeboard/randomizer — the randomizer card: lists, the split-flap shuffle and its sounds, stamps
 packages/ranking-tiers/   @lifeboard/ranking-tiers — tiers for any source's items, weighted for a randomizer if you want
 packages/backlog/         @lifeboard/backlog — one card gathering media from any source, and a source itself

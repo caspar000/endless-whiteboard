@@ -1,4 +1,4 @@
-import { librarySources, linkTo, readLink, sayWhere } from '@lifeboard/library'
+import { citeLink } from '@lifeboard/library'
 import { commandFromOperation, defineOperation, fail, ok, type JsonValue, type RegisteredOperation } from '@lifeboard/node-kit'
 import { findSkill, nodeName, practisedSkills, skillChoices, skillLabel, today } from '@lifeboard/practice'
 import { getQuiz, isTheory, openQuiz, quizWaits } from './quiz'
@@ -56,12 +56,10 @@ export function readCards(nodeId: string, json: string): Written[] | string {
 		if (!q) return `${at} has no question (q).`
 		if (!ideas.length || ideas.length > MOST_IDEAS) return `${at} needs one to ${MOST_IDEAS} ideas.`
 		const link = item.link === undefined ? (over?.link ?? '') : text(item.link)
-		const spot = readLink(link)
-		const source = spot && librarySources.one(spot.sourceId)
-		if (link && !source && !/^https?:\/\//.test(link)) return `${at}: "${link}" opens nothing. Use a link that library.find or library.read gave you.`
-		const where = source && spot ? sayWhere({ kind: source.kind, from: spot.from ?? 0, to: spot.to ?? 0, chapter: source.kind === 'article' ? '' : (spot.within ?? ''), heading: spot.within ?? '' }) : ''
-		const from = item.from === undefined && !source ? (over?.from ?? '') : text(item.from) || [source?.title, where].filter(Boolean).join(', ')
-		out.push({ ...(over ? { over } : {}), card: { q, ideas, from, link: source ? linkTo(source.id, spot) : link } })
+		const cited = citeLink(link)
+		if (link && !cited && !/^https?:\/\//.test(link)) return `${at}: "${link}" opens nothing. Use a link that library.find or library.read gave you.`
+		const from = item.from === undefined && !cited ? (over?.from ?? '') : text(item.from) || (cited?.from ?? '')
+		out.push({ ...(over ? { over } : {}), card: { q, ideas, from, link: cited?.link ?? link } })
 	}
 	return out
 }

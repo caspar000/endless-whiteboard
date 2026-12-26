@@ -1,5 +1,5 @@
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml'
-import { parseRequirements } from './requirements'
+import { parseRequirements, testIn } from './requirements'
 import { getTreeDefs, removeNodeDef, upsertNodeDefs, type NodeDef, type TreeDef } from './treeDefs'
 import { isMap, kindOf, qualify, qualifyRequirements, slug, text } from './treeYaml'
 import { treeGraph } from './views'
@@ -98,13 +98,6 @@ export function planTreeChange(def: TreeDef, source: string): TreePlan | { error
 export const asks = (requires: string): string[] => {
 	const parsed = parseRequirements(requires)
 	return parsed.ok ? parsed.conditions.flatMap((c) => (c.key === 'node' || c.key === 'needs' ? (c.value as string[]) : [])) : []
-}
-
-/** The words of the hand tick these requirements ask for, or ''. */
-export const testIn = (requires: string): string => {
-	const parsed = parseRequirements(requires)
-	const manual = parsed.ok ? parsed.conditions.find((c) => c.key === 'manual') : undefined
-	return typeof manual?.value === 'string' ? manual.value : ''
 }
 
 const sayFrom = (node: NodeDef): string => (node.wrote?.from ? ` (${node.wrote.from})` : ' (not from a source)')

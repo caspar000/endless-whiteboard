@@ -15,6 +15,7 @@ import { loadCardLayouts } from './app/cardLayouts'
 import { loadSkillIndex } from './app/skillIndex'
 import { loadFeeds } from './app/feeds'
 import { loadCollections } from './app/collections'
+import { fieldsExtension } from '@lifeboard/fields'
 import { journalExtension } from '@lifeboard/journal'
 import { libraryExtension } from '@lifeboard/library'
 import { practiceExtension } from '@lifeboard/practice'
@@ -44,6 +45,7 @@ registerExtension(journalExtension)
 registerExtension(practiceExtension)
 registerExtension(libraryExtension)
 registerExtension(recallExtension)
+registerExtension(fieldsExtension)
 
 // The board icons, lent to extensions (a skill node wears one). Installed before anything renders.
 installIconBridge()

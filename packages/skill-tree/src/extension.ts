@@ -8,6 +8,7 @@ import { asksForTick } from './requirements'
 import { skillNodeDefinition } from './skill/definition'
 import { MazeGuides } from './tree/MazeGuides'
 import { tunerNodeDefinition } from './tree/LayoutTuner'
+import { LitBar } from './tree/LitBar'
 import { StaleLayout } from './tree/StaleLayout'
 import { Working } from './tree/Working'
 import { treeNodeDefinition } from './tree/definition'
@@ -78,6 +79,7 @@ export const skillTreeExtension: Extension = {
 	overlays: [
 		{ id: 'lifeboard.skill-tree.stale-layout', Component: StaleLayout },
 		{ id: 'lifeboard.skill-tree.working', Component: Working },
+		{ id: 'lifeboard.skill-tree.lit', Component: LitBar },
 		{ id: 'lifeboard.skill-tree.maze-guides', Component: MazeGuides },
 	],
 	// A tree's header is its view, not something to look at (docs/skill-tree-layout-plan.md, "Views"):

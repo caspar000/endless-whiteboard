@@ -16,6 +16,7 @@ import { loadSkillIndex } from './app/skillIndex'
 import { loadFeeds } from './app/feeds'
 import { loadCollections } from './app/collections'
 import { journalExtension } from '@lifeboard/journal'
+import { libraryExtension } from '@lifeboard/library'
 import { practiceExtension } from '@lifeboard/practice'
 import { loadJournal } from './app/journal'
 import { installIconBridge } from './app/boardLook/iconBridge'
@@ -40,6 +41,7 @@ registerShippedExtensions()
 // types.
 registerExtension(journalExtension)
 registerExtension(practiceExtension)
+registerExtension(libraryExtension)
 
 // The board icons, lent to extensions (a skill node wears one). Installed before anything renders.
 installIconBridge()

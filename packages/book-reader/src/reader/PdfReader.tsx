@@ -49,6 +49,8 @@ const RELEASE_MARGIN = '2400px'
 export function PdfReader({
 	file,
 	initialLocation,
+	pages,
+	sayPage = String,
 	viewMode,
 	settings,
 	clipping,
@@ -63,6 +65,10 @@ export function PdfReader({
 	file: File
 	/** The saved page number as a string, or ''. */
 	initialLocation: string
+	/** Only these pages of the file, both included. */
+	pages?: { from: number; to: number }
+	/** What a page of the file is called: the number printed on it. */
+	sayPage?: (page: number) => string
 	viewMode: ViewMode
 	settings: ReaderSettings
 	clipping: boolean
@@ -220,6 +226,8 @@ export function PdfReader({
 	}, [doc])
 
 	const pageCount = doc?.numPages ?? 0
+	const first = Math.min(Math.max(pages?.from ?? 1, 1), pageCount || 1)
+	const last = Math.max(first, Math.min(pages?.to ?? pageCount, pageCount))
 	const firstAspect = aspects[1] ?? 1.414 // A4 portrait, until a real page says otherwise
 
 	/**
@@ -279,10 +287,10 @@ export function PdfReader({
 				: page % 2 === 0
 					? page
 					: page - 1
-			return [left, left + 1].filter((n) => n >= 1 && n <= pageCount)
+			return [left, left + 1].filter((n) => n >= first && n <= last)
 		}
-		return [Math.min(Math.max(page, 1), pageCount)]
-	}, [page, pageCount, viewMode, settings.coverAlone])
+		return [Math.min(Math.max(page, first), last)]
+	}, [page, pageCount, first, last, viewMode, settings.coverAlone])
 
 	/**
 	 * The page you just left, kept on screen for the length of the turn so there is something to
@@ -384,9 +392,9 @@ export function PdfReader({
 			backRef.current = delta < 0
 			if (curlsRef.current) captureRef.current = capturePages(leafRef.current)
 			const step = viewMode === 'spread' ? 2 * Math.sign(delta) : delta
-			setPage((current) => Math.min(Math.max(current + step, 1), pageCount || 1))
+			setPage((current) => Math.min(Math.max(current + step, first), last || 1))
 		},
-		[pageCount, viewMode]
+		[first, last, viewMode]
 	)
 
 	// Report position on every change of page, in every mode.
@@ -590,7 +598,7 @@ export function PdfReader({
 		>
 			{doc && pageWidth > 0 && viewMode === 'scroll' ? (
 				<div className="lb-reader__scroll">
-					{Array.from({ length: pageCount }, (_, index) => index + 1).map((number) => (
+					{Array.from({ length: last - first + 1 }, (_, index) => first + index).map((number) => (
 						<ScrollSlot
 							key={number}
 							pageNumber={number}
@@ -694,9 +702,9 @@ export function PdfReader({
 
 						{pageCount > 0 && (
 							<ReaderFooter
-								label={`${page} of ${pageCount}`}
-								fraction={page / pageCount}
-								onSeek={(fraction) => goTo(String(Math.max(1, Math.round(fraction * pageCount))))}
+								label={pages ? `Page ${sayPage(page)}` : `${sayPage(page)} of ${sayPage(pageCount)}`}
+								fraction={(page - first + 1) / (last - first + 1)}
+								onSeek={(fraction) => goTo(String(first - 1 + Math.max(1, Math.round(fraction * (last - first + 1)))))}
 							/>
 						)}
 					</div>
@@ -709,7 +717,7 @@ export function PdfReader({
 						type="button"
 						className="lb-reader__nav lb-reader__nav--left"
 						onClick={() => turn(-1)}
-						disabled={page <= 1}
+						disabled={page <= first}
 						aria-label="Previous page"
 					>
 						<ChevronLeft aria-hidden />
@@ -718,7 +726,7 @@ export function PdfReader({
 						type="button"
 						className="lb-reader__nav lb-reader__nav--right"
 						onClick={() => turn(1)}
-						disabled={!doc || page >= pageCount}
+						disabled={!doc || page >= last}
 						aria-label="Next page"
 					>
 						<ChevronRight aria-hidden />

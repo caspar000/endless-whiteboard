@@ -18,8 +18,8 @@ parked, into Lifeboard as extensions. Approved on 2026-12-25.
 | 1. Groundwork | Built |
 | 2. Practice | Built |
 | 3. Fading and reviews | Built |
-| 4. Library | Next |
-| 5. Claude | |
+| 4. Library | Built |
+| 5. Claude | Next |
 | 6. Recall | |
 | 7. New fields, slides and mind maps | |
 

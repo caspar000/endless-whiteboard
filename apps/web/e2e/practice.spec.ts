@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createBoard, gotoFresh, openBoard, skipFirstRunDemo } from './helpers'
+import { createBoard, gotoFresh, openBoard, skipFirstRunDemo, pick } from './helpers'
 
 /**
  * Practice (packages/practice): a tree chosen, a guided session with a cold test, what it does to the log
@@ -155,7 +155,7 @@ test('a locked skill can be tested out of, and its window keeps its notes', asyn
 
 	await skill.getByRole('button', { name: 'Test out' }).click()
 	const session = page.locator('.lb-window--wide')
-	await session.getByRole('combobox', { name: 'Or count them yourself' }).selectOption('10')
+	await pick(session.getByRole('combobox', { name: 'Or count them yourself' }), '10')
 	await expect(session).toContainText('10 of 10, tested out')
 	await session.getByRole('button', { name: 'Finish' }).click()
 	await session.getByRole('button', { name: 'Done' }).click()
@@ -208,7 +208,7 @@ test('a tier test opens the next tier, and a review is put together when asked f
 	const session = page.locator('.lb-window--wide')
 	await expect(session).toContainText('Tier test for First Tier')
 	for (let i = 0; i < 3; i++) {
-		await session.getByRole('combobox', { name: 'Or count them yourself' }).selectOption('10')
+		await pick(session.getByRole('combobox', { name: 'Or count them yourself' }), '10')
 		await session.getByRole('button', { name: i < 2 ? 'Next' : 'Finish' }).click()
 	}
 	await expect(session).toContainText('3 of 3 skills held, passed')

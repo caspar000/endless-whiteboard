@@ -1,3 +1,4 @@
+import { Select } from '@lifeboard/node-kit'
 import { Fragment, useEffect, useId, useState } from 'react'
 import { NEXT_PART, SCORES, partOf, withPart, withoutField, type Part } from './filter'
 import type { ListField, ListFilter, ListIndex, ListOption } from './format'
@@ -32,11 +33,10 @@ export function ListFilters({ index, filter, onChange }: { index: ListIndex; fil
 			<div className="lb-list-filter__pair">
 				<label htmlFor={scoreId}>
 					Rating
-					<select
+					<Select
 						id={scoreId}
 						value={filter.score ?? ''}
-						onChange={(e) => {
-							const { value } = e.target
+						onChange={(value) => {
 							onChange(value === '' ? unscored : { ...unscored, score: value === 'best' || value === 'few' ? value : Number(value) })
 						}}
 					>
@@ -48,18 +48,18 @@ export function ListFilters({ index, filter, onChange }: { index: ListIndex; fil
 						))}
 						{first?.options.some((o) => o.best) && <option value="best">Best quarter of its {first.label.toLowerCase()}</option>}
 						<option value="few">Hardly anyone has rated it</option>
-					</select>
+					</Select>
 				</label>
 				{index.pictures.kinds.length > 1 && (
 					<label htmlFor={pictureId}>
 						Picture
-						<select id={pictureId} value={filter.picture ?? index.pictures.kinds[0]!.id} onChange={(e) => onChange({ ...filter, picture: e.target.value })}>
+						<Select id={pictureId} value={filter.picture ?? index.pictures.kinds[0]!.id} onChange={(value) => onChange({ ...filter, picture: value })}>
 							{index.pictures.kinds.map((kind) => (
 								<option key={kind.id} value={kind.id}>
 									{kind.label}
 								</option>
 							))}
-						</select>
+						</Select>
 					</label>
 				)}
 			</div>

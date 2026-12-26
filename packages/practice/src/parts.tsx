@@ -1,3 +1,4 @@
+import { Select } from '@lifeboard/node-kit'
 import { useValue } from '@lifeboard/canvas'
 import { grownFrom, type OnBoard } from '@lifeboard/skill-tree'
 import { Search, X } from 'lucide-react'
@@ -151,13 +152,13 @@ export function FieldSelect({ board, roots = '', onChange }: { board?: OnBoard; 
 	const { all, now } = useValue('lifeboard:practice-fields', () => ({ all: fields(), now: currentField() }), [])
 	if (all.length + (board ? 1 : 0) < 2) return null
 	return (
-		<select
+		<Select
 			className="lb-prac-field"
 			aria-label={board ? 'Which skills' : 'Field'}
 			value={roots ? BOARD : now}
-			onChange={(e) => {
-				if (e.target.value === BOARD) return onChange?.(board?.roots ?? '')
-				chooseField(e.target.value)
+			onChange={(value) => {
+				if (value === BOARD) return onChange?.(board?.roots ?? '')
+				chooseField(value)
 				onChange?.('')
 			}}
 		>
@@ -167,6 +168,6 @@ export function FieldSelect({ board, roots = '', onChange }: { board?: OnBoard; 
 					{f.name}
 				</option>
 			))}
-		</select>
+		</Select>
 	)
 }

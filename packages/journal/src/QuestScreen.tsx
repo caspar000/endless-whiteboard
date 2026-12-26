@@ -1,5 +1,5 @@
 import { useValue } from '@lifeboard/canvas'
-import type { BoardSummary } from '@lifeboard/node-kit'
+import { Select, type BoardSummary } from '@lifeboard/node-kit'
 import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Book } from './Book'
@@ -99,13 +99,13 @@ function QuestSpread({ quest, all, index, boards, at, onAt, onNavigate }: SheetN
 						{quest.tracked ? <BookmarkCheck size={14} aria-hidden="true" /> : <Bookmark size={14} aria-hidden="true" />} <span>{quest.tracked ? 'Tracked' : 'Track'}</span>
 					</button>
 				)}
-				<select className="lb-daily-btn lb-quest-state" aria-label="Where the quest stands" value={quest.state} onChange={(e) => setQuestState(questId, e.target.value as QuestState)}>
+				<Select className="lb-daily-btn lb-quest-state" aria-label="Where the quest stands" value={quest.state} onChange={(value) => setQuestState(questId, value as QuestState)}>
 					{QUEST_STATES.map((state) => (
 						<option key={state} value={state}>
 							{STATE_NAMES[state]}
 						</option>
 					))}
-				</select>
+				</Select>
 				<PaperButtons />
 				<button type="button" className={editing ? 'lb-daily-btn lb-daily-btn--primary lb-daily-btn--save' : 'lb-daily-btn lb-nb__tool'} aria-label={editing ? undefined : 'Edit layout'} onClick={finish}>
 					{editing ? (

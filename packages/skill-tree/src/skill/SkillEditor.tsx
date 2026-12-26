@@ -1,6 +1,6 @@
 import type { Editor } from '@lifeboard/canvas'
 import { useValue } from '@lifeboard/canvas'
-import { getAssetBridge, getIconBridge, useAssetUrl } from '@lifeboard/node-kit'
+import { Select, getAssetBridge, getIconBridge, useAssetUrl } from '@lifeboard/node-kit'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { MASTERY, SKILL_TYPE, type SkillNodeProps, type SkillShape } from '../board'
 import { parseRequirements, type NodeStatus } from '../requirements'
@@ -99,11 +99,11 @@ export function SkillEditor({ skill, editor, status }: { skill: SkillShape; edit
 					<div className="lb-skill-editor__pair">
 						<label>
 							<span>Kind</span>
-							<select value={skill.props.kind} onChange={(e) => setProps({ kind: e.target.value })}>
+							<Select value={skill.props.kind} onChange={(value) => setProps({ kind: value })}>
 								{KINDS.map((kind) => (
 									<option key={kind}>{kind}</option>
 								))}
-							</select>
+							</Select>
 						</label>
 						<label>
 							<span>Tree</span>

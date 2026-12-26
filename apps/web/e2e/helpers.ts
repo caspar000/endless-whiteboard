@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect } from '@playwright/test'
 
 /**
@@ -428,4 +428,25 @@ export async function thumbnailSize(
 		db.close()
 		return blob ? blob.size : null
 	}, [boardName, theme] as const)
+}
+
+/** Chooses from the app's own select (`Select`): by an option's value or name, as `selectOption` does for a browser's. */
+export async function pick(field: Locator, option: string | { label: string }, options: { force?: boolean } = {}): Promise<void> {
+	await field.click(options)
+	const list = field.page().getByRole('listbox')
+	const byName = list.getByRole('option', { name: typeof option === 'string' ? option : option.label, exact: true })
+	const found = typeof option === 'string' ? byName.or(list.locator(`[role="option"][data-value=${JSON.stringify(option)}]`)) : byName
+	const several = (await list.getAttribute('aria-multiselectable')) === 'true'
+	await found.first().click()
+	// One that takes several stays open until it is told it's done.
+	if (several) await field.click(options)
+	await expect(list).toHaveCount(0)
+}
+
+/** The names of what a select offers. */
+export async function offeredBy(field: Locator): Promise<string[]> {
+	await field.click()
+	const names = await field.page().getByRole('listbox').getByRole('option').allTextContents()
+	await field.page().keyboard.press('Escape')
+	return names
 }

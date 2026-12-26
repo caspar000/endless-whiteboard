@@ -1,3 +1,4 @@
+import { Select } from '@lifeboard/node-kit'
 import { useState, type KeyboardEvent } from 'react'
 import { formatChildRule, ITEM_KINDS, makeItemId, parseChildRule } from '../model'
 import { putItems, updateItem, type ItemDef } from '../syllabus'
@@ -49,21 +50,21 @@ export function ItemEditor({ item }: { item: ItemDef }) {
 			<div className="lb-skill-editor__pair">
 				<label>
 					<span>Kind</span>
-					<select value={item.kind} onChange={(e) => set({ kind: e.target.value })}>
+					<Select value={item.kind} onChange={(value) => set({ kind: value })}>
 						<option value="">None</option>
 						{ITEM_KINDS.map((kind) => (
 							<option key={kind}>{kind}</option>
 						))}
-					</select>
+					</Select>
 				</label>
 				<label>
 					<span>Medium</span>
-					<select value={item.medium} onChange={(e) => set({ medium: e.target.value })}>
+					<Select value={item.medium} onChange={(value) => set({ medium: value })}>
 						<option value="">None</option>
 						{MEDIA.map((medium) => (
 							<option key={medium}>{medium}</option>
 						))}
-					</select>
+					</Select>
 				</label>
 			</div>
 			{item.parent && (
@@ -75,17 +76,16 @@ export function ItemEditor({ item }: { item: ItemDef }) {
 			{item.children.length > 0 && (
 				<label>
 					<span>Done when</span>
-					<select
+					<Select
 						value={rule.kind}
-						onChange={(e) => {
-							const kind = e.target.value
+						onChange={(kind) => {
 							set({ childRule: formatChildRule(kind === 'n' ? { kind: 'n', n: 1 } : kind === 'all' ? { kind: 'all' } : { kind: 'core' }) })
 						}}
 					>
 						<option value="core">its core works are done</option>
 						<option value="all">all its works are done</option>
 						<option value="n">some of its works are done</option>
-					</select>
+					</Select>
 				</label>
 			)}
 			{rule.kind === 'n' && item.children.length > 0 && (

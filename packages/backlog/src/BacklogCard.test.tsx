@@ -1,3 +1,4 @@
+import { pickOption } from '@lifeboard/node-kit/testing'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { ITEM_DRAG_TYPE, clearItemMarks, clearItemSources, offeredItemSources, registerItemSource, registerItemStamps, setExtensionEnabled, setNetworkBridge, type SourceEntry } from '@lifeboard/node-kit'
 import { atom } from '@lifeboard/canvas'
@@ -89,7 +90,7 @@ describe('a backlog card', () => {
 	it('says so, and adds nothing, when something it already holds is added again', () => {
 		mount()
 		fireEvent.click(within(card()).getByRole('button', { name: 'Add to the backlog' }))
-		fireEvent.change(screen.getByLabelText('Or a whole collection'), { target: { value: TRACK } })
+		pickOption(screen.getByLabelText('Or a whole collection'), TRACK)
 		// Dropped: an album the /mu/core collection already holds, spelled another way.
 		const drag = dataTransfer({ entry: { id: 'r1', title: 'ALBUM 3 (Remastered)', creator: 'band', year: '', cover: '', url: '' }, from: 'ranking:r', via: 'Rankings' })
 		fireEvent.dragOver(card(), { dataTransfer: drag })
@@ -114,7 +115,7 @@ describe('a backlog card', () => {
 		const field = screen.getByRole('textbox', { name: 'Add an item' })
 		fireEvent.change(field, { target: { value: 'Mirror' } })
 		fireEvent.keyDown(field, { key: 'Enter' })
-		fireEvent.change(screen.getByLabelText('Or a whole collection'), { target: { value: TRACK } })
+		pickOption(screen.getByLabelText('Or a whole collection'), TRACK)
 
 		const [collection, item] = tiles()
 		expect(tiles()).toHaveLength(2)

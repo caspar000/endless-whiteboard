@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { gotoFresh } from './helpers'
+import { gotoFresh, pick } from './helpers'
 
 /**
  * A fresh app, once it has settled. First run opens its demo board when the board is ready, and a
@@ -44,8 +44,8 @@ test.describe('the journal', () => {
 
 		// An evening's area is picked from a list.
 		const evening = page.getByLabel('Monday evening', { exact: true })
-		await evening.selectOption({ label: 'Music' })
-		await expect(evening).toHaveValue('music')
+		await pick(evening, { label: 'Music' })
+		await expect(evening).toHaveAttribute('data-value', 'music')
 
 		// What went well is on the next two pages.
 		await page.getByRole('button', { name: 'Next page' }).click()

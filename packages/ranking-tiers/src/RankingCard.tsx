@@ -1,5 +1,6 @@
 import { stopEventPropagation, useValue, type Editor } from '@lifeboard/canvas'
 import {
+	Select,
 	COVER_ASPECTS,
 	NodeEditorPopover,
 	SourceSelect,
@@ -668,13 +669,13 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 						</label>
 						<label className="lb-rank__field">
 							<span>Display</span>
-							<select value={display} onChange={(e) => setDisplay(e.target.value as Display)}>
+							<Select value={display} onChange={(value) => setDisplay(value as Display)}>
 								{DISPLAYS.map((d) => (
 									<option key={d.id} value={d.id}>
 										{d.id === 'shelf' ? 'Shelf: a bookcase, one shelf a tier' : 'Tiers: banded rows'}
 									</option>
 								))}
-							</select>
+							</Select>
 						</label>
 						{kinds.length > 0 && (
 							<fieldset className="lb-rank__stamps">
@@ -712,13 +713,13 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 						)}
 						<label className="lb-rank__field">
 							<span>Cover shape</span>
-							<select value={ranking.aspect} onChange={(e) => change((r) => ({ ...r, aspect: e.target.value }))}>
+							<Select value={ranking.aspect} onChange={(value) => change((r) => ({ ...r, aspect: value }))}>
 								{COVER_ASPECTS.map((a) => (
 									<option key={a.id} value={a.id}>
 										{a.id ? a.label : 'Square (auto)'}
 									</option>
 								))}
-							</select>
+							</Select>
 						</label>
 						{kinds.length > 0 && (
 							<label className="lb-rank__check">

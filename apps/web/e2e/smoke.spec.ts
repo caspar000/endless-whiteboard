@@ -14,6 +14,8 @@ import {
 	skipFirstRunDemo,
 	waitForStableHeight,
 	waitForPersistedShapes,
+	offeredBy,
+	pick,
 } from './helpers'
 
 test.describe('first run', () => {
@@ -226,9 +228,9 @@ test.describe('nodes', () => {
 		await dblclickNode(page, 'node.table')
 		const config = page.locator('.lb-tcfg')
 		await config.getByRole('button', { name: '+ Price' }).click()
-		await config.getByLabel('Summary of Price').selectOption('sum')
+		await pick(config.getByLabel('Summary of Price'), 'sum')
 		// One big number, so the assertion is about the total rather than about row rendering.
-		await config.getByLabel('Show as').selectOption('value')
+		await pick(config.getByLabel('Show as'), 'value')
 		await page.keyboard.press('Escape')
 
 		await expect(page.locator('.lb-board-host:not([data-hidden]) .lb-table__value')).toHaveText('₾ 1,500.00')
@@ -288,8 +290,8 @@ test.describe('nodes', () => {
 		await dblclickNode(page, 'node.table')
 		const config = page.locator('.lb-tcfg')
 		await config.getByRole('button', { name: '+ Price' }).click()
-		await config.getByLabel('Summary of Price').selectOption('sum')
-		await config.getByLabel('Show as').selectOption('value')
+		await pick(config.getByLabel('Summary of Price'), 'sum')
+		await pick(config.getByLabel('Show as'), 'value')
 		await page.keyboard.press('Escape')
 
 		// 250 + 75 — a sticky and a rectangle, summed by a table that knows nothing about either.
@@ -313,7 +315,7 @@ test.describe('nodes', () => {
 		const panel = page.locator('.lb-props')
 		await panel.getByRole('button', { name: 'New property…' }).click()
 		await panel.getByLabel('New property name').fill('Docs')
-		await panel.getByLabel('New property type').selectOption('link')
+		await pick(panel.getByLabel('New property type'), 'link')
 		await panel.getByRole('button', { name: 'Add' }).click()
 
 		// Two boxes, not one: the value is stored as a single encoded string, which nobody should type.
@@ -355,7 +357,7 @@ test.describe('nodes', () => {
 		const panel = page.locator('.lb-props')
 		await panel.getByRole('button', { name: 'New property…' }).click()
 		await panel.getByLabel('New property name').fill('Docs')
-		await panel.getByLabel('New property type').selectOption('link')
+		await pick(panel.getByLabel('New property type'), 'link')
 		await panel.getByRole('button', { name: 'Add' }).click()
 
 		await panel.getByLabel('Title of Docs').fill('Totally safe')
@@ -407,7 +409,7 @@ test.describe('nodes', () => {
 		const panel = page.locator('.lb-props')
 		await panel.getByRole('button', { name: 'New property…' }).click()
 		await panel.getByLabel('New property name').fill('Price')
-		await panel.getByLabel('New property type').selectOption('financial')
+		await pick(panel.getByLabel('New property type'), 'financial')
 		await panel.getByRole('button', { name: 'Add' }).click()
 		await panel.getByLabel('Value of Price').fill('2399')
 		await page.keyboard.press('Escape')
@@ -538,11 +540,11 @@ test.describe('nodes', () => {
 		await panel.getByRole('button', { name: 'New property…' }).click()
 		// `url` is gone from the offered types — `link` is the same thing with a title, and reads a bare
 		// address as a title-less link, so nothing was lost by folding them together.
-		const offered = await panel.getByLabel('New property type').locator('option').allTextContents()
+		const offered = await offeredBy(panel.getByLabel('New property type'))
 		expect(offered).not.toContain('url')
 		expect(offered).toContain('link')
 		await panel.getByLabel('New property name').fill('Status')
-		await panel.getByLabel('New property type').selectOption('select')
+		await pick(panel.getByLabel('New property type'), 'select')
 		await panel.getByRole('button', { name: 'Add' }).click()
 		await expect(panel.locator('.lb-choice')).toHaveCount(1)
 		await panel.getByLabel('Value of Status').click()
@@ -563,7 +565,7 @@ test.describe('nodes', () => {
 
 		await panel.getByRole('button', { name: 'New property…' }).click()
 		await panel.getByLabel('New property name').fill('Tags')
-		await panel.getByLabel('New property type').selectOption('multiSelect')
+		await pick(panel.getByLabel('New property type'), 'multiSelect')
 		await panel.getByRole('button', { name: 'Add' }).click()
 		// Wait for the row to land: the registry write remounts the panel, and a click sent into the
 		// gap goes nowhere.
@@ -659,12 +661,12 @@ test.describe('nodes', () => {
 		 * unrelated to what this is testing.
 		 */
 		await panel.getByLabel('Collects').check()
-		await panel.getByLabel('Collect property').selectOption('price', { force: true })
-		await panel.getByLabel('Collect show').selectOption('sum', { force: true })
+		await pick(panel.getByLabel('Collect property'), 'price', { force: true })
+		await pick(panel.getByLabel('Collect show'), 'sum', { force: true })
 
 		// Property before summary is not cosmetic: which summaries exist depends on the property's
 		// type, so asking for the summary first could only ever offer the ones needing no property.
-		const offered = await panel.getByLabel('Collect show').locator('option').allTextContents()
+		const offered = await offeredBy(panel.getByLabel('Collect show'))
 		expect(offered).toContain('the total')
 
 		await page.keyboard.press('Escape')
@@ -686,7 +688,7 @@ test.describe('nodes', () => {
 			;(window as unknown as { editor: EditorHandle }).editor.select(id)
 		}, geometry.targetId)
 		await page.keyboard.press('Alt+p')
-		await panel.getByLabel('Collect from').selectOption('either', { force: true })
+		await pick(panel.getByLabel('Collect from'), 'either', { force: true })
 		await page.keyboard.press('Escape')
 		// Two arrows left, both inbound, so "either way" still totals them both.
 		await expect(strip.locator('.lb-collect__value')).toHaveText('₾ 1,540.00')
@@ -912,7 +914,7 @@ test.describe('nodes', () => {
 		const define = async (name: string, type: string) => {
 			await panel.getByRole('button', { name: 'New property…' }).click()
 			await panel.getByLabel('New property name').fill(name)
-			await panel.getByLabel('New property type').selectOption(type)
+			await pick(panel.getByLabel('New property type'), type)
 			await panel.getByRole('button', { name: 'Add' }).click()
 		}
 
@@ -1103,7 +1105,7 @@ test.describe('nodes', () => {
 		const panel = page.locator('.lb-props')
 		await panel.getByRole('button', { name: 'New property…' }).click()
 		await panel.getByLabel('New property name').fill('Price')
-		await panel.getByLabel('New property type').selectOption('financial')
+		await pick(panel.getByLabel('New property type'), 'financial')
 		await panel.getByRole('button', { name: 'Add' }).click()
 
 		// Defining it attaches it, empty. Filling it in is a separate act — which is the distinction
@@ -1119,8 +1121,8 @@ test.describe('nodes', () => {
 		await dblclickNode(page, 'node.table')
 		const config = page.locator('.lb-tcfg')
 		await config.getByRole('button', { name: '+ Price' }).click()
-		await config.getByLabel('Summary of Price').selectOption('sum')
-		await config.getByLabel('Show as').selectOption('value')
+		await pick(config.getByLabel('Summary of Price'), 'sum')
+		await pick(config.getByLabel('Show as'), 'value')
 		await page.keyboard.press('Escape')
 
 		await expect(page.locator('.lb-board-host:not([data-hidden]) .lb-table__value')).toHaveText('₾ 420.00')
@@ -1260,17 +1262,17 @@ test.describe('nodes', () => {
 
 		// Columns: Name is there by default; add Price and sum it.
 		await config.getByRole('button', { name: '+ Price' }).click()
-		await config.getByLabel('Summary of Price').selectOption('sum')
+		await pick(config.getByLabel('Summary of Price'), 'sum')
 
 		// Only things that actually have a price.
 		await config.getByRole('button', { name: '+ Filter' }).click()
-		await config.getByLabel('Filter 1 property').selectOption('price')
-		await config.getByLabel('Filter 1 operator').selectOption('isNotEmpty')
+		await pick(config.getByLabel('Filter 1 property'), 'price')
+		await pick(config.getByLabel('Filter 1 operator'), 'isNotEmpty')
 
 		// Grouped by category, dearest first.
-		await config.getByLabel('Group by').selectOption('category')
-		await config.getByLabel('Sort by').selectOption('price')
-		await config.getByLabel('Sort direction').selectOption('desc')
+		await pick(config.getByLabel('Group by'), 'category')
+		await pick(config.getByLabel('Sort by'), 'price')
+		await pick(config.getByLabel('Sort direction'), 'desc')
 		await page.keyboard.press('Escape')
 
 		const grid = page.locator('.lb-board-host:not([data-hidden]) .lb-table__grid')

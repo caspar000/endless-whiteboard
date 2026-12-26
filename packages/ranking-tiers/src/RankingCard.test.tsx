@@ -1,3 +1,4 @@
+import { pickOption, selectOptions } from '@lifeboard/node-kit/testing'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { atom } from '@lifeboard/canvas'
 import {
@@ -80,7 +81,7 @@ function dataTransfer() {
 function rankAlbums() {
 	render(<Board rankingId="r1" />)
 	fireEvent.click(within(card()).getByRole('button', { name: 'Choose what to rank' }))
-	fireEvent.change(screen.getByLabelText('Rank from'), { target: { value: ALBUMS } })
+	pickOption(screen.getByLabelText('Rank from'), ALBUMS)
 	fireEvent.click(screen.getByRole('button', { name: 'Done' }))
 }
 
@@ -153,7 +154,7 @@ describe('a ranking card', () => {
 		render(<Board rankingId="r1" />)
 		expect(within(card()).getByText('Nothing to rank yet')).toBeTruthy()
 		fireEvent.click(within(card()).getByRole('button', { name: 'Choose what to rank' }))
-		const offered = Array.from((screen.getByLabelText('Rank from') as HTMLSelectElement).options).map((o) => o.value)
+		const offered = selectOptions(screen.getByLabelText('Rank from')).map((o) => o.value)
 		expect(offered).toContain(ALBUMS)
 		expect(offered.some((key) => key.startsWith('ranking:'))).toBe(false)
 	})
@@ -316,7 +317,7 @@ describe('a ranking card', () => {
 		fireEvent.click(screen.getByRole('switch', { name: 'Disliked' }))
 		expect(coversIn('Heavy rotation')).toEqual(['a1', 'a2', 'a3'])
 
-		fireEvent.change(screen.getByLabelText('Cover shape'), { target: { value: '16:9' } })
+		pickOption(screen.getByLabelText('Cover shape'), '16:9')
 		expect(ranking().aspect).toBe('16:9')
 		expect(card().style.getPropertyValue('--lb-rank-aspect')).toBe(String(16 / 9))
 	})

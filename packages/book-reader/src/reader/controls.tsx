@@ -1,4 +1,3 @@
-import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 /**
@@ -8,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
  * settings window ask the same questions in different amounts of space, and a switch that is a
  * switch in one place and a checkbox in the other is how the reader came to look like a different
  * application from the board behind it. The looks themselves are the app's — `.lb-range`,
- * `.lb-switch`, `.lb-select` and `.lb-colour` are in the stylesheet's own controls section, not in
+ * `.lb-switch` and `.lb-colour` are in the stylesheet's own controls section, not in
  * anything book-shaped.
  */
 
@@ -71,39 +70,6 @@ export function Switch({
 			aria-label={label}
 			onChange={(event) => onChange(event.target.checked)}
 		/>
-	)
-}
-
-/** A menu, with our own caret over a `<select>` stripped of its native one. */
-export function Select({
-	id,
-	value,
-	options,
-	label,
-	onChange,
-}: {
-	id?: string
-	value: string
-	options: readonly { id: string; label: string }[]
-	label?: string
-	onChange(value: string): void
-}) {
-	return (
-		<span className="lb-select">
-			<select
-				id={id}
-				value={value}
-				aria-label={label}
-				onChange={(event) => onChange(event.target.value)}
-			>
-				{options.map((option) => (
-					<option key={option.id} value={option.id}>
-						{option.label}
-					</option>
-				))}
-			</select>
-			<ChevronDown className="lb-select__caret" size={13} aria-hidden />
-		</span>
 	)
 }
 

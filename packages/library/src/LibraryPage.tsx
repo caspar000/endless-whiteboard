@@ -1,5 +1,5 @@
 import { useValue } from '@lifeboard/canvas'
-import { getBoardBridge, useAssetUrl, type BoardPanelProps, type BoardSummary, type ExtensionPageProps } from '@lifeboard/node-kit'
+import { Select, getBoardBridge, useAssetUrl, type BoardPanelProps, type BoardSummary, type ExtensionPageProps } from '@lifeboard/node-kit'
 import { grownFrom, isSkill, lightNodes, useOnBoard, type OnBoard } from '@lifeboard/skill-tree'
 import { ChevronLeft, Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -166,7 +166,7 @@ function FromLibrary({ board }: { board: OnBoard }) {
 	)
 	if (!others.length) return null
 	return (
-		<select aria-label="Put a source from your Library on this board" value="" onChange={(e) => putOnBoard(e.target.value, board.id)}>
+		<Select aria-label="Put a source from your Library on this board" value="" onChange={(value) => putOnBoard(value, board.id)}>
 			<option value="" disabled>
 				Add one from your Library
 			</option>
@@ -175,7 +175,7 @@ function FromLibrary({ board }: { board: OnBoard }) {
 					{s.title}
 				</option>
 			))}
-		</select>
+		</Select>
 	)
 }
 
@@ -235,11 +235,10 @@ function Missing({ onAdded, roots }: { onAdded: (id: string) => void; roots: str
 									{count} {count === 1 ? 'place' : 'places'}
 								</small>
 							</span>
-							<select
+							<Select
 								aria-label={`What ${name} is`}
 								value=""
-								onChange={(e) => {
-									const id = e.target.value
+								onChange={(id) => {
 									if (id === 'paper') return onAdded(addPaper(name))
 									const source = librarySources.one(id)
 									if (source) editSource(id, { names: [...source.names, name] })
@@ -255,7 +254,7 @@ function Missing({ onAdded, roots }: { onAdded: (id: string) => void; roots: str
 										{s.title}
 									</option>
 								))}
-							</select>
+							</Select>
 						</div>
 					))}
 					{books.length > 8 && (

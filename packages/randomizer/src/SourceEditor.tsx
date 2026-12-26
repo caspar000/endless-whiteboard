@@ -1,5 +1,5 @@
 import { useValue, type Editor } from '@lifeboard/canvas'
-import { COVER_ASPECTS, NodeEditorPopover, boardIdOf, offeredItemSources, updateNodeProps, type NodeShape } from '@lifeboard/node-kit'
+import { Select, COVER_ASPECTS, NodeEditorPopover, boardIdOf, offeredItemSources, updateNodeProps, type NodeShape } from '@lifeboard/node-kit'
 import { useEffect, useRef, useState } from 'react'
 import { NO_SOURCE, TYPED_KIND, TYPED_SOURCE, formatList, itemsOf, mergeList, sourceKey } from './model'
 import type { RandomizerProps } from './props'
@@ -46,12 +46,12 @@ export function SourceEditor({ shape, editor }: { shape: NodeShape<RandomizerPro
 					</label>
 					<label className="lb-rand-editor__shape">
 						<span>Window</span>
-						<select
+						<Select
 							value={shape.props.aspect ?? ''}
 							aria-label="The window's shape"
-							onChange={(e) => {
+							onChange={(value) => {
 								const live = editor.getShape(shape.id) as NodeShape<RandomizerProps> | undefined
-								if (live) updateNodeProps(editor, live, { aspect: e.target.value })
+								if (live) updateNodeProps(editor, live, { aspect: value })
 							}}
 						>
 							{COVER_ASPECTS.map((a) => (
@@ -59,10 +59,10 @@ export function SourceEditor({ shape, editor }: { shape: NodeShape<RandomizerPro
 									{a.id ? a.label : 'Square (auto)'}
 								</option>
 							))}
-						</select>
+						</Select>
 					</label>
 				</div>
-				<select id={`${shape.id}-source`} className="lb-rand-editor__source" value={key} autoFocus={key !== TYPED_SOURCE} onChange={(e) => choose(e.target.value)}>
+				<Select id={`${shape.id}-source`} className="lb-rand-editor__source" value={key} autoFocus={key !== TYPED_SOURCE} onChange={(value) => choose(value)}>
 					{key === NO_SOURCE && (
 						<option value={NO_SOURCE} disabled>
 							Choose a source…
@@ -84,7 +84,7 @@ export function SourceEditor({ shape, editor }: { shape: NodeShape<RandomizerPro
 							</optgroup>
 						))
 					})}
-				</select>
+				</Select>
 
 				{key === TYPED_SOURCE ? (
 					<TypedList shape={shape} editor={editor} />

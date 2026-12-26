@@ -1,3 +1,4 @@
+import { Select } from '../Select'
 import { Eye, EyeOff, GripVertical } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useValue, type Editor, type TLShape } from '@lifeboard/canvas'
@@ -1121,18 +1122,18 @@ function AddProperty({
 							e.stopPropagation()
 						}}
 					/>
-					<select
+					<Select
 						className="lb-props__new-type"
 						aria-label="New property type"
 						value={type}
-						onChange={(e) => setType(e.currentTarget.value as PropertyType)}
+						onChange={(value) => setType(value as PropertyType)}
 					>
 						{PROPERTY_TYPES.map((t) => (
 							<option key={t} value={t}>
 								{t}
 							</option>
 						))}
-					</select>
+					</Select>
 					<button className="lb-props__create" onClick={create}>
 						Add
 					</button>

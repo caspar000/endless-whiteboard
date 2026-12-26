@@ -1,3 +1,4 @@
+import { Select } from '@lifeboard/node-kit'
 import { useValue } from '@lifeboard/canvas'
 import { ArrowDown, ArrowUp, Check, LoaderCircle, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
@@ -369,14 +370,14 @@ function AddSource({
 			<label className="lb-feeds-panel__label">
 				<span>File into</span>
 				<div className="lb-feeds-panel__inline">
-					<select className="lb-feeds-panel__field" value={into} onChange={(e) => setCategory(e.target.value)}>
+					<Select className="lb-feeds-panel__field" value={into} onChange={(value) => setCategory(value)}>
 						<option value="">No category</option>
 						{categories.map((c) => (
 							<option key={c.categoryId} value={c.categoryId}>
 								{c.name}
 							</option>
 						))}
-					</select>
+					</Select>
 					<button type="button" className="lb-btn lb-btn--primary lb-btn--tiny" disabled={busy || !input.trim()} onClick={() => void add()}>
 						{busy ? 'Adding…' : 'Add'}
 					</button>

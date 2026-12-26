@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { gotoFresh, keepBoard } from './helpers'
+import { gotoFresh, keepBoard, pick } from './helpers'
 
 /** The phone layout (docs/mobile-plan.md): the chrome a board has below 768px. */
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
@@ -360,7 +360,7 @@ test.describe('phone gaps', () => {
 		const panel = page.locator('.lb-props')
 		await panel.getByRole('button', { name: 'New property…' }).click()
 		await panel.getByLabel('New property name').fill('Docs')
-		await panel.getByLabel('New property type').selectOption('link')
+		await pick(panel.getByLabel('New property type'), 'link')
 		await panel.getByRole('button', { name: 'Add' }).click()
 		await panel.getByLabel('Title of Docs').fill('Lifeboard docs')
 		await panel.getByLabel('URL of Docs').fill('lifeboard.app/docs')

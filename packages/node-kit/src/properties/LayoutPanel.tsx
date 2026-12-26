@@ -1,3 +1,4 @@
+import { Select } from '../Select'
 import { ArrowDown, ArrowUp, GripVertical, X } from 'lucide-react'
 import { useRef, useState, type DragEvent } from 'react'
 import { useValue, type Editor, type TLShape } from '@lifeboard/canvas'
@@ -137,18 +138,18 @@ export function LayoutPanel({
 				<div key={r} className="lb-display__row">
 					<div className="lb-display__row-head">
 						<span className="lb-display__row-title">Row {r + 1}</span>
-						<select
+						<Select
 							className="lb-display__select"
 							aria-label={`Alignment of row ${r + 1}`}
 							value={row.align ?? 'middle'}
-							onChange={(e) => commit(setRowAlign(layout, r, e.target.value as RowAlign))}
+							onChange={(value) => commit(setRowAlign(layout, r, value as RowAlign))}
 						>
 							{ROW_ALIGNS.map((align) => (
 								<option key={align} value={align}>
 									{align}
 								</option>
 							))}
-						</select>
+						</Select>
 						<button
 							className="lb-display__icon"
 							aria-label={`Move row ${r + 1} up`}
@@ -411,12 +412,11 @@ function AddElement({
 	onAdd: (element: LayoutElement) => void
 }) {
 	return (
-		<select
+		<Select
 			className="lb-display__add"
 			aria-label={label}
 			value=""
-			onChange={(e) => {
-				const value = e.target.value
+			onChange={(value) => {
 				if (value === 'text') onAdd({ kind: 'text', text: 'Label' })
 				else if (value === 'table') onAdd({ kind: 'table', properties: [] })
 				else if (value === 'separator') onAdd({ kind: 'separator' })
@@ -436,7 +436,7 @@ function AddElement({
 				<option value="table">Table</option>
 				<option value="separator">Separator</option>
 			</optgroup>
-		</select>
+		</Select>
 	)
 }
 
@@ -452,12 +452,11 @@ function WidthControl({
 	return (
 		<div className="lb-display__width">
 			<span className="lb-display__slot-name">Width</span>
-			<select
+			<Select
 				className="lb-display__select"
 				aria-label="Card width"
 				value={mode}
-				onChange={(e) => {
-					const next = e.target.value
+				onChange={(next) => {
 					onChange(
 						setWidth(
 							layout,
@@ -470,7 +469,7 @@ function WidthControl({
 				<option value="fixed">Fixed</option>
 				<option value="fit">Fit content</option>
 				<option value="full">Node’s width</option>
-			</select>
+			</Select>
 			{typeof width === 'number' && (
 				<input
 					className="lb-display__number"
@@ -563,13 +562,13 @@ function ElementEditor({
 		<div className="lb-display__editor">
 			<label className="lb-display__field">
 				<span>Show as</span>
-				<select
+				<Select
 					className="lb-display__select"
 					aria-label={`Show ${def.name} as`}
-					value={element.as ?? displays[0]}
-					onChange={(e) =>
+					value={element.as ?? displays[0] ?? ''}
+					onChange={(value) =>
 						onChange(
-							withOptional(element, 'as', e.target.value === displays[0] ? undefined : (e.target.value as PropertyDisplay))
+							withOptional(element, 'as', value === displays[0] ? undefined : (value as PropertyDisplay))
 						)
 					}
 				>
@@ -578,7 +577,7 @@ function ElementEditor({
 							{display}
 						</option>
 					))}
-				</select>
+				</Select>
 			</label>
 			<SizePicker value={element.size} onChange={(size) => onChange(withOptional(element, 'size', size))} />
 			<BoldToggle element={element} onChange={onChange} />
@@ -622,12 +621,12 @@ function ElementEditor({
 			{def.type === 'date' && (
 				<label className="lb-display__field">
 					<span>Date</span>
-					<select
+					<Select
 						className="lb-display__select"
 						aria-label={`Date style of ${def.name}`}
 						value={element.format?.date ?? 'medium'}
-						onChange={(e) =>
-							onChange(withFormat(element, 'date', e.target.value === 'medium' ? undefined : (e.target.value as DateStyle)))
+						onChange={(value) =>
+							onChange(withFormat(element, 'date', value === 'medium' ? undefined : (value as DateStyle)))
 						}
 					>
 						{DATE_STYLES.map((style) => (
@@ -635,7 +634,7 @@ function ElementEditor({
 								{style}
 							</option>
 						))}
-					</select>
+					</Select>
 				</label>
 			)}
 			{remove}

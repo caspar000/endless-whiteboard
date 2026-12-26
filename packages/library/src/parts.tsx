@@ -5,7 +5,7 @@ import { useId, useState, type ReactNode } from 'react'
 import { nodeName, sayWhere, type Place } from './places'
 import { BLANK_LINK, libraryLinks, type Source, type SourceKind } from './store'
 import { readTime, sayTime } from './video'
-import { newRecordId } from '@lifeboard/node-kit'
+import { Select, newRecordId } from '@lifeboard/node-kit'
 
 export const KIND_ICONS: Record<SourceKind, LucideIcon> = { book: BookOpen, paper: BookText, video: PlaySquare, article: Newspaper }
 export const KIND_NAMES: Record<SourceKind, string> = { book: 'Book', paper: 'Paper book', video: 'Video', article: 'Article' }
@@ -123,12 +123,12 @@ export function PlaceForm({ source, nodeId, over, headings = [], onDone }: { sou
 			{source.kind === 'article' && (
 				<label>
 					Section
-					<select value={form.heading} onChange={(e) => setForm({ ...form, heading: e.target.value })}>
+					<Select value={form.heading} onChange={(value) => setForm({ ...form, heading: value })}>
 						<option value="">The whole article</option>
 						{headings.map((h) => (
 							<option key={h}>{h}</option>
 						))}
-					</select>
+					</Select>
 				</label>
 			)}
 			{field('what', 'What is there', nodeName(nodeId))}

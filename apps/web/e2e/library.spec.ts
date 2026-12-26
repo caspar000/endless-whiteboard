@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createBoard, gotoFresh, openBoard, skipFirstRunDemo } from './helpers'
+import { createBoard, gotoFresh, openBoard, skipFirstRunDemo, pick } from './helpers'
 
 /**
  * The Library (packages/library): a book opened at the pages a syllabus cites, a book on paper, a link to a
@@ -87,13 +87,13 @@ test('a source opens where a skill is taught, by what the syllabus cites and by 
 	await expect(page.locator('.lb-lib-missing').first()).toContainText('Card College 1')
 	await expect(page.locator('.lb-lib-missing').first()).toContainText('2 places')
 	await shot(page, 'library-empty')
-	await page.getByRole('combobox', { name: 'What Cards as Weapons is' }).selectOption('paper')
+	await pick(page.getByRole('combobox', { name: 'What Cards as Weapons is' }), 'paper')
 	await expect(page.getByRole('heading', { name: 'Teaches 1 skill' })).toBeVisible()
 
 	// A file goes in, is told its name in the syllabus, and how its pages are numbered.
 	await page.getByLabel('Book or video files').setInputFiles({ name: 'college one.pdf', mimeType: 'application/pdf', buffer: pdf(12) })
 	await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(/college one/i)
-	await page.getByRole('combobox', { name: 'What Card College 1 is' }).selectOption({ label: await page.getByRole('textbox', { name: 'Title' }).inputValue() })
+	await pick(page.getByRole('combobox', { name: 'What Card College 1 is' }), { label: await page.getByRole('textbox', { name: 'Title' }).inputValue() })
 	await expect(page.getByRole('heading', { name: 'Teaches 2 skills' })).toBeVisible()
 	await page.getByRole('textbox', { name: 'Page of the file' }).fill('3')
 	await shot(page, 'library-source')

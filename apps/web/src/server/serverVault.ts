@@ -260,6 +260,7 @@ export type VaultSettingKey =
 	| 'feedWatched'
 	| 'rankings'
 	| 'backlogs'
+	| 'lists'
 	| 'randomizerStamped'
 	| 'dailySetup'
 	| 'dailyPages'

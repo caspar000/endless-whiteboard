@@ -89,6 +89,7 @@ const KEYED_SETTINGS: Record<string, string> = {
 	feedWatched: 'itemId',
 	rankings: 'rankingId',
 	backlogs: 'backlogId',
+	lists: 'listId',
 	randomizerStamped: 'key',
 	dailyPages: 'date',
 	dailyWeeks: 'week',
@@ -145,9 +146,10 @@ const VAULT_SETTINGS: Record<string, (value: unknown) => boolean> = {
 	feedSources: (value) => keyedBy(value, KEYED_SETTINGS.feedSources!),
 	feedCategories: (value) => keyedBy(value, KEYED_SETTINGS.feedCategories!),
 	feedWatched: (value) => keyedBy(value, KEYED_SETTINGS.feedWatched!),
-	// Rankings and backlogs (the only copy of them), and everything stamped on a randomizer, keyed by id.
+	// Rankings, backlogs and lists (the only copy of them), and everything stamped on a randomizer, keyed by id.
 	rankings: (value) => keyedBy(value, KEYED_SETTINGS.rankings!),
 	backlogs: (value) => keyedBy(value, KEYED_SETTINGS.backlogs!),
+	lists: (value) => keyedBy(value, KEYED_SETTINGS.lists!),
 	randomizerStamped: (value) => keyedBy(value, KEYED_SETTINGS.randomizerStamped!),
 	// The journal (DARK-17): its setup (areas, cycles, templates, layouts), and a page per day, a plan
 	// per week and one per month, keyed by date. Only the outline is checked; the client reads each and

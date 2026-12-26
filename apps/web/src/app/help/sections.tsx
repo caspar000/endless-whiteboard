@@ -19,6 +19,7 @@ import {
 	Shuffle,
 	ListOrdered,
 	Inbox,
+	ListFilter,
 	CalendarDays,
 	LayoutDashboard,
 } from 'lucide-react'
@@ -39,6 +40,7 @@ import { Properties } from './sections/Properties'
 import { Randomizer } from './sections/Randomizer'
 import { RankingTiers } from './sections/RankingTiers'
 import { Backlog } from './sections/Backlog'
+import { Lists } from './sections/Lists'
 import { Relations } from './sections/Relations'
 import { Server as ServerSection } from './sections/Server'
 import { Shortcuts } from './sections/Shortcuts'
@@ -264,6 +266,15 @@ export const HELP_SECTIONS: HelpSection[] = [
 		group: 'Extensions',
 		icon: <Inbox size={15} />,
 		Component: Backlog,
+	},
+	{
+		id: 'lists',
+		label: 'Lists',
+		title: 'Lists',
+		lede: 'What there is to choose from: every console, computer and arcade game, or a list of your own. Filter it, then send it to a backlog or a randomizer.',
+		group: 'Extensions',
+		icon: <ListFilter size={15} />,
+		Component: Lists,
 	},
 	{
 		id: 'shortcuts',

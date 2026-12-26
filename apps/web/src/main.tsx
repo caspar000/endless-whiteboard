@@ -21,6 +21,7 @@ setNetworkBridge({
 	getJson: (url) => platform.fetchExternalJson(url),
 	getBlob: (url) => platform.fetchExternalBlob(url),
 	getText: (url) => platform.fetchExternalText(url),
+	getServerJson: (path) => platform.fetchServerJson(path),
 })
 
 // Before the first render, which reads the address: a new visit opens where the last one was.

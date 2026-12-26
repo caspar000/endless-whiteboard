@@ -6,6 +6,8 @@ import {
 	currentItem,
 	flipCount,
 	flipDurations,
+	FLIP_PICTURES,
+	flipPool,
 	flipSequence,
 	formatLine,
 	formatList,
@@ -196,6 +198,41 @@ describe('the shuffle grows with the list', () => {
 		expect(seq.at(-2)).not.toBe('b')
 		expect(seq[0]).not.toBe('a')
 		for (let i = 1; i < seq.length; i++) expect(seq[i]).not.toBe(seq[i - 1])
+	})
+})
+
+describe('groups and long lists', () => {
+	const game = (id: string, group: string): RandomItem => ({ id, source: 'backlog:b1', title: id, creator: '', year: '', cover: '', stamps: [], group })
+
+	it('draws a group first, so a small platform comes up as often as a large one', () => {
+		const items = [...Array.from({ length: 999 }, (_, i) => game(`w${i}`, 'Windows')), game('lone', 'Vectrex')]
+		// The second of two groups, then the only one in it.
+		expect(pickNext(items, 'backlog:b1', null, scripted(1, 0))?.id).toBe('lone')
+		expect(pickNext(items, 'backlog:b1', null, scripted(0, 5))?.id).toBe('w5')
+	})
+
+	it('flips through a hundred thousand without copying the list each time', () => {
+		const ids = Array.from({ length: 150_000 }, (_, i) => String(i))
+		const start = performance.now()
+		const seq = flipSequence(ids, '7', '9', 80)
+		expect(performance.now() - start).toBeLessThan(100)
+		expect(seq).toHaveLength(80)
+		expect(seq.at(-1)).toBe('9')
+	})
+
+	it('flips past only a few of a source whose pictures are large', () => {
+		const plain = Array.from({ length: 50 }, (_, i) => game(String(i), 'Windows'))
+		expect(flipPool(plain)).toHaveLength(50)
+		const large = plain.map((item, i) => ({ ...item, flip: i ? `https://x/${i}.png` : '' }))
+		const pool = flipPool(large)
+		expect(new Set(pool.map((item) => item.id)).size).toBe(FLIP_PICTURES)
+		// One with no small picture would flip past as its large one.
+		expect(pool.every((item) => item.flip)).toBe(true)
+	})
+
+	it('still ends on the answer when there is little to flip through', () => {
+		expect(flipSequence(['a', 'b'], 'a', 'b', 6).at(-1)).toBe('b')
+		expect(flipSequence(['a'], 'a', 'a', 6)).toEqual(['a', 'a', 'a', 'a', 'a', 'a'])
 	})
 })
 

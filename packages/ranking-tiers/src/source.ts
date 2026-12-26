@@ -1,5 +1,6 @@
 import {
 	PLAIN_KIND,
+	foldText,
 	getItemStamps,
 	resolveItemSource,
 	sourceEntries,
@@ -64,6 +65,21 @@ export function keysOf(ranking: Ranking): string[] {
 	return rankedKeys(ranking, stamps?.sourceId ?? null, stamps?.kinds.map((k) => k.id) ?? [])
 }
 
+const nameOf = (e: Pick<SourceEntry, 'title' | 'creator'>): string => `${foldText(e.title)}\t${foldText(e.creator)}`
+
+/**
+ * What was stamped or ranked from a ranking's own source: what is listed now, by id, and what the source
+ * leaves out at the moment, as a backlog does when its filter changes. That is still there to rank, and
+ * still in its tier.
+ */
+function stampedHere(ranking: Ranking, listed: ReadonlyArray<readonly SourceEntry[]>): { shown: Map<string, SourceEntry>; hidden: SourceEntry[] } {
+	const stamped = new Map((getItemStamps()?.stampedFrom?.(ranking.source, ranking.boardId) ?? []).map((e) => [e.id, e]))
+	const shown = new Map<string, SourceEntry>()
+	if (stamped.size) for (const list of listed) for (const e of list) if (stamped.has(e.id)) shown.set(e.id, e)
+	const { source, choiceId } = resolveItemSource(ranking.source)
+	return { shown, hidden: source?.partial?.(choiceId) ? [...stamped.values()].filter((e) => !shown.has(e.id)) : [] }
+}
+
 /**
  * What a ranking ranks now, read reactively: its source's entries (on a ranking of a stamped list, every
  * kind of it, so a cover whose stamp changed is still found), each with its latest stamp on the
@@ -71,12 +87,18 @@ export function keysOf(ranking: Ranking): string[] {
  */
 export function rankedEntries(ranking: Ranking): { entries: SourceEntry[]; stamps: Map<string, ItemStamp> } {
 	const provider = getItemStamps()
-	const entries = mergeEntries(keysOf(ranking).map((key) => sourceEntries(key)))
+	const listed = keysOf(ranking).map((key) => sourceEntries(key))
+	const { shown, hidden } = stampedHere(ranking, listed)
+	const entries = [...(listed.length === 1 ? listed[0]! : mergeEntries(listed)), ...hidden]
 	const stamps = new Map<string, ItemStamp>()
 	if (provider) {
+		const names = new Set([...shown.values(), ...hidden].map(nameOf))
+		const own = new Set([...shown.keys(), ...hidden.map((e) => e.id)])
 		for (const entry of entries) {
 			const stamp = provider.stampOf(entry, ranking.boardId)
-			if (stamp) stamps.set(entry.id, stamp)
+			// Stamps are found by name. Where one of a name was stamped here, the stamp is its alone: a game
+			// liked on one machine doesn't put its versions for seven others in the queue.
+			if (stamp && (own.has(entry.id) || !names.has(nameOf(entry)))) stamps.set(entry.id, stamp)
 		}
 	}
 	return { entries, stamps }

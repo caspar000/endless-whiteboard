@@ -5,6 +5,8 @@ import {
 	draggingItem,
 	getDraggedItem,
 	hasDraggedItem,
+	matchesSearch,
+	parseTypedItem,
 	resolveItemSource,
 	setDraggedItem,
 	sourceEntries,
@@ -12,13 +14,13 @@ import {
 	type SourceKind,
 } from '@lifeboard/node-kit'
 import { ArrowDown, ChevronRight, Pencil, Plus, X } from 'lucide-react'
-import { memo, useEffect, useRef, useState, type DragEvent, type SyntheticEvent } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type DragEvent, type SyntheticEvent } from 'react'
 import { Art } from './Art'
 import type { Found } from './lookup'
 import { MediaSearch } from './MediaSearch'
-import { addCollection, addItem, backlogEntries, collectionKey, addTyped, parseTyped, removeEntry, renameBacklog, setMedia, whereIs, type BacklogCollection, type BacklogEntry, type BacklogItem, type BacklogMedia } from './model'
+import { addCollection, addItem, addTyped, collectionKey, removeEntry, renameBacklog, setMedia, whereIs, type BacklogCollection, type BacklogEntry, type BacklogItem, type BacklogMedia } from './model'
 import type { BacklogProps } from './props'
-import { BACKLOG_SOURCE_ID, watchBacklog } from './source'
+import { BACKLOG_SOURCE_ID, entriesOfBacklog, noteOf, watchBacklog } from './source'
 import { backlogOrNew, shapeDropHint, updateBacklog } from './store'
 
 /** Clicks on the card's controls are the card's, not the canvas's: no select, no drag. */
@@ -26,7 +28,7 @@ const swallow = (e: SyntheticEvent) => e.stopPropagation()
 
 /** Four rows of three, the last a "Show all" when there are more. */
 const SHOWN = 12
-/** How many of a collection's items its open panel shows. */
+/** How many of a collection's items its open panel shows, and how many more at a time. */
 const PANEL_SHOWN = 12
 
 /** Tells the board a field is open, so its own keys stand aside while you type. */
@@ -92,7 +94,7 @@ function CollectionTile({ collection, open, onToggle, onRemove }: { collection: 
 		() => {
 			const resolved = resolveItemSource(collectionKey(collection))
 			const entries = sourceEntries(collectionKey(collection))
-			return { name: resolved.name, kind: resolved.kind, gone: resolved.type !== 'source', count: entries.length, first: entries.slice(0, 3) }
+			return { name: resolved.name, kind: resolved.kind, empty: resolved.type !== 'source' ? 'Gone' : (noteOf([collectionKey(collection)])?.title ?? 'Empty'), count: entries.length, first: entries.slice(0, 3) }
 		},
 		[collection.id, collection.key]
 	)
@@ -102,7 +104,7 @@ function CollectionTile({ collection, open, onToggle, onRemove }: { collection: 
 				type="button"
 				className="lb-backlog__thumb lb-backlog__stack"
 				aria-expanded={open}
-				aria-label={`${info.name}, a collection of ${info.count} ${info.kind.noun}. ${open ? 'Close' : 'Open'}`}
+				aria-label={`${info.name}, a collection of ${info.count.toLocaleString('en')} ${info.kind.noun}. ${open ? 'Close' : 'Open'}`}
 				onPointerDown={swallow}
 				onClick={onToggle}
 			>
@@ -111,7 +113,7 @@ function CollectionTile({ collection, open, onToggle, onRemove }: { collection: 
 						<Art item={entry} />
 					</span>
 				))}
-				{info.first.length === 0 && <span className="lb-backlog__stack-empty">{info.gone ? 'Gone' : 'Empty'}</span>}
+				{info.first.length === 0 && <span className="lb-backlog__stack-empty">{info.empty}</span>}
 			</button>
 			<button type="button" className="lb-backlog__remove" aria-label={`Remove ${info.name}`} title="Remove" onPointerDown={swallow} onClick={onRemove}>
 				<X size={12} aria-hidden />
@@ -122,7 +124,7 @@ function CollectionTile({ collection, open, onToggle, onRemove }: { collection: 
 					<ChevronRight size={14} aria-hidden className={open ? 'lb-backlog__chev lb-backlog__chev--open' : 'lb-backlog__chev'} />
 				</span>
 				<span className="lb-backlog__creator">
-					{info.count} {info.count === 1 ? info.kind.one : info.kind.noun}
+					{info.count.toLocaleString('en')} {info.count === 1 ? info.kind.one : info.kind.noun}
 				</span>
 				<span className="lb-backlog__via">{viaText(collection.via)}</span>
 			</span>
@@ -130,31 +132,51 @@ function CollectionTile({ collection, open, onToggle, onRemove }: { collection: 
 	)
 }
 
-/** A collection opened out: its first items, and how many more. */
-function CollectionPanel({ collection }: { collection: BacklogCollection }) {
-	const info = useValue(
-		'lifeboard:backlog-panel',
-		() => {
-			const entries = sourceEntries(collectionKey(collection))
-			return { name: resolveItemSource(collectionKey(collection)).name, count: entries.length, shown: entries.slice(0, PANEL_SHOWN) }
-		},
-		[collection.id, collection.key]
-	)
+/** A collection opened out: its items a dozen at a time, and a search through them. */
+function CollectionPanel({ collection, editor, id }: { collection: BacklogCollection; editor: Editor; id: string }) {
+	const key = collectionKey(collection)
+	const { name, entries, note } = useValue('lifeboard:backlog-panel', () => ({ name: resolveItemSource(key).name, entries: sourceEntries(key), note: noteOf([key]) }), [key])
+	const [query, setQuery] = useState('')
+	const [shown, setShown] = useState(PANEL_SHOWN)
+	const [typing, setTyping] = useState(false)
+	useOpenMenu(editor, id, typing)
+	const found = useMemo(() => (query.trim() ? entries.filter((entry) => matchesSearch(entry, query)) : entries), [entries, query])
 	return (
-		<div className="lb-backlog__panel" role="region" aria-label={`${info.name}: what it holds`}>
+		// Typing here is not the board's: its keys stay out of it.
+		<div className="lb-backlog__panel" role="region" aria-label={`${name}: what it holds`} onPointerDown={swallow} onKeyDown={swallow}>
 			<div className="lb-backlog__panel-head">
-				<span>{info.name}</span>
-				<span>{info.count}</span>
+				<span>{name}</span>
+				<span>{found.length.toLocaleString('en')}</span>
 			</div>
+			{(entries.length > PANEL_SHOWN || query) && (
+				<input
+					type="search"
+					className="lb-backlog__search"
+					aria-label={`Search ${name}`}
+					placeholder="Search"
+					value={query}
+					onFocus={() => setTyping(true)}
+					onBlur={() => setTyping(false)}
+					onChange={(e) => {
+						setQuery(e.target.value)
+						setShown(PANEL_SHOWN)
+					}}
+				/>
+			)}
 			<div className="lb-backlog__works">
-				{info.shown.map((entry) => (
-					<span key={entry.id} className="lb-backlog__work" title={`${entry.title}${entry.creator ? ` — ${entry.creator}` : ''}`}>
+				{found.slice(0, shown).map((entry) => (
+					<span key={entry.id} className="lb-backlog__work" title={[entry.title, entry.creator, entry.detail].filter(Boolean).join(' — ')}>
 						<Art item={entry} />
 						<span className="lb-backlog__work-title">{entry.title}</span>
 					</span>
 				))}
 			</div>
-			{info.count > PANEL_SHOWN && <span className="lb-backlog__panel-foot">+{info.count - PANEL_SHOWN} more · {viaText(collection.via)}</span>}
+			{found.length === 0 && <span className="lb-backlog__panel-foot">{entries.length ? 'Nothing matches' : note ? `${note.title}. ${note.hint}` : 'Empty'}</span>}
+			{found.length > shown && (
+				<button type="button" className="lb-backlog__panel-foot" onClick={() => setShown(shown + PANEL_SHOWN)}>
+					+{(found.length - shown).toLocaleString('en')} more · {viaText(collection.via)}
+				</button>
+			)}
 		</div>
 	)
 }
@@ -168,8 +190,8 @@ function BacklogCardImpl({ shape, editor }: NodeComponentProps<BacklogProps>) {
 		'lifeboard:backlog-total',
 		// Each thing once, however many collections hold it; a collection counts what its source key
 		// holds, so a list from before boards reads its board's (DARK-14).
-		() => backlogEntries(backlog, sourceEntries).length,
-		[backlog]
+		() => entriesOfBacklog(backlogId).length,
+		[backlogId]
 	)
 	const shapeHint = useValue('lifeboard:backlog-shape-hint', () => {
 		const hint = shapeDropHint.get()
@@ -216,7 +238,7 @@ function BacklogCardImpl({ shape, editor }: NodeComponentProps<BacklogProps>) {
 	}
 
 	const addLine = (line: string) => {
-		const parsed = parseTyped(line)
+		const parsed = parseTypedItem(line)
 		const had = parsed && already(parsed)
 		if (had) {
 			if (had.add) change((b) => addTyped(b, line), had.said)
@@ -290,7 +312,7 @@ function BacklogCardImpl({ shape, editor }: NodeComponentProps<BacklogProps>) {
 			) : (
 				<CollectionTile key={entry.id} collection={entry} open={openId === entry.id} onToggle={() => setOpenId(openId === entry.id ? null : entry.id)} onRemove={remove} />
 			)
-		return i === panelAfter && open ? [cell, <CollectionPanel key="panel" collection={open} />] : [cell]
+		return i === panelAfter && open ? [cell, <CollectionPanel key={`panel-${open.id}`} collection={open} editor={editor} id={`backlog-panel-${shape.id}`} />] : [cell]
 	}
 
 	return (
@@ -335,7 +357,7 @@ function BacklogCardImpl({ shape, editor }: NodeComponentProps<BacklogProps>) {
 				)}
 				<span className="lb-backlog__grow" />
 				<span className="lb-backlog__count" title={`Items in ${backlog.name}`}>
-					{total}
+					{total.toLocaleString('en')}
 				</span>
 				<button
 					type="button"
@@ -408,7 +430,7 @@ function BacklogCardImpl({ shape, editor }: NodeComponentProps<BacklogProps>) {
 						value=""
 						exclude={[BACKLOG_SOURCE_ID]}
 						boardId={boardId}
-						placeholder="A syllabus track, a feed, everything you liked…"
+						placeholder="A list, a syllabus track, a feed…"
 						onChange={(key) => {
 							const resolved = resolveItemSource(key)
 							change((b) => addCollection(b, key, resolved.source?.label ?? ''), `${resolved.name} added to ${backlog.name}.`)

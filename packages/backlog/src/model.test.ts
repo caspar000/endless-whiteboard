@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { addCollection, addItem, addTyped, backlogEntries, itemKey, newBacklog, parseTyped, readBacklog, removeEntry, renameBacklog, setMedia, whereIs, workKey, type Backlog } from './model'
+import { addCollection, addItem, addTyped, backlogEntries, itemKey, newBacklog, readBacklog, removeEntry, renameBacklog, setMedia, whereIs, workKey, type Backlog } from './model'
 
 const entry = (id: string, title = `Work ${id}`) => ({ id, title, creator: 'Someone', year: '', cover: '', url: '' })
 let n = 0
 const nextId = () => `id${++n}`
 
 describe('adding to a backlog', () => {
-	it('reads a typed line as title, creator and year', () => {
-		expect(parseTyped('Late Spring — Yasujirō Ozu — 1949')).toEqual({ title: 'Late Spring', creator: 'Yasujirō Ozu', year: '1949' })
-		expect(parseTyped('The Waves - Virginia Woolf')).toEqual({ title: 'The Waves', creator: 'Virginia Woolf', year: '' })
-		expect(parseTyped('Mirror — 1975')).toEqual({ title: 'Mirror', creator: '', year: '1975' })
-		expect(parseTyped('   ')).toBeNull()
-	})
-
 	it('puts a typed item on top, and refuses a line with no title', () => {
 		const b = addTyped(addTyped(newBacklog('b'), 'First', nextId)!, 'Second', nextId)!
 		expect(b.entries.map((e) => (e.kind === 'item' ? e.title : e.id))).toEqual(['Second', 'First'])
@@ -95,6 +88,19 @@ describe('a backlog as a source', () => {
 		b = addCollection(b, 'syllabus:mucore', 'Syllabi')
 		b = addTyped(b, 'Typed one', () => 't')!
 		expect(backlogEntries(b, entriesOf).map((e) => e.id)).toEqual(['typed|t', itemKey('syllabus:mucore', 'a'), itemKey('syllabus:mucore', 'b')])
+	})
+
+	it('takes a list of different things as it is, less what is here already, and a page two lists share once', () => {
+		const game = (id: string, title: string) => ({ ...entry(id, title), url: `https://games.example/${id}`, group: 'Arcade' })
+		const lists: Record<string, ReturnType<typeof entry>[]> = { 'lists:a': [game('1', 'Osman'), game('2', 'Osman'), game('3', 'Vib-Ribbon')], 'lists:b': [game('3', 'Vib-Ribbon'), game('4', 'LSD')] }
+		const distinct = (key: string) => key.startsWith('lists:')
+		let b = addCollection(newBacklog('b'), 'lists:a', 'Lists')
+		const listed = backlogEntries(b, (key) => lists[key] ?? [], distinct)
+		expect(listed.map((e) => e.title)).toEqual(['Osman', 'Osman', 'Vib-Ribbon'])
+		expect(listed[0]).toMatchObject({ id: itemKey('lists:a', '1'), group: 'Arcade' })
+		// The one typed in stays, wherever it is; the list's own gives way.
+		b = addCollection(addTyped(b, 'Vib Ribbon — Someone', () => 't')!, 'lists:b', 'Lists')
+		expect(backlogEntries(b, (key) => lists[key] ?? [], distinct).map((e) => e.id)).toEqual([itemKey('lists:b', '4'), 'typed|t', itemKey('lists:a', '1'), itemKey('lists:a', '2')])
 	})
 
 	it('leaves a ranking’s weights behind: in a backlog everything counts the same', () => {

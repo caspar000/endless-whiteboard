@@ -29,7 +29,7 @@ export function collectGarbage(vault: Vault, rooms: Rooms, assets: AssetFiles, n
 		if (refs.pending) return { skipped: `board ${board.id} has an image still uploading` }
 		for (const hash of refs.hashes) referenced.add(hash)
 	}
-	// The pictures kept outside boards: the journal's, practice's, and whatever an extension adds next.
+	// The pictures kept outside boards: the journal's, practice's, the items of a list, and whatever an extension adds next.
 	for (const hash of vault.filesInSettings()) referenced.add(hash)
 
 	let deleted = 0

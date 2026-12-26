@@ -17,6 +17,7 @@
 	},
 	"dependencies": {
 		"@lifeboard/backlog": "workspace:*",
+		"@lifeboard/lists": "workspace:*",
 		"@lifeboard/book-reader": "workspace:*",
 		"@lifeboard/canvas": "workspace:*",
 		"@lifeboard/dice": "workspace:*",

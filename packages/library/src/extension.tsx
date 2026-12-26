@@ -49,7 +49,7 @@ export const libraryExtension: Extension = {
 		'Add a book’s file, a video, an article or the title of a book you have on paper. A skill’s window then lists where it is taught, and opens a PDF at those pages only, a video from its start to its end, or a saved article at its section. “Whole book” shows the rest.',
 		'What your syllabi already cite is read from them: an item called “The break (Card College 1, ch. 1, p. 28)” is a link once a source goes by the name Card College 1. The Library’s page lists the books they cite that it doesn’t have.',
 		'An article is saved as its words, and its pictures where the site lets them be read. Saving one needs your server. A video plays from its own site.',
-		'Choose for each source whether Claude may read it. It reads the pages you ask about and cites them with links that open them. “Show its skills on the tree” makes them stand out on a board.',
+		'Choose for each source whether the agent may read it. It reads the pages you ask about and cites them with links that open them. “Show its skills on the tree” makes them stand out on a board.',
 		'Switching the Library off hides its page and its part of a skill’s window. What is in it stays in your vault.',
 	],
 	nodes: [],

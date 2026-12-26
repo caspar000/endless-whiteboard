@@ -589,11 +589,11 @@ tree:
 		await page.goto('/#/flashcards/skill/' + encodeURIComponent('cards/size'))
 
 		// Asked from the empty page, it proposes a card.
-		await page.getByRole('button', { name: 'Ask Claude for some' }).click()
+		await page.getByRole('button', { name: 'Ask the agent for some' }).click()
 		await expect.poll(() => server.prompts.at(-1)?.text).toContain('Write flashcards for the skill "Card Size"')
 		await server.run('recall.write', { skill: 'Card Size', cards: JSON.stringify([{ q: 'Why poker size?', ideas: ['More surface to press against', 'Larger faces'] }]) })
 		await page.locator('.lb-proposals-open:visible button').click()
-		const changes = page.getByRole('dialog', { name: 'Changes from Claude' })
+		const changes = page.getByRole('dialog', { name: 'Changes from the agent' })
 		await expect(changes).toContainText('New: Why poker size?')
 		await expect(changes).toContainText('Not from a source')
 		await changes.getByRole('button', { name: 'Accept', exact: true }).click()
@@ -602,16 +602,147 @@ tree:
 		await page.getByLabel('Your answer to: Why poker size?').fill('There is more room for the fingers')
 		expect(await server.run('recall.answers')).toEqual({ answers: [], stillWriting: ['Why poker size?'] })
 		await page.locator('.lb-recall').getByRole('button', { name: 'Check' }).click()
-		await page.getByRole('button', { name: 'Ask Claude to check' }).click()
+		await page.getByRole('button', { name: 'Ask the agent to check' }).click()
 		await expect.poll(() => server.prompts.length).toBe(2)
 		expect(server.prompts[1]!.context?.looking).toEqual([expect.stringContaining('on a card of Card Size')])
 		const { answers } = (await server.run('recall.answers')) as { answers: { card: string }[] }
 		await server.run('recall.check', { card: answers[0]!.card, covered: '1', grade: 'shaky', note: 'The faces are missing.' })
 		await expect(page.locator('.lb-recall-ideas li').first()).toContainText('Covered')
-		await expect(page.locator('.lb-recall-claude')).toHaveText('Claude would say shaky. The faces are missing.')
+		await expect(page.locator('.lb-recall-claude')).toHaveText('The agent would say shaky. The faces are missing.')
 		if (process.env.LB_SHOTS) await page.screenshot({ path: `${process.env.LB_SHOTS}/recall-claude.png` })
 		await page.getByRole('button', { name: 'Shaky' }).click()
 		await expect(page.getByRole('heading', { name: 'That was the last card' })).toBeVisible()
+	})
+
+	test('makes slides that are presented, and a mind map that folds', async ({ page }) => {
+		const shot = async (name: string) => {
+			if (process.env.LB_SHOTS) await page.screenshot({ path: `${process.env.LB_SHOTS}/${name}.png` })
+		}
+		await page.route(/youtube/, (route) => route.fulfill({ contentType: 'text/html', body: '<p>player</p>' }))
+		await gotoFresh(page)
+		await skipFirstRunDemo(page)
+		await enableBridge(page, port)
+		await server.ready
+		const { id } = (await server.run('library.add-link', { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' })) as { id: string }
+		const link = (at: number) => `#/library/read/${id}/${at}`
+
+		expect(await server.invoke('slides.make', { name: 'X', slides: '[{"title":"A","link":"#/library/read/none/1"}]' })).toMatchObject({ ok: false, error: expect.stringContaining('opens nothing') })
+		const deck = (await server.run('slides.make', {
+			name: 'Breaks and Counts',
+			slides: JSON.stringify([
+				{ title: 'Breaks and Counts', text: 'Tier 2 of Handling' },
+				{ title: 'What a Break Does', points: ['Keeps a gap between **two packets**', 'Holds it with one finger, or part of the hand'], link: link(28) },
+				{ title: 'A Small Gap', points: ['An eighth of an inch is enough', 'The front edge stays closed'] },
+				{ title: 'Too Long', text: 'Words that go on. '.repeat(120), link: link(40) },
+			]),
+		})) as { slides: number; runOffTheSlide: string[] }
+		expect(deck).toMatchObject({ slides: 4, runOffTheSlide: ['Too Long'] })
+		expect(await countShapes(page, 'frame')).toBe(4)
+		await page.waitForTimeout(1200)
+		await shot('slides-board')
+
+		await page.getByRole('toolbar', { name: 'Slides' }).getByRole('button', { name: 'Present' }).click()
+		const show = page.getByRole('region', { name: 'Presentation' })
+		await expect(show.getByRole('status')).toHaveText('1 of 4')
+		await expect(page.locator('.lb-sidebar')).toBeHidden()
+		await expect(show.locator('.lb-present__strip img')).toHaveCount(4)
+		await page.waitForTimeout(400)
+		await shot('slides-first')
+		await page.keyboard.press('ArrowRight')
+		await expect(show.getByRole('status')).toHaveText('2 of 4')
+		await page.waitForTimeout(500)
+		await shot('slides-second')
+		await show.locator('.lb-present__from button').click()
+		await expect(page.locator('.lb-window--wide')).toContainText('0:28')
+		await shot('slides-source')
+		await page.locator('.lb-window--wide').getByRole('button', { name: 'Close' }).click()
+		// A click on the slide goes on, one near its left edge back, and neither past the ends.
+		await show.locator('.lb-present__click').click()
+		await page.keyboard.press('Space')
+		await expect(show.getByRole('status')).toHaveText('4 of 4')
+		await page.keyboard.press('PageDown')
+		await expect(show.getByRole('status')).toHaveText('4 of 4')
+		await show.locator('.lb-present__click').click({ position: { x: 20, y: 200 } })
+		await expect(show.getByRole('status')).toHaveText('3 of 4')
+		await show.getByRole('button', { name: 'Slide 1, Breaks and Counts' }).click()
+		await expect(show.getByRole('status')).toHaveText('1 of 4')
+		await page.keyboard.press('Escape')
+		await expect(show).toHaveCount(0)
+		await expect(page.locator('.lb-sidebar')).toBeVisible()
+
+		await server.run('mindmap.make', {
+			name: 'Breaks and Counts',
+			topics: JSON.stringify([
+				{ text: 'What a Break Does', children: [{ text: 'Keeps a gap between two packets', link: link(28) }, { text: 'One finger, several, or part of the hand' }] },
+				{ text: 'The Little-Finger Break', link: link(28), children: [{ text: 'Taking It', children: [{ text: 'Lift the back edge' }, { text: 'Press with the pad' }] }, { text: 'Holding It' }, { text: 'Checking It' }] },
+				{ text: 'With the Thumb', children: [{ text: 'The Thumb Break' }, { text: 'The Step' }] },
+				{ text: 'Riffling and Counting' },
+				{ text: 'Pushing and Buckling', children: [{ text: 'The Push-Off' }] },
+			]),
+		})
+		await expect(page.locator('.lb-topic:visible')).toHaveCount(16)
+		await page.waitForTimeout(1200)
+		await shot('mindmap')
+		// Folding puts a branch away with its lines, and the map closes up.
+		await page.getByRole('button', { name: 'Fold The Little-Finger Break' }).click()
+		await expect(page.locator('.lb-topic:visible')).toHaveCount(11)
+		await page.getByRole('toolbar', { name: 'Mind map' }).getByRole('button', { name: 'Fold all', exact: true }).click()
+		await expect(page.locator('.lb-topic:visible')).toHaveCount(6)
+		await page.waitForTimeout(300)
+		await shot('mindmap-folded')
+		await page.getByRole('toolbar', { name: 'Mind map' }).getByRole('button', { name: 'Unfold all' }).click()
+		await expect(page.locator('.lb-topic:visible')).toHaveCount(16)
+
+		// A topic written by hand: added to one, and Tab goes on under it.
+		await page.locator('.lb-topic', { hasText: 'Riffling and Counting' }).click({ force: true })
+		await page.getByRole('button', { name: 'Add a topic to Riffling and Counting' }).click()
+		await page.keyboard.type('Riffle Up')
+		await page.keyboard.press('Tab')
+		await page.keyboard.type('With the thumb')
+		await page.keyboard.press('Enter')
+		await expect(page.locator('.lb-topic:visible')).toHaveCount(18)
+		// One left empty goes again.
+		await page.getByRole('button', { name: 'Add a topic to With the thumb' }).click()
+		await expect(page.locator('.lb-topic:visible')).toHaveCount(19)
+		await page.keyboard.press('Enter')
+		await expect(page.locator('.lb-topic:visible')).toHaveCount(18)
+		await shot('mindmap-written')
+	})
+
+	test('drafts a field one stop at a time, and marks what no source backs', async ({ page }) => {
+		const shot = async (name: string) => {
+			if (process.env.LB_SHOTS) await page.screenshot({ path: `${process.env.LB_SHOTS}/${name}.png` })
+		}
+		server.agents = [{ id: 'claude', name: 'Claude Code', state: 'ok', models: [] }]
+		await page.route(/youtube/, (route) => route.fulfill({ contentType: 'text/html', body: '<p>player</p>' }))
+		await gotoFresh(page)
+		await skipFirstRunDemo(page)
+		await enableBridge(page, port)
+		await server.ready
+		const { id } = (await server.run('library.add-link', { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' })) as { id: string }
+		await page.goto('/#/new-field')
+		await page.getByLabel('Name', { exact: true }).fill('Drawing')
+		await expect(page).toHaveURL(/new-field\/.+/)
+		// Before it is asked, there is nothing for it to write.
+		expect(await server.invoke('field.write', { areas: '[{"name":"Line"}]' })).toMatchObject({ ok: false })
+		await page.getByRole('button', { name: 'Ask the agent to draft it' }).click()
+		await expect.poll(() => server.prompts.length).toBe(1)
+		await server.run('field.write', {
+			areas: JSON.stringify([
+				{ name: 'Line', link: `#/library/read/${id}/90`, tiers: [{ name: 'Straight Lines', link: `#/library/read/${id}/95` }, { name: 'Line Weight' }] },
+				{ name: 'Form', tiers: [{ name: 'Boxes' }] },
+			]),
+		})
+		await expect(page.locator('.lb-prac-made').first()).toBeVisible()
+		await shot('field-claude')
+
+		// A comment waits for Claude, and its next draft answers it.
+		await page.getByRole('button', { name: 'Approve areas' }).click()
+		await expect(page.getByLabel('Test of Straight Lines')).toBeVisible()
+		const draft = (await server.run('field.read')) as { areas: { id: string; tiers: { id: string }[] }[] }
+		await server.run('field.write', { areas: JSON.stringify([{ id: draft.areas[0]!.id, tiers: [{ id: draft.areas[0]!.tiers[0]!.id, test: 'Ten lines between two dots' }] }]) })
+		await expect(page.getByLabel('Test of Straight Lines')).toHaveValue('Ten lines between two dots')
+		await shot('field-claude-tests')
 	})
 
 	test('is told which skill is open, proposes changes to it, and cites a page that opens', async ({ page }) => {
@@ -653,7 +784,7 @@ tree:
 		await expect(skill).toBeVisible()
 
 		// Asked from the skill's window, it is told about the skill.
-		await skill.getByRole('button', { name: 'Ask Claude' }).click()
+		await skill.getByRole('button', { name: 'Ask the agent' }).click()
 		const panel = page.locator('.lb-agent-panel--open')
 		await expect(panel).toContainText('Working on Practice')
 		await expect(panel.locator('.lb-agent-context')).toContainText('Classic Pass')
@@ -667,8 +798,8 @@ tree:
 		await server.run('skill.tree.change', { tree: 'Cards', changes: 'add: [{ id: riffle, name: Riffle Pass, requires: [{ node: [pass] }, { manual: Ten quiet }] }]' })
 		await expect(skill).toContainText('Ten clean')
 		await shot('claude-panel')
-		await panel.getByRole('button', { name: 'Claude proposes 2 changes' }).click()
-		const changes = page.getByRole('dialog', { name: 'Changes from Claude' })
+		await panel.getByRole('button', { name: 'The agent proposes 2 changes' }).click()
+		const changes = page.getByRole('dialog', { name: 'Changes from the agent' })
 		await expect(changes).toContainText('From Card College 3, p. 495')
 		await expect(changes).toContainText('Add Riffle Pass, after Classic Pass')
 		await shot('claude-proposals')

@@ -28,7 +28,7 @@ export const recallExtension: Extension = {
 		'A card belongs to a skill and has a question and the ideas a good answer covers. You write your answer, see which ideas are in it, change any mark that is wrong, and give the grade yourself.',
 		'Theory on a skill tree is known in three steps: read it, pass a quiz made of its cards on a later day, and from then on its cards are part of your reviews.',
 		'Cards you have gone longest without come first. Nothing is ever due, and nothing counts them for you.',
-		'Connected, Claude can write cards from the pages that teach a skill, each linked to its page, and go over your answers. The cards wait until you accept them.',
+		'Connected, the agent can write cards from the pages that teach a skill, each linked to its page, and go over your answers. The cards wait until you accept them.',
 		'It builds on Practice and the Library. Switched off, theory is marked done by hand again, and your cards stay in your vault.',
 	],
 	nodes: [],

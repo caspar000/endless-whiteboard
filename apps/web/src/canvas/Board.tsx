@@ -95,6 +95,7 @@ import { reloadToUpdate } from '../pwa/registerServiceWorker'
 import { PropertyCards } from './PropertyCards'
 import { SelectionToolbar } from './SelectionToolbar'
 import { QuickLookOverlay } from './QuickLookOverlay'
+import { PresentOverlay } from './PresentOverlay'
 import { closeQuickLook, getQuickLook } from './quickLook'
 import { closeProperties, getPropertiesTab, getPropertiesTarget } from './propertiesTarget'
 import { closeLayoutEditor, getLayoutEditorTarget, openLayoutEditor } from './layoutEditorTarget'
@@ -164,6 +165,7 @@ function CanvasOverlays() {
 			<CommentsPanel />
 			{!looking && !ownKind && overlays.map(({ id, Component }) => <Component key={id} />)}
 			<QuickLookOverlay />
+			<PresentOverlay />
 		</>
 	)
 }

@@ -27,6 +27,7 @@
 		"@lifeboard/randomizer": "workspace:*",
 		"@lifeboard/ranking-tiers": "workspace:*",
 		"@lifeboard/skill-tree": "workspace:*",
+		"@lifeboard/study-boards": "workspace:*",
 		"@lifeboard/syllabus": "workspace:*",
 		"@lifeboard/zettelkasten": "workspace:*"
 	},

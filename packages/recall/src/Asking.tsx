@@ -44,7 +44,7 @@ export function Asking({ card, onGrade, children }: { card: Card; onGrade: (grad
 							</button>
 						))}
 					</div>
-					{!answer.claude && <AskClaude ask={() => CHECK_PROMPT}>Ask Claude to check</AskClaude>}
+					{!answer.claude && <AskClaude ask={() => CHECK_PROMPT}>Ask the agent to check</AskClaude>}
 				</>
 			) : (
 				<div className="lb-prac-actions">

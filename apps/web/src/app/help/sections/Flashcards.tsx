@@ -53,17 +53,17 @@ export function Flashcards({ go }: SectionProps) {
 				</p>
 			</Section>
 
-			<Section title="With Claude">
+			<Section title="With the agent">
 				<p>
-					<strong>Ask Claude for some</strong> has{' '}
+					<strong>Ask the agent for some</strong> has{' '}
 					<Jump to="agent" go={go}>
-						Claude
+						the agent
 					</Jump>{' '}
 					read the pages that teach a skill and write cards from them, each linked to its page. They wait for
 					you to accept them. A card that came from no page says <em>Not from a source</em>.
 				</p>
 				<p>
-					<strong>Ask Claude to check</strong>, under a checked answer, has it judge what you meant and not
+					<strong>Ask the agent to check</strong>, under a checked answer, has it judge what you meant and not
 					only the words. It marks the ideas, says what is missing and may suggest a grade. You still give
 					the grade. Under any answer in the panel, <em>Make a flashcard</em> starts a card from it.
 				</p>

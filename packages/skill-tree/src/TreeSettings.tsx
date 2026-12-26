@@ -30,6 +30,12 @@ export function TreeSettings() {
 				<Row title="Show tree headers" hint="Draw each tree's header card, to select it and change where its view starts.">
 					<input type="checkbox" checked={prefs.showHeaders} onChange={(e) => setTreePrefs({ showHeaders: e.target.checked })} />
 				</Row>
+				<Row title="Skill nodes" hint="Discs, or hexagons like the grid the tree grows on. On this device.">
+					<select aria-label="Shape of skill nodes" value={prefs.nodeShape} onChange={(e) => setTreePrefs({ nodeShape: e.target.value === 'hexagon' ? 'hexagon' : 'round' })}>
+						<option value="round">Round</option>
+						<option value="hexagon">Hexagons</option>
+					</select>
+				</Row>
 				<Row
 					title="Layout"
 					hint="The whole-life board grows from You through a maze of hexagons, branch by branch, the maze only as big as the tree needs. Re-calculate a board's layout (⌘K) to see a change."

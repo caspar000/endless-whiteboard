@@ -56,14 +56,14 @@ export function Library({ go }: SectionProps) {
 				</p>
 			</Section>
 
-			<Section title="Claude and your sources">
+			<Section title="The agent and your sources">
 				<p>
-					Claude can find which pages teach a skill, read them and answer with links that open them. It reads
+					The agent can find which pages teach a skill, read them and answer with links that open them. It reads
 					PDFs by their printed pages, scanned pages as pictures, EPUBs by chapter, and articles. Videos and
 					comics it can only link to.
 				</p>
 				<p>
-					Each source has a switch, <em>Claude may read it</em>. When Claude links a page to a skill, the link
+					Each source has a switch, <em>The agent may read it</em>. When the agent links a page to a skill, the link
 					waits for you to accept it. Deleting a source takes its links with it.
 					Your skills and their notes stay.
 				</p>

@@ -21,7 +21,7 @@ parked, into Lifeboard as extensions. Approved on 2026-12-25.
 | 4. Library | Built |
 | 5. Claude | Built |
 | 6. Recall | Built |
-| 7. New fields, slides and mind maps | Next |
+| 7. New fields, slides and mind maps | Built |
 
 ## How extensions work today
 

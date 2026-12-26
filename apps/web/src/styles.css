@@ -6332,7 +6332,7 @@ button.lb-props__eye:hover {
 	}
 }
 /* Handles and the selection outline would read as an invitation to resize what you are looking at. */
-.lb-board--quick-look .tl-canvas-overlays {
+.lb-board--quick-look :is(.tl-overlays__item, .tl-overlays__canvas) {
 	display: none;
 }
 /* The dock stays in view but out of reach, like the rest of the board. */
@@ -6351,6 +6351,142 @@ button.lb-props__eye:hover {
 	.lb-quick-look {
 		animation: none;
 	}
+}
+
+/* ------------------------------------------------------------- presenting */
+/*
+ * The board's frames as slides (canvas/PresentOverlay.tsx): one page over the board with a hole where the
+ * slide is, and a bar under it. The app's own bars step aside, but not a window opened from the slide.
+ */
+body[data-presenting] .lb-shell > :not(.lb-shell__content, .lb-window),
+body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
+	visibility: hidden;
+}
+.lb-present {
+	position: absolute;
+	inset: 0;
+	z-index: 400;
+	pointer-events: all;
+	color: var(--lb-text);
+	font: 14px var(--lb-font);
+}
+.lb-present__page,
+.lb-present__click {
+	position: absolute;
+	inset: 0;
+}
+.lb-present__page {
+	background: var(--lb-surface-2);
+}
+.lb-present__click {
+	cursor: pointer;
+}
+.lb-present__foot {
+	position: absolute;
+	inset: auto 0 0;
+	padding-bottom: var(--fl-safe-bottom, 0px);
+}
+.lb-present__bar {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	height: 56px;
+	padding: 0 14px;
+}
+.lb-present__bar > span[role='status'] {
+	min-width: 62px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+.lb-present button {
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.lb-present__bar > button {
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 10px;
+}
+.lb-present__bar > button:hover:not(:disabled),
+.lb-present__bar > button[aria-pressed='true'] {
+	background: var(--lb-surface-hover);
+}
+.lb-present__bar > button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+.lb-present button:focus-visible {
+	outline: 2px solid var(--lb-accent);
+	outline-offset: -2px;
+}
+.lb-present__from {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	padding: 0 10px;
+	color: var(--lb-text-dim);
+	text-align: right;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.lb-present__from button {
+	max-width: 100%;
+	min-height: 40px;
+	overflow: hidden;
+	color: var(--lb-text);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* A phone's bar has no room for it, and the slide above leaves plenty. */
+@media (max-width: 600px) {
+	.lb-present__from {
+		position: absolute;
+		inset: auto 0 calc(56px + var(--fl-safe-bottom, 0px));
+		text-align: center;
+	}
+	.lb-present__bar > span[role='status'] {
+		margin-right: auto;
+	}
+}
+.lb-present__strip {
+	display: flex;
+	gap: 8px;
+	height: 92px;
+	overflow-x: auto;
+	padding: 8px 18px;
+	scrollbar-width: thin;
+}
+.lb-present__strip > button {
+	display: grid;
+	flex: 0 0 128px;
+	place-items: center;
+	height: 72px;
+	overflow: hidden;
+	border-radius: 6px;
+	background: var(--lb-surface);
+	box-shadow: 0 0 0 1px var(--lb-border);
+	color: var(--lb-text-dim);
+}
+.lb-present__strip > button:first-child {
+	margin-left: auto;
+}
+.lb-present__strip > button:last-child {
+	margin-right: auto;
+}
+.lb-present__strip > button[aria-current] {
+	box-shadow: 0 0 0 2px var(--lb-accent);
+}
+.lb-present__strip img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
 }
 
 /* ------------------------------------------------------- the tracing lens */
@@ -17806,6 +17942,72 @@ button.lb-backlog__panel-foot:hover {
 	width: 68%;
 	height: 68%;
 	border-radius: 22%;
+}
+/* Hexagons (treePrefs.ts): the disc gives its fill and edge to the hexagon drawn in the svg, which can have
+   an edge where a clipped box can't. Theory keeps its square, inside the hexagon's ring. */
+.lb-skillnode__cell {
+	fill: var(--lb-surface);
+	stroke: var(--lb-border);
+	stroke-width: 0.7;
+}
+.lb-skillnode--theory .lb-skillnode__cell {
+	display: none;
+}
+.lb-skillnode--hexagon {
+	& .lb-skillnode__track,
+	& .lb-skillnode__fill {
+		stroke-linejoin: round;
+	}
+	/* Over the hexagon, which is drawn in the svg. */
+	& .lb-skillnode__disc {
+		position: relative;
+	}
+	/* The hexagon stays solid when locked, as the disc does: only what is drawn on it dims. */
+	&.lb-skillnode--locked .lb-skillnode__ring {
+		opacity: 1;
+	}
+	&.lb-skillnode--locked .lb-skillnode__track {
+		stroke: color-mix(in srgb, var(--lb-border) 45%, var(--lb-surface));
+	}
+	&:not(.lb-skillnode--theory) .lb-skillnode__disc {
+		background: none;
+		border-color: transparent;
+		box-shadow: none;
+	}
+	& .lb-skillnode__disc--picture {
+		width: 74%;
+		height: 64%;
+		border: 0;
+		border-radius: 0;
+		clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+	}
+	&.lb-skillnode--available .lb-skillnode__cell {
+		stroke: var(--lb-accent);
+		stroke-dasharray: 2.7 2;
+	}
+	&.lb-skillnode--unlocked .lb-skillnode__cell {
+		fill: color-mix(in srgb, var(--lb-accent) 12%, var(--lb-surface));
+		stroke: color-mix(in srgb, var(--lb-accent) var(--lb-skill-keep, 100%), var(--lb-border));
+	}
+	&.lb-skillnode--done .lb-skillnode__cell {
+		fill: color-mix(in srgb, var(--lb-star) 16%, var(--lb-surface));
+		stroke: color-mix(in srgb, var(--lb-star) var(--lb-skill-keep, 100%), var(--lb-border));
+	}
+	&.lb-skillnode--level2 .lb-skillnode__cell {
+		stroke: color-mix(in srgb, var(--lb-star) var(--lb-skill-keep, 100%), var(--lb-border));
+	}
+	&.lb-skillnode--root .lb-skillnode__cell,
+	&.lb-skillnode--keystone .lb-skillnode__cell,
+	&.lb-skillnode--mastery .lb-skillnode__cell,
+	&.lb-skillnode--pillar .lb-skillnode__cell,
+	&.lb-skillnode--level1 .lb-skillnode__cell,
+	&.lb-skillnode--level2 .lb-skillnode__cell {
+		stroke-width: 1.7;
+	}
+	&.lb-skillnode--method .lb-skillnode__cell,
+	&.lb-draft .lb-skillnode__cell {
+		stroke-dasharray: 2.7 2;
+	}
 }
 /* A skill being practised (`NodeStanding`): solid, then mastered. */
 .lb-skillnode--level1 .lb-skillnode__disc {

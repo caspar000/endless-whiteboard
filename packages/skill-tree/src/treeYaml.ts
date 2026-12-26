@@ -1,6 +1,7 @@
 import { stringify as stringifyYaml } from 'yaml'
 import { MASTERY, MASTERY_NODE } from './board'
-import { qualifyConditions } from './requirements'
+import { qualifyConditions, testIn } from './requirements'
+import type { NodeDef } from './treeDefs'
 
 /**
  * Trees written as YAML (docs/skill-tree-plan.md, "The YAML format"): the `tree:` or `trees:` part of
@@ -23,6 +24,10 @@ export interface DocNode {
 	after: string
 	/** The item it stands for (treeDefs.ts), set by what made the tree, never written in YAML; '' for none. */
 	item: string
+	/** Where its test is from, as written under `source:`. */
+	source?: string
+	/** Who wrote its test, when Claude did (treeDefs.ts). */
+	wrote?: NodeDef['wrote']
 }
 
 export interface DocTree {
@@ -87,6 +92,7 @@ export function parseTrees(raw: Raw, goal: string, errors: string[]): DocTree[] 
 				requires,
 				after: text(value.after) ? qualify(treeId, slug(text(value.after))) : '',
 				item: '',
+				...(text(value.source) ? { source: text(value.source) } : {}),
 			})
 		}
 		const layout = text(treeRaw.layout)
@@ -105,6 +111,10 @@ export function parseTrees(raw: Raw, goal: string, errors: string[]): DocTree[] 
 	}
 	return trees
 }
+
+/** A document an agent wrote: each test marked as its own words, with the source it names, or as made up. */
+export const asWritten = (trees: readonly DocTree[]): DocTree[] =>
+	trees.map((tree) => ({ ...tree, nodes: tree.nodes.map((n) => (testIn(n.requires) ? { ...n, wrote: { test: testIn(n.requires), from: n.source ?? '' } } : n)) }))
 
 /**
  * A node's kind. You (`mastery`) is only Mastery's root: Mastery is built in Settings › Skill trees

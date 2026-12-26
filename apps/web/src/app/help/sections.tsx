@@ -25,6 +25,8 @@ import {
 	Dumbbell,
 	Library as LibraryIcon,
 	GalleryHorizontalEnd,
+	Hexagon,
+	Presentation,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { SectionProps } from './kit'
@@ -37,6 +39,7 @@ import { Dice } from './sections/Dice'
 import { Embeds } from './sections/Embeds'
 import { Feeds } from './sections/Feeds'
 import { Flashcards } from './sections/Flashcards'
+import { NewField } from './sections/NewField'
 import { Notes } from './sections/Notes'
 import { Library } from './sections/Library'
 import { Overview } from './sections/Overview'
@@ -51,6 +54,7 @@ import { Relations } from './sections/Relations'
 import { Server as ServerSection } from './sections/Server'
 import { Shortcuts } from './sections/Shortcuts'
 import { SkillTrees } from './sections/SkillTrees'
+import { StudyBoards } from './sections/StudyBoards'
 import { Syllabus } from './sections/Syllabus'
 import { Views } from './sections/Views'
 import { Zettelkasten } from './sections/Zettelkasten'
@@ -254,6 +258,24 @@ export const HELP_SECTIONS: HelpSection[] = [
 		group: 'Extensions',
 		icon: <GalleryHorizontalEnd size={15} />,
 		Component: Flashcards,
+	},
+	{
+		id: 'new-field',
+		label: 'New Field',
+		title: 'A skill tree for a new field',
+		lede: 'Choose the books, videos and articles you will learn from. The agent drafts a tree from them, and you approve it in three stops.',
+		group: 'Extensions',
+		icon: <Hexagon size={15} />,
+		Component: NewField,
+	},
+	{
+		id: 'study-boards',
+		label: 'Slides and Mind Maps',
+		title: 'Slides and mind maps',
+		lede: 'Boards that show what your sources say: frames you can present as slides, and topics that branch from the middle and fold.',
+		group: 'Extensions',
+		icon: <Presentation size={15} />,
+		Component: StudyBoards,
 	},
 	{
 		id: 'zettelkasten',

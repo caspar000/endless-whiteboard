@@ -32,7 +32,7 @@ export function importTrees(
 		const known = new Set(had?.nodes.map((n) => n.nodeId))
 		upsertNodeDefs(
 			tree.treeId,
-			tree.nodes.map(({ nodeId, name, kind, icon, sector, ring, requires, after, item }) => ({
+			tree.nodes.map(({ nodeId, name, kind, icon, sector, ring, requires, after, item, wrote }) => ({
 				nodeId,
 				name,
 				kind,
@@ -42,6 +42,7 @@ export function importTrees(
 				requires,
 				...(after ? { after } : {}),
 				...(item ? { item } : {}),
+				...(wrote ? { wrote } : {}),
 				...(known.has(nodeId) ? {} : { draft: board }),
 			}))
 		)

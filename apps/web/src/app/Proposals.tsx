@@ -11,7 +11,7 @@ import { agentEditor } from '../agent/bridge'
 const PROPOSALS_WINDOW = 'lifeboard.proposals'
 export const openProposalsWindow = (): void => openWindow(PROPOSALS_WINDOW)
 
-const say = (n: number) => (n === 1 ? 'Claude proposes a change' : `Claude proposes ${n} changes`)
+const say = (n: number) => (n === 1 ? 'The agent proposes a change' : `The agent proposes ${n} changes`)
 
 export function ProposalsBar({ floating = false }: { floating?: boolean }) {
 	const count = useValue('lifeboard:proposals-count', () => openProposals().length, [])
@@ -49,7 +49,7 @@ function Proposals() {
 		rejectProposal(...ids)
 		closeWhenDone()
 	}
-	if (!waiting.length) return <p className="lb-proposals__none">Nothing is waiting. When Claude wants to change a tree, a test or a card, it asks you here first.</p>
+	if (!waiting.length) return <p className="lb-proposals__none">Nothing is waiting. When the agent wants to change a tree, a test or a card, it asks you here first.</p>
 	return (
 		<div className="lb-proposals">
 			{waiting.length > 1 && (
@@ -103,4 +103,4 @@ function Changes({ lines }: { lines: readonly string[] }) {
 	)
 }
 
-export const proposalsWindow: ExtensionWindow = { id: PROPOSALS_WINDOW, title: () => 'Changes from Claude', size: 'side', Component: Proposals }
+export const proposalsWindow: ExtensionWindow = { id: PROPOSALS_WINDOW, title: () => 'Changes from the agent', size: 'side', Component: Proposals }

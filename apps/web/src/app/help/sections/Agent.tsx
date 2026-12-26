@@ -348,11 +348,11 @@ export function Agent({ go }: SectionProps) {
 					<Jump to="library" go={go}>
 						Library
 					</Jump>
-					. Claude is told which page, skill or book you have open, and the line above the box shows what it
+					. The agent is told which page, skill or book you have open, and the line above the box shows what it
 					is told. A skill or a book open in a window has a ✦ button that opens the panel beside it.
 				</p>
 				<p>
-					When Claude answers from your own books it links the page. The link opens that page over whatever
+					When the agent answers from your own books it links the page. The link opens that page over whatever
 					you are looking at. The buttons beside <em>Copy reply</em> keep the answer as a note on a skill, or start a{' '}
 					<Jump to="flashcards" go={go}>
 						flashcard
@@ -363,15 +363,15 @@ export function Agent({ go }: SectionProps) {
 
 			<Section title="Changes that wait for you">
 				<p>
-					Claude cannot change a skill tree that is already there, or a skill’s test or drill, write
-					flashcards, or say which page teaches a skill. It can propose it. <strong>Claude proposes 2 changes</strong> then appears in
+					The agent cannot change a skill tree that is already there, or a skill’s test or drill, write
+					flashcards, or say which page teaches a skill. It can propose it. <strong>The agent proposes 2 changes</strong> then appears in
 					the panel, or over the board when the panel is closed. Press it to read each change in words, and
 					accept or reject it. Until then nothing has changed. You can also open the list with ⌘K →{' '}
-					<em>Changes from Claude</em>.
+					<em>Changes from the agent</em>.
 				</p>
 				<p>
 					Importing a changed syllabus is one proposal, however many trees it touches. A test or drill that
-					Claude wrote without a source says <em>Not from a source</em>.
+					the agent wrote without a source says <em>Not from a source</em>.
 				</p>
 			</Section>
 

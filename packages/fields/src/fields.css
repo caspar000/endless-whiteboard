@@ -1,0 +1,438 @@
+/* New Field: its page and the drawing beside the draft. Built on Practice's styles. */
+.lb-field {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+}
+.lb-field__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	padding: 20px 28px 12px;
+}
+.lb-field h1 {
+	font-size: 26px;
+	overflow-wrap: anywhere;
+}
+.lb-prac .lb-field-stops {
+	display: flex;
+	gap: 4px;
+	padding: 0 20px 12px;
+	overflow-x: auto;
+	border-bottom: 1px solid var(--lb-border);
+}
+.lb-field-stops button {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 12px 8px 8px;
+	border: 0;
+	border-radius: 999px;
+	background: none;
+	color: var(--lb-text);
+	font: inherit;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.lb-field-stops button:disabled {
+	color: var(--lb-text-dim);
+	cursor: default;
+}
+.lb-field-stops button:not(:disabled):hover {
+	background: var(--lb-surface-2);
+}
+.lb-field-stops i {
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	width: 26px;
+	height: 26px;
+	border: 1.5px solid var(--lb-border-strong);
+	border-radius: 50%;
+	font-size: 13px;
+	font-style: normal;
+	font-weight: 600;
+}
+.lb-field-stops button[aria-current] {
+	background: var(--lb-accent-tint) !important;
+	font-weight: 600;
+}
+.lb-field-stops button[aria-current] i {
+	border-color: var(--lb-accent);
+	background: var(--lb-accent);
+	color: var(--lb-on-accent);
+}
+.lb-field__split {
+	display: grid;
+	flex: 1;
+	min-height: 0;
+	grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+}
+.lb-field__lists {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+.lb-field__scroll {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 18px;
+	min-height: 0;
+	padding: 24px 28px;
+	overflow-y: auto;
+}
+.lb-field__scroll > * {
+	width: 100%;
+	max-width: 760px;
+}
+.lb-field__scroll > button {
+	width: auto;
+}
+.lb-field__foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 10px;
+	padding: 14px 28px;
+	border-top: 1px solid var(--lb-border);
+}
+.lb-field__foot .lb-field-say {
+	flex: 1 1 260px;
+}
+.lb-field__map {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	min-height: 0;
+	padding: 20px;
+	border-left: 1px solid var(--lb-border);
+	background: var(--lb-surface-2);
+}
+.lb-field__map p {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.lb-field-map {
+	flex: 1;
+	width: 100%;
+	min-height: 0;
+	max-height: 720px;
+	font-family: var(--lb-font);
+}
+.lb-field-map polygon {
+	fill: var(--lb-surface);
+	stroke: var(--area);
+	stroke-width: 2.5;
+}
+.lb-field-map text {
+	fill: var(--lb-text);
+}
+.lb-field-map .lb-field-map__area {
+	fill: color-mix(in srgb, var(--area) 24%, var(--lb-surface));
+}
+.lb-field-map .lb-field-map__full {
+	fill: var(--area);
+}
+.lb-field-map .lb-field-map__made {
+	stroke-dasharray: 4 3;
+}
+.lb-field-map .lb-field-map__made.lb-field-map__full {
+	fill: color-mix(in srgb, var(--area) 45%, var(--lb-surface));
+}
+.lb-field-map g.lb-field-map__pale {
+	--pale: color-mix(in srgb, var(--area) 45%, var(--lb-surface-2));
+	& polygon {
+		stroke: var(--pale);
+	}
+	& .lb-field-map__full {
+		fill: var(--pale);
+	}
+	& .lb-field-map__area {
+		fill: color-mix(in srgb, var(--area) 10%, var(--lb-surface));
+	}
+	& text {
+		fill: var(--lb-text-dim);
+	}
+}
+.lb-field-map line {
+	stroke: var(--area);
+}
+.lb-field-map line.lb-field-map__pale {
+	stroke: color-mix(in srgb, var(--area) 45%, var(--lb-surface-2));
+}
+.lb-field-map__middle polygon {
+	fill: var(--lb-text);
+	stroke: none;
+}
+.lb-field-map__middle text {
+	fill: var(--lb-surface);
+}
+
+/* --------------------------------------------------------------------------------------- the sources */
+
+.lb-field-setup {
+	display: grid;
+	gap: 14px;
+}
+.lb-field-name {
+	display: grid;
+	gap: 6px;
+	font-weight: 600;
+}
+.lb-prac.lb-field .lb-field-name input {
+	padding: 12px 14px;
+	font-size: 20px;
+	font-weight: 600;
+}
+.lb-field-setup h2 {
+	margin-top: 10px !important;
+}
+.lb-field-drop {
+	position: relative;
+	display: grid;
+	justify-items: center;
+	gap: 4px;
+	padding: 26px;
+	border: 1.5px dashed var(--lb-border-strong);
+	border-radius: 14px;
+	cursor: pointer;
+}
+.lb-field-drop:hover,
+.lb-field-drop--over {
+	border-color: var(--lb-accent);
+	background: var(--lb-accent-tint);
+}
+.lb-field-drop input {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+.lb-field-drop:focus-within {
+	outline: 2px solid var(--lb-accent);
+	outline-offset: 2px;
+}
+.lb-field-say {
+	display: flex;
+	gap: 8px;
+}
+.lb-prac.lb-field .lb-field-say input {
+	flex: 1;
+	min-width: 0;
+}
+.lb-field-sources li {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 0;
+	border-top: 1px solid var(--lb-border);
+}
+.lb-field-sources li > span:first-of-type {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+/* ----------------------------------------------------------------------------------------- the stops */
+
+.lb-prac .lb-field-areas {
+	display: grid;
+	gap: 22px;
+}
+.lb-field-areas > li > ol {
+	margin: 4px 0 0 14px !important;
+	padding-left: 12px !important;
+	border-left: 3px solid var(--area);
+}
+.lb-field-line {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 38px;
+}
+.lb-field-line__n {
+	min-width: 18px;
+	color: var(--lb-text-dim);
+	font-variant-numeric: tabular-nums;
+}
+.lb-prac.lb-field .lb-field-line input {
+	flex: 1;
+	min-width: 120px;
+	padding: 6px 8px;
+	border-color: transparent;
+	background: none;
+	text-overflow: ellipsis;
+}
+.lb-prac.lb-field .lb-field-line input:hover {
+	border-color: var(--lb-border);
+}
+.lb-prac.lb-field .lb-field-line input:focus {
+	border-color: var(--lb-border-strong);
+	background: var(--lb-surface-2);
+}
+.lb-field-line > :is(.lb-prac-made, .lb-prac-dim, .lb-prac-link) {
+	flex: none;
+	max-width: 40%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.lb-field-line__tools {
+	display: flex;
+	flex: none;
+	color: var(--lb-text-dim);
+}
+.lb-prac.lb-field .lb-field-area .lb-field-line input {
+	font-size: 17px;
+	font-weight: 650;
+}
+.lb-field-note {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	width: fit-content;
+	margin: 0 0 6px 8px !important;
+	padding: 2px 4px 2px 12px;
+	border-radius: 10px;
+	background: var(--lb-accent-tint);
+}
+.lb-field-line + .lb-field-say,
+.lb-field-note + .lb-field-say {
+	margin: 0 0 8px 8px;
+}
+.lb-field-add {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-left: 20px;
+	padding: 8px;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--lb-text-dim);
+	font: inherit;
+	cursor: pointer;
+}
+.lb-field-add:hover {
+	background: var(--lb-surface-2);
+	color: var(--lb-text);
+}
+.lb-field__scroll > .lb-field-add {
+	margin-left: 0;
+}
+.lb-field-gone {
+	display: flex;
+	gap: 10px;
+	box-sizing: border-box;
+	padding: 8px 12px;
+	border-radius: 8px;
+	background: var(--lb-surface-2);
+}
+.lb-field-tests {
+	display: grid;
+	gap: 12px;
+	box-sizing: border-box;
+	padding-left: 14px;
+	border-left: 3px solid var(--area);
+}
+.lb-field-words {
+	display: grid;
+	gap: 4px;
+	margin-left: 8px;
+}
+.lb-field-words > span,
+.lb-field-skill label > span {
+	color: var(--lb-text-dim);
+	font-size: 13px;
+}
+.lb-field-skill {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px 14px;
+	padding-bottom: 10px;
+}
+.lb-field-skill > label:not(.lb-field-words, .lb-prac-switch) {
+	display: grid;
+	gap: 4px;
+	margin-left: 8px;
+}
+.lb-field-skill .lb-prac-switch {
+	align-self: end;
+	min-height: 36px;
+}
+.lb-field-which {
+	display: grid;
+	gap: 6px;
+	font-weight: 600;
+}
+.lb-prac.lb-field-done {
+	align-items: flex-start;
+	justify-content: center;
+	gap: 16px;
+	box-sizing: border-box;
+	max-width: 720px;
+	margin: 0 auto;
+	padding: 28px;
+	font-size: 16px;
+}
+.lb-field-done a.lb-btn {
+	display: inline-flex;
+	align-items: center;
+	box-sizing: border-box;
+	color: inherit;
+	text-decoration: none;
+}
+
+@media (max-width: 1023px) {
+	.lb-field__split {
+		display: flex;
+		flex-direction: column;
+	}
+	.lb-field__lists {
+		flex: 1;
+	}
+	.lb-field__map {
+		display: none;
+	}
+}
+@media (max-width: 767px) {
+	.lb-field {
+		height: auto;
+		min-height: 100%;
+		box-sizing: border-box;
+		padding: var(--fl-card-top, 60px) 0 calc(96px + var(--fl-safe-bottom, 0px));
+	}
+	.lb-field__head {
+		padding: 8px 16px 12px;
+	}
+	.lb-prac .lb-field-stops {
+		padding: 0 12px 12px;
+	}
+	.lb-field__scroll,
+	.lb-field__foot {
+		padding-inline: 16px;
+	}
+	.lb-field__scroll {
+		overflow: visible;
+	}
+	/* The name on a line of its own, and what it is from with the buttons under it. */
+	.lb-field-line {
+		flex-wrap: wrap;
+	}
+	.lb-prac.lb-field .lb-field-line input {
+		flex: 1 1 calc(100% - 40px);
+	}
+	.lb-field-line__tools {
+		margin-left: auto;
+	}
+	.lb-field-skill {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

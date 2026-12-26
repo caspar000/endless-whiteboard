@@ -105,7 +105,7 @@ export const libraryOperations: readonly RegisteredOperation[] = [
 		run: async (_ctx, args) => {
 			const source = findSource(args.source)
 			if (!source) return fail(noSource(args.source))
-			if (!source.read) return fail(`The user has not let you read ${source.title}. They can switch "Claude may read it" on, on its page in the Library.`)
+			if (!source.read) return fail(`The user has not let you read ${source.title}. They can switch "The agent may read it" on, on its page in the Library.`)
 			if (source.kind === 'video') return fail(`${source.title} is a video, which can't be read. Link to it at the right second instead: ${linkTo(source.id, { from: 90 })} starts at 1:30.`)
 			if (source.kind === 'paper') return fail(`${source.title} is on paper. Tell the user which pages to look up, or ask them to add its file to the Library.`)
 			const about = { source: source.title, id: source.id }

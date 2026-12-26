@@ -6,7 +6,7 @@ import { newCard, recallCards, type Card } from './store'
 const KEPT = 'kept'
 
 /** A card to write or change. */
-export function CardForm({ nodeId, card, start, onDone, onCancel }: { nodeId: string; card?: Card; /** What to begin with, for one made from an answer of Claude's. */ start?: Partial<Card>; onDone: (card: Card) => void; onCancel?: () => void }) {
+export function CardForm({ nodeId, card, start, onDone, onCancel }: { nodeId: string; card?: Card; /** What to begin with, for one made from an answer of the agent's. */ start?: Partial<Card>; onDone: (card: Card) => void; onCancel?: () => void }) {
 	const had = card ?? start
 	const choices = useValue('lifeboard:recall-sources', () => sourceChoices(nodeId), [nodeId])
 	const [q, setQ] = useState(had?.q ?? '')

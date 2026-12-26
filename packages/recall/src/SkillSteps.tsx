@@ -65,7 +65,7 @@ export function TheorySteps({ nodeId }: { nodeId: string }) {
 							<button type="button" className="lb-btn" onClick={() => openNewCard(nodeId)}>
 								Write one
 							</button>
-							<AskClaude ask={() => draftPrompt(nodeId)}>Ask Claude for some</AskClaude>
+							<AskClaude ask={() => draftPrompt(nodeId)}>Ask the agent for some</AskClaude>
 						</div>
 					</>
 				) : (
@@ -138,7 +138,7 @@ export function SkillCards({ nodeId }: { nodeId: string }) {
 						All its cards
 					</button>
 				) : (
-					<AskClaude ask={() => draftPrompt(nodeId)}>Ask Claude for some</AskClaude>
+					<AskClaude ask={() => draftPrompt(nodeId)}>Ask the agent for some</AskClaude>
 				)}
 			</div>
 		</section>

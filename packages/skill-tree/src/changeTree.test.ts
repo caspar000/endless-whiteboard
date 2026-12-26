@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
 import { applyTreePlan, planTreeChange, type TreePlan } from './changeTree'
 import { getTreeDef, replaceTreeDefs } from './treeDefs'
+import { asWritten, parseTrees } from './treeYaml'
 
 const node = (id: string, requires: string, kind = 'skill') => ({ nodeId: `cards/${id}`, name: id, kind, icon: '', sector: '', ring: '', requires })
 
@@ -14,6 +16,11 @@ beforeEach(() =>
 	})
 )
 const plan = (yaml: string) => planTreeChange(getTreeDef('cards')!, yaml)
+
+it('a tree the agent imports has its tests marked as the agent’s, with the source it names', () => {
+	const trees = parseTrees({ tree: parse('id: draw\nname: Drawing\nnodes:\n  - { id: root, name: Drawing, kind: root }\n  - { id: line, name: Lines, source: "Dodson, p. 9", requires: [{ manual: Ten lines }] }\n  - { id: box, name: Boxes, requires: [{ manual: Ten boxes }] }') }, 'draw', [])
+	expect(asWritten(trees)[0]!.nodes.map((n) => n.wrote)).toEqual([undefined, { test: 'Ten lines', from: 'Dodson, p. 9' }, { test: 'Ten boxes', from: '' }])
+})
 
 describe('a change to a tree', () => {
 	it('is said in words, then made', () => {

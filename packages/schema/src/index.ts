@@ -34,6 +34,7 @@ import {
 	type TLRecord,
 	type TLSchema,
 } from '@lifeboard/canvas'
+import { studyBoardsExtension } from '@lifeboard/study-boards'
 
 /**
  * Every extension this build ships, in registration order (which is also toolbar order).
@@ -57,6 +58,7 @@ export const SHIPPED_EXTENSIONS: readonly Extension[] = [
 	rankingTiersExtension,
 	backlogExtension,
 	listsExtension,
+	studyBoardsExtension,
 ]
 
 /**

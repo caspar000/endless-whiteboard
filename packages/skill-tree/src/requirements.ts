@@ -96,6 +96,13 @@ export const nodesOf = (c: Condition): string[] => (c.key === 'node' ? (c.value 
 /** The node ids a condition waits for to be unlocked, drawn (`node`) or not (`needs`). */
 const locksOf = (c: Condition): string[] => (c.key === 'node' || c.key === 'needs' ? (c.value as string[]) : [])
 
+/** The words of the hand tick these requirements ask for, or ''. */
+export const testIn = (requires: string): string => {
+	const parsed = parseRequirements(requires)
+	const manual = parsed.ok ? parsed.conditions.find((c) => c.key === 'manual') : undefined
+	return typeof manual?.value === 'string' ? manual.value : ''
+}
+
 /** Whether a node's requirements ask for a hand tick. */
 export function asksForTick(requires: string): boolean {
 	const parsed = parseRequirements(requires)

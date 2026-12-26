@@ -14,6 +14,7 @@ const at = (iso: string) => new Date(iso).getTime()
 
 const chat = (sessionId: string, iso: string) => ({
 	sessionId,
+	agent: 'claude',
 	title: sessionId,
 	updatedAt: at(iso),
 })

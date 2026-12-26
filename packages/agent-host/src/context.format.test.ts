@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatTurnContext } from './session.js'
+import { formatTurnContext } from './agent.js'
 
 /**
  * The block that starts every turn.

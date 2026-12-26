@@ -18,17 +18,17 @@ import { syncUri } from './serverVault'
  *
  * An open board sends its own edits. One edited offline and closed before the server came back has
  * nobody to send them, so `uploadClosedBoards` opens each such board without a canvas, just long enough
- * for its edits to go up. Only one of the two may work on a board's copy at a time
- * (`boards/boardLock.ts`).
+ * for its edits to go up. The desktop app also fetches boards this way (`boardDownloads.ts`). Only one of
+ * the two may work on a board's copy at a time (`boards/boardLock.ts`).
  */
 
-/** How long one board may take to send its edits before the next has its turn. */
-const UPLOAD_MS = 30_000
-/** How long to try for a board before taking it as open, in which case it sends its own edits. */
+/** How long one board may take before the next has its turn. */
+const SYNC_MS = 30_000
+/** How long to try for a board before taking it as open, in which case it syncs by itself. */
 const FREE_MS = 250
 
-/** Uploads under way in this window, to be stopped when their board is opened. */
-const uploads = new Map<string, AbortController>()
+/** Closed boards being synced in this window, to be let go of when they are opened. */
+const syncing = new Map<string, AbortController>()
 
 /** The cache an open board reads and writes. One made here and still waiting for the server opens empty. */
 export function openBoardCache(boardId: string): SyncCache<TLRecord> {
@@ -38,7 +38,7 @@ export function openBoardCache(boardId: string): SyncCache<TLRecord> {
 	const closed = new Promise<void>((resolve) => (release = resolve))
 	return {
 		async load() {
-			uploads.get(boardId)?.abort()
+			syncing.get(boardId)?.abort()
 			await holdBoard(boardId, closed)
 			const kept = await cache.load()
 			if (kept || !isWaitingBoard(boardId)) return kept
@@ -76,28 +76,43 @@ async function uploadAll(blobs: BlobStore): Promise<void> {
 		if (!online) return
 		const board = boards?.find((board) => board.id === id)
 		if (!board || board.waiting || board.role === 'view') continue
-		const upload = async () => {
-			const stop = new AbortController()
-			uploads.set(id, stop)
-			try {
-				await uploadBoard(id, blobs, stop.signal)
-			} catch (error) {
-				console.error(`Lifeboard: could not upload the edits of “${board.name}”.`, error)
-			} finally {
-				uploads.delete(id)
-			}
-		}
-		await withBoardAlone(id, upload, FREE_MS)
+		await syncClosedBoard(id, blobs).catch((error: unknown) =>
+			console.error(`Lifeboard: could not upload the edits of “${board.name}”.`, error)
+		)
 	}
 }
 
-async function uploadBoard(id: string, blobs: BlobStore, signal: AbortSignal): Promise<void> {
+/**
+ * Brings this device's copy of a closed board and the server's together, or makes the copy. `open` when
+ * the board is open somewhere, which does the same by itself, and `false` when it couldn't.
+ */
+export async function syncClosedBoard(id: string, blobs: BlobStore, cancel?: AbortSignal): Promise<boolean | 'open'> {
+	let synced = false
+	const alone = await withBoardAlone(
+		id,
+		async () => {
+			const stop = new AbortController()
+			const onCancel = () => stop.abort()
+			cancel?.addEventListener('abort', onCancel)
+			syncing.set(id, stop)
+			try {
+				if (!cancel?.aborted) synced = await sync(id, blobs, stop.signal)
+			} finally {
+				syncing.delete(id)
+				cancel?.removeEventListener('abort', onCancel)
+			}
+		},
+		FREE_MS
+	)
+	return alone ? synced : 'open'
+}
+
+async function sync(id: string, blobs: BlobStore, signal: AbortSignal): Promise<boolean> {
 	const cache = indexedDbSyncCache<TLRecord>(id)
 	const kept = await cache.load()
-	if (!kept) return
 	// The files first: a board that arrives before its images shows holes on every other device.
-	await uploadMissingFiles(kept.records, blobs)
-	if (signal.aborted) return
+	if (kept?.state.base.length) await uploadMissingFiles(kept.records, blobs)
+	if (signal.aborted) return false
 
 	let lastSave: Promise<void> = Promise.resolve()
 	const store = createTLStore({ schema: createBoardSchema() })
@@ -107,7 +122,7 @@ async function uploadBoard(id: string, blobs: BlobStore, signal: AbortSignal): P
 		cache: { load: () => cache.load(), save: (changes) => (lastSave = cache.save(changes)) },
 	})
 	try {
-		await allSent(client, signal)
+		return await inStep(client, signal)
 	} finally {
 		client.dispose()
 		await lastSave
@@ -115,17 +130,18 @@ async function uploadBoard(id: string, blobs: BlobStore, signal: AbortSignal): P
 	}
 }
 
-/** Until the server has every edit, or it isn't going to. */
-function allSent(client: SyncClient<TLRecord>, signal: AbortSignal): Promise<void> {
+/** Until this device and the server have the same, or they aren't going to. */
+function inStep(client: SyncClient<TLRecord>, signal: AbortSignal): Promise<boolean> {
 	return new Promise((resolve) => {
-		const done = () => {
+		const done = (synced: boolean) => {
 			clearTimeout(timer)
-			resolve()
+			resolve(synced)
 		}
-		const timer = setTimeout(done, UPLOAD_MS)
-		signal.addEventListener('abort', done)
+		const timer = setTimeout(() => done(false), SYNC_MS)
+		signal.addEventListener('abort', () => done(false))
 		client.onStatusChange((status) => {
-			if (status.status === 'error' || (status.status === 'synced' && status.online && status.unsent === 0)) done()
+			if (status.status === 'error') done(false)
+			else if (status.status === 'synced' && status.online && status.unsent === 0) done(true)
 		})
 	})
 }

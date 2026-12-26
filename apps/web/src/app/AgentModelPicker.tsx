@@ -1,48 +1,35 @@
 import { Check, Search, Star } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { AGENT_MODELS, type AgentModel } from '../agent/models'
-import { ClaudeMark, OpenAiMark } from './AgentBrandIcons'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { getAgents, subscribeToAgents } from '../agent/agents'
+import { switchAgent } from '../agent/bridge'
+import { getChatState } from '../agent/chat'
+import {
+	getAgentModels,
+	getAgentModelSelection,
+	subscribeToAgentModelSelection,
+	type AgentModel,
+} from '../agent/models'
+import type { AgentInfo } from '../agent/protocol'
+import { brandOf } from './agentBrands'
 
 /**
- * The model picker, in T3 Code's shape: a provider rail, a search box, and rows that say whose model
+ * The model picker, in T3 Code's shape: a rail of agents, a search box, and rows that say whose model
  * each one is.
  *
- * A plain list would do for four models, and that is what this replaced. The rail earns its width by
- * answering a question the list cannot: *which providers exist, and which of them can I actually use*.
- * With ChatGPT sitting there greyed out, "no OpenAI models" reads as a fact about this app rather than
- * as something the user has failed to configure — which is exactly what the panel needs to say, since
- * it drives Claude Code and nothing else.
+ * The rail answers a question the list cannot: *which agents exist, and which of them can I actually
+ * use*. One that isn't installed or signed in is there too, and says what it needs instead of listing
+ * models.
  *
- * The search box is not there for four models; it is there because it is where the caret lands, which
- * makes the whole picker keyboard-first. Typing filters, ⌘1–⌘9 jump, Escape closes.
+ * The search box is there because it is where the caret lands, which makes the whole picker
+ * keyboard-first. Typing filters, ⌘1–⌘9 jump, Escape closes.
  */
 
-/**
- * The rail's entries.
- *
- * `available: false` is a first-class state rather than an omission. The panel runs Claude Code, so
- * OpenAI models are not a missing integration to be added later by the user — they are out of scope
- * for this host, and saying so is more honest than a rail with one icon in it.
- */
-interface Provider {
-	id: string
-	name: string
-	Mark: typeof ClaudeMark
-	available: boolean
-	/** Why it cannot be picked. Shown as the button's tooltip and its accessible name. */
-	unavailable?: string
+const NEEDS: Record<Exclude<AgentInfo['state'], 'ok'>, string> = {
+	checking: 'Looking for it on this Mac.',
+	missing: 'It isn’t ready to use on this Mac.',
+	'signed-out': 'You aren’t signed in to it.',
+	'signing-in': 'Finish signing in in your browser.',
 }
-
-const PROVIDERS: readonly Provider[] = [
-	{ id: 'claude', name: 'Claude', Mark: ClaudeMark, available: true },
-	{
-		id: 'openai',
-		name: 'ChatGPT',
-		Mark: OpenAiMark,
-		available: false,
-		unavailable: 'ChatGPT — the panel runs Claude Code, so OpenAI models are not available here.',
-	},
-]
 
 /** How many rows get a ⌘N shortcut. Nine, because ⌘0 is not a tenth of anything. */
 const MAX_JUMPS = 9
@@ -56,20 +43,21 @@ export function AgentModelPicker({
 	onPick: (slug: string) => void
 	onClose: () => void
 }) {
-	const [provider, setProvider] = useState('claude')
+	const current = getAgentModelSelection().agent
+	const [shown, setShown] = useState(current)
 	const [query, setQuery] = useState('')
 	const search = useRef<HTMLInputElement>(null)
+	const offered = useSyncExternalStore(subscribeToAgentModelSelection, getAgentModels)
+	const agents = useSyncExternalStore(subscribeToAgents, getAgents)
+	const unready = agents.find((agent) => agent.id === shown && agent.state !== 'ok')
 
 	const models = useMemo(() => {
-		// Only Claude has models to list. The other rail entry is unpickable, so this never has to ask
-		// which provider a model belongs to — every model in the catalog is Anthropic's.
-		if (provider !== 'claude') return []
+		if (unready) return []
 		const needle = query.trim().toLowerCase()
-		if (!needle) return AGENT_MODELS
-		return AGENT_MODELS.filter((model) =>
-			`${model.name} ${model.shortName} ${model.slug}`.toLowerCase().includes(needle)
+		return offered.filter(
+			(model) => model.agent === shown && `${model.name} ${model.slug}`.toLowerCase().includes(needle)
 		)
-	}, [provider, query])
+	}, [offered, shown, unready, query])
 
 	// The caret starts in the search box, which is what makes typing the first thing that happens.
 	useEffect(() => {
@@ -134,29 +122,31 @@ export function AgentModelPicker({
 
 	return (
 		<div className="lb-agent-picker">
-			<div className="lb-agent-picker__rail" role="tablist" aria-label="Providers" aria-orientation="vertical">
+			<div className="lb-agent-picker__rail" role="tablist" aria-label="Agents" aria-orientation="vertical">
 				{/* Present but inert, as in T3 Code's rail. There is no favourites store here yet, and a
-				    rail that jumped straight to a provider icon would lose the shape being copied. */}
+				    rail that jumped straight to an agent’s icon would lose the shape being copied. */}
 				<span className="lb-agent-picker__rail-item lb-agent-picker__rail-item--static" title="Favourites">
 					<Star size={15} aria-hidden="true" />
 				</span>
 				<span className="lb-agent-picker__rail-divider" aria-hidden="true" />
-				{PROVIDERS.map((entry) => (
-					<button
-						key={entry.id}
-						type="button"
-						role="tab"
-						className="lb-agent-picker__rail-item"
-						aria-selected={entry.available && provider === entry.id}
-						data-selected={entry.available && provider === entry.id ? '' : undefined}
-						disabled={!entry.available}
-						title={entry.unavailable ?? entry.name}
-						aria-label={entry.unavailable ?? entry.name}
-						onClick={() => setProvider(entry.id)}
-					>
-						<entry.Mark size={17} />
-					</button>
-				))}
+				{(agents.length > 0 ? agents : [{ id: current, name: brandOf(current).model }]).map(({ id, name }) => {
+					const { Mark } = brandOf(id)
+					return (
+						<button
+							key={id}
+							type="button"
+							role="tab"
+							className="lb-agent-picker__rail-item"
+							aria-selected={shown === id}
+							data-selected={shown === id ? '' : undefined}
+							title={name}
+							aria-label={name}
+							onClick={() => setShown(id)}
+						>
+							<Mark size={17} />
+						</button>
+					)
+				})}
 			</div>
 
 			<div className="lb-agent-picker__body">
@@ -174,7 +164,23 @@ export function AgentModelPicker({
 				</div>
 
 				<div className="lb-agent-picker__list" role="listbox" aria-label="Models" onKeyDown={onListKeyDown}>
-					{models.length === 0 ? (
+					{shown !== current && getChatState().rows.length > 0 && (
+						<p className="lb-agent-picker__empty">Another agent can’t carry on this chat, so it starts a new one.</p>
+					)}
+					{!unready && brandOf(shown).note && <p className="lb-agent-picker__empty">{brandOf(shown).note}</p>}
+					{unready ? (
+						<Unready
+							agent={unready}
+							onSetUp={
+								shown === current
+									? null
+									: () => {
+											switchAgent(shown)
+											onClose()
+										}
+							}
+						/>
+					) : models.length === 0 ? (
 						<p className="lb-agent-picker__empty">No models match “{query.trim()}”.</p>
 					) : (
 						models.map((model, index) => (
@@ -207,6 +213,7 @@ function Row({
 	jump: string | null
 	onPick: () => void
 }) {
+	const { Mark, model: brand } = brandOf(model.agent)
 	return (
 		<button
 			type="button"
@@ -219,11 +226,10 @@ function Row({
 		>
 			<span className="lb-agent-picker__row-main">
 				<span className="lb-agent-picker__row-name">{model.name}</span>
-				{/* The provider line. Redundant while only Claude has models — and load-bearing the moment
-				    a second provider does, which is the arrangement being copied. */}
+				{/* OpenCode's models come from many places, which the slug names. */}
 				<span className="lb-agent-picker__row-provider">
-					<ClaudeMark size={11} />
-					Claude
+					<Mark size={11} />
+					{model.slug.includes('/') ? model.slug : brand}
 				</span>
 			</span>
 			{jump && (
@@ -235,5 +241,23 @@ function Row({
 				{selected && <Check size={13} strokeWidth={2.5} aria-hidden="true" />}
 			</span>
 		</button>
+	)
+}
+
+/** In place of the models of an agent that has none to offer yet. */
+function Unready({ agent, onSetUp }: { agent: AgentInfo; onSetUp: (() => void) | null }) {
+	if (agent.state === 'ok') return null
+	return (
+		<div className="lb-agent-picker__empty">
+			<p>
+				<strong>{agent.name}</strong>
+			</p>
+			<p>{NEEDS[agent.state]}</p>
+			{onSetUp && (
+				<button type="button" className="lb-agent-setup__action" onClick={onSetUp}>
+					Set it up
+				</button>
+			)}
+		</div>
 	)
 }

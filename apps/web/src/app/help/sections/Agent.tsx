@@ -1,7 +1,7 @@
 import { getVisibleOperations, subscribeToOperations } from '@lifeboard/node-kit'
 import { ArrowUp, ChevronDown } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
-import { AGENT_MODELS, DEFAULT_EFFORT, DEFAULT_MODEL_SLUG } from '../../../agent/models'
+import { DEFAULT_EFFORT, findAgentModel, getAgentModels, resolveSelection } from '../../../agent/models'
 import { ClaudeMark } from '../../AgentBrandIcons'
 import { AgentContextMeter } from '../../AgentContextMeter'
 import { Hint, Jump, Keys, Section, useDemo, type SectionProps } from '../kit'
@@ -118,15 +118,14 @@ function CursorDemo() {
 	)
 }
 
-/**
- * The composer's model and reasoning controls.
- *
- * Real classes again, and the labels come from the catalog rather than being retyped — a model list
- * written out here would be wrong the first time one is added or dropped. Only the *first* two models
- * are named, because the point of the picture is the shape of the control, not the roster.
- */
+/** What a fresh install starts on, from the catalogue rather than retyped. */
+function startingModel() {
+	return findAgentModel(resolveSelection('claude', null, null).model) ?? getAgentModels()[0]
+}
+
+/** The composer's model and reasoning controls, in their real classes. */
 function ComposerDemo() {
-	const model = AGENT_MODELS.find((entry) => entry.slug === DEFAULT_MODEL_SLUG) ?? AGENT_MODELS[0]
+	const model = startingModel()
 	const effort = model?.efforts.find((option) => option.value === DEFAULT_EFFORT)
 
 	return (
@@ -145,7 +144,7 @@ function ComposerDemo() {
 							<span className="lb-agent-control">
 								<span className="lb-agent-control__label">
 									<ClaudeMark size={13} />
-									{model?.shortName}
+									{model?.name}
 								</span>
 								<ChevronDown size={13} strokeWidth={2.25} aria-hidden="true" className="lb-agent-control__chevron" />
 							</span>
@@ -183,8 +182,10 @@ export function Agent({ go }: SectionProps) {
 				</p>
 				<TurnDemo />
 				<p>
-					There is nothing to set up. The agent signs in with the Claude Code login already on your
-					machine, and the app starts it for you.
+					The agent is Claude Code, Codex or OpenCode, whichever you have installed on your Mac. Lifeboard’s
+					desktop app starts it for you, and it uses the subscription you are signed in to there. If the one
+					you picked is missing or signed out, the panel says so and shows what to do. A page in a browser
+					can’t start a program on your Mac, so the panel answers only in the desktop app.
 				</p>
 			</Section>
 
@@ -217,9 +218,10 @@ export function Agent({ go }: SectionProps) {
 					ones you have selected, with no need to describe them.
 				</p>
 				<p>
-					It can also search the web, which is what makes research requests work end to end: it will
+					It can also use the web, which is what makes research requests work end to end: it will
 					look something up, then put what it found on the board as notes and pictures rather than
-					only describing it back to you.
+					only describing it back to you. Codex is the exception. Keeping it away from your files takes its
+					web search away too, so pick another agent for research.
 				</p>
 				<Hint>
 					Everything it does is an ordinary undo step, one per operation. If a turn goes somewhere
@@ -232,18 +234,15 @@ export function Agent({ go }: SectionProps) {
 				<p>
 					The composer carries two pickers: <strong>which model answers</strong>, and{' '}
 					<strong>how hard it thinks</strong>. They matter more here than in a coding tool, because
-					most requests to a board are a handful of tool calls rather than a problem — and Claude
-					Code's own default reasoning level is set for writing code, so left alone it will spend
+					most requests to a board are a handful of tool calls rather than a problem — and a coding
+					agent's own reasoning level is set for writing code, so left alone it will spend
 					longer thinking about “add a note per city” than doing it.
 				</p>
 				<ComposerDemo />
 				<p>
 					The panel therefore starts on{' '}
-					<strong>{AGENT_MODELS.find((model) => model.slug === DEFAULT_MODEL_SLUG)?.name}</strong> at{' '}
-					<strong>
-						{AGENT_MODELS.find((model) => model.slug === DEFAULT_MODEL_SLUG)
-							?.efforts.find((effort) => effort.value === DEFAULT_EFFORT)?.label}
-					</strong>
+					<strong>{startingModel()?.name}</strong> at{' '}
+					<strong>{startingModel()?.efforts.find((effort) => effort.value === DEFAULT_EFFORT)?.label}</strong>
 					, which is enough to build and edit a board. Move up when a turn keeps going wrong; move
 					down to <em>Low</em> for bulk edits you have already described exactly. Each menu row says
 					what picking it means, and your choice sticks between sessions.
@@ -255,12 +254,19 @@ export function Agent({ go }: SectionProps) {
 					just explained.
 				</Hint>
 				<p>
-					The cheapest model has no reasoning control at all, so the second picker disappears rather
-					than offering a setting that would be ignored. The model list also has a provider rail:
-					only Claude has models behind it, because the panel runs Claude Code — the greyed-out
-					entry beside it is saying so, not waiting to be configured. Type to filter, or press{' '}
-					<Keys keys={['⌘1']} /> to <Keys keys={['⌘4']} /> to jump straight to one.
+					The icons down the side of the menu are the agents. Each list is what that agent offers on your
+					Mac, so a new model appears once the agent has it. A model with no reasoning control hides the
+					second picker. Type to filter, or press <Keys keys={['⌘1']} /> to <Keys keys={['⌘9']} /> to pick a
+					row.
 				</p>
+				<p>
+					One agent can’t carry on another’s chat, so picking a model of a different agent starts a new
+					one. The old chat stays in the list, with its agent’s icon beside it.
+				</p>
+				<Hint>
+					OpenCode offers some free models without an account. Several of their makers keep what they are sent
+					and use it to improve the model, and that includes whatever the agent reads from your board.
+				</Hint>
 			</Section>
 
 			<Section title="How full the context is">
@@ -372,14 +378,24 @@ export function Agent({ go }: SectionProps) {
 			<Section title="What it cannot do">
 				<p>
 					It has no shell and no access to your files. The only tools it is given are the board
-					operations and web search — everything else is refused, so leaving the panel open is not
-					the same as leaving a terminal open.
+					operations and the web — everything else is refused, so leaving the panel open is not
+					the same as leaving a terminal open. The same goes for all three agents, and Lifeboard won’t
+					run a version of one that it can’t limit like this.
 				</p>
 				<p>
 					You can narrow it further in <strong>Settings → Agents</strong>. Read-only withholds every
 					operation that would change a board, which is the setting to use when you want it to
-					answer questions about a board rather than edit one. The same switch governs an external
-					agent connected over MCP — there is one place that decides what any agent may do.
+					answer questions about a board rather than edit one. It holds for an agent of your own as
+					well.
+				</p>
+			</Section>
+
+			<Section title="An agent of your own">
+				<p>
+					A coding agent you already use, such as Claude Code in a terminal, can work on your boards too. It
+					connects through Lifeboard's MCP server. Start the server, then paste the token it prints into{' '}
+					<strong>Settings → Agents</strong>. It gets the same operations as the panel's agent, and both can
+					be connected at once.
 				</p>
 			</Section>
 
@@ -387,9 +403,12 @@ export function Agent({ go }: SectionProps) {
 				<p>
 					A turn that names a node type the board does not have, or asks for an operation an
 					extension provides while that extension is switched off, comes back as a refusal the agent
-					can read and work around — it is told what is available rather than left guessing. If the
-					panel says it is waiting for the agent, the process that runs it is not up; restarting the
-					dev server starts it again.
+					can read and work around — it is told what is available rather than left guessing.
+				</p>
+				<p>
+					If the agent stops halfway, the panel says so and starts it again within a second or two. The
+					conversation is still there, so send another message to carry on. If it keeps stopping, the panel
+					says why and has a button to try again.
 				</p>
 				<p>
 					It should not spend turns working out what it can do. “Add a text node” is one action, not

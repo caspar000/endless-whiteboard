@@ -807,6 +807,46 @@ button {
 	outline: none;
 }
 
+/*
+ * The desktop app (apps/desktop). Its window has no title bar: the Mac's three buttons sit over the page
+ * at the top left, 28px in and centred 30px down (`trafficLightPosition` in apps/desktop/src/window.ts),
+ * and the empty part of the top edge drags the window.
+ */
+.lb-window-drag {
+	position: fixed;
+	inset: 0 0 auto;
+	height: 36px;
+	-webkit-app-region: drag;
+}
+/* What reaches into that edge keeps its clicks. */
+[data-lb-desktop] :is(.lb-float, .lb-tabs__tab, .lb-tabs__new, .lb-tabmenu, .lb-sidebar__scrim, [role='dialog'], [role='menu'], .lb-lightbox) {
+	-webkit-app-region: no-drag;
+}
+[data-lb-desktop]:not([data-lb-fullscreen]) {
+	.lb-shell {
+		--fl-tabs-left: 100px;
+	}
+	@media (min-width: 1024px) {
+		.lb-shell:not(.lb-shell--sidebar-collapsed) {
+			--fl-tabs-left: calc(var(--fl-edge) * 2 + var(--fl-sidebar-w));
+		}
+	}
+	/* The buttons take the place of the sidebar's mark, in line with its own. */
+	.lb-sidebar {
+		padding-top: 0;
+	}
+	.lb-sidebar__brand {
+		grid-template-columns: minmax(0, 1fr) 36px;
+		padding-left: 76px;
+	}
+	.lb-sidebar__mark {
+		display: none;
+	}
+	.lb-sidebar-reopen {
+		top: 48px;
+	}
+}
+
 /* Small round icon buttons inside the floating panels. */
 .lb-icon-btn {
 	display: grid;
@@ -1651,6 +1691,7 @@ button {
 	color: var(--lb-text);
 	font-size: 12px;
 	text-align: left;
+	text-decoration: none;
 	cursor: pointer;
 }
 div.lb-sidebar__moves {
@@ -2847,6 +2888,31 @@ div.lb-sidebar__moves {
 	letter-spacing: 0.02em;
 }
 
+.lb-agent__install {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px 16px;
+	font-size: 13px;
+}
+.lb-agent__install + .lb-agent__install {
+	border-top: 1px solid var(--lb-border);
+	margin-top: 14px;
+	padding-top: 14px;
+}
+.lb-agent__install strong {
+	font-weight: 500;
+}
+.lb-agent__install .lb-appearance__hint {
+	margin-top: 2px;
+	overflow-wrap: anywhere;
+}
+.lb-agent__install-actions {
+	display: flex;
+	gap: 8px;
+}
+
 /* --------------------------------------------------------------- appearance */
 
 .lb-appearance__card {
@@ -2908,6 +2974,13 @@ div.lb-sidebar__moves {
 	font-size: 12px;
 	color: var(--lb-text-faint);
 	margin: 10px 0 0;
+}
+.lb-desktop-shortcut {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 8px;
+	font-size: 14px;
 }
 /* A read-only row value — the version, and whatever else settings ends up only reporting. */
 .lb-appearance__value {
@@ -7385,6 +7458,14 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	color: var(--lb-text-dim);
 	max-width: 64ch;
 	margin: 0 0 14px;
+}
+.lb-help__section ol:not([class]) {
+	max-width: 64ch;
+	margin: 0 0 14px;
+	padding-left: 20px;
+	font-size: 13px;
+	line-height: 1.65;
+	color: var(--lb-text-dim);
 }
 .lb-help__section p strong {
 	color: var(--lb-text);
@@ -12065,18 +12146,6 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	font-weight: 500;
 	line-height: 18px;
 }
-.lb-agent-menu__badge {
-	flex: none;
-	padding: 0 4px;
-	border: 1px solid var(--lb-border);
-	border-radius: 4px;
-	background: var(--lb-surface);
-	color: var(--lb-text-faint);
-	font-size: 9.5px;
-	font-weight: 600;
-	line-height: 14px;
-	text-transform: uppercase;
-}
 .lb-agent-menu__description {
 	color: var(--lb-text-faint);
 	font-size: 11px;
@@ -12444,108 +12513,63 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	color: var(--lb-danger);
 }
 
-/* ---------------------------------------------------------- agent: sign-in */
+/* ------------------------------------------- agent: what is missing for it */
 
-.lb-agent-signin {
+.lb-agent-setup {
 	font-size: 12.5px;
 	line-height: 1.6;
 	color: var(--lb-text-dim);
 }
-.lb-agent-signin__title {
+.lb-agent-setup__title {
 	margin: 0 0 6px;
 	font-size: 14px;
 	font-weight: 600;
 	color: var(--lb-text);
 }
-.lb-agent-signin__lede {
+.lb-agent-setup p {
 	margin: 0 0 10px;
+	overflow-wrap: anywhere;
 }
-.lb-agent-signin__steps {
-	margin: 0 0 12px;
-	padding-left: 18px;
-}
-.lb-agent-signin__steps li {
-	margin-bottom: 5px;
-}
-.lb-agent-signin code {
-	padding: 1px 5px;
-	border-radius: 4px;
+.lb-agent-setup__command {
+	display: block;
+	margin: 0 0 10px;
+	padding: 8px 10px;
+	border-radius: 7px;
 	background: var(--lb-surface-2);
 	color: var(--lb-text);
 	font-family: var(--lb-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
 	font-size: 11.5px;
+	overflow-wrap: anywhere;
+	user-select: all;
 }
-.lb-agent-signin__link {
+.lb-agent-setup__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+}
+.lb-agent-setup__action {
+	padding: 7px 12px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--lb-surface-2);
+	color: var(--lb-text);
+	font: inherit;
+	font-weight: 500;
+	cursor: pointer;
+}
+.lb-agent-setup__action:hover {
+	background: var(--lb-surface-hover);
+}
+.lb-agent-setup__link {
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
 	color: var(--lb-accent);
-	font-size: 12px;
 	text-decoration: none;
 }
-.lb-agent-signin__link:hover {
+.lb-agent-setup__link:hover {
 	text-decoration: underline;
-}
-.lb-agent-signin__divider {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin: 16px 0 10px;
-	color: var(--lb-text-faint);
-	font-size: 11px;
-}
-.lb-agent-signin__divider::before,
-.lb-agent-signin__divider::after {
-	content: '';
-	flex: 1;
-	height: 1px;
-	background: var(--lb-border);
-}
-.lb-agent-signin__note {
-	margin: 0 0 10px;
-	color: var(--lb-text-faint);
-	font-size: 11.5px;
-}
-.lb-agent-signin__form {
-	display: flex;
-	gap: 6px;
-}
-.lb-agent-signin__input {
-	flex: 1;
-	min-width: 0;
-	padding: 7px 9px;
-	border: 1px solid var(--lb-border);
-	border-radius: 7px;
-	background: var(--lb-surface-2);
-	color: var(--lb-text);
-	font: inherit;
-	font-size: 12px;
-}
-.lb-agent-signin__input:focus {
-	outline: none;
-	border-color: var(--lb-accent);
-}
-.lb-agent-signin__submit {
-	padding: 7px 11px;
-	border: 0;
-	border-radius: 7px;
-	background: var(--lb-surface-2);
-	color: var(--lb-text);
-	font-size: 12px;
-	font-weight: 500;
-	cursor: pointer;
-}
-.lb-agent-signin__submit:hover:not(:disabled) {
-	background: var(--lb-surface-hover);
-}
-.lb-agent-signin__submit:disabled {
-	opacity: 0.45;
-	cursor: not-allowed;
-}
-.lb-agent-signin__ok {
-	margin-top: 10px;
-	color: var(--lb-money);
-	font-size: 12px;
 }
 
 .lb-agent-panel__icon--active {

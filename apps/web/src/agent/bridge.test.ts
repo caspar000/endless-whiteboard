@@ -11,8 +11,9 @@ import {
 } from '@lifeboard/node-kit'
 import type { Editor } from '@lifeboard/canvas'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getAgents } from './agents'
 import { handleServerMessage, type BridgeDeps } from './bridge'
-import type { ClientMessage } from './protocol'
+import { MIN_HOST_VERSION, type ClientMessage } from './protocol'
 
 function boardBridge(): BoardBridge {
 	return {
@@ -32,6 +33,8 @@ function deps(over: Partial<BridgeDeps> = {}) {
 		activeEditor: () => null,
 		onRejected: vi.fn(),
 		readOnly: false,
+		onWelcome: vi.fn(),
+		onOperation: vi.fn(),
 		...over,
 	}
 	return { deps: full, sent }
@@ -217,5 +220,24 @@ describe('handleServerMessage', () => {
 		}
 		expect(sent).toEqual([])
 		expect(d.onRejected).not.toHaveBeenCalled()
+	})
+
+	it('refuses an agent host too old for this page, and takes an MCP server of any age', async () => {
+		const { deps: d } = deps()
+		await handleServerMessage(frame({ type: 'welcome', version: MIN_HOST_VERSION - 1, chat: true }), d)
+		expect(d.onRejected).toHaveBeenCalledWith(expect.stringContaining('desktop app'))
+		expect(d.onWelcome).not.toHaveBeenCalled()
+
+		await handleServerMessage(frame({ type: 'welcome', version: 1 }), d)
+		expect(d.onWelcome).toHaveBeenCalledWith(false)
+		await handleServerMessage(frame({ type: 'welcome', version: MIN_HOST_VERSION + 5, chat: true }), d)
+		expect(d.onWelcome).toHaveBeenCalledWith(true)
+	})
+
+	it('takes the host’s agents, leaving out what it can’t read', async () => {
+		const { deps: d } = deps()
+		const claude = { id: 'claude', name: 'Claude Code', state: 'ok', models: [{ slug: 'a', name: 'A', efforts: ['low', 'odd'] }, 7] }
+		await handleServerMessage(frame({ type: 'agents', agents: [claude, { id: 'x', name: 'X', state: 'new-state' }] }), d)
+		expect(getAgents()).toEqual([{ ...claude, models: [{ slug: 'a', name: 'A', efforts: ['low'] }] }])
 	})
 })

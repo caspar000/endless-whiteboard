@@ -49,8 +49,8 @@ export function Library({ go }: SectionProps) {
 			<Section title="What your syllabi cite">
 				<p>
 					An item called “The break (Card College 1, ch. 1, p. 28)” is a link already. The Library’s page lists
-					the books your syllabi cite that it doesn’t have. Choose which of your books each one is, or add it
-					as a paper book, and every page cited from it opens. When only a first page is given, the pages up to
+					the books your syllabi cite that it doesn’t have. “Volume 1”, “Vol. 1” and “1” count as the same.
+					Choose which of your books each one is, or add it as a paper book, and every page cited from it opens. When only a first page is given, the pages up to
 					the next one cited are shown.
 				</p>
 				<p>
@@ -74,7 +74,8 @@ export function Library({ go }: SectionProps) {
 				</p>
 				<p>
 					Each source has a switch, <em>The agent may read it</em>. When the agent links a page to a skill, the link
-					waits for you to accept it. Deleting a source takes its links with it.
+					waits for you to accept it. So do changes to a source’s title, author, other names and page numbers:
+					ask it to match your books to your syllabi, or to put a book’s page numbers right. Deleting a source takes its links with it.
 					Your skills and their notes stay.
 				</p>
 			</Section>

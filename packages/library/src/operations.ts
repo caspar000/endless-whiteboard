@@ -6,8 +6,8 @@ import { sectionOf } from './article'
 import { sameName } from './citations'
 import { linkTo } from './links'
 import { goToAdded, openSource } from './open'
-import { filePages, nodeName, placesIn, placesOf, sayWhere, type Place } from './places'
-import { BLANK_LINK, libraryLinks, librarySources, sourcesByTitle, type Source } from './store'
+import { filePages, missingBooks, nodeName, placesIn, placesOf, sayWhere, type Place } from './places'
+import { BLANK_LINK, editSource, libraryLinks, librarySources, sourcesByTitle, type Source } from './store'
 
 /** The Library for the agent: which sources there are, where a skill is taught, and the words of those pages. */
 
@@ -81,11 +81,24 @@ export const libraryOperations: readonly RegisteredOperation[] = [
 	defineOperation({
 		id: 'library.find',
 		title: 'Find where a skill is taught',
-		description: 'With skill: the pages, seconds or sections that teach it, by the user’s links and their syllabi’s citations. Without: every source in the Library, and whether you may read it. Read pages with library.read.',
+		description:
+			'With skill: the pages, seconds or sections that teach it, by the user’s links and their syllabi’s citations. Without: every source in the Library, the names it is cited by, how its pages are numbered and whether you may read it; and the books the syllabi cite that no source goes by the name of. One of those may be here under another title: library.edit gives a source a name. Read pages with library.read.',
 		params: { skill: { type: 'string', description: 'A skill of any tree, by name or node id.' } },
 		readOnly: true,
 		run: async (_ctx, { skill }) => {
-			if (!skill) return ok({ sources: sourcesByTitle().map((s) => ({ id: s.id, title: s.title, ...(s.author ? { author: s.author } : {}), kind: s.kind, mayRead: mayRead(s), teaches: new Set(placesIn(s.id).map((p) => p.nodeId)).size })) })
+			if (!skill) {
+				const sources = sourcesByTitle().map((s) => ({
+					id: s.id,
+					title: s.title,
+					...(s.author ? { author: s.author } : {}),
+					...(s.names.length ? { alsoCitedAs: s.names } : {}),
+					kind: s.kind,
+					...(hasPages(s) ? { pages: sayNumbering(s) } : {}),
+					mayRead: mayRead(s),
+					teaches: new Set(placesIn(s.id).map((p) => p.nodeId)).size,
+				}))
+				return ok({ sources, citedButNotFound: missingBooks().map(({ name, count }) => ({ name, citations: count })) })
+			}
 			const nodeId = findNode(skill)
 			if (!nodeId) return fail(noNode(skill))
 			return ok({ skill: nodeName(nodeId), taught: placesOf(nodeId).map(sayPlace) })
@@ -97,7 +110,7 @@ export const libraryOperations: readonly RegisteredOperation[] = [
 		description: `Returns the words of a source: pages of a PDF by the numbers printed on them (up to ${MOST_PAGES} at a time), or a chapter of an EPUB, or an article whole or by section. A scanned page comes as a picture. ${CITE}`,
 		params: {
 			source: SOURCE,
-			from: { type: 'number', description: 'First page, as printed in the book. For PDFs.' },
+			from: { type: 'number', description: 'First page, as printed in the book. For PDFs. When the number on the page you get is another one, put the numbering right with library.edit.' },
 			to: { type: 'number', description: 'Last page. The first alone when left out.' },
 			section: { type: 'string', description: 'A chapter of an EPUB, by number or name, or a heading of an article. Left out for an EPUB, you get its contents.' },
 		},
@@ -133,8 +146,8 @@ export const libraryOperations: readonly RegisteredOperation[] = [
 			if (!args.from) return fail('Give the page to start from, as printed in the book.')
 			const last = Math.min(Math.max(args.from, args.to ?? args.from), args.from + MOST_PAGES - 1)
 			const range = filePages(source, args.from, last)
-			const { pages, pageCount } = await readPages(blob, range.from, range.to, MOST_PICTURES)
-			if (!pages.length) return fail(`${source.title} has no page ${args.from}. Its file has ${pageCount} pages, and printed page 1 is page ${1 + source.offset} of the file.`)
+			const { pages, pageCount } = last + source.offset < 1 ? { pages: [], pageCount: source.pageCount } : await readPages(blob, range.from, range.to, MOST_PICTURES)
+			if (!pages.length) return fail(`${source.title} has no page ${args.from}: ${sayNumbering({ ...source, pageCount })}. If the book’s own numbers say otherwise, library.edit puts them right.`)
 			const images: OperationImage[] = pages.flatMap((p) => (p.image ? [p.image] : []))
 			let nth = 0
 			return ok(
@@ -149,6 +162,30 @@ export const libraryOperations: readonly RegisteredOperation[] = [
 				},
 				images
 			)
+		},
+	}),
+	defineOperation({
+		id: 'library.edit',
+		title: 'Change what the Library says of a source',
+		description:
+			'Proposes a source’s title, author, other names or page numbering, which the user accepts or rejects. One call for each source, with everything about it. A syllabus’s citations open a book only when it goes by the name they use, exactly as library.find lists it under citedButNotFound. The numbering is one pair: the number printed on a page, and that page’s place in the file. It sets every page, so read a page near the start and one near the end first and see that both agree.',
+		params: {
+			source: SOURCE,
+			title: { type: 'string', description: 'Its title, in place of the one it has.' },
+			author: { type: 'string', description: 'Its author, in place of the one it has.' },
+			names: { type: 'string[]', description: 'Names it is cited by, added to those it has.' },
+			printed: { type: 'number', description: 'The number printed on a page of a PDF. With file.' },
+			file: { type: 'number', description: 'Which page of the file that is, the first being 1. With printed.' },
+		},
+		propose: (_ctx, args) => {
+			const edit = editOf(args)
+			return typeof edit === 'string' ? { refuse: edit } : { title: `Change ${edit.source.title} in the Library`, changes: edit.changes }
+		},
+		run: async (_ctx, args) => {
+			const edit = editOf(args)
+			if (typeof edit === 'string') return fail(edit)
+			editSource(edit.source.id, edit.patch)
+			return ok({ source: edit.patch.title ?? edit.source.title, changed: edit.changes, teaches: new Set(placesIn(edit.source.id).map((p) => p.nodeId)).size })
 		},
 	}),
 	defineOperation({
@@ -181,6 +218,69 @@ export const libraryOperations: readonly RegisteredOperation[] = [
 		},
 	}),
 ]
+
+const hasPages = (source: Source) => source.kind === 'book' && source.format === 'pdf'
+
+/** How a PDF's printed numbers and its pages go together. */
+function sayNumbering({ offset, pageCount }: Pick<Source, 'offset' | 'pageCount'>): string {
+	const first = `the file’s first page counts as printed page ${1 - offset}`
+	return pageCount ? `${first}, its last, page ${pageCount}, as ${pageCount - offset}` : first
+}
+
+interface EditArgs {
+	source: string
+	title?: string
+	author?: string
+	names?: string[]
+	printed?: number
+	file?: number
+}
+
+/** What an edit changes, in words too; or why it can't be made. */
+function editOf(args: EditArgs): { source: Source; patch: Partial<Omit<Source, 'id'>>; changes: string[] } | string {
+	const source = findSource(args.source)
+	if (!source) return noSource(args.source)
+	const patch: Partial<Omit<Source, 'id'>> = {}
+	const changes: string[] = []
+	const title = args.title?.trim()
+	const author = args.author?.trim()
+	const own = [source.title, ...source.names, title ?? ''].map(sameName)
+	const cited = new Map(missingBooks().map((b) => [sameName(b.name), b.count]))
+	const finds = (name: string) => {
+		const count = cited.get(sameName(name))
+		return count ? `, as ${count === 1 ? '1 citation has it' : `${count} citations have it`}` : ''
+	}
+	const names = [...new Map((args.names ?? []).map((n) => [sameName(n), n.trim()])).entries()].filter(([same]) => same && !own.includes(same)).map(([, name]) => name)
+	for (const name of [title ?? '', ...names]) {
+		const other = name && librarySources.all().find((s) => s.id !== source.id && [s.title, ...s.names].some((n) => sameName(n) === sameName(name)))
+		if (other) return `${other.title} already goes by "${name}".`
+	}
+	if (title && title !== source.title) {
+		patch.title = title
+		changes.push(`Title: ${title}${finds(title)}`)
+		// What cites it by the old title still finds it.
+		if (sameName(title) !== sameName(source.title) && placesIn(source.id).some((p) => p.by === 'syllabus')) patch.names = [...source.names, source.title]
+	}
+	if (author && author !== source.author) {
+		patch.author = author
+		changes.push(`Author: ${author}`)
+	}
+	if (names.length) {
+		patch.names = [...(patch.names ?? source.names), ...names]
+		changes.push(...names.map((name) => `Other name: ${name}${finds(name)}`))
+	}
+	const { printed, file } = args
+	if (printed !== undefined || file !== undefined) {
+		if (printed === undefined || file === undefined) return 'Give printed and file together: the number on a page, and which page of the file it is.'
+		if (!hasPages(source)) return `${source.title} has no page numbers to set: only a PDF does.`
+		if (!Number.isInteger(printed) || !Number.isInteger(file) || file < 1 || (source.pageCount && file > source.pageCount)) return `file is a page of the file, from 1 to ${source.pageCount || 'its last'}, and printed the whole number on it.`
+		if (file - printed !== source.offset) {
+			patch.offset = file - printed
+			changes.push(`Page numbers: the page with ${printed} printed on it is page ${file} of the file`)
+		}
+	}
+	return changes.length ? { source, patch, changes } : `Nothing to change: ${source.title} already has all of that.`
+}
 
 function placeFrom(source: Source, { from = 0, to = 0, section = '' }: { from?: number; to?: number; section?: string }) {
 	const article = source.kind === 'article'

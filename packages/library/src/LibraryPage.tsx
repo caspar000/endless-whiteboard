@@ -312,7 +312,7 @@ function Detail({ source, onBack }: { source: Source; onBack: () => void }) {
 			<section>
 				<label className="lb-lib-switch">
 					<input type="checkbox" className="lb-switch" role="switch" checked={source.read} onChange={(e) => editSource(source.id, { read: e.target.checked })} />
-					Claude may read it
+					The agent may read it
 				</label>
 				<div className="lb-lib-actions">
 					{deleting ? (

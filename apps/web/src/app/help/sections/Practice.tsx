@@ -96,11 +96,11 @@ export function Practice({ go }: SectionProps) {
 				</p>
 			</Section>
 
-			<Section title="With Claude">
+			<Section title="With the agent">
 				<p>
 					Tell{' '}
 					<Jump to="agent" go={go}>
-						Claude
+						the agent
 					</Jump>{' '}
 					what you did, for example “20 minutes on the pass, nine clean of my first ten”, and it writes that
 					in the log. Ask where a skill stands, or to put one in your queue. Press ✦ in a skill’s window to

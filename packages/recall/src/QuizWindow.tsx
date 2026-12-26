@@ -31,7 +31,7 @@ export default function QuizWindow({ params }: ExtensionWindowProps) {
 						<button type="button" className="lb-btn lb-btn--primary" onClick={() => openNewCard(nodeId)}>
 							Write the first one
 						</button>
-						<AskClaude ask={() => draftPrompt(nodeId)}>Ask Claude for some</AskClaude>
+						<AskClaude ask={() => draftPrompt(nodeId)}>Ask the agent for some</AskClaude>
 					</div>
 				</div>
 			) : (
@@ -72,7 +72,7 @@ function Sheet({ quiz, early }: { quiz: Quiz; early: boolean }) {
 						<p className="lb-prac-grow" role="status">
 							<b>{passed ? 'This is a pass.' : 'Not a pass yet.'}</b> {passed ? 'No question misses more than one idea.' : `Too much is missing in ${short.length === 1 ? 'question' : 'questions'} ${short.join(', ')}.`}
 						</p>
-						<AskClaude ask={() => CHECK_PROMPT}>Ask Claude to check</AskClaude>
+						<AskClaude ask={() => CHECK_PROMPT}>Ask the agent to check</AskClaude>
 						<button type="button" className="lb-btn lb-btn--ghost" onClick={changeAnswers}>
 							Change my answers
 						</button>

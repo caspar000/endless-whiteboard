@@ -26,7 +26,7 @@ describe('checking an answer by its words', () => {
 	})
 })
 
-describe('a card from an answer of Claude’s', () => {
+describe('a card from an answer of the agent’s', () => {
 	it('takes its points, and the page it cites first', () => {
 		expect(fromAnswer('## Size\n\nThey are:\n- **Wider**, see [Card College 1, p. 10](#/library/read/cc1/10)\n- Easier to bend')).toEqual({
 			ideas: ['Wider, see Card College 1, p. 10', 'Easier to bend'],

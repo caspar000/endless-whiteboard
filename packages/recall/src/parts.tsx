@@ -86,7 +86,7 @@ export function Question({ card, autoFocus, onSubmit }: { card: Card; autoFocus?
 			</ul>
 			{answer.claude && (
 				<p className="lb-recall-claude" role="status">
-					<b>Claude{answer.claude.grade ? ` would say ${GRADE_NAMES[answer.claude.grade].toLowerCase()}` : ' checked it'}.</b> {answer.claude.note}
+					<b>The agent{answer.claude.grade ? ` would say ${GRADE_NAMES[answer.claude.grade].toLowerCase()}` : ' checked it'}.</b> {answer.claude.note}
 				</p>
 			)}
 			<CardSource card={card} />

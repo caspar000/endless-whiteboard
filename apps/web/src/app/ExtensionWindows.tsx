@@ -110,7 +110,7 @@ function Frame({ open, window, depth, onAsk }: { open: OpenWindow; window: Exten
 					<WindowTitle window={window} open={open} />
 				</h2>
 				{onAsk && (
-					<button type="button" className="lb-icon-btn" onClick={onAsk} aria-label="Ask Claude" title="Ask Claude about this">
+					<button type="button" className="lb-icon-btn" onClick={onAsk} aria-label="Ask the agent" title="Ask the agent about this">
 						<Sparkles size={16} aria-hidden="true" />
 					</button>
 				)}

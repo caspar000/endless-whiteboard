@@ -107,7 +107,7 @@ export function Sources({ draft, onName, onSources }: { draft: FieldDraft; onNam
 							<li key={s.id}>
 								<Icon size={17} aria-hidden="true" />
 								<span>{s.title}</span>
-								<span className="lb-prac-dim">{s.read ? KIND_NAMES[s.kind] : 'Claude may not read it'}</span>
+								<span className="lb-prac-dim">{s.read ? KIND_NAMES[s.kind] : 'The agent may not read it'}</span>
 								<IconButton label={`Take ${s.title} off`} onClick={() => onSources((had) => had.filter((x) => x !== s.id))}>
 									<X size={15} aria-hidden="true" />
 								</IconButton>
@@ -116,7 +116,7 @@ export function Sources({ draft, onName, onSources }: { draft: FieldDraft; onNam
 					})}
 				</ul>
 			) : (
-				<p className="lb-prac-dim">Without sources, everything Claude drafts is marked as added by Claude.</p>
+				<p className="lb-prac-dim">Without sources, everything the agent drafts is marked as added by the agent.</p>
 			)}
 		</div>
 	)

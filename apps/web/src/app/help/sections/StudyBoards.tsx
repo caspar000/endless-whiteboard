@@ -40,13 +40,13 @@ export function StudyBoards({ go }: SectionProps) {
 				</p>
 			</Section>
 
-			<Section title="With Claude">
+			<Section title="With the agent">
 				<p>
 					A skill’s window in{' '}
 					<Jump to="practice" go={go}>
 						Practice
 					</Jump>{' '}
-					has <strong>Ask Claude for slides</strong> and <strong>Ask Claude for a mind map</strong>, and lists
+					has <strong>Ask the agent for slides</strong> and <strong>Ask the agent for a mind map</strong>, and lists
 					what was made for the skill. You can also ask in the{' '}
 					<Jump to="agent" go={go}>
 						panel

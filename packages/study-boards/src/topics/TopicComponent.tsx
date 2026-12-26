@@ -13,7 +13,7 @@ export function TopicComponent({ shape, editor, isEditing }: NodeComponentProps<
 	const children = useValue('lifeboard:topic-children', () => childrenOf(editor, shape.id).length, [editor, shape.id])
 	const alone = useValue('lifeboard:topic-chosen', () => editor.getOnlySelectedShape()?.id === shape.id && !editor.getInstanceState().isReadonly, [editor, shape.id])
 	return (
-		<div className={`lb-topic lb-topic--${Math.min(level, 2)}${made ? ' lb-topic--made' : ''}`} data-side={side || undefined} title={made ? 'Added by Claude, from no source' : undefined}>
+		<div className={`lb-topic lb-topic--${Math.min(level, 2)}${made ? ' lb-topic--made' : ''}`} data-side={side || undefined} title={made ? 'Added by the agent, from no source' : undefined}>
 			<div className="lb-topic__box">
 				{nodeId && <SkillButton nodeId={nodeId} />}
 				<div className="lb-topic__words">

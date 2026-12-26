@@ -31,10 +31,10 @@ export function SkillBoards({ nodeId }: { nodeId: string }) {
 			})}
 			<div className="lb-study-actions">
 				<button type="button" className="lb-btn lb-btn--icon" onClick={() => make('slides')}>
-					{ask && <Sparkles size={14} aria-hidden="true" />} {ask ? 'Ask Claude for slides' : 'Start slides'}
+					{ask && <Sparkles size={14} aria-hidden="true" />} {ask ? 'Ask the agent for slides' : 'Start slides'}
 				</button>
 				<button type="button" className="lb-btn lb-btn--icon" onClick={() => make('a mind map')}>
-					{ask && <Sparkles size={14} aria-hidden="true" />} {ask ? 'Ask Claude for a mind map' : 'Start a mind map'}
+					{ask && <Sparkles size={14} aria-hidden="true" />} {ask ? 'Ask the agent for a mind map' : 'Start a mind map'}
 				</button>
 			</div>
 		</section>

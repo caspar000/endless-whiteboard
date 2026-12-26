@@ -11,7 +11,7 @@ export const useAsker = () => useValue('lifeboard:field-asker', agentAsker, [])
 
 /** What a part or a test is from: its page as a link, a mark on Claude's own, nothing on yours. */
 export function From({ by, from, link = '' }: { by: Said['by']; from: string; link?: string }) {
-	if (isMade({ by, from })) return <span className="lb-prac-made">Added by Claude</span>
+	if (isMade({ by, from })) return <span className="lb-prac-made">Added by the agent</span>
 	if (!from) return null
 	if (!link) return <span className="lb-prac-dim">{from}</span>
 	return (

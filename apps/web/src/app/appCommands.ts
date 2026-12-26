@@ -246,7 +246,7 @@ registerCommand({
 
 registerCommand({
 	id: 'view.proposals',
-	title: 'Changes from Claude',
+	title: 'Changes from the agent',
 	group: NAVIGATE_GROUP,
 	run: () => openProposalsWindow(),
 })

@@ -190,7 +190,7 @@ without its board, held to the cited pages. Articles are saved as a list of text
 page (`#/flashcards`, `skill/<id>`, `all/<id>`), a quiz window, and two parts of Practice's: the steps of a
 theory skill with the cards a review asks (`registerTheory`), and the list of cards in a skill's window. A card
 is a question and the ideas a good answer covers, each checked by itself. `check.ts` makes the first guess from
-the words, and the person or Claude (`recall.answers`, `recall.check`) changes it. The answers on screen are in
+the words, and the person or the agent (`recall.answers`, `recall.check`) changes it. The answers on screen are in
 `sheet.ts`, unsaved. A theory skill is known by its log like every other: a `quiz` item counts unless the skill
 was first read that same day (`readLog`). Cards are in `ext.recall.cards`.
 
@@ -294,8 +294,8 @@ and the user can toggle in **Settings → Extensions**:
 | **Practice** (`@lifeboard/practice`) | — | The skills on your trees as things to do (sidebar → Practice): cold tests, passes, timed sessions and routines, free practice, one log you can correct, and a window per skill with its test, drill, notes and recordings. It never reminds you and never says something is due. Its Settings page holds the trees you practise and how passes count. | — |
 | **Library** (`@lifeboard/library`) | — | Books, videos, saved articles and paper books (sidebar → Library). Each opens at the pages or seconds that teach a skill, by your links and by what your syllabi already cite. | — |
 | **Flashcards** (`@lifeboard/recall`) | — | Questions for the skills you practise (sidebar → Flashcards). You write the answer, it is checked idea by idea, and you grade it. A quiz of a theory skill's cards makes the skill known. Nothing is ever due. | — |
-| **New Field** (`@lifeboard/fields`) | — | A skill tree for a new field, drafted by Claude from your sources or written by you (sidebar → New Field). You approve it in three stops: areas and tiers, tests, and the skills of one area. What no source backs is marked. | — |
-| **Slides and Mind Maps** (`@lifeboard/study-boards`) | Topic | Slides are frames, and Present shows them one at a time. A mind map grows both ways from its middle, folds, and links its topics to pages and skills. Made by Claude, or by hand from ⌘K or a skill's window. | — |
+| **New Field** (`@lifeboard/fields`) | — | A skill tree for a new field, drafted by the agent from your sources or written by you (sidebar → New Field). You approve it in three stops: areas and tiers, tests, and the skills of one area. What no source backs is marked. | — |
+| **Slides and Mind Maps** (`@lifeboard/study-boards`) | Topic | Slides are frames, and Present shows them one at a time. A mind map grows both ways from its middle, folds, and links its topics to pages and skills. Made by the agent, or by hand from ⌘K or a skill's window. | — |
 | **Backlog** (`@lifeboard/backlog`) | `node.backlog` | Media you mean to get to, from anywhere: typed, a cover dragged from another card (the kit's `setDraggedItem`), or a whole source kept as one collection, a square stack the size of an album, listing what the source holds now. A syllabus track's card dropped on it adds its track (`ItemSource.fromShape`, the node's `drop` spec) and goes back where it was. A backlog set to Music or Film (`media`) searches online from its + (`lookup.ts`, through `NetworkBridge`, no API keys): albums in iTunes and MusicBrainz, which answer a browser themselves, and Deezer through the server's text proxy; films in Wikidata (its search matches a title in any language) with the poster from the film's Wikipedia article. MusicBrainz turns away about half its callers when busy, so it is tried up to four times, a second apart, and results show as each service answers. Each backlog is a source itself, collections opened out. Vault data (`backlogs`), each a board's (DARK-14): only cards on its board are offered it. | — |
 
 Turning an extension off removes its tools, menu entries and shortcuts; **its shapes stay on your
@@ -368,7 +368,7 @@ packages/journal/         @lifeboard/journal — the notebook: quests.ts and mod
 packages/practice/        @lifeboard/practice — rules.ts works out every skill from the log, plan.ts plans a session, session.ts runs one, the rest the screens
 packages/library/         @lifeboard/library — places.ts finds where each skill is taught, add.ts takes in files, videos and articles, the rest the screens
 packages/recall/          @lifeboard/recall — flashcards: check.ts reads an answer, run.ts goes through cards, quiz.ts makes theory known, the rest the screens
-packages/fields/          @lifeboard/fields — new fields: draft.ts is the draft, operations.ts what Claude may write in it, plant.ts makes the tree, the rest the screens
+packages/fields/          @lifeboard/fields — new fields: draft.ts is the draft, operations.ts what the agent may write in it, plant.ts makes the tree, the rest the screens
 packages/study-boards/    @lifeboard/study-boards — slides.ts draws a deck, topics/ is the mind map: map.ts on the board, layout.ts where each topic stands
 packages/randomizer/      @lifeboard/randomizer — the randomizer card: lists, the split-flap shuffle and its sounds, stamps
 packages/ranking-tiers/   @lifeboard/ranking-tiers — tiers for any source's items, weighted for a randomizer if you want
@@ -568,7 +568,7 @@ A coding agent can drive a board — create boards, add nodes, set properties, d
 - **Some changes ask first.** An operation with a `propose` (`skill.tree.change`, `practice.teach`,
   `library.link`…) says in words what it would do. Called by an agent it does nothing yet: the call is
   kept in the store `ext.lifeboard.proposals` (`node-kit/src/proposals.ts`) and runs when the person
-  accepts it in *Changes from Claude* (`app/Proposals.tsx`). Node types whose shapes stand for vault data
+  accepts it in *Changes from the agent* (`app/Proposals.tsx`). Node types whose shapes stand for vault data
   set `agentEdits`, so `node.update` and `node.delete` are not a way round it.
 - **It knows what else is open.** `agent/lookingAt.ts` adds a line for the extension page and each
   open window to every message, from their `agentContext`. An extension's `openLink` opens its own `#/`

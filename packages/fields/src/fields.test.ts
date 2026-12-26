@@ -28,7 +28,7 @@ const AREAS = JSON.stringify([
 	{ name: 'Form', tiers: [{ name: 'Boxes' }] },
 ])
 
-describe('a draft Claude writes', () => {
+describe('a draft the agent writes', () => {
 	it('goes one stop at a time, and says what is from a source', async () => {
 		expect(await error({ areas: AREAS })).toMatch('No field is being drafted')
 		await run('field.start', { name: 'Drawing', sources: ['loomis'] })

@@ -109,7 +109,7 @@ function NoCards({ nodeId }: { nodeId: string }) {
 				<button type="button" className="lb-btn lb-btn--primary" onClick={() => goToCards('all', nodeId)}>
 					Write a card
 				</button>
-				{nodeId && <AskClaude ask={() => draftPrompt(nodeId)}>Ask Claude for some</AskClaude>}
+				{nodeId && <AskClaude ask={() => draftPrompt(nodeId)}>Ask the agent for some</AskClaude>}
 			</div>
 		</div>
 	)
@@ -193,7 +193,7 @@ function Deck({ nodeId }: { nodeId: string }) {
 					<button type="button" className="lb-btn" onClick={() => setEditing('new')}>
 						Add a card
 					</button>
-					<AskClaude ask={() => draftPrompt(nodeId)}>Ask Claude for more</AskClaude>
+					<AskClaude ask={() => draftPrompt(nodeId)}>Ask the agent for more</AskClaude>
 				</div>
 			)}
 			{gone && (

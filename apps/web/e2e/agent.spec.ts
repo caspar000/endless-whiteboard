@@ -589,11 +589,11 @@ tree:
 		await page.goto('/#/flashcards/skill/' + encodeURIComponent('cards/size'))
 
 		// Asked from the empty page, it proposes a card.
-		await page.getByRole('button', { name: 'Ask Claude for some' }).click()
+		await page.getByRole('button', { name: 'Ask the agent for some' }).click()
 		await expect.poll(() => server.prompts.at(-1)?.text).toContain('Write flashcards for the skill "Card Size"')
 		await server.run('recall.write', { skill: 'Card Size', cards: JSON.stringify([{ q: 'Why poker size?', ideas: ['More surface to press against', 'Larger faces'] }]) })
 		await page.locator('.lb-proposals-open:visible button').click()
-		const changes = page.getByRole('dialog', { name: 'Changes from Claude' })
+		const changes = page.getByRole('dialog', { name: 'Changes from the agent' })
 		await expect(changes).toContainText('New: Why poker size?')
 		await expect(changes).toContainText('Not from a source')
 		await changes.getByRole('button', { name: 'Accept', exact: true }).click()
@@ -602,13 +602,13 @@ tree:
 		await page.getByLabel('Your answer to: Why poker size?').fill('There is more room for the fingers')
 		expect(await server.run('recall.answers')).toEqual({ answers: [], stillWriting: ['Why poker size?'] })
 		await page.locator('.lb-recall').getByRole('button', { name: 'Check' }).click()
-		await page.getByRole('button', { name: 'Ask Claude to check' }).click()
+		await page.getByRole('button', { name: 'Ask the agent to check' }).click()
 		await expect.poll(() => server.prompts.length).toBe(2)
 		expect(server.prompts[1]!.context?.looking).toEqual([expect.stringContaining('on a card of Card Size')])
 		const { answers } = (await server.run('recall.answers')) as { answers: { card: string }[] }
 		await server.run('recall.check', { card: answers[0]!.card, covered: '1', grade: 'shaky', note: 'The faces are missing.' })
 		await expect(page.locator('.lb-recall-ideas li').first()).toContainText('Covered')
-		await expect(page.locator('.lb-recall-claude')).toHaveText('Claude would say shaky. The faces are missing.')
+		await expect(page.locator('.lb-recall-claude')).toHaveText('The agent would say shaky. The faces are missing.')
 		if (process.env.LB_SHOTS) await page.screenshot({ path: `${process.env.LB_SHOTS}/recall-claude.png` })
 		await page.getByRole('button', { name: 'Shaky' }).click()
 		await expect(page.getByRole('heading', { name: 'That was the last card' })).toBeVisible()
@@ -725,7 +725,7 @@ tree:
 		await expect(page).toHaveURL(/new-field\/.+/)
 		// Before it is asked, there is nothing for it to write.
 		expect(await server.invoke('field.write', { areas: '[{"name":"Line"}]' })).toMatchObject({ ok: false })
-		await page.getByRole('button', { name: 'Ask Claude to draft it' }).click()
+		await page.getByRole('button', { name: 'Ask the agent to draft it' }).click()
 		await expect.poll(() => server.prompts.length).toBe(1)
 		await server.run('field.write', {
 			areas: JSON.stringify([
@@ -784,7 +784,7 @@ tree:
 		await expect(skill).toBeVisible()
 
 		// Asked from the skill's window, it is told about the skill.
-		await skill.getByRole('button', { name: 'Ask Claude' }).click()
+		await skill.getByRole('button', { name: 'Ask the agent' }).click()
 		const panel = page.locator('.lb-agent-panel--open')
 		await expect(panel).toContainText('Working on Practice')
 		await expect(panel.locator('.lb-agent-context')).toContainText('Classic Pass')
@@ -798,8 +798,8 @@ tree:
 		await server.run('skill.tree.change', { tree: 'Cards', changes: 'add: [{ id: riffle, name: Riffle Pass, requires: [{ node: [pass] }, { manual: Ten quiet }] }]' })
 		await expect(skill).toContainText('Ten clean')
 		await shot('claude-panel')
-		await panel.getByRole('button', { name: 'Claude proposes 2 changes' }).click()
-		const changes = page.getByRole('dialog', { name: 'Changes from Claude' })
+		await panel.getByRole('button', { name: 'The agent proposes 2 changes' }).click()
+		const changes = page.getByRole('dialog', { name: 'Changes from the agent' })
 		await expect(changes).toContainText('From Card College 3, p. 495')
 		await expect(changes).toContainText('Add Riffle Pass, after Classic Pass')
 		await shot('claude-proposals')

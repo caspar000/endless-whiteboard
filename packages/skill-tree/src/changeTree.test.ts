@@ -17,7 +17,7 @@ beforeEach(() =>
 )
 const plan = (yaml: string) => planTreeChange(getTreeDef('cards')!, yaml)
 
-it('a tree Claude imports has its tests marked as Claude’s, with the source it names', () => {
+it('a tree the agent imports has its tests marked as the agent’s, with the source it names', () => {
 	const trees = parseTrees({ tree: parse('id: draw\nname: Drawing\nnodes:\n  - { id: root, name: Drawing, kind: root }\n  - { id: line, name: Lines, source: "Dodson, p. 9", requires: [{ manual: Ten lines }] }\n  - { id: box, name: Boxes, requires: [{ manual: Ten boxes }] }') }, 'draw', [])
 	expect(asWritten(trees)[0]!.nodes.map((n) => n.wrote)).toEqual([undefined, { test: 'Ten lines', from: 'Dodson, p. 9' }, { test: 'Ten boxes', from: '' }])
 })

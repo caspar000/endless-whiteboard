@@ -19,8 +19,8 @@ export const fieldsExtension: Extension = {
 	author: 'Lifeboard',
 	description: 'A skill tree for a new field, drafted from your books, videos and articles and approved by you in three stops.',
 	details: [
-		'Name the field and choose its sources. Connected, Claude reads them and drafts the tree. It stops for you three times: at the areas and tiers, at the tests, and at the skills of one area.',
-		'At each stop you can rename, move, delete and add, comment on a line, or ask for changes. What no source backs is marked as added by Claude. Without Claude you can write all of it yourself.',
+		'Name the field and choose its sources. Connected, the agent reads them and drafts the tree. It stops for you three times: at the areas and tiers, at the tests, and at the skills of one area.',
+		'At each stop you can rename, move, delete and add, comment on a line, or ask for changes. What no source backs is marked as added by the agent. Without an agent you can write all of it yourself.',
 		'Approving the first area makes the tree, ready to practise. The other areas get their skills one at a time, each approved the same way.',
 		'It builds on the Library, the skill trees and Practice. Switched off, the trees it made stay, and drafts wait in your vault.',
 	],

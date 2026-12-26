@@ -134,7 +134,7 @@ export default function FieldPage({ path, onNavigate }: ExtensionPageProps) {
 													ask(ASKS[1]!)
 												}}
 											>
-												<Sparkles size={15} aria-hidden="true" /> Ask Claude to draft it
+												<Sparkles size={15} aria-hidden="true" /> Ask the agent to draft it
 											</button>
 										)}
 									</>
@@ -162,7 +162,7 @@ export default function FieldPage({ path, onNavigate }: ExtensionPageProps) {
 							<svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
 								<polygon points="7,0 3.5,6 -3.5,6 -7,0 -3.5,-6 3.5,-6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 2.5" />
 							</svg>
-							Added by Claude, from no source
+							Added by the agent, from no source
 						</p>
 					)}
 				</aside>
@@ -221,7 +221,7 @@ function Drafting({ draft, edit, ask, onApprove }: { draft: FieldDraft; edit: (c
 				)}
 				{unwritten && ask && (
 					<button type="button" className="lb-btn lb-btn--icon lb-field__draft" onClick={() => ask(ASKS[draft.stop]!)}>
-						<Sparkles size={14} aria-hidden="true" /> {draft.stop === 1 ? 'Ask Claude to draft them' : draft.stop === 2 ? 'Ask Claude for the tests' : 'Ask Claude for the skills'}
+						<Sparkles size={14} aria-hidden="true" /> {draft.stop === 1 ? 'Ask the agent to draft them' : draft.stop === 2 ? 'Ask the agent for the tests' : 'Ask the agent for the skills'}
 					</button>
 				)}
 				{draft.stop === 1 && (
@@ -344,7 +344,7 @@ function Drafting({ draft, edit, ask, onApprove }: { draft: FieldDraft; edit: (c
 							setWish('')
 						}}
 					>
-						<input aria-label="Ask Claude for changes" placeholder={notes ? `Ask for changes, with your ${notes === 1 ? 'comment' : `${notes} comments`}` : 'Ask for changes'} value={wish} onChange={(e) => setWish(e.target.value)} />
+						<input aria-label="Ask the agent for changes" placeholder={notes ? `Ask for changes, with your ${notes === 1 ? 'comment' : `${notes} comments`}` : 'Ask for changes'} value={wish} onChange={(e) => setWish(e.target.value)} />
 						<button type="submit" className="lb-btn" disabled={!wish.trim() && !notes}>
 							Ask
 						</button>

@@ -27,7 +27,7 @@ export const studyBoardsExtension: Extension = {
 	details: [
 		'Slides are a board of frames. Present shows them one at a time, in the order they stand on the board. Everything on them is ordinary text and pictures.',
 		'A mind map is a board of topics joined by lines, growing both ways from the middle. Topics fold, link to the page they are from, and can stand for a skill on a tree.',
-		'Connected, Claude reads the pages you name and makes either one. What no source backs is marked. Without Claude you can write both yourself, from ⌘K or a skill’s window.',
+		'Connected, the agent reads the pages you name and makes either one. What no source backs is marked. Without an agent you can write both yourself, from ⌘K or a skill’s window.',
 		'Switched off, the boards stay as they are and can still be presented.',
 	],
 	nodes: [defineNode(topicDefinition)],

@@ -14,13 +14,13 @@ export function NewField({ go }: SectionProps) {
 					or add them here: files, links, or the title of a paper book.
 				</p>
 				<p>
-					<strong>Ask Claude to draft it</strong> has Claude read the sources and write a tree in three parts.
+					<strong>Ask the agent to draft it</strong> has the agent read the sources and write a tree in three parts.
 					First come the areas and their tiers, then a test for every tier, then the skills of the first area.
 					It stops after each part. Nothing goes on until you press <strong>Approve</strong>, and a stop you
 					have passed can be opened again from the row at the top.
 				</p>
 				<p>
-					<strong>Write it yourself</strong> goes through the same stops without Claude.
+					<strong>Write it yourself</strong> goes through the same stops without an agent.
 				</p>
 			</Section>
 
@@ -28,11 +28,11 @@ export function NewField({ go }: SectionProps) {
 				<p>
 					Rename anything where it stands. The arrows move a line, the bin deletes it, and{' '}
 					<strong>Put it back</strong> undoes that. The speech bubble leaves a comment on a line.{' '}
-					<strong>Ask for changes</strong> at the bottom sends Claude your comments and whatever you type
+					<strong>Ask for changes</strong> at the bottom sends the agent your comments and whatever you type
 					there.
 				</p>
 				<p>
-					Each line links to the page it is from. One that says <em>Added by Claude</em> is from no source, and
+					Each line links to the page it is from. One that says <em>Added by the agent</em> is from no source, and
 					its outline on the map is dashed.
 				</p>
 			</Section>

@@ -92,7 +92,7 @@ function nextSpot(editor: Editor): { x: number; y: number } {
 function drawSlide(editor: Editor, slide: Slide, at: { x: number; y: number }, byClaude: boolean): { id: TLShapeId; fits: boolean } {
 	const id = createShapeId()
 	const opening = !slide.points.length && slide.text.length < 140
-	const foot = slide.from || (byClaude && !opening ? 'Added by Claude, from no source' : '')
+	const foot = slide.from || (byClaude && !opening ? 'Added by the agent, from no source' : '')
 	const width = SLIDE.w - MARGIN * 2
 	const words = (richText: Rich, x: number, y: number, size: 's' | 'm' | 'l' | 'xl', color: 'black' | 'grey', scale = 1): TLShapeId => {
 		const textId = createShapeId()

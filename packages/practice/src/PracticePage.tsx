@@ -344,7 +344,7 @@ function Entries({ entries, onDelete }: { entries: readonly LogEntry[]; onDelete
 							<div>
 								<small className="lb-prac-dim">
 									{entry.kind === 'session' ? 'Session' : entryName(entry)}
-									{entry.by === 'claude' ? ', written down by Claude' : ''}
+									{entry.by === 'claude' ? ', written down by the agent' : ''}
 								</small>
 								{entry.items.map((item, n) => (
 									<EntryItem key={n} item={item} entry={entry} />

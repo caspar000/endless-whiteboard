@@ -27,6 +27,11 @@ export const CHANNEL = {
 	notify: 'lb:notify',
 	preferences: 'lb:preferences',
 	preferencesSet: 'lb:preferences-set',
+	/** Page → main: the state now, and then each change comes on the same channel. */
+	updates: 'lb:updates',
+	updatesCheck: 'lb:updates-check',
+	updatesDownload: 'lb:updates-download',
+	updatesRestart: 'lb:updates-restart',
 	/** The built-in page that asks for a server. */
 	connectState: 'lb:connect-state',
 	connect: 'lb:connect',

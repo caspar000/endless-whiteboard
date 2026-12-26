@@ -1,6 +1,7 @@
 import { getCommand, type CommandContext } from '@lifeboard/node-kit'
 import { useEffect } from 'react'
 import type { DesktopApi } from './api'
+import { isOlder } from './version'
 
 /** The desktop app around this page, or `undefined` in a browser. */
 export const desktop: DesktopApi | undefined = typeof window === 'undefined' ? undefined : window.lifeboardDesktop
@@ -13,11 +14,6 @@ export const MIN_DESKTOP_VERSION = '0.2.0'
 
 /** The newest desktop app, on the repo's Releases page (.github/workflows/desktop.yml). */
 export const DESKTOP_DOWNLOAD = 'https://github.com/caspar000/endless-whiteboard/releases/latest/download/Lifeboard-mac.zip'
-
-/** Whether `version` comes before `minimum`, number by number: 0.9.0 is before 0.10.0. */
-export function isOlder(version: string, minimum: string): boolean {
-	return version.localeCompare(minimum, 'en', { numeric: true }) < 0
-}
 
 export const desktopIsTooOld = desktop !== undefined && isOlder(desktop.version, MIN_DESKTOP_VERSION)
 

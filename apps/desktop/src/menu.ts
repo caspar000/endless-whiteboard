@@ -6,6 +6,7 @@ export interface MenuActions {
 	chooseServer(): void
 	showWindow(): void
 	quickCapture(): void
+	checkForUpdates(): void
 }
 
 /**
@@ -23,6 +24,7 @@ export function menuTemplate(actions: MenuActions): MenuItemConstructorOptions[]
 			label: 'Lifeboard',
 			submenu: [
 				{ role: 'about' },
+				{ label: 'Check for Updates…', click: actions.checkForUpdates },
 				{ type: 'separator' },
 				command('Settings…', 'view.settings', 'Cmd+,'),
 				{ label: 'Server Address…', click: actions.chooseServer },

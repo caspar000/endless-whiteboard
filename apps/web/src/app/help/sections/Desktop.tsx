@@ -53,9 +53,20 @@ export function Desktop({ go }: SectionProps) {
 						Privacy &amp; Security and click Open Anyway.
 					</li>
 				</ol>
+			</Section>
+
+			<Section title="Updating it">
 				<p>
-					Changes to Lifeboard itself come from your server, as in a browser. The app doesn’t update itself, and
-					the sidebar says when it is too old.
+					When a new version of the Mac app is out, the sidebar shows <strong>Update to Lifeboard</strong> with its number.
+					Click it to download the new version, and go on working. Then click <strong>Restart to update</strong>.
+				</p>
+				<p>
+					It looks for one when it opens and every six hours. Lifeboard → Check for Updates looks now, and so
+					does Settings → General. The app has to be in a folder it can change, such as Applications.
+				</p>
+				<p>
+					Version 0.4.0 and older can’t do this. Download the latest one by hand once, as above. Most changes to
+					Lifeboard come from your server and need no new Mac app.
 				</p>
 			</Section>
 

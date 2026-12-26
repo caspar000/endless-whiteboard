@@ -15,7 +15,7 @@ token. The web version stays for the phone and for other computers.
 | Boards | **With a server, every board is a server board.** One made offline waits on the device and uploads by itself. No "move to this device", no "keep them here" |
 | No server at all | Boards are local, as today. This stays for `pnpm dev`. **The desktop app itself always has a server** |
 | Agent | **Your installed `claude`**, on your own login, limited to board tools and web search as today. Codex and OpenCode since phase 6 |
-| Platform | **Mac, Apple Silicon**, for you. No notarization or automatic updates of the shell |
+| Platform | **Mac, Apple Silicon**, for you. No notarization. Since 0.5.0 a button updates the shell (`apps/desktop/src/updates.ts`) |
 
 ## What was checked first
 

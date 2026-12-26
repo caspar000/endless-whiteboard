@@ -1,8 +1,8 @@
 import { replaceTreeDefs } from '@lifeboard/skill-tree'
 import { replaceItems } from '@lifeboard/syllabus'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { filePages, missingBooks, placesIn, placesOf, sayWhere, unreadCitations } from './places'
-import { BLANK_LINK, BLANK_SOURCE, deleteSource, editSource, libraryLinks, librarySources, type Source } from './store'
+import { filePages, missingBooks, placesIn, placesOf, sayWhere, teaching, unreadCitations } from './places'
+import { BLANK_LINK, BLANK_SOURCE, deleteSource, editSource, libraryLinks, librarySources, putOnBoard, type Source } from './store'
 
 const item = (itemId: string, title: string, tags: string[], more: { medium?: string; url?: string } = {}) => ({ itemId, title, kind: 'Study', medium: 'book', tags, childRule: 'all', children: [], ...more })
 const source = (id: string, more: Partial<Source>): Source => ({ ...BLANK_SOURCE, id, kind: 'book', title: id, at: 1, ...more })
@@ -19,6 +19,27 @@ beforeEach(() => {
 		item('i/album', 'Kind of Blue', ['cut'], { medium: 'album', url: 'https://example.com/blue' }),
 	]
 	replaceItems(Object.fromEntries(items.map((i) => [i.itemId, i])))
+})
+
+const node = (nodeId: string, requires: string, kind = 'skill') => ({ nodeId, name: nodeId, kind, icon: '', sector: '', ring: '', requires })
+
+describe('the sources of a board', () => {
+	it('are those that teach a skill on its tree, and those put on it', () => {
+		replaceTreeDefs({
+			cards: { treeId: 'cards', name: 'Cards', nodes: [node('root', '', 'root'), node('break', '- node: [root]')] },
+			other: { treeId: 'other', name: 'Other', nodes: [node('start', '', 'root'), node('cut', '- node: [start]')] },
+		})
+		expect(missingBooks('root')).toEqual([{ name: 'Card College 1', count: 2 }])
+		expect(missingBooks('start')).toEqual([])
+		librarySources.put(source('cc', { title: 'Card College 1' }))
+		expect([...teaching('root')]).toEqual(['cc'])
+		expect(teaching('start').has('cc')).toBe(false)
+		putOnBoard('cc', 'board')
+		putOnBoard('cc', 'board')
+		expect(librarySources.one('cc')!.boards).toEqual(['board'])
+		putOnBoard('cc', 'board', false)
+		expect(librarySources.one('cc')!.boards).toEqual([])
+	})
 })
 
 describe('where a skill is taught', () => {

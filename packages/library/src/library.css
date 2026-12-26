@@ -198,6 +198,9 @@
 	display: flex;
 	align-items: center;
 }
+.lb-lib-row > .lb-lib-link {
+	place-self: center start;
+}
 .lb-lib-row .lb-lib-place {
 	margin-left: -10px;
 }
@@ -405,13 +408,14 @@
 	opacity: 0.45;
 }
 
-@media (max-width: 767px) {
+/* A phone, or the panel beside a board. */
+@container lb-page (max-width: 767px) {
 	.lb-lib {
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.lb-lib-list,
 	.lb-lib-detail {
-		padding: var(--fl-card-top, 60px) 16px calc(96px + var(--fl-safe-bottom, 0px));
+		padding: var(--fl-card-top, 60px) 16px var(--fl-page-bottom, calc(96px + var(--fl-safe-bottom, 0px)));
 		border: 0;
 	}
 	/* One at a time: the list, or the source chosen from it. */
@@ -432,6 +436,8 @@
 	.lb-lib-source-page header img {
 		width: 72px;
 	}
+}
+@media (max-width: 767px) {
 	.lb-lib-bar {
 		padding: 8px 12px;
 	}

@@ -1,3 +1,4 @@
+import { registerExtension, type ExtensionGroup } from '@lifeboard/node-kit'
 import { describe, expect, it } from 'vitest'
 import {
 	closeTabs,
@@ -121,6 +122,16 @@ describe('followRoute', () => {
 		expect(followRoute(withNew, { view: 'list' })).toBe(withNew)
 		expect(followRoute(three, { view: 'list' }).activeId).toBeNull()
 		expect(followRoute(three, { view: 'settings' }).activeId).toBeNull()
+	})
+
+	it('keeps the pages of one group in one tab', () => {
+		const icon = (() => null) as unknown as ExtensionGroup['icon']
+		const group = { id: 'learning', label: 'Learning', icon }
+		registerExtension({ id: 'test.pages', name: 'Pages', nodes: [], pages: ['one', 'two'].map((id) => ({ id, label: id, icon, group, Component: () => null })) })
+		const one = followRoute(EMPTY_TABS, { view: 'page', page: 'one', path: 'log' })
+		const two = followRoute(one, { view: 'page', page: 'two', path: '' })
+		expect(two.tabs.map((tab) => tab.route)).toEqual([{ view: 'page', page: 'two', path: '' }])
+		expect(followRoute(two, { view: 'page', page: 'journal', path: '' }).tabs).toHaveLength(2)
 	})
 
 	it('remembers the page the journal was on', () => {

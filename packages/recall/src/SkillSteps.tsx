@@ -5,7 +5,7 @@ import { dayOf, nodeName, practiceLog, recordOf, sayOn, sayQuiz, skillInfo, toda
 import { setTicked } from '@lifeboard/skill-tree'
 import { Check } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { goToCards, openNewCard } from './open'
+import { showCards, openNewCard } from './open'
 import { AskClaude, CardSource, draftPrompt } from './parts'
 import { openQuiz, quizWaits } from './quiz'
 import { cardsOf } from './store'
@@ -126,7 +126,7 @@ export function SkillCards({ nodeId }: { nodeId: string }) {
 			)}
 			<div className="lb-prac-actions">
 				{cards.length > 0 && (
-					<button type="button" className="lb-btn" onClick={() => goToCards('skill', nodeId)}>
+					<button type="button" className="lb-btn" onClick={() => showCards('skill', nodeId)}>
 						Go through them
 					</button>
 				)}
@@ -134,7 +134,7 @@ export function SkillCards({ nodeId }: { nodeId: string }) {
 					Add a card
 				</button>
 				{cards.length > 0 ? (
-					<button type="button" className="lb-prac-link" onClick={() => goToCards('all', nodeId)}>
+					<button type="button" className="lb-prac-link" onClick={() => showCards('all', nodeId)}>
 						All its cards
 					</button>
 				) : (

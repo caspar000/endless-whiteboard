@@ -1,4 +1,5 @@
 import { useValue } from '@lifeboard/canvas'
+import { grownFrom, type OnBoard } from '@lifeboard/skill-tree'
 import { Search, X } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { nextStop } from './rules'
@@ -55,8 +56,8 @@ export function SkillRow({ nodeId, note, children, onOpen = openSkill }: { nodeI
 	)
 }
 
-/** Finds a practised skill by name and hands it over. */
-export function SkillPicker({ label, onPick, skip = [] }: { label: string; onPick: (nodeId: string) => void; skip?: readonly string[] }) {
+/** Finds a practised skill by name and hands it over. With `roots`, only one that grows from them. */
+export function SkillPicker({ label, onPick, skip = [], roots = '' }: { label: string; onPick: (nodeId: string) => void; skip?: readonly string[]; roots?: string }) {
 	const [query, setQuery] = useState('')
 	const listId = useId()
 	const found = useValue(
@@ -66,12 +67,12 @@ export function SkillPicker({ label, onPick, skip = [] }: { label: string; onPic
 			if (!want) return []
 			const at = (name: string) => name.toLowerCase().indexOf(want)
 			return [...practisedSkills().values()]
-				.filter((s) => at(s.name) >= 0 && !skip.includes(s.nodeId))
+				.filter((s) => at(s.name) >= 0 && !skip.includes(s.nodeId) && (!roots || grownFrom(roots).has(s.nodeId)))
 				.sort((a, b) => at(a.name) - at(b.name))
 				.slice(0, 8)
 				.map((s) => ({ ...s, area: nodeName(areaOf(s.nodeId)) }))
 		},
-		[query, skip]
+		[query, skip, roots]
 	)
 	const pick = (nodeId: string) => {
 		onPick(nodeId)
@@ -143,20 +144,24 @@ export function Choice<T extends string | number>({ label, value, options, onCha
 	)
 }
 
-/** Which field is in view, when there is more than one. */
-export function FieldSelect({ onChange }: { onChange?: (id: string) => void }) {
+const BOARD = 'board:'
+
+/** Which skills are in view: a field's, when there is more than one, or those of the board it was opened from. */
+export function FieldSelect({ board, roots = '', onChange }: { board?: OnBoard; roots?: string; onChange?: (roots: string) => void }) {
 	const { all, now } = useValue('lifeboard:practice-fields', () => ({ all: fields(), now: currentField() }), [])
-	if (all.length < 2) return null
+	if (all.length + (board ? 1 : 0) < 2) return null
 	return (
 		<select
 			className="lb-prac-field"
-			aria-label="Field"
-			value={now}
+			aria-label={board ? 'Which skills' : 'Field'}
+			value={roots ? BOARD : now}
 			onChange={(e) => {
+				if (e.target.value === BOARD) return onChange?.(board?.roots ?? '')
 				chooseField(e.target.value)
-				onChange?.(e.target.value)
+				onChange?.('')
 			}}
 		>
+			{board && <option value={BOARD}>Only {board.name}</option>}
 			{all.map((f) => (
 				<option key={f.id} value={f.id}>
 					{f.name}

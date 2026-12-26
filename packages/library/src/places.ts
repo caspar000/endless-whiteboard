@@ -1,5 +1,5 @@
 import { computed } from '@lifeboard/canvas'
-import { getTreeDefs, treeGraph } from '@lifeboard/skill-tree'
+import { getTreeDefs, grownFrom, treeGraph } from '@lifeboard/skill-tree'
 import { getItems, getSkillIndex } from '@lifeboard/syllabus'
 import { endOf, looksCited, parseCitation, sameName, sayPages } from './citations'
 import { libraryLinks, librarySources, type Source, type SourceKind } from './store'
@@ -103,17 +103,19 @@ const byNode = computed('lifeboard:library-places', () => {
 })
 
 export const placesOf = (nodeId: string): readonly Place[] => byNode.get().get(nodeId) ?? []
+/** The sources that teach a skill grown from these nodes. */
+export const teaching = (roots: string): Set<string> => new Set([...grownFrom(roots)].flatMap((id) => placesOf(id).map((p) => p.sourceId)))
 export const placesIn = (sourceId: string): Place[] =>
 	[...byNode.get().values()]
 		.flat()
 		.filter((p) => p.sourceId === sourceId)
 		.sort((a, b) => a.from - b.from)
 
-/** Books the syllabi cite that aren't in the Library, the most cited first. */
-export function missingBooks(): { name: string; count: number }[] {
+/** Books the syllabi cite that aren't in the Library, the most cited first; with `roots`, for the skills that grow from them. */
+export function missingBooks(roots = ''): { name: string; count: number }[] {
 	const count = new Map<string, { name: string; count: number }>()
-	for (const { sourceId, url, name } of cited.get().places) {
-		if (sourceId || url) continue
+	for (const { sourceId, url, name, nodeId } of cited.get().places) {
+		if (sourceId || url || (roots && !grownFrom(roots).has(nodeId))) continue
 		const had = count.get(sameName(name))
 		count.set(sameName(name), { name: had?.name ?? name, count: (had?.count ?? 0) + 1 })
 	}

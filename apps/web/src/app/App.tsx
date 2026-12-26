@@ -1,6 +1,6 @@
 import { Sparkles } from 'lucide-react'
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
-import { getBoardKind, getExtensionPage, getOpenWindows, setAgentAsker, type CommandContext } from '@lifeboard/node-kit'
+import { choosePanel, closePanel, getBoardKind, getChosenPanel, getExtensionPage, getOpenWindows, panelOpenings, setAgentAsker, setBoardInFront, type CommandContext } from '@lifeboard/node-kit'
 import { configureGpuSnapshotCache, getGpuScene, getGpuSnapshots, getRendererMode, msSinceInput, setRendererMode, useValue, type Editor } from '@lifeboard/canvas'
 import { getBoard, markDemoSeeded, wasDemoSeeded, type BoardMeta } from '../boards/boardIndex'
 import { markPendingBoardKind } from '../boards/pendingKind'
@@ -34,6 +34,7 @@ import { useQuickCapture } from '../desktop/quickCapture'
 import { AgentPanel } from './AgentPanel'
 import { useAgentProblem } from './AgentSetup'
 import { useAgentPanelWidth } from './agentPanelWidth'
+import { BoardSidePanel, togglePanelGroup, usePanelGroups, usePanelOpen } from './BoardSidePanel'
 import { registerBoardKindCommands, setAppCommandApi } from './appCommands'
 import { BoardList } from './BoardList'
 import { ShareDialogHost } from './ShareDialog'
@@ -132,6 +133,7 @@ const MOVE_IDLE_MS = 3_000
 
 const SIDEBAR_COLLAPSED_KEY = 'lifeboard:sidebar:collapsed'
 const AGENT_PANEL_KEY = 'lifeboard:agentPanel:open'
+const BOARD_PANEL_KEY = 'lifeboard:boardPanel:open'
 
 /**
  * Remembered across reloads, and closed by default.
@@ -146,6 +148,13 @@ function loadAgentPanelOpen(): boolean {
 	} catch {
 		return false
 	}
+}
+
+// The panel left open at a board is open again after a reload.
+try {
+	choosePanel(localStorage.getItem(BOARD_PANEL_KEY) ?? '')
+} catch {
+	// None is.
 }
 
 /**
@@ -263,7 +272,8 @@ function PageOf({
 }) {
 	const { page } = route
 	const onNavigate = useCallback((path: string) => go(page, path), [go, page])
-	return <ExtensionPageView page={page} path={route.path} boards={boards} onNavigate={onNavigate} onOpenBoard={onOpenBoard} />
+	const onPage = useCallback((to: string) => go(to, ''), [go])
+	return <ExtensionPageView page={page} path={route.path} boards={boards} onNavigate={onNavigate} onOpenBoard={onOpenBoard} onPage={onPage} />
 }
 
 /**
@@ -343,6 +353,33 @@ export function App() {
 	const agentHere = route.view === 'board' || route.view === 'page'
 	const agentShown = agentPanelOpen && agentHere
 	const agentButton = useRef<HTMLButtonElement>(null)
+	/** An extension's panel beside the board. The agent's opens over it, and closing that shows it again. */
+	const panelGroups = usePanelGroups()
+	const panelOpen = usePanelOpen()
+	const panelShown = panelOpen && !agentShown
+	const sideShown = agentShown || panelShown
+	const panelButtons = useRef(new Map<string, HTMLButtonElement>())
+	const openings = useValue('lifeboard:panel-openings', panelOpenings, [])
+	useLayoutEffect(() => {
+		if (openings > 0) setAgentPanelOpen(false)
+	}, [openings])
+	const chosenPanel = useValue('lifeboard:panel-chosen', getChosenPanel, [])
+	useEffect(() => {
+		try {
+			localStorage.setItem(BOARD_PANEL_KEY, chosenPanel)
+		} catch {
+			// As above.
+		}
+	}, [chosenPanel])
+	const agentShownRef = useRef(agentShown)
+	agentShownRef.current = agentShown
+	const togglePanel = useCallback((groupId: string) => togglePanelGroup(groupId, !agentShownRef.current), [])
+	const closeBoardPanel = () => {
+		const group = panelGroups[0]?.id
+		closePanel()
+		// Once the button can take it.
+		requestAnimationFrame(() => group && panelButtons.current.get(group)?.focus())
+	}
 
 	/**
 	 * Toggled through the updater rather than off the rendered value, because the ⌘K command holds
@@ -476,7 +513,7 @@ export function App() {
 	 */
 	const safeInsets = {
 		top: CHROME.tabs,
-		right: wide && agentShown ? CHROME.edge + agentDivider.width : 0,
+		right: wide && sideShown ? CHROME.edge + agentDivider.width : 0,
 		bottom: CHROME.dock,
 		left: wide && !sidebarCollapsed ? CHROME.edge + CHROME.sidebar : 0,
 	}
@@ -905,6 +942,7 @@ export function App() {
 			hasActiveTab: () => tabs.activeId !== null,
 			setTheme,
 			toggleAgentPanel,
+			togglePanel,
 			toggleSidebar,
 			// Same seed twice is a toggle; a different seed re-seeds an open palette rather than
 			// closing it, so ⌘⇧K over an open ⌘K palette types the `>` for you.
@@ -1170,6 +1208,13 @@ export function App() {
 		? api.boards.find((b) => b.id === activeBoardId)
 		: undefined
 
+	const front = useValue(frontEditor)
+	const editorInFront = routedBoard && front && front === activeEditorNow() ? front : null
+	useEffect(() => {
+		setBoardInFront(routedBoard && editorInFront ? { id: routedBoard.id, name: routedBoard.name, editor: editorInFront } : null)
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- only these of its list entry
+	}, [routedBoard?.id, routedBoard?.name, editorInFront])
+
 	/**
 	 * A link to a board this list hasn't seen: made since it loaded, by someone else in the vault, or
 	 * just shared with you. The server is asked once before the board is called gone.
@@ -1285,6 +1330,7 @@ export function App() {
 					route.view === 'board' ? 'lb-shell--board' : 'lb-shell--page',
 					route.view === 'list' ? 'lb-shell--home' : '',
 					sidebarCollapsed ? 'lb-shell--sidebar-collapsed' : '',
+					sideShown ? 'lb-shell--side-open' : '',
 					agentShown ? 'lb-shell--agent-open' : '',
 					agentResizing ? 'lb-shell--resizing' : '',
 					split ? 'lb-shell--split' : '',
@@ -1293,7 +1339,7 @@ export function App() {
 					.join(' ')}
 				/* The dragged width reaches every surface that moves aside for the panel — the tabs, the
 				   dock, the dice, the sync pill — as one custom property. */
-				style={{ '--lb-agent-width': `${agentDivider.width}px` } as CSSProperties}
+				style={{ '--lb-agent-width': `${agentDivider.width}px`, '--lb-side-buttons': (agentHere ? 1 : 0) + panelGroups.length - (sideShown ? 1 : 0) } as CSSProperties}
 			>
 				{/* First, so what floats over it can take its place back (styles.css). */}
 				{desktop && <div className="lb-window-drag" aria-hidden="true" />}
@@ -1505,19 +1551,38 @@ export function App() {
 
 				<ExtensionWindows {...(agentHere && !agentPanelOpen ? { onAsk: toggleAgentPanel } : {})} />
 
-				{/* The button and the panel take turns: one is always hidden, and inert while it is. */}
+				{/* A panel and its button take turns: one is always hidden, and inert while it is. */}
 				{agentHere && (
-					<button
-						ref={agentButton}
-						type="button"
-						className="lb-agent-fab lb-float"
-						onClick={toggleAgentPanel}
-						inert={agentPanelOpen}
-						aria-label="Open agent panel"
-						title="Open agent panel  ⌘⇧A"
-					>
-						<Sparkles size={20} strokeWidth={1.75} aria-hidden="true" />
-					</button>
+					<div className="lb-side-buttons">
+						<button
+							ref={agentButton}
+							type="button"
+							className="lb-side-button lb-agent-fab lb-float"
+							onClick={toggleAgentPanel}
+							inert={agentPanelOpen}
+							aria-label="Open agent panel"
+							title="Open agent panel  ⌘⇧A"
+						>
+							<Sparkles size={20} strokeWidth={1.75} aria-hidden="true" />
+						</button>
+						{panelGroups.map((group) => (
+							<button
+								key={group.id}
+								ref={(button) => {
+									if (button) panelButtons.current.set(group.id, button)
+									else panelButtons.current.delete(group.id)
+								}}
+								type="button"
+								className="lb-side-button lb-float"
+								onClick={() => togglePanel(group.id)}
+								inert={panelShown}
+								aria-label={`Open ${group.label} panel`}
+								title={group.id === 'learning' ? 'Open Learning panel  ⌘⇧L' : `Open ${group.label} panel`}
+							>
+								<group.icon size={20} strokeWidth={1.75} aria-hidden="true" />
+							</button>
+						))}
+					</div>
 				)}
 				{/* On a phone the agent is a card over the board, which dims behind it like the menu's. */}
 				{phone && agentShown && (
@@ -1529,6 +1594,8 @@ export function App() {
 						tabIndex={-1}
 					/>
 				)}
+				{phone && panelShown && <button type="button" className="lb-agent-scrim lb-board-scrim" onClick={closeBoardPanel} aria-label="Close panel" tabIndex={-1} />}
+				{panelShown && <BoardSidePanel divider={agentDivider} onClose={closeBoardPanel} />}
 				<AgentPanel
 					open={agentShown}
 					onClose={closeAgentPanel}

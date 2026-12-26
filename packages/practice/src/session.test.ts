@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getTreeDefs, registerTreeSource, replaceTreeDefs } from '@lifeboard/skill-tree'
-import { addTry, changes, finish, getSession, goToStep, leaveSession, resultOf, setClean, setRunning, startSession } from './session'
-import { checkDay, freshOf, missingFor, skillLabel, skillState, standing, tierSkills, typeFromTest } from './skills'
+import { addTry, boardOf, changes, finish, forBoard, getSession, goToStep, leaveSession, resultOf, setClean, setRunning, startSession } from './session'
+import { checkDay, freshOf, missingFor, skillLabel, skillsInView, skillState, standing, tierSkills, typeFromTest } from './skills'
 import { coldStep, planInput, planReview, planSkillSession, planTierTest, reviewable } from './plan'
 import { editSkill, practiceFields, practiceLog, putInList, readRules, skillsIn, moveInList } from './store'
 
@@ -67,9 +67,28 @@ describe('a session', () => {
 	})
 })
 
+describe('the skills of a board', () => {
+	it('are those grown from the trees on it, whichever field they are in', () => {
+		replaceTreeDefs({
+			cards: { treeId: 'cards', name: 'Cards', nodes: [node('root', '', 'root'), node('grip', '- node: [root]\n- manual: Ten clean'), node('break', '- node: [grip]\n- manual: Ten clean')] },
+			drawing: { treeId: 'drawing', name: 'Drawing', nodes: [node('page', '', 'root'), node('line', '- node: [page]\n- manual: Ten clean')] },
+		})
+		practiceFields.replace({ cards: { id: 'cards', at: 1 }, drawing: { id: 'drawing', at: 2 } })
+		const ids = (roots?: string) => skillsInView(roots).map((s) => s.nodeId)
+		expect(ids()).toEqual(['grip', 'break'])
+		expect(ids('page')).toEqual(['line'])
+		// A board can show one branch of a tree, or several trees.
+		expect(ids('break')).toEqual(['break'])
+		expect(ids('break\npage')).toEqual(['break', 'line'])
+		expect(planInput(skillsInView('page')).next.map((s) => s.nodeId)).toEqual(['line'])
+		expect(boardOf(forBoard({ id: 'b', name: 'Board', roots: 'page' }))).toEqual({ id: 'b', name: 'Board', roots: 'page' })
+		expect(boardOf(forBoard())).toBeUndefined()
+	})
+})
+
 describe('the skills of a field', () => {
 	it('are the nodes ticked by hand, sorted by what their test asks for', () => {
-		expect(planInput('cards').next.map((s) => s.nodeId)).toEqual(['grip'])
+		expect(planInput(skillsInView()).next.map((s) => s.nodeId)).toEqual(['grip'])
 		expect(standing('root')).toBeNull()
 		// Performed for people, so it is ticked by hand and keeps no score.
 		expect(standing('show')).toBeNull()
@@ -136,10 +155,10 @@ describe('a tier test and a review', () => {
 		tiered()
 		const trees = getTreeDefs()
 		replaceTreeDefs({ cards: { ...trees.cards!, ticked: { a: '2026-01-01', b: '2026-02-20', facts: '2026-02-01' } } })
-		expect(reviewable('cards', 'both')).toEqual(['a', 'facts', 'b'])
+		expect(reviewable(skillsInView(), 'both')).toEqual(['a', 'facts', 'b'])
 		editSkill('b', { more: true })
 		editSkill('facts', { more: true })
-		expect(reviewable('cards', 'physical')).toEqual(['a', 'b'])
+		expect(reviewable(skillsInView(), 'physical')).toEqual(['a', 'b'])
 		const steps = planReview(['facts', 'a'], 10)
 		expect(steps.map((s) => [s.kind, s.minutes])).toEqual([['recall', 5], ['cold', 5]])
 		startSession(steps)

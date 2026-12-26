@@ -140,7 +140,7 @@
 		top: 0;
 		display: flex;
 		flex-direction: column;
-		height: calc(100dvh - 170px);
+		height: calc(100dvh - 215px);
 		overflow: hidden;
 		border: 1px solid var(--lb-border);
 		border-radius: 12px;
@@ -362,22 +362,25 @@
 	grid-template-columns: minmax(0, 1fr) 90px !important;
 }
 
-@media (max-width: 767px) {
+/* A phone, or the panel beside a board. */
+@container lb-page (max-width: 767px) {
 	.lb-recall {
 		height: auto;
 		min-height: 100%;
 		box-sizing: border-box;
-		padding: var(--fl-card-top, 60px) 0 calc(96px + var(--fl-safe-bottom, 0px));
+		padding: var(--fl-card-top, 60px) 0 var(--fl-page-bottom, calc(96px + var(--fl-safe-bottom, 0px)));
 	}
 	.lb-recall__head {
 		padding: 8px 16px 12px;
 	}
-	.lb-recall__through,
-	.lb-recall-quiz__body {
+	.lb-recall__through {
 		padding: 20px 16px;
 	}
 	.lb-recall__card h3 {
 		font-size: 20px;
+	}
+	.lb-recall__deck > .lb-prac-title > :first-child {
+		flex-basis: 100%;
 	}
 	.lb-recall-grades {
 		grid-template-columns: repeat(2, 1fr);
@@ -396,5 +399,16 @@
 	.lb-recall__deck,
 	.lb-recall__none {
 		padding: 20px 16px 32px;
+	}
+}
+@media (max-width: 767px) {
+	.lb-recall-quiz__body {
+		padding: 20px 16px;
+	}
+	.lb-recall-grades {
+		grid-template-columns: repeat(2, 1fr);
+	}
+	.lb-recall-ideas li {
+		grid-template-columns: 96px minmax(0, 1fr);
 	}
 }

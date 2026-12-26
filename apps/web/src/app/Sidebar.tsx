@@ -132,6 +132,10 @@ export function Sidebar({
 
 	const [favouritesOpen, setFavouritesOpen] = useSectionExpanded('favourites')
 	const pages = useExtensionPages()
+	const activeGroup = pages.find((p) => p.id === activePage)?.group?.id
+	/** A group is one row, which goes to the page of it you were last on. */
+	const lastOfGroup = useRef(new Map<string, string>())
+	if (activeGroup && activePage) lastOfGroup.current.set(activeGroup, activePage)
 	const [recentsOpen, setRecentsOpen] = useSectionExpanded('recents')
 	const [allBoardsOpen, setAllBoardsOpen] = useSectionExpanded('allBoards')
 	const favouritesRef = useRef<HTMLElement>(null)
@@ -210,16 +214,24 @@ export function Sidebar({
 						count={favorites.length}
 						onClick={() => reveal(favouritesRef, setFavouritesOpen)}
 					/>
-					{pages.map((page) => (
-						<LibraryRow
-							key={page.id}
-							icon={<page.icon size={18} strokeWidth={1.75} />}
-							label={page.label}
-							count={page.count?.() ?? ''}
-							active={view === 'page' && activePage === page.id}
-							onClick={() => onPage(page.id)}
-						/>
-					))}
+					{pages.map((page, i) => {
+						const { group } = page
+						if (group && pages.findIndex((p) => p.group?.id === group.id) !== i) return null
+						const Icon = (group ?? page).icon
+						return (
+							<LibraryRow
+								key={page.id}
+								icon={<Icon size={18} strokeWidth={1.75} />}
+								label={(group ?? page).label}
+								count={group ? '' : (page.count?.() ?? '')}
+								active={view === 'page' && (group ? activeGroup === group.id : activePage === page.id)}
+								onClick={() => {
+									const last = group && lastOfGroup.current.get(group.id)
+									onPage(last && pages.some((p) => p.id === last) ? last : page.id)
+								}}
+							/>
+						)
+					})}
 					<LibraryRow
 						icon={<HardDrive size={18} strokeWidth={1.75} />}
 						label="Storage"

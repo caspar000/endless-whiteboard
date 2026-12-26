@@ -10,6 +10,7 @@ parked, into Lifeboard as extensions. Approved on 2026-12-25.
 - Claude's changes to a tree always wait for approval. One click accepts a whole import.
 - A tier test is three random skills of the tier, nine of ten on each, cold.
 - Nothing reminds, counts what is due, keeps a streak, gives a score or praises.
+- Practice, the Library and Flashcards open beside a board, for the trees on it (2026-12-26). They began as pages for everything at once, which had nothing to do with the board you were on. The records still belong to skills and not to boards: a tree on two boards has one history, and deleting a board deletes none of it. A source also keeps which boards it was put on.
 
 ## Status
 
@@ -22,6 +23,7 @@ parked, into Lifeboard as extensions. Approved on 2026-12-25.
 | 5. Claude | Built |
 | 6. Recall | Built |
 | 7. New fields, slides and mind maps | Built |
+| 8. Learning beside a board | Built |
 
 ## How extensions work today
 
@@ -50,6 +52,8 @@ Five things get in the way:
 **3. `approval: 'propose'` on an operation.** When Claude calls such an operation, the app saves the request instead of running it. You see what would change, then accept or reject it. Accepting runs the original operation.
 
 **4. `agentContext` on pages and windows.** It tells Claude which skill, page or session you are looking at. Today it is told about boards.
+
+**5. `panels`, and a `group` for pages.** An extension can open a panel beside the board in front, about that board. Practice, the Library and Flashcards share one round button and one frame, and their pages share one row in the sidebar, called Learning.
 
 Existing extensions keep working as they are. Their data stays where it is.
 

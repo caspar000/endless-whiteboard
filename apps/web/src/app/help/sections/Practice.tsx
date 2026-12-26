@@ -1,15 +1,19 @@
 import { Jump, Keys, Section, type SectionProps } from '../kit'
 
 /**
- * Practice (packages/practice), from the user's side. No demo: it is a screen of its own, one click away in
- * the sidebar. Command names are the palette titles in its `extension.tsx`; change them together.
+ * Practice (packages/practice), from the user's side. No demo: it is a screen of its own, one click away
+ * under Learning in the sidebar. Command names are the palette titles in its `extension.tsx`; change them together.
  */
 export function Practice({ go }: SectionProps) {
 	return (
 		<>
 			<Section title="Start with a tree">
 				<p>
-					Open <strong>Practice</strong> in the sidebar (or ⌘K → <em>Open Practice</em>) and choose a{' '}
+					Open <strong>Learning</strong> in the sidebar (or ⌘K → <em>Open Practice</em>), or{' '}
+					<Jump to="learning" go={go}>
+						beside a board
+					</Jump>
+					, and choose a{' '}
 					<Jump to="skill-trees" go={go}>
 						skill tree
 					</Jump>

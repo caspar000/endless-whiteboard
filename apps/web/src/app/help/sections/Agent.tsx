@@ -153,7 +153,7 @@ function ComposerDemo() {
 								<ChevronDown size={13} strokeWidth={2.25} aria-hidden="true" className="lb-agent-control__chevron" />
 							</span>
 						</div>
-						<span className="lb-agent-panel__spacer" />
+						<span className="lb-side-panel__spacer" />
 						{/* The real meter, given a plausible figure — the component is the documentation. */}
 						<AgentContextMeter usage={{ used: 42_000, max: 200_000 }} />
 						<span className="lb-agent-panel__send">

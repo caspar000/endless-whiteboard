@@ -147,17 +147,18 @@ export function useAgentPanelWidth(): { divider: AgentDivider; resizing: boolean
  * hairline while the target stays hittable.
  */
 export function AgentResizeDivider({
+	label = 'Resize agent panel',
 	width,
 	onPointerDown,
 	onKeyDown,
 	onDoubleClick,
-}: AgentDivider) {
+}: AgentDivider & { label?: string }) {
 	return (
 		<div
-			className="lb-agent-panel__divider"
+			className="lb-side-panel__divider"
 			role="separator"
 			aria-orientation="vertical"
-			aria-label="Resize agent panel"
+			aria-label={label}
 			aria-valuenow={width}
 			aria-valuemin={MIN_WIDTH}
 			aria-valuemax={MAX_WIDTH}

@@ -42,6 +42,7 @@ export {
 	type TreeSource,
 	type NodeStanding,
 } from './sources'
+export { grownFrom, LEARNING, rootsOn, treesOf, useOnBoard, type OnBoard } from './onBoard'
 export { registerSkillPart, skillParts, type SkillPart } from './skillParts'
 export { getLit, lightNodes, putOut, type Lit } from './lit'
 export { asksForTick, evaluateTree, masteryOf, opensNext, parseRequirements, testIn, type Condition, type NodeStatus, type TreeNode } from './requirements'

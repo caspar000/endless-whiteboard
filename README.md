@@ -20,7 +20,8 @@ pnpm dev          # http://localhost:5173
 | `pnpm test` | Vitest units (properties, facts, table queries, collections, registry, snapshot fixtures) |
 | `pnpm test:e2e` | Playwright, against the **production build**. Serves on 4173; set `LB_E2E_PORT` to run two checkouts at once |
 | `pnpm --filter @lifeboard/web gen:icons` | Regenerate PWA icons from `public/favicon.svg` |
-| `pnpm agent` | Run the agent host by hand — only needed against a production build, since `pnpm dev` starts it |
+| `pnpm desktop:install` | Build the Mac app and put it in Applications. GitHub builds it too, for the [latest release](https://github.com/caspar000/endless-whiteboard/releases/latest). `apps/desktop/README.md` |
+| `pnpm agent` | Run the agent host by hand. Rarely needed, since the desktop app and `pnpm dev` start one |
 
 ## The two screens
 
@@ -34,6 +35,14 @@ that time is in the image's address, so the browser keeps it and an unchanged pr
 Favourites. A card's actions (star, rename, share, move, delete) are icon buttons over its preview, named
 in a CSS tooltip (`.lb-tip`), that show on hover; a touch screen gets a ⋯ there instead. Delete asks
 first, in a small card over the preview.
+
+**On a Mac** the app has a window of its own (`apps/desktop`, docs/desktop-plan.md): Electron, showing the
+server's own page, so a deploy updates it too. It adds the Mac's menu bar and window, the keys a browser keeps
+for itself (⌘N, ⌘T, ⌘W), and the process behind the agent panel. It keeps every board and its files for use
+offline (`src/server/boardDownloads.ts`), where a browser keeps the boards it has opened. ⌃⌥N opens a box over any
+app for a note to a board you pick, files dropped on the Dock icon go on the board in front, and a notification
+says when the agent is done. The page learns it is in there from
+`window.lifeboardDesktop` (`src/desktop/`), and says in the sidebar when the installed app is too old for it.
 
 **On a phone** (below 768px, docs/mobile-plan.md) the chrome is laid out for a thumb: a menu button,
 the open board's name (tap it to switch boards) and the agent button across the top; the sidebar and the
@@ -96,12 +105,15 @@ board runs under all of it, so zoom to fit, quick look and panning a shape into 
 what the chrome leaves (`Editor.setSafeInsets`).
 
 On a board, the round button in the top right corner opens **the agent panel** (<kbd>⌘⇧A</kbd>), which
-takes its place down the right-hand side. Both stay with the boards: the other screens don't show them. It runs Claude Code against the board you are looking at — ask it to research
-something and add what it finds, and you watch the nodes appear. It gets the board operations and web
-search and nothing else: no shell, no filesystem. Every change is a normal undo step. There is
-nothing to configure; `pnpm dev` starts the process behind it. Its composer carries a **model** and a
+takes its place down the right-hand side. Both stay with the boards: the other screens don't show them. It runs an agent against the board you are looking at — ask it to research
+something and add what it finds, and you watch the nodes appear. It gets the board operations and the
+web and nothing else: no shell, no filesystem. Every change is a normal undo step. The desktop
+app runs the **Claude Code**, **Codex** or **OpenCode** installed on your Mac with your own subscription, picked in the
+model menu, and the panel has a button for signing in. Codex has no web search here, because limiting it to the board
+takes that away too;
+in development `pnpm dev` runs it, and a page in a browser has none. Its composer carries a **model** and a
 **reasoning** picker, so a request that is really three tool calls does not get answered at the effort
-Claude Code would spend on writing code; changing either steers the conversation already running
+a coding agent would spend on writing code; changing either steers the conversation already running
 rather than starting a new one. Beside them is a **context-window ring**, because a full window has no
 error message — it just quietly forgets the top of the conversation. A running turn shows one live
 line — `Working for 1m 4s` — and folds its work behind `Worked for 1m 12s` once it settles, keeping the
@@ -308,7 +320,7 @@ apps/web/                 the app (Vite + React 19 + TS strict, PWA)
   src/canvas/             <Board> wrapper, dotted paper, toolbar, selection toolbar, debug badge
   src/canvas/insertNode.ts  placing a node, + the "Add <node>" commands generated from the registry
   src/extensions.ts       the composition root — which extensions this build ships, and their toggles
-  src/platform/           PlatformAdapter (the entire future Tauri port surface)
+  src/platform/           PlatformAdapter: storage, files and outbound requests, behind one interface
   src/persistence/        asset store, downscaling, thumbnails, backup zip, tldraw-internals wrapper
 packages/node-kit/        @lifeboard/node-kit — the smart-node system (the SDK)
   src/registry.tsx        NodeDefinition + registry + createNodeShapeUtil  ← the load-bearing seam
@@ -334,8 +346,9 @@ packages/randomizer/      @lifeboard/randomizer — the randomizer card: lists, 
 packages/ranking-tiers/   @lifeboard/ranking-tiers — tiers for any source's items, weighted for a randomizer if you want
 packages/backlog/         @lifeboard/backlog — one card gathering media from any source, and a source itself
 packages/mcp-server/      @lifeboard/mcp-server — the MCP server agents connect to (Node, not bundled)
-packages/agent-host/      @lifeboard/agent-host — runs Claude Code behind the in-app agent panel
+packages/agent-host/      @lifeboard/agent-host — runs Claude Code, Codex or OpenCode behind the in-app agent panel
 apps/server/              @lifeboard/server — the self-hosted server: login, board index, live sync rooms
+apps/desktop/             @lifeboard/desktop — the Mac app: an Electron window on the server's own page
 syllabi/                  syllabus YAML to drop on a board, and the scripts that write film, theatre and games, and /mu/core's covers
 packages/schema/          @lifeboard/schema — the shipped extensions and the board schema app and server share
 packages/canvas-editor/   @lifeboard/canvas-editor — fork of tldraw 2.0.0-alpha.19's editor (Apache-2.0, see NOTICE)
@@ -349,7 +362,7 @@ docs/tldraw-api-notes.md  the tldraw API surface the app was written against (5.
 ```
 
 `node-kit` is a package, not a folder, because it is exactly the code that becomes the plugin SDK,
-gets reused by a future sync server for schema/validation, and ships unchanged into a Tauri build.
+gets reused by a future sync server for schema/validation, and runs unchanged outside a browser.
 `note-markdown` is the first extension extracted through that SDK: it reaches the host only through
 node-kit's public barrel, which is what proves the SDK surface is sufficient for an extension
 written outside the host.
@@ -524,6 +537,8 @@ A coding agent can drive a board — create boards, add nodes, set properties, d
   (`agentPresence.ts`); the board draws a cursor there with the verb on it and rings the shapes
   involved (`canvas/AgentPresence.tsx`). node-kit owns the channel and the app owns the drawing, so
   the SDK stays free of the DOM.
+- **Two connections.** The panel's agent and an agent of your own are separate WebSockets
+  (`agent/bridge.ts`), so both can be on the board at once. Read-only holds for both.
 - **Consent and reach.** Loopback only, token *and* `Origin` checked, off by default, with a
   read-only mode that withholds every operation that would change anything. See the package README
   for what each gate is actually worth.
@@ -934,8 +949,8 @@ editor holds the last edit in memory for up to that long. Two consequences the a
 `app/App.tsx`), and backup export waits out the window before reading from disk. Both are load-bearing
 — removing either silently loses the last edit.
 
-**No storage or file APIs outside `platform/` and `persistence/`.** That rule is what keeps the Tauri
-port to one new file (`TauriPlatformAdapter`).
+**No storage or file APIs outside `platform/` and `persistence/`.** That rule keeps everything
+an embedding or another shell would replace in one adapter (`PlatformAdapter`).
 
 ## Deliberate deviations from the original plan
 
@@ -1024,7 +1039,7 @@ open by then (`server/boardUploads.ts`); a pill in the board's
 corner says where it stands. `pnpm exec playwright test -c playwright.server.config.ts` runs the
 tests that need a real server. `deploy/darkroomlab/README.md` covers running it.
 
-Not started (Phase 2+): Tauri packaging, chart nodes, live API nodes,
+Not started (Phase 2+): chart nodes, live API nodes,
 the org-mode note extension, and the *runtime-loaded* plugin path (the compile-time extension system
 is in — and now covers nodes, commands, query-driven commands, operations, queries, hooks, file and
 content imports, shape actions, canvas overlays, kinds of board and an extension's own settings panel; sandboxing and

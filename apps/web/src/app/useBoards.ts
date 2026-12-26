@@ -24,8 +24,10 @@ import {
 	type BoardPatch,
 } from '../boards/serverBoards'
 import { deleteBoardThumbnail } from '../persistence/thumbnails'
+import { desktop } from '../desktop/desktop'
 import type { KvStore } from '../platform/PlatformAdapter'
 import { usePlatform } from '../platform/PlatformContext'
+import { downloadBoards } from '../server/boardDownloads'
 import { uploadClosedBoards } from '../server/boardUploads'
 import { syncVaultSettings } from './vaultSettings'
 
@@ -66,6 +68,10 @@ export const readBoards = async (kv: KvStore): Promise<BoardMeta[]> => together(
 
 /** How often a server that can't be reached is asked again. A restarted one says nothing when it's back. */
 const RETRY_MS = 10_000
+/** How long the list has to settle before the desktop app fetches what is new in it. */
+const SETTLE_MS = 1_000
+/** How often the desktop app looks for boards changed elsewhere, to have them if the connection goes. */
+const KEEP_UP_MS = 5 * 60_000
 
 /**
  * Every board the app can open. With a server vault that is the server's (boards/serverBoards.ts), and
@@ -110,6 +116,19 @@ export function useBoards(): BoardsApi {
 		const timer = setInterval(() => void refreshServer(), RETRY_MS)
 		return () => clearInterval(timer)
 	}, [behind, refreshServer])
+
+	const hasServer = server !== null
+	useEffect(() => {
+		if (!desktop || !hasServer) return
+		const timer = setInterval(() => void refreshServer(), KEEP_UP_MS)
+		return () => clearInterval(timer)
+	}, [hasServer, refreshServer])
+
+	useEffect(() => {
+		if (!desktop || !server || !online) return
+		const timer = setTimeout(() => downloadBoards(platform), SETTLE_MS)
+		return () => clearTimeout(timer)
+	}, [server, online, platform])
 
 	const boards = useMemo(() => together(localBoards, server), [localBoards, server])
 	const isServerBoard = useCallback((id: string) => getServerBoards().boards?.some((b) => b.id === id) ?? false, [])

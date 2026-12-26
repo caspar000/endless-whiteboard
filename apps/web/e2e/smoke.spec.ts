@@ -1530,3 +1530,25 @@ interface EditorHandle {
 	getDocumentSettings(): { meta: Record<string, unknown> }
 	updateDocumentSettings(settings: { meta: Record<string, unknown> }): void
 }
+
+test('an item card’s fields save as a template, named in the card', async ({ page }) => {
+	await gotoFresh(page)
+	await skipFirstRunDemo(page)
+	await createBoard(page, 'Templates')
+	await openBoard(page, 'Templates')
+	await page.evaluate(() => {
+		const { editor } = window as unknown as {
+			editor: { createShapes(shapes: unknown[]): void }
+		}
+		const fields = [{ key: 'price', type: 'number', value: 5 }]
+		editor.createShapes([{ id: 'shape:item', type: 'node.item', x: 200, y: 200, props: { w: 260, h: 320, title: 'Desk', imageAssetId: null, fields, tags: [] } }])
+	})
+	await dblclickNode(page, 'node.item')
+	await page.getByRole('button', { name: 'Save as template' }).click()
+	const name = page.getByRole('textbox', { name: 'Template name' })
+	await expect(name).toBeFocused()
+	await name.fill('Furniture')
+	await name.press('Enter')
+	await expect(page.locator('.lb-fields__template')).toHaveText('Furniture')
+	await expect(name).toHaveCount(0)
+})

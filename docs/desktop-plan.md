@@ -1,6 +1,6 @@
 # Desktop app: implementation plan
 
-Status: **Agreed 2026-12-25. Phase 1 is built and waits for review.** Written against `develop` at `c582e46`.
+Status: **Agreed 2026-12-25. All six phases are built and wait for review.** Written against `develop` at `c582e46`.
 
 Lifeboard becomes a Mac app built with Electron. It shows the same boards as
 `lifeboard.darkroomlab.net` and runs your own Claude Code in the agent panel, with no terminal and no
@@ -14,7 +14,7 @@ token. The web version stays for the phone and for other computers.
 | Where the interface comes from | **The server.** App and server always match, and one deploy updates both. The service worker keeps a copy for offline |
 | Boards | **With a server, every board is a server board.** One made offline waits on the device and uploads by itself. No "move to this device", no "keep them here" |
 | No server at all | Boards are local, as today. This stays for `pnpm dev`. **The desktop app itself always has a server** |
-| Agent | **Your installed `claude`**, on your own login, limited to board tools and web search as today |
+| Agent | **Your installed `claude`**, on your own login, limited to board tools and web search as today. Codex and OpenCode since phase 6 |
 | Platform | **Mac, Apple Silicon**, for you. No notarization or automatic updates of the shell |
 
 ## What was checked first
@@ -31,8 +31,9 @@ A throwaway Electron 45.8.2 app, outside this repo, in a hidden window, against 
 | Is `claude` on the `PATH` a Mac app gets? | **No.** The app has to look for it |
 | Does Claude Code work from Electron on your subscription? | Yes: signed in, plan recognised, model list returned. No message was sent, so no turn has been tested |
 
-Not checked yet: a visible window's frame rate, YouTube embeds, native menu shortcuts, a logged-in
-session on the real server. Phase 2 covers these.
+Checked in phase 2, in a visible window: YouTube embeds play, and a board of 2,000 shapes runs at 60 fps as
+in Chrome. A board that large and never opened before takes about 6 seconds to reach that, against 4.7 in
+Chrome.
 
 ---
 
@@ -151,6 +152,9 @@ edits, so they sync and undo.
 **Done when** the app, started from Finder rather than a terminal, answers a request, adds a node that
 appears on your phone, and recovers after its agent process is killed.
 
+Built with one addition: the panel's agent and an agent of your own over MCP are two connections, so both
+can be on a board at once. Before, the panel's host took the only one.
+
 ## Phase 4: install it and leave the PWA
 
 - Package `Lifeboard.app` with the existing icon and install it in `/Applications`.
@@ -163,26 +167,51 @@ appears on your phone, and recovers after its agent process is killed.
   shortcuts are kept per device, so you set those again.
 - Update the README, Help, `docs/self-hosting-plan.md` and `docs/deploying.md`.
 
+Built as `pnpm desktop:install`. Since 0.4.0 GitHub builds the app too and puts it on the Releases page
+(`.github/workflows/desktop.yml`), signed without a certificate. The page behind it must be deployed first: the live one doesn't know the
+desktop app yet, so its window buttons cover the sidebar and the agent panel stays off.
+
 After this phase you have what you asked for. Phases 5 and 6 are extra.
 
 ## Phase 5: desktop features
 
-- **Every board offline.** Today a board opens offline only if this device has opened it before. The app
-  would download all boards and their files in the background.
-- **Quick capture:** a global shortcut opens a small box, and the text goes to a board you choose.
-- **Files:** drop files on the Dock icon, or use Open With, to add them to the current board.
-- **Notifications** when the agent finishes while the app is in the background.
-- **Launch at login**, off by default.
+- **Every board offline.** A browser opens a board offline only if it has opened that board before. The app
+  downloads all boards and their files in the background, one at a time while you are idle, and checks for
+  changes every five minutes. Settings → Storage says how far it has got (`src/server/boardDownloads.ts`).
+- **Quick capture.** ⌃⌥N opens a small box over any app, and the text becomes a note at the foot of a board
+  you pick. Settings → General changes the keys or turns them off.
+- **Files.** Files dropped on the Dock icon, or opened with Open With, go on the board in front, or on a new
+  board when none is.
+- **Notifications** when the agent finishes while the window isn't in front.
+- **Open at login**, off by default. The app then starts without its window.
 
 ## Phase 6: more agents
 
-- Split `agent-host` into a common part and one adapter per agent. Claude's moves first, unchanged.
-- **Codex** through `codex app-server`, which its CLI still marks experimental. It would reach the board
-  through a local, token-protected MCP endpoint in the agent host.
-- **OpenCode** through the Agent Client Protocol.
-- **Each agent needs its own proof that it can't touch your files.** Claude's limit is one function that
-  refuses every other tool. Codex has a shell tool on by default, so it ships only once a test shows that
-  shell and file requests are refused.
+Built as `Agent` in `packages/agent-host/src/agent.ts`, with one class for each: `claude.ts`, `codex.ts` and
+`opencode.ts`. Claude's is the code from before. The panel's model menu has an icon for each agent.
+
+| | Codex | OpenCode |
+|---|---|---|
+| Runs through | `codex app-server` | `opencode acp`, the Agent Client Protocol |
+| Gets the board's tools | in the same conversation | from a small MCP server on `127.0.0.1` with a new token each time |
+| What limits it | `isolatedDynamicTools`: the model is offered the board's tools and nothing else | a rule that denies every tool but the board's and the web, and a home folder of its own |
+| Checked before each use | that this version knows the option | that the tools it says are on are only those |
+| Your own settings, MCP servers and instructions | not loaded | not loaded |
+| Web | **none.** The option that limits it takes the web search away too | pages and search, public addresses only |
+| Chats are kept by | Lifeboard, in `~/.lifeboard/agent/chats` | OpenCode, in a database of its own, and Lifeboard |
+
+**The proof.** `codex.test.ts` and `opencode.test.ts` run the real programs against a model on the same
+machine that asks for a shell, for files and for the user's settings. Everything is refused, nothing is
+written, and only the board's tools run. The setup around them is as open as it gets: full access allowed,
+an MCP server of the user's own, instructions of the user's own. CI installs both, so this runs before every
+release.
+
+What was found on the way: OpenCode reads `~/.opencode` even when told to use another settings folder, and
+started an MCP server listed there. That is why it gets a home folder of its own.
+
+Limits: an agent can't carry on another's chat, so picking another starts a new one. OpenCode can't be
+signed in from the panel, only with `opencode auth login` in the Terminal. Several of its free models learn
+from what they are sent, so the menu says so and Lifeboard never picks OpenCode by itself.
 
 ---
 

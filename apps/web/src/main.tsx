@@ -22,6 +22,7 @@ setNetworkBridge({
 	getJson: (url) => platform.fetchExternalJson(url),
 	getBlob: (url) => platform.fetchExternalBlob(url),
 	getText: (url) => platform.fetchExternalText(url),
+	getServerJson: (path) => platform.fetchServerJson(path),
 })
 
 // After App's import above, which registers the extensions whose records these are.

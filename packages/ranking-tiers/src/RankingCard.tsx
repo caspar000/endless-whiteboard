@@ -39,7 +39,7 @@ import {
 	X,
 	type LucideIcon,
 } from 'lucide-react'
-import { Fragment, memo, useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type SyntheticEvent } from 'react'
+import { Fragment, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type SyntheticEvent } from 'react'
 import {
 	DISPLAYS,
 	MAX_TIERS,
@@ -219,12 +219,16 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 		},
 		[ranking]
 	)
-	const view = rankingView(ranking, source.entries)
+	// Kept between renders: dragging a cover draws the card at every step, and a backlog can hold a hundred thousand.
+	const view = useMemo(() => rankingView(ranking, source.entries), [ranking, source.entries])
 	const shares = tierShares(view.bands)
 	const kind = source.kind
 	const stampSource = source.stampKinds?.sourceId ?? null
 	// What isn't in a tier: stamped and shown waits in the queue, never stamped in the rail (DARK-14).
-	const { queue, rail } = splitUnranked(view.unranked, (entry) => source.stamps.get(entry.id), (k) => showsStamp(ranking, k, stampSource))
+	const { queue, rail } = useMemo(
+		() => splitUnranked(view.unranked, (entry) => source.stamps.get(entry.id), (k) => showsStamp(ranking, k, stampSource)),
+		[view, source.stamps, ranking, stampSource]
+	)
 	const display: Display = ranking.display === 'shelf' ? 'shelf' : 'tiers'
 
 	const [railOpen, setRailOpen] = useState(false)
@@ -579,7 +583,7 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 	const canAdd = ranking.tiers.length < MAX_TIERS
 	// What the card shows: in tiers, waiting in the queue, or in the rail. Covers of a stamp switched off are not counted.
 	const total = view.bands.reduce((n, b) => n + b.items.length, 0) + queue.length + rail.length
-	const railShownList = query ? rail.filter((entry) => matchesSearch(entry, query)) : rail
+	const railShownList = useMemo(() => (query ? rail.filter((entry) => matchesSearch(entry, query)) : rail), [rail, query])
 	// A cover of another shape keeps about the area of a square one: wider and shorter, or narrower and taller.
 	const ratio = aspectRatio(ranking.aspect)
 	const coverPx = ratio ? Math.round(80 * Math.sqrt(ratio)) : 80
@@ -610,7 +614,7 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 				</button>
 				{source.type === 'source' && (
 					<span className="lb-rank__count">
-						{total} {total === 1 ? kind.one : kind.noun}
+						{total.toLocaleString('en')} {total === 1 ? kind.one : kind.noun}
 					</span>
 				)}
 				<span className="lb-rank__grow" />
@@ -754,7 +758,7 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 							onClick={() => setRailOpen(!railOpen)}
 						>
 							{railOpen ? <PanelLeftClose size={16} aria-hidden /> : <PanelLeftOpen size={16} aria-hidden />}
-							<span className="lb-rank__rail-n">{rail.length}</span>
+							<span className="lb-rank__rail-n">{rail.length.toLocaleString('en')}</span>
 							<span className="lb-rank__rail-label">Unranked</span>
 						</button>
 						{railOpen && rail.length > 0 && (
@@ -787,7 +791,7 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 								{railShownList.slice(0, railShown).map((entry) => cover(entry, UNRANKED, { small: true }))}
 								{railShownList.length > railShown && (
 									<button type="button" className="lb-rank__rail-more" onPointerDown={swallow} onClick={() => setRailShown(railShown + RAIL_PAGE)}>
-										+{railShownList.length - railShown}
+										+{(railShownList.length - railShown).toLocaleString('en')}
 									</button>
 								)}
 								{rail.length === 0 && <span className="lb-rank__rail-empty">{queue.length ? 'The rest wait in the queue' : 'All sorted'}</span>}
@@ -848,7 +852,7 @@ function SourcePicker({ shape, editor, ranking, boardId }: { shape: NodeShape<Ra
 				/>
 				<p className="lb-rank-editor__hint">
 					{ranking.source
-						? `${count} ${count === 1 ? kind.one : kind.noun}. Each source keeps its own tiers: switch back, and they are as you left them.`
+						? `${count.toLocaleString('en')} ${count === 1 ? kind.one : kind.noun}. Each source keeps its own tiers: switch back, and they are as you left them.`
 						: 'Anything the other extensions offer on this board: an album list, a backlog, a feed, a syllabus, or what you stamped on a randomizer.'}
 				</p>
 				<div className="lb-rank-editor__foot">

@@ -1,4 +1,4 @@
-import type { ExternalText } from '@lifeboard/node-kit'
+import type { ExternalText, ServerJson } from '@lifeboard/node-kit'
 import { clear, createStore, del, get, keys, set, type UseStore } from 'idb-keyval'
 import type {
 	BlobStore,
@@ -259,6 +259,19 @@ export function createWebPlatformAdapter(): PlatformAdapter {
 				return { ok: true, url: body.url ?? url, text: body.text }
 			} catch {
 				return { ok: false, reason: 'failed', message: 'The server sent something unreadable.' }
+			}
+		},
+
+		/** As above, anything but JSON means there is no server. How long an answer is kept is the server's to say. */
+		async fetchServerJson(path: string): Promise<ServerJson> {
+			try {
+				const response = await fetch(path)
+				if (!(response.headers.get('content-type') ?? '').includes('application/json') || response.status === 401) return { ok: false, reason: 'unavailable' }
+				if (response.status === 404) return { ok: false, reason: 'missing' }
+				if (!response.ok) return { ok: false, reason: 'failed' }
+				return { ok: true, data: (await response.json()) as unknown }
+			} catch {
+				return { ok: false, reason: 'failed' }
 			}
 		},
 

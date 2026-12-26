@@ -587,6 +587,14 @@ describe('asset GC', () => {
 		vault.setSetting('default', 'journalSheets', {})
 		expect(collectGarbage(vault, fakeRooms as unknown as Rooms, assets)).toEqual({ deleted: 2 })
 
+		// And the items of a list someone made.
+		const items = file('{"v":1,"items":[]}')
+		utimesSync(join(dir, 'assets', items), twoDaysAgo, twoDaysAgo)
+		vault.setSetting('default', 'lists', { a: { listId: 'a', from: `file:${items}` }, b: { listId: 'b', from: 'launchbox-games' } })
+		expect(collectGarbage(vault, fakeRooms as unknown as Rooms, assets)).toEqual({ deleted: 0 })
+		vault.setSetting('default', 'lists', {})
+		expect(collectGarbage(vault, fakeRooms as unknown as Rooms, assets)).toEqual({ deleted: 1 })
+
 		// An image still uploading means nothing can be said about what is referenced.
 		const pending = { readSnapshot: () => ({ store: { a: { typeName: 'asset', props: { src: '' } } }, schema: {} }) }
 		expect(collectGarbage(vault, pending as unknown as Rooms, assets)).toHaveProperty('skipped')

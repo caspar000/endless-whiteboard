@@ -1,13 +1,14 @@
 import { useValue } from '@lifeboard/canvas'
 import { openWindow, type ExtensionPageProps } from '@lifeboard/node-kit'
-import { ChevronDown, ChevronUp, Pencil, Play, Plus, Timer } from 'lucide-react'
+import { ChevronDown, ChevronUp, History, Pencil, Play, Plus, Timer } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { dayOf, daysBetween, sayDay, sayIn } from './days'
 import { EntryForm } from './EntryForm'
 import { startFree } from './free'
 import { FieldSelect, IconButton, Remove, SkillMark, SkillPicker, SkillRow } from './parts'
-import { cleanIn, sayResult, type LogEntry, type LogItem, type Result, type SkillState } from './rules'
-import { getSession, SESSION_WINDOW, openSkill } from './session'
+import { cleanIn, sayResult, sayTier, type LogEntry, type LogItem, type Result, type SkillState } from './rules'
+import { endPause, pauseNow } from './pauses'
+import { getSession, REVIEW_WINDOW, SESSION_WINDOW, openSkill } from './session'
 import { SkillPanel } from './SkillPanel'
 import { areaOf, currentField, fields, nodeName, practisedSkills, recordOf, skillLabel, skillState, today, treesToPractise, waitOf } from './skills'
 import { moveInList, practiceFields, practiceLog, putInList, skillsIn } from './store'
@@ -41,6 +42,9 @@ export default function PracticePage({ path, onNavigate }: ExtensionPageProps) {
 					<>
 						<button type="button" className="lb-btn lb-btn--icon" onClick={startFree}>
 							<Timer size={15} aria-hidden="true" /> Free practice
+						</button>
+						<button type="button" className="lb-btn lb-btn--icon" onClick={() => openWindow(REVIEW_WINDOW)}>
+							<History size={15} aria-hidden="true" /> Review
 						</button>
 						<button type="button" className="lb-btn lb-btn--primary lb-btn--icon" onClick={() => openWindow(SESSION_WINDOW)}>
 							<Play size={15} aria-hidden="true" /> <SessionLabel />
@@ -92,9 +96,18 @@ function Today({ onNavigate }: { onNavigate: (path: string) => void }) {
 		},
 		[]
 	)
+	const pause = useValue('lifeboard:practice-pause', pauseNow, [])
 	return (
 		<div className="lb-prac-today">
 			<div>
+				{pause && (
+					<p className="lb-prac-paused">
+						On holiday since {sayDay(pause.from, today()).replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase())}. Nothing fades.{' '}
+						<button type="button" className="lb-prac-link" onClick={endPause}>
+							I’m back
+						</button>
+					</p>
+				)}
 				<ListPart which="working" ids={working} title="Working on" empty="Add the two or three skills you are learning now. Sessions are built around them." />
 				<ListPart which="queue" ids={queue} title="Queue" empty="What you want to learn after those." />
 			</div>
@@ -352,6 +365,11 @@ function EntryItem({ item, entry }: { item: LogItem; entry: LogEntry }) {
 		'lifeboard:practice-entry-item',
 		() => {
 			if (item.kind === 'work') return 'drill'
+			if (item.kind === 'recall') return item.how === 'shaky' ? 'from memory, not quite' : 'from memory'
+			if (item.kind === 'tier') {
+				const test = recordOf(item.nodeId)?.results.find((r) => r.entryId === entry.id)
+				return test ? `tier test, ${sayTier(test)}` : 'tier test'
+			}
 			if (item.kind === 'free') return item.how === 'shaky' ? 'shaky' : 'fine'
 			const result: Result | undefined = recordOf(item.nodeId)?.results.find((r) => r.entryId === entry.id && r.tries === item.tries)
 			return result ? sayResult(result) : `${cleanIn(item.tries ?? '')} of ${item.tries?.length ?? 0}`

@@ -6,6 +6,7 @@ import { nodeName, practisedSkills, recordOf, skillState } from './skills'
 import { practiceLog, settings, type Step } from './store'
 
 export const SESSION_WINDOW = 'practice.session'
+export const REVIEW_WINDOW = 'practice.review'
 export const SKILL_WINDOW = 'practice.skill'
 
 /**
@@ -24,6 +25,8 @@ export interface Session {
 	/** The tries of each cold test so far, by step. */
 	tries: Record<number, string>
 	note: string
+	/** The node whose tier test this is. */
+	tier?: string
 	done: boolean
 	/** How the skills stood when it began, to say at the end what it changed. */
 	before: Record<string, SkillState>
@@ -65,11 +68,11 @@ export const secondsOn = (s: Session, step: number): number => spentNow(s)[step]
 
 const states = (): Record<string, SkillState> => Object.fromEntries([...practisedSkills().keys()].map((id) => [id, skillState(id)]))
 
-export function startSession(steps: readonly Step[]): void {
+export function startSession(steps: readonly Step[], tier?: string): void {
 	if (!steps.length) return
 	const running = session.get()
 	if (running && !running.done) finish()
-	set({ entryId: newRecordId(), steps: [...steps], at: 0, spent: steps.map(() => 0), since: Date.now(), tries: {}, note: '', done: false, before: states() })
+	set({ entryId: newRecordId(), steps: [...steps], at: 0, spent: steps.map(() => 0), since: Date.now(), tries: {}, note: '', ...(tier ? { tier } : {}), done: false, before: states() })
 	openWindow(SESSION_WINDOW)
 }
 
@@ -88,12 +91,14 @@ export function goToStep(at: number): void {
 	write(next)
 }
 
-const isTest = (step: Step | undefined) => step?.kind === 'cold' || step?.kind === 'testout'
+export const isTest = (step: Step | undefined): boolean => step?.kind === 'cold' || step?.kind === 'testout'
+/** How many tries a step takes: a recall is one answer. */
+const triesOf = (step: Step | undefined): number => (isTest(step) ? settings().rules.tries : step?.kind === 'recall' ? 1 : 0)
 
 export function addTry(clean: boolean): void {
 	const s = session.get()
 	const had = s?.tries[s.at] ?? ''
-	if (s && isTest(s.steps[s.at]) && had.length < settings().rules.tries) setTries(had + (clean ? '1' : '0'))
+	if (s && had.length < triesOf(s.steps[s.at])) setTries(had + (clean ? '1' : '0'))
 }
 
 export const undoTry = (): void => setTries((getSession()?.tries[getSession()!.at] ?? '').slice(0, -1))
@@ -103,7 +108,7 @@ export const setClean = (clean: number): void => setTries('1'.repeat(clean) + '0
 
 function setTries(tries: string): void {
 	const s = session.get()
-	if (!s || s.done || !isTest(s.steps[s.at])) return
+	if (!s || s.done || !triesOf(s.steps[s.at])) return
 	const next = { ...s, tries: { ...s.tries, [s.at]: tries } }
 	set(next)
 	write(next)
@@ -127,11 +132,17 @@ function itemsOf(s: Session): LogItem[] {
 		if (step.kind === 'cold' || step.kind === 'testout') {
 			const tries = s.tries[i] ?? ''
 			if (tries.length >= need) out.push({ ...base, kind: step.kind, tries })
+		} else if (step.kind === 'recall') {
+			if (s.tries[i]) out.push({ ...base, kind: 'recall', how: s.tries[i] === '1' ? 'fine' : 'shaky' })
 		} else if (step.kind !== 'note' && (spent[i] ?? 0) >= 20) {
 			// Three steps of one drill are one piece of work on that skill.
 			if (!out.some((o) => o.nodeId === step.nodeId && o.kind === 'work')) out.push({ ...base, kind: 'work' })
 		}
 	})
+	// Left halfway it was some cold tests and no tier test.
+	if (s.tier && out.filter((o) => o.kind === 'cold' || o.kind === 'testout').length === s.steps.length) {
+		out.push({ nodeId: s.tier, name: nodeName(s.tier), kind: 'tier', skills: s.steps.map((step) => step.nodeId) })
+	}
 	return out
 }
 

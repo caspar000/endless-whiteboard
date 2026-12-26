@@ -49,15 +49,15 @@ export function EntryFields({ draft, onChange, withTime = true }: { draft: Entry
 }
 
 function HowItWent({ item, onChange }: { item: LogItem; onChange: (item: LogItem) => void }) {
-	if (item.kind === 'work') return <small className="lb-prac-dim">Drill</small>
-	if (item.kind === 'free') {
+	if (item.kind === 'work' || item.kind === 'tier') return <small className="lb-prac-dim">{item.kind === 'work' ? 'Drill' : 'Tier test'}</small>
+	if (item.kind === 'free' || item.kind === 'recall') {
 		return (
 			<Choice
 				label="How it went"
 				value={item.how ?? 'fine'}
 				options={[
-					['fine', 'Fine'],
-					['shaky', 'Shaky'],
+					['fine', item.kind === 'recall' ? 'Knew it' : 'Fine'],
+					['shaky', item.kind === 'recall' ? 'Not quite' : 'Shaky'],
 				]}
 				onChange={(how) => onChange({ ...item, how })}
 			/>

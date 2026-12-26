@@ -1,15 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { replaceTreeDefs } from '@lifeboard/skill-tree'
+import { getTreeDefs, registerTreeSource, replaceTreeDefs } from '@lifeboard/skill-tree'
 import { addTry, changes, finish, getSession, goToStep, leaveSession, resultOf, setClean, setRunning, startSession } from './session'
-import { missingFor, skillState, standing, typeFromTest } from './skills'
-import { coldStep, planInput, planSkillSession } from './plan'
-import { practiceFields, practiceLog, putInList, readRules, skillsIn, moveInList } from './store'
+import { checkDay, freshOf, missingFor, skillLabel, skillState, standing, tierSkills, typeFromTest } from './skills'
+import { coldStep, planInput, planReview, planSkillSession, planTierTest, reviewable } from './plan'
+import { editSkill, practiceFields, practiceLog, putInList, readRules, skillsIn, moveInList } from './store'
 
 const node = (nodeId: string, requires: string, kind = 'skill') => ({ nodeId, name: nodeId.toUpperCase(), kind, icon: '', sector: '', ring: '', requires })
+
+// As index.ts does, so what builds on a skill hears how it stands.
+registerTreeSource({ id: 'practice', standing })
 
 beforeEach(() => {
 	vi.useFakeTimers()
 	vi.setSystemTime(new Date('2026-03-02T10:00'))
+	checkDay()
 	leaveSession()
 	practiceLog.replace({})
 	replaceTreeDefs({
@@ -84,4 +88,63 @@ describe('the skills of a field', () => {
 
 it('rules hold together whatever was stored', () => {
 	expect(readRules({ clean: 99, lost: 99, solid: 1, master: 1, gaps: ['x'] })).toMatchObject({ clean: 10, lost: 10, unlock: 3, solid: 4, master: 5, gaps: [1, 3, 7, 14, 30, 60, 90] })
+})
+
+describe('a tier test and a review', () => {
+	const tiered = () =>
+		replaceTreeDefs({
+			cards: {
+				treeId: 'cards',
+				name: 'Cards',
+				nodes: [
+					node('root', '', 'root'),
+					...['a', 'b', 'c', 'd'].map((id) => node(id, '- node: [root]\n- manual: Ten clean')),
+					node('facts', '- node: [root]\n- manual: Know the parts of a card', 'theory'),
+					node('tier', '- node: [root]\n- needs: [a, b, c, d, facts]\n- manual: Perform a set for friends', 'keystone'),
+					node('next', '- node: [tier]\n- manual: Ten clean'),
+				],
+			},
+		})
+
+	it('picks three of the tier’s skills, and passing them opens what follows', () => {
+		tiered()
+		expect(tierSkills('tier')).toEqual(['a', 'b', 'c', 'd'])
+		expect(standing('tier')).toMatchObject({ met: false, caption: 'Tier test' })
+		const steps = planTierTest('tier', () => 0)!
+		expect(steps.map((s) => s.nodeId)).toEqual(['a', 'b', 'c'])
+		startSession(steps, 'tier')
+		for (const at of [0, 1, 2]) {
+			goToStep(at)
+			setClean(10)
+		}
+		expect(standing('tier')).toMatchObject({ met: true, caption: 'Passed' })
+		expect(skillLabel('tier')).toBe('Passed')
+		expect(skillState('next')).toBe('available')
+		// Only one of its skills is still cold today.
+		expect(planTierTest('tier')).toBeNull()
+	})
+
+	it('is no tier test when left halfway', () => {
+		tiered()
+		startSession(planTierTest('tier')!, 'tier')
+		setClean(10)
+		finish()
+		expect(practiceLog.all()[0]!.items.map((i) => i.kind)).toEqual(['cold'])
+	})
+
+	it('reviews what is yours, the most faded first, and says theory from memory', () => {
+		tiered()
+		const trees = getTreeDefs()
+		replaceTreeDefs({ cards: { ...trees.cards!, ticked: { a: '2026-01-01', b: '2026-02-20', facts: '2026-02-01' } } })
+		expect(reviewable('cards', 'both')).toEqual(['a', 'facts', 'b'])
+		editSkill('b', { more: true })
+		editSkill('facts', { more: true })
+		expect(reviewable('cards', 'physical')).toEqual(['a', 'b'])
+		const steps = planReview(['facts', 'a'], 10)
+		expect(steps.map((s) => [s.kind, s.minutes])).toEqual([['recall', 5], ['cold', 5]])
+		startSession(steps)
+		addTry(true)
+		expect(practiceLog.all()[0]!.items).toMatchObject([{ nodeId: 'facts', kind: 'recall', how: 'fine' }])
+		expect(freshOf('facts')).toBe(1)
+	})
 })

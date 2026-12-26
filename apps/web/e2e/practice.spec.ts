@@ -36,17 +36,34 @@ async function command(page: Page, title: string, ...answers: string[]): Promise
 }
 
 /** A board with the Cards tree on it, made from its syllabus. */
-async function boardWithCards(page: Page): Promise<void> {
+async function boardWithCards(page: Page, yaml = CARDS): Promise<void> {
 	await gotoFresh(page)
 	await skipFirstRunDemo(page)
 	await createBoard(page, 'Cards board')
 	await openBoard(page, 'Cards board')
-	await page.evaluate((text) => navigator.clipboard.writeText(text), CARDS)
+	await page.evaluate((text) => navigator.clipboard.writeText(text), yaml)
 	await command(page, 'Import syllabus YAML from the clipboard')
 	await page.getByRole('alertdialog', { name: 'Imported syllabus draft' }).getByRole('button', { name: 'Confirm' }).click()
 	await command(page, 'Make a skill tree', 'Cards')
 	await command(page, 'Show a skill tree on this board', 'Cards')
 }
+
+const TIERED = `goal: cards
+name: Cards
+tracks:
+  - { id: basics, name: Cards, items: [ { id: grip, title: The grip, tags: [a] } ] }
+tree:
+  id: cards
+  name: Cards
+  nodes:
+    - { id: root, name: Cards, kind: root }
+    - { id: a, name: Overhand Shuffle, requires: [ { node: [root] }, { manual: Ten clean } ] }
+    - { id: b, name: Swing Cut, requires: [ { node: [root] }, { manual: Ten clean } ] }
+    - { id: c, name: Charlier Cut, requires: [ { node: [root] }, { manual: Ten clean } ] }
+    - { id: facts, name: Card History, kind: theory, requires: [ { node: [root] }, { manual: Know where the suits come from } ] }
+    - { id: tier, name: First Tier, kind: keystone, requires: [ { node: [root] }, { needs: [a, b, c, facts] }, { manual: Perform a set for friends } ] }
+    - { id: next, name: Top Change, requires: [ { node: [tier] }, { manual: Ten clean } ] }
+`
 
 const shot = async (page: Page, name: string) => {
 	if (process.env.LB_SHOTS) await page.screenshot({ path: `${process.env.LB_SHOTS}/${name}.png` })
@@ -168,4 +185,66 @@ test('free practice is logged with a note alone', async ({ page }) => {
 	await free.getByRole('button', { name: 'Stop and log' }).click()
 	await expect(free).toHaveCount(0)
 	await expect(page.locator('.lb-prac-entry')).toContainText('Just shuffled for a while')
+})
+
+test('a tier test opens the next tier, and a review is put together when asked for', async ({ page }) => {
+	await boardWithCards(page, TIERED)
+	const board = boardUrl(page)
+	await command(page, 'Open Practice')
+	await page.locator('.lb-prac-choose__tree').click()
+
+	// Nothing is unlocked, so there is nothing to review yet, and nothing says there should be.
+	await page.getByRole('button', { name: 'Review', exact: true }).click()
+	const review = page.getByRole('dialog', { name: 'Review' })
+	await expect(review).toContainText('Skills come here once they are unlocked')
+	await review.getByRole('button', { name: 'Close' }).click()
+
+	await command(page, 'Open a skill to practise', 'First Tier')
+	const tier = page.getByRole('dialog', { name: 'First Tier' })
+	await expect(tier).toContainText('Its 3 skills, each cold with 9 of 10 clean')
+	await expect(tier).toContainText('4 skills still to unlock')
+	await shot(page, 'practice-tier')
+	await tier.getByRole('button', { name: 'Test out' }).click()
+	const session = page.locator('.lb-window--wide')
+	await expect(session).toContainText('Tier test for First Tier')
+	for (let i = 0; i < 3; i++) {
+		await session.getByRole('combobox', { name: 'Or count them yourself' }).selectOption('10')
+		await session.getByRole('button', { name: i < 2 ? 'Next' : 'Finish' }).click()
+	}
+	await expect(session).toContainText('3 of 3 skills held, passed')
+	await shot(page, 'practice-tier-passed')
+	await session.getByRole('button', { name: 'Done' }).click()
+	await expect(tier).toContainText('Tier test passed')
+	await page.goto(board)
+	await expect(captionOf(page, 'First Tier')).toHaveText('Passed')
+	await expect(captionOf(page, 'Top Change')).toHaveText('0 of 3')
+
+	// One known and one done, by hand: both can be reviewed.
+	for (const [name, button] of [['Card History', 'Mark as done']] as const) {
+		await command(page, 'Open a skill to practise', name)
+		await page.getByRole('dialog', { name }).getByRole('button', { name: button }).click()
+	}
+	await command(page, 'Review what has faded')
+	await expect(review).toContainText('Card History')
+	await shot(page, 'practice-review')
+	await review.getByRole('button', { name: 'Start' }).click()
+	await expect(session).toContainText('From memory')
+	await page.keyboard.press('c')
+	await expect(session).toContainText('Known.')
+	await session.getByRole('button', { name: 'Finish' }).click()
+	await session.getByRole('button', { name: 'Done' }).click()
+	await command(page, 'Open the practice log')
+	await expect(page.locator('.lb-prac-entries')).toContainText('from memory')
+	await expect(page.locator('.lb-prac-entries')).toContainText('tier test, 3 of 3 skills held, passed')
+
+	// A holiday, from the command menu and back from the page.
+	await command(page, 'Start a holiday from practice')
+	await command(page, 'Open Practice')
+	await expect(page.locator('.lb-prac-paused')).toContainText('Nothing fades')
+	await shot(page, 'practice-holiday')
+	await page.getByRole('button', { name: 'I’m back' }).click()
+	await expect(page.locator('.lb-prac-paused')).toHaveCount(0)
+	await command(page, 'Change how passes count')
+	await expect(page.getByRole('group', { name: 'Holidays' })).toBeVisible()
+	await shot(page, 'practice-settings')
 })

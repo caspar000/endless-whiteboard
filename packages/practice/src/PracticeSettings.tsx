@@ -4,7 +4,9 @@ import { Remove } from './parts'
 import { ChooseTree } from './PracticePage'
 import { DEFAULT_RULES, type Rules } from './rules'
 import { fields } from './skills'
-import { editSettings, practiceFields, readRules, settings } from './store'
+import { dayOf, isDay } from './days'
+import { endPause, pauseNow, startPause } from './pauses'
+import { editSettings, newRecordId, practiceFields, practicePauses, readRules, settings, type PracticePause } from './store'
 import './practice.css'
 
 const NUMBERS: readonly (readonly [Exclude<keyof Rules, 'gaps'>, string])[] = [
@@ -43,6 +45,7 @@ export default function PracticeSettings() {
 					Use the usual rules
 				</button>
 			</section>
+			<Holidays />
 			<section className="lb-appearance__card" role="group" aria-label="Sessions">
 				<h3>Sessions</h3>
 				<label className="lb-prac-switch">
@@ -51,6 +54,37 @@ export default function PracticeSettings() {
 				</label>
 			</section>
 		</div>
+	)
+}
+
+/** Stretches in which nothing fades. A day can be put right afterwards, for a holiday nobody wrote down. */
+function Holidays() {
+	const { pauses, now } = useValue('lifeboard:practice-pauses', () => ({ pauses: [...practicePauses.all()].sort((a, b) => (a.from < b.from ? 1 : -1)), now: pauseNow() }), [])
+	const day = dayOf()
+	const set = (pause: PracticePause, patch: Partial<PracticePause>) => {
+		const next = { ...pause, ...patch }
+		if (isDay(next.from) && (!next.to || next.to >= next.from)) practicePauses.put(next)
+	}
+	return (
+		<section className="lb-appearance__card" role="group" aria-label="Holidays">
+			<h3>Holidays</h3>
+			<p className="lb-settings__hint">Nothing fades while you are away.</p>
+			<label className="lb-prac-switch">
+				<input type="checkbox" className="lb-switch" role="switch" checked={!!now} onChange={() => (now ? endPause() : startPause())} />
+				On holiday
+			</label>
+			{pauses.map((pause) => (
+				<div key={pause.id} className="lb-prac-holiday">
+					<input type="date" aria-label="First day away" value={pause.from} max={pause.to || day} onChange={(e) => set(pause, { from: e.target.value })} />
+					<span>to</span>
+					{pause.to ? <input type="date" aria-label="Last day away" value={pause.to} min={pause.from} max={day} onChange={(e) => e.target.value && set(pause, { to: e.target.value })} /> : <span>now</span>}
+					<Remove label="Delete this holiday" onClick={() => practicePauses.remove(pause.id)} />
+				</div>
+			))}
+			<button type="button" className="lb-btn" onClick={() => practicePauses.put({ id: newRecordId(), from: day, to: day })}>
+				Add a past holiday
+			</button>
+		</section>
 	)
 }
 

@@ -173,7 +173,9 @@ asks for a tick by hand, and the text of the tick is its test. The log is the on
 changed rule corrects everything, and nothing is ticked in the tree. The tree hears how a skill stands
 through `TreeSource.standing`, and draws it on every board. A pass is nine clean of the day's first ten
 tries, once a day; three unlock a skill, five make it solid and ten mastered, with longer waits between
-them. All of these are settings. A running session is kept in the browser's local storage, so a reload finds
+them. All of these are settings. A keystone node
+that needs other skills is a tier test: three of them at random, each cold (`planTierTest` in `plan.ts`).
+Reviews are put together only when someone opens the Review window, the most faded skills first. A running session is kept in the browser's local storage, so a reload finds
 it paused. The rest is in the stores named `ext.practice.*`, which the server syncs without knowing them.
 
 **Journal** (`packages/journal`) — an extension with a page of its own (`Extension.pages`: a route, a

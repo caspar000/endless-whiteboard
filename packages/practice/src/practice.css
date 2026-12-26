@@ -1030,6 +1030,34 @@ label.lb-prac-form {
 		gap: 32px;
 	}
 }
+.lb-prac-paused {
+	margin: 0 0 16px;
+	padding: 10px 12px;
+	border: 1px solid var(--lb-border);
+	border-radius: 10px;
+}
+.lb-prac-holiday {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+.lb-prac-now__line ~ h4 {
+	margin-top: 16px;
+}
+.lb-prac-tiers {
+	display: grid;
+	gap: 6px;
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+}
+.lb-prac-tiers span {
+	display: inline-block;
+	min-width: 90px;
+	color: var(--lb-text-dim);
+}
+
 @media (max-width: 767px) {
 	.lb-prac-page {
 		padding: var(--fl-card-top, 60px) 16px calc(96px + var(--fl-safe-bottom, 0px));

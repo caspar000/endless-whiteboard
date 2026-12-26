@@ -25,6 +25,12 @@ export function sayDay(day: Day, today: Day = dayOf()): string {
 	})
 }
 
+/** `sayDay` inside a sentence: `today`, `yesterday`, `on Mon 3 Mar`. */
+export function sayOn(day: Day, today: Day = dayOf()): string {
+	const said = sayDay(day, today)
+	return daysBetween(day, today) >= 0 && daysBetween(day, today) < 2 ? said.toLowerCase() : `on ${said}`
+}
+
 export const sayAgo = (days: number): string => (days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`)
 export const sayIn = (days: number): string => (days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`)
 

@@ -14,7 +14,7 @@ const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.fi
 /* ------------------------------------------------------------------------------------------- the log */
 
 function readItem(r: Record<string, unknown>): LogItem | null {
-	const kind = (['cold', 'testout', 'work', 'free'] as const).find((k) => k === r.kind)
+	const kind = (['cold', 'testout', 'work', 'recall', 'tier', 'free'] as const).find((k) => k === r.kind)
 	if (!str(r.nodeId) || !kind) return null
 	return {
 		nodeId: str(r.nodeId),
@@ -22,6 +22,7 @@ function readItem(r: Record<string, unknown>): LogItem | null {
 		kind,
 		...(kind === 'cold' || kind === 'testout' ? { tries: str(r.tries).replace(/[^01]/g, '') } : {}),
 		...(r.how === 'fine' || r.how === 'shaky' ? { how: r.how } : {}),
+		...(kind === 'tier' && Array.isArray(r.skills) ? { skills: r.skills.filter((s): s is string => typeof s === 'string') } : {}),
 	}
 }
 
@@ -171,7 +172,7 @@ export const notesOf = (nodeId: string): PracticeNote[] =>
 /* -------------------------------------------------------------------------------------------- routines */
 
 export interface Step {
-	kind: 'cold' | 'testout' | 'work' | 'refresh' | 'note'
+	kind: 'cold' | 'testout' | 'work' | 'refresh' | 'recall' | 'note'
 	/** '' for the note at the end. */
 	nodeId: string
 	minutes: number
@@ -186,7 +187,7 @@ export interface Routine extends StoreRecord {
 	steps: Step[]
 }
 
-const STEP_KINDS = ['cold', 'testout', 'work', 'refresh', 'note'] as const
+const STEP_KINDS = ['cold', 'testout', 'work', 'refresh', 'recall', 'note'] as const
 
 export const practiceRoutines = extensionStore<Routine>('ext.practice.routines', (r) => ({
 	id: str(r.id),

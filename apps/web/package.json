@@ -21,6 +21,7 @@
     "@lifeboard/dice": "workspace:*",
     "@lifeboard/feeds": "workspace:*",
     "@lifeboard/journal": "workspace:*",
+    "@lifeboard/practice": "workspace:*",
     "@lifeboard/node-kit": "workspace:*",
     "@lifeboard/note-markdown": "workspace:*",
     "@lifeboard/randomizer": "workspace:*",

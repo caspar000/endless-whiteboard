@@ -1,0 +1,257 @@
+import { daysBetween, type Day } from './days'
+
+/**
+ * How practice counts. Pure: the log in, where every skill stands out. Nothing here is saved, so
+ * correcting or deleting an entry in the log corrects every skill it touched.
+ *
+ * A pass is nine clean of the first ten tries of the day, cold. Three passes unlock a skill, five make it
+ * solid and ten mastered, and each waits longer after the last one. A skill never locks again: it fades.
+ */
+export interface Rules {
+	/** Tries in a cold test. */
+	tries: number
+	/** Clean tries that make a pass. */
+	clean: number
+	/** Fewer clean than this takes a pass away. */
+	lost: number
+	unlock: number
+	solid: number
+	master: number
+	/** Days a pass waits after the pass before it: the first after pass one, and the last for all that follow. */
+	gaps: readonly number[]
+}
+
+export const DEFAULT_RULES: Rules = { tries: 10, clean: 9, lost: 5, unlock: 3, solid: 5, master: 10, gaps: [1, 3, 7, 14, 30, 60, 90] }
+
+/** What was done with one skill in an entry of the log. */
+export type ItemKind =
+	/** The first tries of the day, counted. */
+	| 'cold'
+	/** The same, to open a skill whose own prerequisites are not met. */
+	| 'testout'
+	/** Its drill, on a timer. */
+	| 'work'
+	/** Played or done without a plan. */
+	| 'free'
+
+export interface LogItem {
+	nodeId: string
+	/** The skill's name then, for an entry whose tree has gone since. */
+	name: string
+	kind: ItemKind
+	/** Each try of a cold test in order, `1` clean and `0` not. */
+	tries?: string
+	/** How free practice went. */
+	how?: 'fine' | 'shaky'
+}
+
+export interface LogEntry {
+	id: string
+	day: Day
+	/** When it was made, ms: the order of a day's entries. */
+	at: number
+	minutes: number
+	kind: 'session' | 'free'
+	items: LogItem[]
+	note: string
+	/** Set when Claude wrote it down from what you told it. */
+	by?: 'claude'
+}
+
+export const cleanIn = (tries: string): number => [...tries].filter((t) => t === '1').length
+
+export type ResultKind =
+	| 'pass'
+	/** Clean enough, but before the gap was over: it freshens the skill and counts for nothing more. */
+	| 'early'
+	| 'shaky'
+	| 'lost'
+	/** Not the first test of the day, so not cold. */
+	| 'again'
+
+export interface Result {
+	entryId: string
+	day: Day
+	tries: string
+	clean: number
+	result: ResultKind
+	testOut: boolean
+}
+
+export interface SkillRecord {
+	passes: number
+	/** Unlocked once, by passes or by hand. It stays so whatever is lost after. */
+	open: boolean
+	/** Tested out of: what builds on it may start. */
+	through: boolean
+	/** How fresh it was when last practised, 0 to 1. Read it through `freshnessOn`. */
+	freshness: number
+	/** The day `freshness` is of, or '' for never practised. */
+	freshOn: Day | ''
+	lastDay: Day | ''
+	lastPass: Day | ''
+	/** The last day a cold test was taken. */
+	lastCold: Day | ''
+	/** Newest first. */
+	results: Result[]
+}
+
+const NEW: SkillRecord = { passes: 0, open: false, through: false, freshness: 0, freshOn: '', lastDay: '', lastPass: '', lastCold: '', results: [] }
+
+/** The days a pass waits, after this many passes. */
+export const gapAfter = (passes: number, rules: Rules): number => (passes < 1 ? 0 : (rules.gaps[Math.min(passes, rules.gaps.length) - 1] ?? 0))
+
+/** Days until a pass can count again; 0 is today. */
+export function waitFor(record: SkillRecord | undefined, today: Day, rules: Rules): number {
+	if (!record) return 0
+	const tested = record.lastCold === today ? 1 : 0
+	if (!record.passes || !record.lastPass) return tested
+	return Math.max(tested, gapAfter(record.passes, rules) - daysBetween(record.lastPass, today))
+}
+
+/** Stretches in which nothing fades: holidays. `to` is '' while one is going on. */
+export interface Pause {
+	from: Day
+	to: Day | ''
+}
+
+/** The days between two days that fall in a pause. */
+function pausedDays(from: Day, to: Day, pauses: readonly Pause[]): number {
+	let days = 0
+	for (const pause of pauses) {
+		const start = pause.from > from ? pause.from : from
+		const end = pause.to && pause.to < to ? pause.to : to
+		if (end > start) days += daysBetween(start, end)
+	}
+	return Math.min(days, Math.max(0, daysBetween(from, to)))
+}
+
+/** Slower to fade the more it has been passed: half is gone after twice the gap its next pass waits, two weeks at least. */
+const halfLife = (passes: number, rules: Rules): number => Math.max(14, 2 * gapAfter(passes, rules))
+
+export function freshnessOn(record: SkillRecord, day: Day, rules: Rules, pauses: readonly Pause[] = []): number {
+	if (!record.freshOn) return 0
+	const days = Math.max(0, daysBetween(record.freshOn, day) - pausedDays(record.freshOn, day, pauses))
+	return record.freshness * 0.5 ** (days / halfLife(record.passes, rules))
+}
+
+/** How much practising a mastered skill freshens what it builds on. */
+const PARENT_SHARE = 0.2
+
+/** What the log is read against. */
+export interface FoldContext {
+	rules: Rules
+	pauses?: readonly Pause[]
+	/** The skills one grows from. */
+	parentsOf?: (nodeId: string) => readonly string[]
+	/** Skills ticked by hand and the day: unlocked without a pass. */
+	ticked?: Readonly<Record<string, Day>>
+}
+
+const inOrder = (a: LogEntry, b: LogEntry) => (a.day === b.day ? a.at - b.at : a.day < b.day ? -1 : 1)
+
+/** Where every skill in the log stands. */
+export function readLog(entries: readonly LogEntry[], { rules, pauses = [], parentsOf, ticked = {} }: FoldContext): Map<string, SkillRecord> {
+	const out = new Map<string, SkillRecord>()
+	const of = (nodeId: string): SkillRecord => {
+		let record = out.get(nodeId)
+		if (!record) out.set(nodeId, (record = { ...NEW, results: [] }))
+		return record
+	}
+	const freshen = (record: SkillRecord, day: Day, to: (now: number) => number) => {
+		// Ticks and holidays are read first, so something can already be fresh on a later day than this.
+		if (record.freshOn && record.freshOn > day) return
+		record.freshness = Math.min(1, to(freshnessOn(record, day, rules, pauses)))
+		record.freshOn = day
+	}
+
+	for (const [nodeId, day] of Object.entries(ticked)) {
+		const record = of(nodeId)
+		record.open = true
+		freshen(record, day, () => 1)
+	}
+
+	for (const entry of [...entries].sort(inOrder)) {
+		for (const item of entry.items) {
+			const record = of(item.nodeId)
+			if (item.kind === 'cold' || item.kind === 'testout') {
+				const tries = item.tries ?? ''
+				const clean = cleanIn(tries)
+				const testOut = item.kind === 'testout'
+				let result: ResultKind
+				if (record.lastCold === entry.day) {
+					result = 'again'
+					freshen(record, entry.day, (now) => now + 0.15)
+				} else if (clean >= rules.clean) {
+					result = waitFor(record, entry.day, rules) > 0 && !testOut ? 'early' : 'pass'
+					if (result === 'pass') {
+						record.passes++
+						record.lastPass = entry.day
+						if (testOut) record.through = true
+						if (record.passes >= rules.unlock) record.open = true
+					}
+					freshen(record, entry.day, () => 1)
+				} else {
+					result = clean < rules.lost ? 'lost' : 'shaky'
+					// Failing to test out of something costs nothing: it wasn't yours yet.
+					if (result === 'lost' && !testOut && record.passes) record.passes--
+					freshen(record, entry.day, (now) => Math.max(now, 0.75))
+				}
+				record.lastCold = entry.day
+				record.results.unshift({ entryId: entry.id, day: entry.day, tries, clean, result, testOut })
+			} else {
+				const by = item.kind === 'work' ? 0.25 : item.how === 'shaky' ? 0.15 : 0.35
+				freshen(record, entry.day, (now) => now + by)
+			}
+			record.lastDay = entry.day
+			if (record.passes >= rules.master) {
+				for (const parent of parentsOf?.(item.nodeId) ?? []) {
+					const above = out.get(parent)
+					if (above?.open) freshen(above, entry.day, (now) => now + PARENT_SHARE)
+				}
+			}
+		}
+	}
+	return out
+}
+
+export type SkillState = 'locked' | 'available' | 'learning' | 'unlocked' | 'solid' | 'mastered'
+
+/** Where a skill is. `reachable`: whether the tree has it in reach. */
+export function stateOf(record: SkillRecord | undefined, reachable: boolean, rules: Rules): SkillState {
+	const passes = record?.passes ?? 0
+	if (passes >= rules.master) return 'mastered'
+	if (passes >= rules.solid) return 'solid'
+	if (record?.open) return 'unlocked'
+	if (passes || record?.through) return 'learning'
+	return reachable ? 'available' : 'locked'
+}
+
+export function sayState(state: SkillState, passes: number, rules: Rules): string {
+	if (state === 'learning') return `${passes} of ${rules.unlock}`
+	return { locked: 'Locked', available: 'Available', unlocked: 'Unlocked', solid: 'Solid', mastered: 'Mastered' }[state]
+}
+
+/** The next thing to reach and how far it is, 0 to 1, from the last. */
+export function nextStop(passes: number, rules: Rules): { at: number; name: string; fraction: number } | null {
+	const stops = [
+		{ from: 0, at: rules.unlock, name: 'unlocks it' },
+		{ from: rules.unlock, at: rules.solid, name: 'makes it solid' },
+		{ from: rules.solid, at: rules.master, name: 'masters it' },
+	]
+	const stop = stops.find((s) => passes < s.at)
+	return stop ? { at: stop.at, name: stop.name, fraction: (passes - stop.from) / Math.max(1, stop.at - stop.from) } : null
+}
+
+/** What a result says of itself, in the session and in the log. */
+export function sayResult(result: Pick<Result, 'result' | 'clean' | 'tries' | 'testOut'>): string {
+	const score = `${result.clean} of ${result.tries.length}`
+	const what = {
+		pass: result.testOut ? 'tested out' : 'a pass',
+		early: 'clean, too early to count',
+		shaky: 'shaky',
+		lost: 'lost a pass',
+		again: 'not the first test that day',
+	}[result.result]
+	return `${score}, ${what}`
+}

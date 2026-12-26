@@ -177,6 +177,18 @@ const GROUPS_AFTER: ShortcutGroup[] = [
 		],
 	},
 	{
+		// Bound by the session's own window (packages/practice/src/SessionWindow.tsx).
+		title: 'In a practice session',
+		rows: [
+			[['Space'], 'Pause, or go on'],
+			[['→'], 'The next step'],
+			[['←'], 'The step before'],
+			[['C'], 'In a test: a clean try'],
+			[['X'], 'In a test: a try that was not clean'],
+			[['⌫'], 'In a test: take back the last try'],
+		],
+	},
+	{
 		// The stack covers the board and binds its own keys, as the reader does (packages/zettelkasten).
 		title: 'In a Zettelkasten box',
 		rows: [

@@ -1,3 +1,4 @@
+import { Select } from '@lifeboard/node-kit'
 import { X } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { longDay, newId, shortDay, type Widget } from './model'
@@ -81,10 +82,10 @@ function TitleWidget() {
 	return (
 		<header className="lb-quest-title">
 			<div className="lb-quest-title__top">
-				<select className="lb-quest-kind" aria-label="Kind of quest" value={quest.kind} disabled={editing} onChange={(e) => update((q) => ({ ...q, kind: e.target.value as QuestKind }))}>
+				<Select className="lb-quest-kind" aria-label="Kind of quest" value={quest.kind} disabled={editing} onChange={(value) => update((q) => ({ ...q, kind: value as QuestKind }))}>
 					<option value="main">Main quest</option>
 					<option value="side">Side quest</option>
-				</select>
+				</Select>
 				<Stamp quest={quest} dated />
 			</div>
 			<Field

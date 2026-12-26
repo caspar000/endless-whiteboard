@@ -1,3 +1,4 @@
+import { Select } from '../../Select'
 import {
 	EDGE_DIRECTIONS,
 	EDGE_DIRECTION_LABELS,
@@ -120,19 +121,19 @@ export function TableConfig({
 			 */}
 			<label className="lb-tcfg__row">
 				<span>Show as</span>
-				<select
+				<Select
 					aria-label="Show as"
 					value={layout.mode}
 					// `setViewMode` rather than `update`: a switch also settles auto-height, the card's width
 					// and its z-order, and the ⌘K commands go through the same door.
-					onChange={(e) => setViewMode(editor, shape, e.currentTarget.value as LayoutMode)}
+					onChange={(value) => setViewMode(editor, shape, value as LayoutMode)}
 				>
 					{getViewDefinitions().map((view) => (
 						<option key={view.mode} value={view.mode}>
 							{view.label}
 						</option>
 					))}
-				</select>
+				</Select>
 			</label>
 
 			{/*
@@ -148,18 +149,18 @@ export function TableConfig({
 				<>
 					<label className="lb-tcfg__row">
 						<span>Span</span>
-						<select
+						<Select
 							aria-label="Calendar span"
 							value={layout.span ?? 'week'}
-							onChange={(e) =>
+							onChange={(value) =>
 								update({
-									layout: { ...layout, span: e.currentTarget.value as 'month' | 'week' },
+									layout: { ...layout, span: value as 'month' | 'week' },
 								})
 							}
 						>
 							<option value="week">a week</option>
 							<option value="month">a month</option>
-						</select>
+						</Select>
 					</label>
 					<label className="lb-tcfg__row">
 						<span>Showing</span>
@@ -202,11 +203,11 @@ export function TableConfig({
 			{layout.mode === 'value' && summarised.length > 1 && (
 				<label className="lb-tcfg__row">
 					<span>Number</span>
-					<select
+					<Select
 						aria-label="Number to show"
 						value={layout.valueColumn ?? ''}
-						onChange={(e) =>
-							update({ layout: { ...layout, valueColumn: e.currentTarget.value || null } })
+						onChange={(value) =>
+							update({ layout: { ...layout, valueColumn: value || null } })
 						}
 					>
 						{/* The default, and a real choice: it follows the columns as they change. */}
@@ -216,18 +217,18 @@ export function TableConfig({
 								{columnTitle(column.key, byId)}
 							</option>
 						))}
-					</select>
+					</Select>
 				</label>
 			)}
 
 			<Section title="Source">
 				<label className="lb-tcfg__row">
 					<span>Scope</span>
-					<select
+					<Select
 						aria-label="Scope"
 						value={source.scope}
-						onChange={(e) =>
-							update({ source: { ...source, scope: e.currentTarget.value as TableScope } })
+						onChange={(value) =>
+							update({ source: { ...source, scope: value as TableScope } })
 						}
 					>
 						{TABLE_SCOPES.map((scope) => (
@@ -235,17 +236,17 @@ export function TableConfig({
 								{SCOPE_LABELS[scope]}
 							</option>
 						))}
-					</select>
+					</Select>
 				</label>
 
 				{source.scope === 'frame' && (
 					<label className="lb-tcfg__row">
 						<span>Frame</span>
-						<select
+						<Select
 							aria-label="Frame"
 							value={source.frameId ?? ''}
-							onChange={(e) =>
-								update({ source: { ...source, frameId: e.currentTarget.value || null } })
+							onChange={(value) =>
+								update({ source: { ...source, frameId: value || null } })
 							}
 						>
 							<option value="">— pick a frame —</option>
@@ -254,7 +255,7 @@ export function TableConfig({
 									{frame.name}
 								</option>
 							))}
-						</select>
+						</Select>
 					</label>
 				)}
 
@@ -262,12 +263,12 @@ export function TableConfig({
 					<>
 						<label className="lb-tcfg__row">
 							<span>Arrows</span>
-							<select
+							<Select
 								aria-label="Arrow direction"
 								value={edgeDirectionOf(source)}
-								onChange={(e) =>
+								onChange={(value) =>
 									update({
-										source: { ...source, direction: e.currentTarget.value as EdgeDirection },
+										source: { ...source, direction: value as EdgeDirection },
 									})
 								}
 							>
@@ -276,7 +277,7 @@ export function TableConfig({
 										{EDGE_DIRECTION_LABELS[direction]}
 									</option>
 								))}
-							</select>
+							</Select>
 						</label>
 						<label className="lb-tcfg__row lb-tcfg__row--check">
 							<span>Direction signs</span>
@@ -314,11 +315,10 @@ export function TableConfig({
 
 				<label className="lb-tcfg__row">
 					<span>Kind</span>
-					<select
+					<Select
 						aria-label="Kind"
 						value={source.shapeTypes?.[0] ?? ''}
-						onChange={(e) => {
-							const value = e.currentTarget.value
+						onChange={(value) => {
 							update({ source: { ...source, shapeTypes: value ? [value] : null } })
 						}}
 					>
@@ -328,7 +328,7 @@ export function TableConfig({
 								{type}
 							</option>
 						))}
-					</select>
+					</Select>
 				</label>
 
 				{source.filters.map((filter, i) => (
@@ -377,14 +377,14 @@ export function TableConfig({
 						<span className="lb-tcfg__col-name" title={columnTitle(column.key, byId)}>
 							{columnTitle(column.key, byId)}
 						</span>
-						<select
+						<Select
 							aria-label={`Summary of ${columnTitle(column.key, byId)}`}
 							value={column.summary ?? ''}
-							onChange={(e) =>
+							onChange={(value) =>
 								update({
 									columns: columns.map((c, j) =>
 										j === i
-											? { ...c, summary: (e.currentTarget.value || null) as SummaryOp | null }
+											? { ...c, summary: (value || null) as SummaryOp | null }
 											: c
 									),
 								})
@@ -396,7 +396,7 @@ export function TableConfig({
 									{summaryLabel(op)}
 								</option>
 							))}
-						</select>
+						</Select>
 						<button
 							className="lb-tcfg__move"
 							aria-label={`Move ${columnTitle(column.key, byId)} left`}
@@ -445,10 +445,10 @@ export function TableConfig({
 			<Section title="Group & sort">
 				<label className="lb-tcfg__row">
 					<span>Group by</span>
-					<select
+					<Select
 						aria-label="Group by"
 						value={groupBy ?? ''}
-						onChange={(e) => update({ groupBy: e.currentTarget.value || null })}
+						onChange={(value) => update({ groupBy: value || null })}
 					>
 						<option value="">— none —</option>
 						{columnKeys.map((key) => (
@@ -480,16 +480,15 @@ export function TableConfig({
 									{columnTitle(key, byId)} by day
 								</option>
 							))}
-					</select>
+					</Select>
 				</label>
 
 				<label className="lb-tcfg__row">
 					<span>Sort by</span>
-					<select
+					<Select
 						aria-label="Sort by"
 						value={sorts[0]?.key ?? ''}
-						onChange={(e) => {
-							const key = e.currentTarget.value
+						onChange={(key) => {
 							update({ sorts: key ? [{ key, dir: sorts[0]?.dir ?? 'asc' }] : [] })
 						}}
 					>
@@ -499,22 +498,22 @@ export function TableConfig({
 								{columnTitle(key, byId)}
 							</option>
 						))}
-					</select>
+					</Select>
 				</label>
 
 				{sorts.length > 0 && (
 					<label className="lb-tcfg__row">
 						<span>Direction</span>
-						<select
+						<Select
 							aria-label="Sort direction"
 							value={sorts[0]!.dir}
-							onChange={(e) =>
-								update({ sorts: [{ ...sorts[0]!, dir: e.currentTarget.value as 'asc' | 'desc' }] })
+							onChange={(value) =>
+								update({ sorts: [{ ...sorts[0]!, dir: value as 'asc' | 'desc' }] })
 							}
 						>
 							<option value="asc">ascending</option>
 							<option value="desc">descending</option>
-						</select>
+						</Select>
 					</label>
 				)}
 			</Section>
@@ -549,11 +548,11 @@ function FilterRow({
 
 	return (
 		<div className="lb-tcfg__filter">
-			<select
+			<Select
 				aria-label={`Filter ${index + 1} property`}
 				value={filter.propertyId}
-				onChange={(e) => {
-					const next = properties.find((p) => p.id === e.currentTarget.value)
+				onChange={(picked) => {
+					const next = properties.find((p) => p.id === picked)
 					if (!next) return
 					// Retyping the property can invalidate the operator, so it falls back to one that fits
 					// rather than leaving a filter that silently matches nothing.
@@ -570,30 +569,30 @@ function FilterRow({
 						{p.name}
 					</option>
 				))}
-			</select>
+			</Select>
 
-			<select
+			<Select
 				aria-label={`Filter ${index + 1} operator`}
 				value={filter.op}
-				onChange={(e) => onChange({ ...filter, op: e.currentTarget.value as FilterOp })}
+				onChange={(value) => onChange({ ...filter, op: value as FilterOp })}
 			>
 				{ops.map((op) => (
 					<option key={op} value={op}>
 						{op}
 					</option>
 				))}
-			</select>
+			</Select>
 
 			{filterOpNeedsValue(filter.op) ? (
 				def?.type === 'checkbox' ? (
-					<select
+					<Select
 						aria-label={`Filter ${index + 1} value`}
 						value={filter.value === true ? 'true' : 'false'}
-						onChange={(e) => onChange({ ...filter, value: e.currentTarget.value === 'true' })}
+						onChange={(value) => onChange({ ...filter, value: value === 'true' })}
 					>
 						<option value="true">checked</option>
 						<option value="false">unchecked</option>
-					</select>
+					</Select>
 				) : (
 					<input
 						aria-label={`Filter ${index + 1} value`}
@@ -688,11 +687,10 @@ function CurrencySection({
 							<span className="lb-tcfg__col-name" title={name}>
 								{name}
 							</span>
-							<select
+							<Select
 								aria-label={`Show ${name} in`}
 								value={to}
-								onChange={(e) => {
-									const next = e.currentTarget.value
+								onChange={(next) => {
 									setColumn(
 										column.key,
 										next ? { to: next, include: include ?? null } : undefined
@@ -706,7 +704,7 @@ function CurrencySection({
 										in {code}
 									</option>
 								))}
-							</select>
+							</Select>
 						</div>
 
 						{to && (

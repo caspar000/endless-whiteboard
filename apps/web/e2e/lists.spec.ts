@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createBoard, gotoFresh, skipFirstRunDemo } from './helpers'
+import { createBoard, gotoFresh, skipFirstRunDemo, pick } from './helpers'
 
 /**
  * A list from its card to a tier: put in a backlog, which a randomizer draws from and a ranking ranks. A
@@ -56,7 +56,7 @@ test('a list goes in a backlog, for a randomizer to draw from and a ranking to r
 	await add(page, { type: 'node.backlog', x: 600, y: 40 })
 	const backlog = page.getByLabel('Backlog', { exact: true }).first()
 	await backlog.getByRole('button', { name: 'Add to the backlog' }).click()
-	await backlog.getByLabel('Or a whole collection').selectOption({ label: 'Every game' })
+	await pick(backlog.getByLabel('Or a whole collection'), { label: 'Every game' })
 	const count = backlog.locator('.lb-backlog__count')
 	await expect(count).toHaveText('3')
 
@@ -67,7 +67,7 @@ test('a list goes in a backlog, for a randomizer to draw from and a ranking to r
 
 	await add(page, { type: 'node.randomizer', x: 1020, y: 40 })
 	await page.locator('.lb-rand__source').click()
-	await page.getByLabel('Shuffle from').selectOption({ label: 'Backlog' })
+	await pick(page.getByLabel('Shuffle from'), { label: 'Backlog' })
 	await page.getByRole('button', { name: 'Done' }).click()
 	await expect(page.locator('.lb-rand__count')).toHaveText('1 game')
 	await expect(page.getByRole('img', { name: /Mine Storm by Studio/ })).toBeVisible()
@@ -76,7 +76,7 @@ test('a list goes in a backlog, for a randomizer to draw from and a ranking to r
 
 	await add(page, { type: 'node.ranking', x: 1020, y: 740 })
 	await page.locator('.lb-rank__source').click()
-	await page.getByLabel('Rank from').selectOption({ label: 'Backlog' })
+	await pick(page.getByLabel('Rank from'), { label: 'Backlog' })
 	await page.getByRole('button', { name: 'Done' }).click()
 	const mine = page.locator('.lb-rank__cover').filter({ hasText: 'Mine Storm' })
 	await mine.focus()

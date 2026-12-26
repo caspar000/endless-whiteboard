@@ -16,7 +16,13 @@ export function Library({ go }: SectionProps) {
 					for that board’s sources. Drop book files or
 					videos on it, or press <strong>Add a file</strong>. <strong>Video or article</strong> takes a link: a
 					YouTube or Vimeo video, or a page whose words are saved for you. <strong>Paper book</strong> only
-					needs a title. A book already on a board has <em>Add to the Library</em> in its right-click menu.
+					needs a title.
+				</p>
+				<p>
+					<strong>A book that is on a board needs no second upload.</strong> Select it and press{' '}
+					<em>Add to the Library</em>. The Library also lists the books on the board beside it, or on all the
+					boards you have open, with an <strong>Add</strong> button for each. Both use the same file, and
+					each keeps its own place.
 				</p>
 				<p>
 					Saving an article needs your server, which reads the page. Its pictures are kept when the site allows

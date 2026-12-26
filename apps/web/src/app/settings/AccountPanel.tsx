@@ -1,4 +1,5 @@
-import { Check, ChevronDown, Copy } from 'lucide-react'
+import { Select } from '@lifeboard/node-kit'
+import { Check, Copy } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { usePlatform } from '../../platform/PlatformContext'
@@ -206,17 +207,14 @@ export function AccountPanel({ hasServer }: { hasServer: boolean }) {
 							<td className="lb-dialog__meta">@{member.username}</td>
 							<td>
 								{isOwner ? (
-									<span className="lb-select">
-										<select
-											value={member.role}
-											aria-label={`Role of ${member.displayName}`}
-											onChange={(event) => void run(() => setMemberRole(member.id, event.currentTarget.value as VaultRole))()}
-										>
-											<option value="owner">Owner</option>
-											<option value="member">Member</option>
-										</select>
-										<ChevronDown className="lb-select__caret" size={13} aria-hidden />
-									</span>
+									<Select
+										value={member.role}
+										aria-label={`Role of ${member.displayName}`}
+										onChange={(value) => void run(() => setMemberRole(member.id, value as VaultRole))()}
+									>
+										<option value="owner">Owner</option>
+										<option value="member">Member</option>
+									</Select>
 								) : member.role === 'owner' ? (
 									'Owner'
 								) : (

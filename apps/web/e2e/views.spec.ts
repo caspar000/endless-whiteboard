@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { clickInSidebar, createBoard, dblclickNode, drawNode, gotoFresh, skipFirstRunDemo } from './helpers'
+import { clickInSidebar, createBoard, dblclickNode, drawNode, gotoFresh, skipFirstRunDemo, pick } from './helpers'
 
 /**
  * The kanban view, from the board's end.
@@ -139,8 +139,8 @@ test.describe('collection views', () => {
 		await dblclickNode(page, 'node.table')
 		const config = page.locator('.lb-tcfg')
 		// Group first, then switch: a kanban with nothing to make lanes from says so instead of drawing.
-		await config.getByLabel('Group by').selectOption('status')
-		await config.getByLabel('Show as').selectOption('kanban')
+		await pick(config.getByLabel('Group by'), 'status')
+		await pick(config.getByLabel('Show as'), 'kanban')
 		await page.keyboard.press('Escape')
 
 		const board = page.locator('.lb-board-host:not([data-hidden])')
@@ -273,8 +273,8 @@ test.describe('collection views', () => {
 		await drawNode(page, 'Table', { x: 400, y: 150 }, { w: 300, h: 200 })
 		await dblclickNode(page, 'node.table')
 		const config = page.locator('.lb-tcfg')
-		await config.getByLabel('Group by').selectOption('status')
-		await config.getByLabel('Show as').selectOption('kanban')
+		await pick(config.getByLabel('Group by'), 'status')
+		await pick(config.getByLabel('Show as'), 'kanban')
 		await page.keyboard.press('Escape')
 
 		const board = page.locator('.lb-board-host:not([data-hidden])')
@@ -424,9 +424,9 @@ test.describe('collection views', () => {
 		 * day, and a week as the span. A calendar that opened saying "group by a date" would be correct and
 		 * useless when there is exactly one date property to mean.
 		 */
-		await config.getByLabel('Show as').selectOption('calendar')
-		await expect(config.getByLabel('Group by')).toHaveValue('date:due')
-		await expect(config.getByLabel('Calendar span')).toHaveValue('week')
+		await pick(config.getByLabel('Show as'), 'calendar')
+		await expect(config.getByLabel('Group by')).toHaveAttribute('data-value', 'date:due')
+		await expect(config.getByLabel('Calendar span')).toHaveAttribute('data-value', 'week')
 		// And the date reads as today rather than blank — while staying *unpinned*, which is what keeps the
 		// card on the current week next week too. The "Today" reset only appears once it is pinned.
 		const today = new Date()
@@ -493,7 +493,7 @@ test.describe('collection views', () => {
 		 * fixed four would leave the last week of a long one with nowhere to stand its cards.
 		 */
 		await dblclickNode(page, 'node.table')
-		await page.locator('.lb-tcfg').getByLabel('Calendar span').selectOption('month')
+		await pick(page.locator('.lb-tcfg').getByLabel('Calendar span'), 'month')
 		await page.keyboard.press('Escape')
 		await expect(board.locator('.lb-cal__day')).toHaveCount(42)
 		// The cards kept their days across the switch: same column, further down the grid.
@@ -607,8 +607,8 @@ test.describe('collection views', () => {
 		// And the config panel opens on it already answered, rather than on an empty frame picker.
 		await dblclickNode(page, 'node.table')
 		const config = page.locator('.lb-tcfg')
-		await expect(config.getByLabel('Scope')).toHaveValue('frame')
-		await expect(config.getByLabel('Frame')).toHaveValue('shape:kitchen')
+		await expect(config.getByLabel('Scope')).toHaveAttribute('data-value', 'frame')
+		await expect(config.getByLabel('Frame')).toHaveAttribute('data-value', 'shape:kitchen')
 	})
 })
 

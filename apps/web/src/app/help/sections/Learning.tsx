@@ -38,11 +38,10 @@ export function Learning({ go }: SectionProps) {
 
 			<Section title="A board’s sources">
 				<p>
-					The Library there lists what teaches a skill on the board’s tree, and what you put on the board
-					yourself. A source you add from the panel is put on that board. It is still one source in one
+					The Library there lists the books on the board, what teaches a skill on its tree, and what you put
+					on the board yourself. A book the Library doesn’t have yet has an <strong>Add</strong> button there. A source you add from the panel is put on that board. It is still one source in one
 					Library, so <strong>Add one from your Library</strong> puts it on another board too, and taking it
-					off a board deletes nothing. <em>Add to the Library</em> on a book’s right-click menu puts the book
-					on the board it is on.
+					off a board deletes nothing.
 				</p>
 			</Section>
 

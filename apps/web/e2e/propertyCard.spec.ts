@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { backToList, clickInSidebar, createBoard, gotoFresh, skipFirstRunDemo } from './helpers'
+import { backToList, clickInSidebar, createBoard, gotoFresh, skipFirstRunDemo, pick } from './helpers'
 
 /**
  * The property card (docs/property-display-plan.md, phase 1): a shape's properties hang below it on a
@@ -232,7 +232,7 @@ test.describe('the Display tab', () => {
 		await panel.getByLabel('Decimals of Price').fill('0')
 		await expect(card.locator('.lb-el--xl.lb-el--bold')).toHaveText('₾ 420')
 
-		await panel.getByLabel('Add to row 1, right').selectOption({ label: 'Text' })
+		await pick(panel.getByLabel('Add to row 1, right'), { label: 'Text' })
 		await expect(card.locator('.lb-layout__row').first().locator('.lb-layout__slot--right')).toContainText('Label')
 
 		// Drag the badge up into row 1's centre.

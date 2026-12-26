@@ -44,7 +44,7 @@ export function rankingChoice(all: Readonly<Record<string, Ranking>>, choiceId: 
 	const label = rankingLabel(ranking)
 	if (tierId === null) return ranking.weighted ? { id: choiceId, label, group: label } : null
 	const tier = ranking.tiers.find((t) => t.id === tierId)
-	return tier ? { id: choiceId, label: `${label}: ${tier.name}`, group: label } : null
+	return tier ? { id: choiceId, label: `${label}: ${tier.name}`, short: tier.name, group: label } : null
 }
 
 /**

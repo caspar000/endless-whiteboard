@@ -7,10 +7,10 @@ import type { SourceEntry } from './itemSources'
  * was stamped. Kept in the kit for the reason the sources are (`itemSources.ts`): a ranking can't know
  * a randomizer or a syllabus is there, and either can be off.
  *
- * - **Reactions.** A ranking says an item went from Unranked into a tier; the randomizer stamps it
- *   Liked, the syllabus ticks the same work. Every enabled reaction runs; none can stop another.
+ * - **Reactions.** A ranking says an item went from Unranked into a tier, and the syllabus ticks the same
+ *   work. Every enabled reaction runs; none can stop another.
  * - **Stamps.** Whoever stamps items (the randomizer) says what an item's latest stamp is, so a ranking
- *   can draw it on the cover and hide the kinds you'd rather not see.
+ *   can draw it on the cover and hide the kinds you'd rather not see, and takes the stamp a tier gives.
  */
 
 /** An item put in a tier, from a ranking's Unranked. */
@@ -32,7 +32,8 @@ export interface ItemReaction {
 	id: string
 	/** The extension it comes with: while that is off, it doesn't run. */
 	extensionId?: string
-	ranked?(item: RankedItem): void
+	/** Returns what takes it back, for an undo, if it changed anything. */
+	ranked?(item: RankedItem): (() => void) | void
 }
 
 const reactions = new Map<string, ItemReaction>()
@@ -41,16 +42,22 @@ export function registerItemReaction(reaction: ItemReaction): void {
 	reactions.set(reaction.id, reaction)
 }
 
-/** Tells every enabled extension an item was ranked. One that throws is logged, and the rest run. */
-export function itemRanked(item: RankedItem): void {
+/**
+ * Tells every enabled extension an item was ranked. One that throws is logged, and the rest run.
+ * Returns what takes back all they did.
+ */
+export function itemRanked(item: RankedItem): () => void {
+	const undos: Array<() => void> = []
 	for (const reaction of reactions.values()) {
 		if (!reaction.ranked || (reaction.extensionId && !isExtensionEnabled(reaction.extensionId))) continue
 		try {
-			reaction.ranked(item)
+			const undo = reaction.ranked(item)
+			if (undo) undos.push(undo)
 		} catch (error) {
 			console.error(`[item reaction ${reaction.id}]`, error)
 		}
 	}
+	return () => undos.reverse().forEach((undo) => undo())
 }
 
 /* ------------------------------------------------------------------------------------- stamps */
@@ -98,14 +105,17 @@ export interface ItemStamps {
 	 * Stamps an item from outside any card, filed on `boardId` as a stamp given on a card there is
 	 * (DARK-17: the daily page's pick). `card` names who stamped it, unique on that board; `kind` `null`
 	 * takes the stamp back. Its board's lists, randomizers and rankings then count it like any other.
+	 * Returns what puts it as it was, or `null` when nothing changed.
 	 */
-	stamp?(stamp: OutsideStamp): void
+	stamp?(stamp: OutsideStamp): (() => void) | null
 }
 
 /** A stamp given outside any card: see `ItemStamps.stamp`. */
 export interface OutsideStamp {
 	boardId: string
 	card: string
+	/** Set when `card` is a ranking's id: a tier gave the stamp, and randomizers on the board heed it. */
+	ranking?: boolean
 	/** The source key the item came from: `backlog:…`, `syllabus:mucore`. */
 	source: string
 	entry: Pick<SourceEntry, 'id' | 'title' | 'creator' | 'year' | 'cover' | 'url'>

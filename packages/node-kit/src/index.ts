@@ -188,7 +188,9 @@ export {
 } from './itemMarks'
 // A menu open over a card draws past its edge (DARK-13).
 export { cardPopupMenuId, hasCardPopup, useCardPopup } from './cardPopup'
-export { SourceSelect } from './SourceSelect'
+// The app's own `<select>`: searched, filtered, and one or several chosen.
+export { Select, type SelectProps } from './Select'
+export { SourceSelect, useSourceOptions } from './SourceSelect'
 // Records kept outside any board, which the app saves to the vault.
 export { keyedStore, type KeyedStore } from './keyedStore'
 // ...and the ones named in the manifest, which need no part of the app or the server written for them.

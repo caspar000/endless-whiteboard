@@ -59,9 +59,9 @@
 	align-items: center;
 	gap: 6px;
 }
-.lb-lib :is(input:not([type='checkbox']), select),
-.lb-lib-window :is(input, select),
-.lb-lib-form :is(input, select) {
+.lb-lib :is(input:not([type='checkbox']), .lb-select),
+.lb-lib-window :is(input, .lb-select),
+.lb-lib-form :is(input, .lb-select) {
 	min-width: 0;
 	padding: 8px 10px;
 	border: 1px solid var(--lb-border);
@@ -139,6 +139,9 @@
 	align-items: center;
 	gap: 10px;
 	padding: 4px 0;
+}
+.lb-lib-missing--book {
+	grid-template-columns: minmax(0, 1fr) auto;
 }
 .lb-lib-list details ul {
 	display: grid;
@@ -229,7 +232,7 @@
 	gap: 4px;
 	color: var(--lb-text-dim);
 }
-.lb-lib-form :is(input, select) {
+.lb-lib-form :is(input, .lb-select) {
 	width: 100%;
 	box-sizing: border-box;
 	color: var(--lb-text);
@@ -444,9 +447,9 @@
 	.lb-lib-picker {
 		width: 100%;
 	}
-	.lb-lib :is(input:not([type='checkbox']), select),
-	.lb-lib-window :is(input, select),
-	.lb-lib-form :is(input, select) {
+	.lb-lib :is(input:not([type='checkbox']), .lb-select),
+	.lb-lib-window :is(input, .lb-select),
+	.lb-lib-form :is(input, .lb-select) {
 		font-size: 16px;
 	}
 }

@@ -1,3 +1,4 @@
+import { Select } from '../../Select'
 import { useState } from 'react'
 import type { Editor } from '@lifeboard/canvas'
 import {
@@ -62,12 +63,12 @@ export function ItemFieldEditor({
 							{fieldKeyLabel(field.key)}
 						</span>
 
-						<select
+						<Select
 							className="lb-fields__type"
 							value={field.type}
 							aria-label={`Type of ${field.key}`}
-							onChange={(e) => {
-								const type = e.currentTarget.value as FieldType
+							onChange={(picked) => {
+								const type = picked as FieldType
 								const next = [...fields]
 								const unit = defaultUnitForType(propertyTypeForField(type))
 								next[i] = {
@@ -86,7 +87,7 @@ export function ItemFieldEditor({
 									{t}
 								</option>
 							))}
-						</select>
+						</Select>
 
 						{field.type === 'checkbox' ? (
 							<input
@@ -158,18 +159,18 @@ export function ItemFieldEditor({
 						e.stopPropagation()
 					}}
 				/>
-				<select
+				<Select
 					className="lb-fields__new-type"
 					aria-label="New field type"
 					value={newType}
-					onChange={(e) => setNewType(e.currentTarget.value as FieldType)}
+					onChange={(value) => setNewType(value as FieldType)}
 				>
 					{FIELD_TYPES.map((t) => (
 						<option key={t} value={t}>
 							{t}
 						</option>
 					))}
-				</select>
+				</Select>
 				<button className="lb-fields__add-btn" onClick={() => addField(newKey, newType)}>
 					Add
 				</button>

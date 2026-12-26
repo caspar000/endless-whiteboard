@@ -1,3 +1,4 @@
+import { Select } from '@lifeboard/node-kit'
 import { useValue } from '@lifeboard/canvas'
 import { Pencil, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -98,7 +99,7 @@ function NewPlace({ nodeId, onDone }: { nodeId: string; onDone: () => void }) {
 			{sources.length > 0 && (
 				<label>
 					From the Library
-					<select value="" onChange={(e) => setChosen(e.target.value)}>
+					<Select value="" onChange={(value) => setChosen(value)}>
 						<option value="" disabled>
 							Choose a source
 						</option>
@@ -107,7 +108,7 @@ function NewPlace({ nodeId, onDone }: { nodeId: string; onDone: () => void }) {
 								{s.title}
 							</option>
 						))}
-					</select>
+					</Select>
 				</label>
 			)}
 			<label>

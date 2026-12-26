@@ -1,3 +1,4 @@
+import { Select } from '@lifeboard/node-kit'
 import { useValue } from '@lifeboard/canvas'
 import { useState, type KeyboardEvent } from 'react'
 import { MASTERY, MASTERY_NODE } from './board'
@@ -103,11 +104,11 @@ export function MasteryBuilder() {
 							) : (
 								<p className="lb-mastery__empty">Nothing hangs here yet.</p>
 							)}
-							<select
+							<Select
 								aria-label="Add a tree"
 								value=""
 								disabled={!others.length}
-								onChange={(e) => e.target.value && hangTree(e.target.value, current.nodeId, true)}
+								onChange={(value) => value && hangTree(value, current.nodeId, true)}
 							>
 								<option value="">{others.length ? 'Add a tree…' : 'No other trees: make one above'}</option>
 								{others.map((t) => (
@@ -115,7 +116,7 @@ export function MasteryBuilder() {
 										{t.name || t.treeId}
 									</option>
 								))}
-							</select>
+							</Select>
 						</>
 					) : (
 						<p className="lb-mastery__empty">Add a pillar to hang trees under it.</p>

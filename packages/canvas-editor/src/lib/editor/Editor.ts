@@ -1047,6 +1047,25 @@ export class Editor extends EventEmitter<TLEventMap> {
 		return this
 	}
 
+	/** @internal */
+	private _recordOutside = this.history.createCommand(
+		'recordOutside',
+		(change: { undo: () => void; redo: () => void }) => ({ data: change }),
+		{ do: () => {}, undo: (change) => change.undo(), redo: (change) => change.redo() }
+	)
+
+	/**
+	 * Puts a change already made to something kept outside the board (a ranking, a stamp) on this
+	 * board's undo stack, as a step of its own. Undoing it calls `undo`, and doing it again `redo`.
+	 *
+	 * @public
+	 */
+	recordOutside(change: { undo: () => void; redo: () => void }): this {
+		this.markHistoryStoppingPoint('outside')
+		this._recordOutside(change)
+		return this
+	}
+
 	/**
 	 * Marks a point in the history that undo stops at, and returns its id (for `bailToMark` and
 	 * `squashToMark`).

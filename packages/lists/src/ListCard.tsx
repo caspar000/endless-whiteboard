@@ -1,5 +1,5 @@
 import { useValue, type Editor } from '@lifeboard/canvas'
-import { generatedCover, matchesSearch, setDraggedItem, sourceKey, useItemCover, type NodeComponentProps, type SourceEntry } from '@lifeboard/node-kit'
+import { Select, generatedCover, matchesSearch, setDraggedItem, sourceKey, useItemCover, type NodeComponentProps, type SourceEntry } from '@lifeboard/node-kit'
 import { Pencil, Plus, SlidersHorizontal, X } from 'lucide-react'
 import { memo, useEffect, useId, useMemo, useState, type FormEvent, type SyntheticEvent } from 'react'
 import { describe } from './filter'
@@ -49,13 +49,13 @@ function KindSelect({ value, onChange }: { value: KindId; onChange: (kind: KindI
 	return (
 		<label>
 			They are
-			<select className="lb-source-select" value={value} onChange={(e) => onChange(e.target.value as KindId)}>
+			<Select className="lb-source-select" value={value} onChange={(value) => onChange(value as KindId)}>
 				{(Object.keys(KINDS) as KindId[]).map((id) => (
 					<option key={id} value={id}>
 						{KINDS[id].noun}
 					</option>
 				))}
-			</select>
+			</Select>
 		</label>
 	)
 }
@@ -139,7 +139,7 @@ function Chooser({ gone, onChoose }: { gone: boolean; onChoose: (listId: string)
 					<h4>
 						<label htmlFor={id}>One you have</label>
 					</h4>
-					<select id={id} className="lb-source-select" value="" onChange={(e) => onChoose(e.target.value)}>
+					<Select id={id} className="lb-source-select" value="" onChange={(value) => onChoose(value)}>
 						<option value="" disabled>
 							Choose a list…
 						</option>
@@ -148,7 +148,7 @@ function Chooser({ gone, onChoose }: { gone: boolean; onChoose: (listId: string)
 								{list.name}
 							</option>
 						))}
-					</select>
+					</Select>
 				</section>
 			)}
 			<section>

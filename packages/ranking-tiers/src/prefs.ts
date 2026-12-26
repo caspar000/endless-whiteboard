@@ -10,16 +10,18 @@ export interface RankingPrefs {
 	percent: boolean
 	/** What a new card starts with, top first. Tiers written in Settings have no colour or icon; the defaults do. */
 	tiers: readonly TierStart[]
+	/** The rankings whose Unranked block is open. */
+	open: readonly string[]
 }
 
 const KEY = 'lifeboard:ranking-tiers:prefs'
-const DEFAULTS: RankingPrefs = { percent: false, tiers: DEFAULT_TIERS }
+const DEFAULTS: RankingPrefs = { percent: false, tiers: DEFAULT_TIERS, open: [] }
 
 function read(): RankingPrefs {
 	try {
 		const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
 		if (!raw || typeof raw !== 'object') return DEFAULTS
-		const { percent, tiers } = raw as Record<string, unknown>
+		const { percent, tiers, open } = raw as Record<string, unknown>
 		const list = Array.isArray(tiers)
 			? tiers
 					.filter((t): t is Record<string, unknown> => !!t && typeof t === 'object' && typeof (t as { name?: unknown }).name === 'string')
@@ -27,7 +29,7 @@ function read(): RankingPrefs {
 					.filter((t) => t.name)
 					.slice(0, MAX_TIERS)
 			: []
-		return { percent: percent === true, tiers: list.length ? list : DEFAULT_TIERS }
+		return { percent: percent === true, tiers: list.length ? list : DEFAULT_TIERS, open: Array.isArray(open) ? open.filter((id): id is string => typeof id === 'string') : [] }
 	} catch {
 		// No DOM (tests), or a malformed copy: the defaults.
 		return DEFAULTS

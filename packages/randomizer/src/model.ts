@@ -6,10 +6,11 @@
  *
  * A card shuffles one **source** (DARK-7): a list typed into it, or whatever another extension offers
  * (`sources.ts`), such as a feed's videos. Which one is a string, the source key: `''` for none yet,
- * `list` for the typed list, `<source id>:<choice id>` for the rest.
+ * `list` for the typed list, `<source id>:<choice id>` for the rest. A card can shuffle several at once
+ * (2026-12-26): their keys joined, one to a line, in the same string.
  */
 
-import { PLAIN_KIND, type SourceEntry, type SourceKind } from '@lifeboard/node-kit'
+import { PLAIN_KIND, foldText, type SourceEntry, type SourceKind } from '@lifeboard/node-kit'
 
 /** No source chosen yet: the card waits for one. */
 export const NO_SOURCE = ''
@@ -17,6 +18,10 @@ export const NO_SOURCE = ''
 export const TYPED_SOURCE = 'list'
 
 export { parseSourceKey, sourceKey, type SourceEntry, type SourceKind } from '@lifeboard/node-kit'
+
+/** The source keys a card shuffles, from the one string it keeps them in, and back. */
+export const splitSources = (source: string): string[] => source.split('\n').filter(Boolean)
+export const joinSources = (keys: readonly string[]): string => keys.join('\n')
 
 /** A typed list holds anything, so it says nothing about what its items are. */
 export const TYPED_KIND: SourceKind = PLAIN_KIND
@@ -52,6 +57,8 @@ export interface Stamp {
 	 * the card (`storeItem` leaves it out, `withRankings` puts it in).
 	 */
 	ranked?: boolean
+	/** When a ranking gave it, in ms, to order it among the card's own of the same day. Never stored on the card. */
+	at?: number
 }
 
 export interface RandomItem {
@@ -91,6 +98,12 @@ export function itemsOf(items: readonly RandomItem[], source: string): RandomIte
 	return items.filter((item) => item.source === source)
 }
 
+/** Whether two are the same item. An id is only its source's own. */
+export const isSame = (a: Pick<RandomItem, 'id' | 'source'>, b: Pick<RandomItem, 'id' | 'source'> | null | undefined): boolean => a.id === b?.id && a.source === b.source
+
+/** An item as one string, for a list that holds several sources'. */
+export const uid = (item: Pick<RandomItem, 'id' | 'source'>): string => `${item.source}\n${item.id}`
+
 export function latestStamp(item: RandomItem): Stamp | null {
 	return item.stamps[item.stamps.length - 1] ?? null
 }
@@ -105,29 +118,27 @@ export function isOut(item: RandomItem): boolean {
  * The items a shuffle may land on. Only the latest stamp counts, which is what makes "Unsure, then
  * Liked" take an item out and "Liked" undone put it back.
  */
-export function inShuffle(items: readonly RandomItem[], source: string): RandomItem[] {
-	return itemsOf(items, source).filter((item) => !isOut(item))
+export function inShuffle(items: readonly RandomItem[]): RandomItem[] {
+	return items.filter((item) => !isOut(item))
 }
 
-/** The item on show for a source: the newest pick that still exists, or else the source's first item. */
-export function currentItem(items: readonly RandomItem[], picks: readonly RandomPick[], source: string): RandomItem | null {
-	const ofList = itemsOf(items, source)
+/** The item on show: the newest pick that is among the card's items, or else the first of them. */
+export function currentItem(items: readonly RandomItem[], picks: readonly RandomPick[]): RandomItem | null {
 	for (const pick of picks) {
-		if (pick.source !== source) continue
-		const found = ofList.find((item) => item.id === pick.id)
+		const found = items.find((item) => isSame(item, pick))
 		if (found) return found
 	}
-	return ofList[0] ?? null
+	return items[0] ?? null
 }
 
 /** The picks before the one on show, newest first, as far as they still exist. */
-export function lastPicks(items: readonly RandomItem[], picks: readonly RandomPick[], source: string, count = PICKS_KEPT_PER_SOURCE - 1): RandomItem[] {
-	const current = currentItem(items, picks, source)
+export function lastPicks(items: readonly RandomItem[], picks: readonly RandomPick[], count = PICKS_KEPT_PER_SOURCE - 1): RandomItem[] {
+	const current = currentItem(items, picks)
 	const out: RandomItem[] = []
 	for (const pick of picks) {
-		if (pick.source !== source || pick.id === current?.id || out.some((item) => item.id === pick.id)) continue
-		const found = items.find((item) => item.id === pick.id && item.source === source)
-		if (found) out.push(found)
+		if (isSame(pick, current)) continue
+		const found = items.find((item) => isSame(item, pick))
+		if (found && !out.includes(found)) out.push(found)
 		if (out.length === count) break
 	}
 	return out
@@ -201,13 +212,12 @@ export function isWeighted(items: readonly RandomItem[]): boolean {
  */
 export function pickNext(
 	items: readonly RandomItem[],
-	source: string,
-	currentId: string | null,
+	current: Pick<RandomItem, 'id' | 'source'> | null,
 	words: RandomWords = cryptoWords
 ): RandomItem | null {
-	const pool = inShuffle(items, source)
+	const pool = inShuffle(items)
 	if (isWeighted(pool)) return pool.length ? (pool[weightedIndex(pool.map((item) => item.weight ?? 1), words)] ?? null) : null
-	const choices = pool.length > 1 ? pool.filter((item) => item.id !== currentId) : pool
+	const choices = pool.length > 1 ? pool.filter((item) => !isSame(item, current)) : pool
 	if (choices.length === 0) return null
 	const from = choices.some((item) => item.group !== undefined) ? oneGroup(choices, words) : choices
 	return from[randomIndex(from.length, words)] ?? null
@@ -393,6 +403,40 @@ export function withEntries(stored: readonly RandomItem[], source: string, entri
 	})
 }
 
+/** One of the sources a card shuffles, read: its entries, or `null` for the typed list, whose items are the card's. */
+export interface SourcePart {
+	key: string
+	entries: readonly SourceEntry[] | null
+	/** What it offers is ranked (`ItemSource.ranked`), so the stamps rankings gave are left out. */
+	ranked: boolean
+}
+
+/**
+ * What the card shuffles, from all its sources: `stamped` puts the stamps rankings gave on the items of
+ * a source that isn't ranked itself.
+ *
+ * With several sources, an item that is in more than one (by title and creator) is in the shuffle once.
+ * A ranking's is the one kept, since choosing a tier says its items are to be drawn, then one this card
+ * stamped, then the first. Two of a name in the same source are two items: a game's versions.
+ */
+export function itemsFrom(stored: readonly RandomItem[], parts: readonly SourcePart[], stamped: (items: RandomItem[]) => RandomItem[]): RandomItem[] {
+	const lists = parts.map(({ key, entries, ranked }) => {
+		const items = entries ? withEntries(stored, key, entries) : itemsOf(stored, key)
+		return ranked ? items : stamped(items)
+	})
+	if (lists.length === 1) return lists[0]!
+	const nameOf = (item: RandomItem) => `${foldText(item.title)}\n${foldText(item.creator)}`
+	const best = new Map<string, { source: string; rank: number }>()
+	lists.forEach((items, i) => {
+		for (const item of items) {
+			const name = nameOf(item)
+			const rank = parts[i]!.ranked ? 2 : ownStamps(item).length ? 1 : 0
+			if (rank > (best.get(name)?.rank ?? -1)) best.set(name, { source: item.source, rank })
+		}
+	})
+	return lists.flat().filter((item) => best.get(nameOf(item))?.source === item.source)
+}
+
 /**
  * The card's items with one item changed (stamped, unstamped, given a cover), as they are stored.
  *
@@ -421,16 +465,21 @@ export function storeItem(stored: readonly RandomItem[], item: RandomItem, chang
 }
 
 /**
- * The card's items with the stamps rankings gave them (DARK-13) among their own, by day, a ranking's
- * after the card's on the same day. A ranked album is Liked on every card: out of the shuffle, with the
- * stamp on its cover.
+ * The card's items with the stamps rankings gave them (DARK-13) among their own, in the order they were
+ * given. Two of one day go by `ownAt`, when the card's latest stamp was given, or else the ranking's is
+ * the later. An album a tier stamped Liked is Liked on every card: out of the shuffle, with the stamp on
+ * its cover.
  */
-export function withRankings(items: readonly RandomItem[], rankedOf: (item: RandomItem) => readonly Stamp[]): RandomItem[] {
+export function withRankings(items: readonly RandomItem[], rankedOf: (item: RandomItem) => readonly Stamp[], ownAt: (item: RandomItem) => number = () => 0): RandomItem[] {
 	return items.map((item) => {
 		const ranked = rankedOf(item)
 		if (!ranked.length) return item
-		const stamps = [...item.stamps.map((s, i) => ({ s, i })), ...ranked.map((s, i) => ({ s: { ...s, ranked: true }, i: item.stamps.length + i }))]
-			.sort((a, b) => a.s.date.localeCompare(b.s.date) || a.i - b.i)
+		const last = item.stamps.length - 1
+		const stamps = [
+			...item.stamps.map((s, i) => ({ s, i, at: i === last ? ownAt(item) : 0 })),
+			...ranked.map((s, i) => ({ s: { ...s, ranked: true }, i: last + 1 + i, at: s.at ?? 0 })),
+		]
+			.sort((a, b) => a.s.date.localeCompare(b.s.date) || a.at - b.at || a.i - b.i)
 			.map(({ s }) => s)
 		return { ...item, stamps }
 	})

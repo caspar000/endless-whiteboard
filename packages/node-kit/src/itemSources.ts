@@ -67,6 +67,8 @@ export interface SourceChoice {
 	/** Unique within the source, and lasting: cards store it. */
 	id: string
 	label: string
+	/** What to call it where its group is said too, or there is little room: "Often" for "Albums, ranked: Often". */
+	short?: string
 	/** The heading it is listed under in a picker: "Categories", "Channels". */
 	group: string
 }
@@ -173,6 +175,8 @@ export interface ResolvedItemSource {
 	type: 'none' | 'source' | 'missing'
 	/** The heading, as specific as it can be: "Electronics", "Feeds". */
 	name: string
+	/** The same in few words. */
+	short: string
 	kind: SourceKind
 	source: ItemSource | null
 	choiceId: string
@@ -187,11 +191,12 @@ export interface ResolvedItemSource {
  */
 export function resolveItemSource(key: string): ResolvedItemSource {
 	const parsed = parseSourceKey(key)
-	if (!parsed) return { type: 'none', name: 'No source yet', kind: PLAIN_KIND, source: null, choiceId: '' }
+	if (!parsed) return { type: 'none', name: 'No source yet', short: 'No source yet', kind: PLAIN_KIND, source: null, choiceId: '' }
 	const source = sources.get().find((s) => s.id === parsed.sourceId) ?? null
 	const choice = source ? (source.choice ? source.choice(parsed.choiceId) : source.choices('').find((c) => c.id === parsed.choiceId)) : null
-	if (!source || !choice) return { type: 'missing', name: source ? `${source.label}: gone` : 'Source unavailable', kind: PLAIN_KIND, source, choiceId: parsed.choiceId }
-	return { type: 'source', name: choice.label, kind: source.kind(parsed.choiceId), source, choiceId: parsed.choiceId }
+	const gone = source ? `${source.label}: gone` : 'Source unavailable'
+	if (!source || !choice) return { type: 'missing', name: gone, short: gone, kind: PLAIN_KIND, source, choiceId: parsed.choiceId }
+	return { type: 'source', name: choice.label, short: choice.short ?? choice.label, kind: source.kind(parsed.choiceId), source, choiceId: parsed.choiceId }
 }
 
 /** The source key a card on the board stands for, from whichever offered source knows it, or `null`. */

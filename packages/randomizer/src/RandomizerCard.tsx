@@ -39,8 +39,9 @@ import {
 	flipSequence,
 	inShuffle,
 	isOut,
+	isSame,
 	isWeighted,
-	itemsOf,
+	itemsFrom,
 	lastPicks,
 	latestStamp,
 	localDay,
@@ -49,15 +50,15 @@ import {
 	recordPick,
 	shortDate,
 	storeItem,
-	withEntries,
+	uid,
 	withRankings,
 	type RandomItem,
 	type StampKind,
 } from './model'
 import { Postmark } from './Postmark'
 import type { RandomizerProps } from './props'
-import { resolveSource } from './sources'
-import { getRankedStamps, rankedStampsIn } from './stamped'
+import { cardSources, type SourceView } from './sources'
+import { cardKey, getRankedStamps, rankedStampsIn, stampedAt } from './stamped'
 import { clack, isMuted, setMuted, stampThump, subscribeToMuted, thunk, wakeAudio } from './sound'
 import { Tiles, type TilesHandle } from './Tiles'
 
@@ -101,6 +102,12 @@ function openEntry(open: ((entry: { id: string; url: string }, boardId: string) 
 	else window.open(item.url, '_blank', 'noopener,noreferrer')
 }
 
+/** Keeps a source fresh while a card shows it: a feed reading its channels. */
+function Watch({ source, choiceId }: Pick<SourceView, 'source' | 'choiceId'>) {
+	useEffect(() => source?.watch?.(choiceId), [source, choiceId])
+	return null
+}
+
 function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<RandomizerProps>) {
 	const { source: list, items: stored, picks } = shape.props
 	// The window's shape (DARK-13): square unless the card is set to another.
@@ -113,9 +120,10 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 	const view = useValue(
 		'lifeboard:randomizer-source',
 		() => {
-			const resolved = resolveSource(list)
-			const entries = resolved.type === 'source' ? (resolved.source?.entries(resolved.choiceId) ?? []) : []
-			return { ...resolved, entries, note: entries.length ? null : (resolved.source?.emptyNote?.(resolved.choiceId) ?? null) }
+			const sources = cardSources(list)
+			const read = sources.parts.map((part) => ({ key: part.key, entries: part.type === 'source' ? (part.source?.entries(part.choiceId) ?? []) : null, ranked: !!part.source?.ranked }))
+			const [only] = sources.parts
+			return { ...sources, read, note: sources.more || read[0]?.entries?.length ? null : (only?.source?.emptyNote?.(only.choiceId) ?? null) }
 		},
 		[list]
 	)
@@ -126,17 +134,22 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 	const ranked = useValue('lifeboard:randomizer-ranked', () => getRankedStamps(), [])
 	const boardId = boardIdOf(editor)
 	// Kept between renders: a shuffle draws the card for every flip, and the list can be a hundred thousand long.
-	const { items, ofList, pool } = useMemo(() => {
-		const base = view.type === 'source' ? withEntries(stored, list, view.entries) : stored
-		const items = view.source?.ranked || ranked.size === 0 ? base : withRankings(base, (item) => rankedStampsIn(ranked, item, boardId))
-		return { items, ofList: itemsOf(items, list), pool: inShuffle(items, list) }
-	}, [view, stored, list, ranked, boardId])
+	const { items, pool } = useMemo(() => {
+		const items = itemsFrom(stored, view.read, (own) =>
+			ranked.size === 0 ? own : withRankings(own, (item) => rankedStampsIn(ranked, item, boardId), (item) => stampedAt(cardKey(boardId, shape.id), item))
+		)
+		return { items, pool: inShuffle(items) }
+	}, [view, stored, ranked, boardId, shape.id])
 	const { current, recent, position } = useMemo(() => {
-		const current = currentItem(items, picks, list)
-		return { current, recent: lastPicks(items, picks, list), position: current ? ofList.findIndex((item) => item.id === current.id) + 1 : 0 }
-	}, [items, ofList, picks, list])
+		const current = currentItem(items, picks)
+		return { current, recent: lastPicks(items, picks), position: current ? items.indexOf(current) + 1 : 0 }
+	}, [items, picks])
+	// Several sources can hold different things: an item is drawn, named and opened as its own source's.
+	const partOf = (item: RandomItem | null | undefined) => view.parts.find((part) => part.key === item?.source)
+	const kindOf = (item: RandomItem | null | undefined) => partOf(item)?.kind ?? kind
+	const currentKind = kindOf(current)
 	const latest = current ? latestStamp(current) : null
-	const canShuffle = useMemo(() => (isWeighted(pool) ? pool.length > 1 : pool.some((item) => item.id !== current?.id)), [pool, current])
+	const canShuffle = useMemo(() => (isWeighted(pool) ? pool.length > 1 : pool.some((item) => !isSame(item, current))), [pool, current])
 
 	const muted = useSyncExternalStore(subscribeToMuted, isMuted, () => false)
 	const chord = useSyncExternalStore(subscribeToKeymap, () => chordsFor(SHUFFLE_COMMAND_ID)[0] ?? '', () => '')
@@ -161,14 +174,10 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 	const latestItems = useRef(items)
 	latestItems.current = items
 
-	// A source that keeps itself fresh (a feed reading its channels) does so while a card shows it.
-	const { source: watched, choiceId } = view
-	useEffect(() => (watched ? watched.watch?.(choiceId) : undefined), [watched, choiceId])
-
 	// The flap has landed and its pick been written: once the props say so, the card is at rest again.
 	useEffect(() => {
-		if (!busy && faces && !faces.flap && !faces.fade && faces.top.id === current?.id) setFaces(null)
-	}, [busy, faces, current?.id])
+		if (!busy && faces && !faces.flap && !faces.fade && isSame(faces.top, current)) setFaces(null)
+	}, [busy, faces, current])
 
 	const shown = faces?.top ?? current
 
@@ -203,23 +212,21 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 
 	const shuffle = useCallback(async () => {
 		if (busyRef.current) return
-		const { source: activeList, picks: allPicks } = latestShape.current.props
-		const allItems = latestItems.current
-		const from = currentItem(allItems, allPicks, activeList)
-		const target = pickNext(allItems, activeList, from?.id ?? null)
+		const listed = latestItems.current
+		const from = currentItem(listed, latestShape.current.props.picks)
+		const target = pickNext(listed, from)
 		// A weighted draw may land where it started (`pickNext`): the flaps still run, and stop on it.
-		if (!target || (target.id === from?.id && !isWeighted(itemsOf(allItems, activeList)))) return
+		if (!target || (isSame(target, from) && !isWeighted(listed))) return
 		busyRef.current = true
 		wakeAudio()
 		setMenu(null)
 		setBusy(true)
 
-		const listed = itemsOf(allItems, activeList)
 		const passed = flipPool(listed)
-		const byId = new Map(passed.map((item) => [item.id, item]))
+		const byId = new Map(passed.map((item) => [uid(item), item]))
 		const reduce = reducedMotion()
 		const count = reduce ? 1 : flipCount(listed.length)
-		const sequence = flipSequence(passed.map((item) => item.id), from?.id ?? null, target.id, count)
+		const sequence = flipSequence(passed.map(uid), from && uid(from), uid(target), count)
 		const durations = flipDurations(count)
 		// The covers it will flip through start loading now; any not in by its turn shows a placeholder.
 		preloadCovers([...sequence.slice(0, -1).map((id) => passing(byId.get(id) ?? target)), target])
@@ -252,7 +259,7 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 			// through the last ten shuffles.
 			const live = editor.getShape(latestShape.current.id) as NodeShape<RandomizerProps> | undefined
 			if (live) {
-				editor.run(() => updateNodeProps(editor, live, { picks: recordPick(live.props.picks, { source: activeList, id: target.id }) }), { history: 'ignore' })
+				editor.run(() => updateNodeProps(editor, live, { picks: recordPick(live.props.picks, { source: target.source, id: target.id }) }), { history: 'ignore' })
 			}
 			setAnnounce(`Picked ${target.title}${target.creator ? ` by ${target.creator}` : ''}${target.year ? `, ${target.year}` : ''}.`)
 			busyRef.current = false
@@ -278,7 +285,7 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 		wakeAudio()
 		const date = localDay()
 		updateNodeProps(editor, shape, { items: storeItem(stored, current, { stamps: [...ownStamps(current), { kind: stampKind, date }] }) })
-		setJustStamped(current.id)
+		setJustStamped(uid(current))
 		setAnnounce(`Stamped ${STAMPS[stampKind].label}. ${current.title} ${STAMPS[stampKind].out ? 'is out of the shuffle' : 'stays in the shuffle'}.`)
 		if (reducedMotion()) stampThump()
 		else setTimeout(stampThump, 160)
@@ -372,23 +379,25 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 	/* ----------------------------------------------------------------------------- drawing */
 
 	const count =
-		pool.length === ofList.length ? (
+		pool.length === items.length ? (
 			<span className="lb-rand__count">
-				{ofList.length.toLocaleString('en')} {ofList.length === 1 ? kind.one : kind.noun}
+				{items.length.toLocaleString('en')} {items.length === 1 ? kind.one : kind.noun}
 			</span>
 		) : (
 			<span className="lb-rand__count lb-rand__count--split">
 				<span className="lb-rand__count-main">
-					{pool.length.toLocaleString('en')} of {ofList.length.toLocaleString('en')}
+					{pool.length.toLocaleString('en')} of {items.length.toLocaleString('en')}
 				</span>
 				<span className="lb-rand__count-sub">{kind.noun}</span>
 			</span>
 		)
 
-	const fresh = !faces && justStamped !== null && justStamped === current?.id
+	const fresh = !faces && justStamped !== null && current !== null && justStamped === uid(current)
 	// Kept up through a shuffle (it is about the item the shuffle started from) so the card does not
 	// change height under the flap; what it says is settled when the shuffle lands.
-	const showNote = current !== null && latest !== null && (STAMPS[latest.kind].out || justStamped === current.id)
+	const showNote = current !== null && latest !== null && (STAMPS[latest.kind].out || justStamped === uid(current))
+	const currentSource = partOf(current)?.source
+	const SourceIcon = view.parts[0]?.source?.icon
 	const pad2 = (n: number) => String(n).padStart(2, '0')
 
 	// What the window says with nothing to show, by why there is nothing.
@@ -401,23 +410,27 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 					? ['Nothing on the list yet', 'Double-click the card to add things, one per line.']
 					: view.note
 						? [view.note.title, view.note.hint]
-						: [`No ${kind.noun} in ${view.name} yet`, 'They show here as soon as it has some.']
+						: [`No ${kind.noun} in ${view.more ? 'any of these' : view.name} yet`, 'They show here as soon as it has some.']
 
 	return (
 		<div className={`lb-rand${busy ? ' lb-rand--busy' : ''}`} aria-label="Randomizer">
+			{view.parts.map((part) => (
+				<Watch key={part.key} source={part.source} choiceId={part.choiceId} />
+			))}
 			<header className="lb-rand__head" ref={headRef}>
 				<button
 					type="button"
 					className={`lb-rand__source${view.type === 'none' ? ' lb-rand__source--empty' : ''}`}
 					aria-haspopup="dialog"
-					aria-label={view.type === 'none' ? 'Choose what to shuffle' : `Shuffling ${view.name}. Change the source`}
-					title="Choose what this card shuffles"
+					aria-label={view.type === 'none' ? 'Choose what to shuffle' : `Shuffling ${view.names}. Change the source`}
+					title={view.names || 'Choose what this card shuffles'}
 					aria-disabled={busy}
 					onPointerDown={swallow}
 					onClick={chooseSource}
 				>
-					{view.type === 'none' ? <ListPlus size={14} aria-hidden /> : view.source?.icon ? <view.source.icon size={14} aria-hidden /> : null}
-					<span className="lb-rand__source-name">{view.type === 'none' ? 'Choose a source' : view.name}</span>
+					{view.type === 'none' ? <ListPlus size={14} aria-hidden /> : SourceIcon ? <SourceIcon size={14} aria-hidden /> : null}
+					<span className="lb-rand__source-name">{view.type === 'none' ? 'Choose a source' : view.short}</span>
+					{view.more > 0 && <span className="lb-rand__source-more">+{view.more}</span>}
 					<ChevronDown size={14} aria-hidden />
 				</button>
 				<div className="lb-rand__head-right">
@@ -427,9 +440,9 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 							type="button"
 							className="lb-rand__icon"
 							aria-label={`Open ${current.title}`}
-							title={`Open this ${kind.one}`}
+							title={`Open this ${currentKind.one}`}
 							onPointerDown={swallow}
-							onClick={() => openEntry(view.source?.open?.bind(view.source), current, boardId)}
+							onClick={() => openEntry(currentSource?.open?.bind(currentSource), current, boardId)}
 						>
 							<ExternalLink size={16} aria-hidden />
 						</button>
@@ -437,8 +450,8 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 					<button
 						type="button"
 						className="lb-rand__icon"
-						aria-label={`Stamp this ${kind.one}`}
-						title={current && isOut(current) && latest ? `Stamped ${STAMPS[latest.kind].label}: undo to stamp again` : `Stamp this ${kind.one}`}
+						aria-label={`Stamp this ${currentKind.one}`}
+						title={current && isOut(current) && latest ? `Stamped ${STAMPS[latest.kind].label}: undo to stamp again` : `Stamp this ${currentKind.one}`}
 						aria-haspopup="menu"
 						aria-expanded={menu === 'stamp'}
 						aria-disabled={busy || !current || isOut(current)}
@@ -462,8 +475,8 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 						{muted ? <VolumeX size={16} aria-hidden /> : <Volume2 size={16} aria-hidden />}
 					</button>
 					{menu === 'stamp' && current && (
-						<div className="lb-rand__pop lb-rand__stamp-menu" role="menu" data-card-popup aria-label={`Stamp this ${kind.one}`} onKeyDown={onMenuKey} onPointerDown={swallow}>
-							<p className="lb-rand__pop-title">Stamp this {kind.one}</p>
+						<div className="lb-rand__pop lb-rand__stamp-menu" role="menu" data-card-popup aria-label={`Stamp this ${currentKind.one}`} onKeyDown={onMenuKey} onPointerDown={swallow}>
+							<p className="lb-rand__pop-title">Stamp this {currentKind.one}</p>
 							<div className="lb-rand__stamp-opts">
 								{STAMP_KINDS.map((k, i) => (
 									<button
@@ -497,7 +510,7 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 					role="img"
 					aria-label={
 						shown
-							? `${capitalise(kind.one)} cover: ${shown.title}${shown.creator ? ` by ${shown.creator}` : ''}${latest && !faces ? `. Stamped ${STAMPS[latest.kind].label}, ${shortDate(latest.date)}` : ''}`
+							? `${capitalise(kindOf(shown).one)} cover: ${shown.title}${shown.creator ? ` by ${shown.creator}` : ''}${latest && !faces ? `. Stamped ${STAMPS[latest.kind].label}, ${shortDate(latest.date)}` : ''}`
 							: `No ${kind.noun} yet`
 					}
 					onDragOver={onDragOver}
@@ -507,24 +520,24 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 					{shown ? (
 						<>
 							<div className="lb-rand__half lb-rand__half--top">
-								<CoverFace item={shown} shape={kind.shape} fresh={fresh} />
+								<CoverFace item={shown} shape={kindOf(shown).shape} fresh={fresh} />
 							</div>
 							<div className="lb-rand__half lb-rand__half--bottom">
-								<CoverFace item={faces?.bottom ?? shown} shape={kind.shape} fresh={fresh} />
+								<CoverFace item={faces?.bottom ?? shown} shape={kindOf(faces?.bottom ?? shown).shape} fresh={fresh} />
 								<div className="lb-rand__shade" />
 							</div>
 							<div className="lb-rand__flap" ref={flapRef} style={{ visibility: faces?.flap ? 'visible' : 'hidden' }} aria-hidden="true">
 								<div className="lb-rand__flap-face lb-rand__flap-front">
-									{faces?.flap && <CoverFace item={faces.flap.front} shape={kind.shape} />}
+									{faces?.flap && <CoverFace item={faces.flap.front} shape={kindOf(faces.flap.front).shape} />}
 									<div className="lb-rand__shade" />
 								</div>
 								<div className="lb-rand__flap-face lb-rand__flap-back">
-									{faces?.flap && <CoverFace item={faces.flap.back} shape={kind.shape} />}
+									{faces?.flap && <CoverFace item={faces.flap.back} shape={kindOf(faces.flap.back).shape} />}
 									<div className="lb-rand__shade" />
 								</div>
 							</div>
 							<div className="lb-rand__fade" ref={fadeRef} style={{ visibility: faces?.fade ? 'visible' : 'hidden' }} aria-hidden="true">
-								{faces?.fade && <CoverFace item={faces.fade} shape={kind.shape} />}
+								{faces?.fade && <CoverFace item={faces.fade} shape={kindOf(faces.fade).shape} />}
 							</div>
 						</>
 					) : (
@@ -569,14 +582,14 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 				<div>
 					<div className="lb-rand__row-label">
 						<span>Title</span>
-						<span className="lb-rand__meta">{current ? `No. ${pad2(position)} / ${pad2(ofList.length)}` : ''}</span>
+						<span className="lb-rand__meta">{current ? `No. ${pad2(position)} / ${pad2(items.length)}` : ''}</span>
 					</div>
 					<Tiles count={TITLE_TILES} text={current?.title ?? ''} frozen={busy} className="lb-rand__tiles lb-rand__tiles--title" handle={titleTiles} />
 				</div>
 				<div>
 					<div className="lb-rand__row-label">
-						<span>{kind.creator}</span>
-						<span className="lb-rand__meta">{current ? [current.year, current.detail, kind.tag].filter(Boolean).join(' · ') : ''}</span>
+						<span>{currentKind.creator}</span>
+						<span className="lb-rand__meta">{current ? [current.year, current.detail, currentKind.tag].filter(Boolean).join(' · ') : ''}</span>
 					</div>
 					<Tiles count={CREATOR_TILES} text={current?.creator ?? ''} frozen={busy} className="lb-rand__tiles lb-rand__tiles--creator" handle={creatorTiles} />
 				</div>
@@ -612,7 +625,7 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 			>
 				<span className="lb-rand__shuffle-main">
 					<Shuffle size={16} aria-hidden />
-					<span>{busy ? 'Shuffling' : canShuffle || ofList.length === 0 ? 'Shuffle' : 'Nothing left to shuffle'}</span>
+					<span>{busy ? 'Shuffling' : canShuffle || items.length === 0 ? 'Shuffle' : 'Nothing left to shuffle'}</span>
 				</span>
 				{chord && canShuffle && (
 					<kbd className="lb-rand__kbd" aria-hidden="true">
@@ -639,12 +652,12 @@ function RandomizerCardImpl({ shape, isEditing, editor }: NodeComponentProps<Ran
 						const stamped = latestStamp(item)
 						return (
 							<Thumb
-								key={item.id}
+								key={uid(item)}
 								item={item}
-								shape={kind.shape}
+								shape={kindOf(item).shape}
 								ink={stamped ? STAMPS[stamped.kind].ink : null}
-								from={list === TYPED_SOURCE ? '' : list}
-								via={view.type === 'typed' ? 'Randomizer' : (view.source?.label ?? '')}
+								from={item.source === TYPED_SOURCE ? '' : item.source}
+								via={item.source === TYPED_SOURCE ? 'Randomizer' : (partOf(item)?.source?.label ?? '')}
 								label={`${item.title}${item.creator ? ` — ${item.creator}` : ''}${stamped ? `, stamped ${STAMPS[stamped.kind].label}` : ''}`}
 							/>
 						)

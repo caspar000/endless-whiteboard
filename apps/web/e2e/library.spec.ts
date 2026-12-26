@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createBoard, gotoFresh, openBoard, skipFirstRunDemo } from './helpers'
+import { createBoard, gotoFresh, openBoard, skipFirstRunDemo, pick } from './helpers'
 
 /**
  * The Library (packages/library): a book opened at the pages a syllabus cites, a book on paper, a link to a
@@ -87,13 +87,13 @@ test('a source opens where a skill is taught, by what the syllabus cites and by 
 	await expect(page.locator('.lb-lib-missing').first()).toContainText('Card College 1')
 	await expect(page.locator('.lb-lib-missing').first()).toContainText('2 places')
 	await shot(page, 'library-empty')
-	await page.getByRole('combobox', { name: 'What Cards as Weapons is' }).selectOption('paper')
+	await pick(page.getByRole('combobox', { name: 'What Cards as Weapons is' }), 'paper')
 	await expect(page.getByRole('heading', { name: 'Teaches 1 skill' })).toBeVisible()
 
 	// A file goes in, is told its name in the syllabus, and how its pages are numbered.
 	await page.getByLabel('Book or video files').setInputFiles({ name: 'college one.pdf', mimeType: 'application/pdf', buffer: pdf(12) })
 	await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(/college one/i)
-	await page.getByRole('combobox', { name: 'What Card College 1 is' }).selectOption({ label: await page.getByRole('textbox', { name: 'Title' }).inputValue() })
+	await pick(page.getByRole('combobox', { name: 'What Card College 1 is' }), { label: await page.getByRole('textbox', { name: 'Title' }).inputValue() })
 	await expect(page.getByRole('heading', { name: 'Teaches 2 skills' })).toBeVisible()
 	await page.getByRole('textbox', { name: 'Page of the file' }).fill('3')
 	await shot(page, 'library-source')
@@ -145,4 +145,43 @@ test('a source opens where a skill is taught, by what the syllabus cites and by 
 	await expect(page.locator('.lb-lib-video iframe')).toHaveAttribute('src', /start=90/)
 	await command(page, 'Open the Library')
 	await expect(page.locator('.lb-lib-source')).toHaveCount(2)
+})
+
+test('a book on a board goes in the Library without its file being uploaded again', async ({ page }) => {
+	await gotoFresh(page)
+	await skipFirstRunDemo(page)
+	await createBoard(page, 'Shelf')
+	await openBoard(page, 'Shelf')
+	const drop = (name: string, pages: number, x: number) =>
+		page.evaluate(
+			async ({ bytes, name, x }) => {
+				const { editor } = window as unknown as { editor: { putExternalContent(input: unknown): Promise<void> } }
+				await editor.putExternalContent({ type: 'files', files: [new File([Uint8Array.from(bytes)], name, { type: 'application/pdf' })], point: { x, y: 300 } })
+			},
+			{ bytes: [...pdf(pages)], name, x }
+		)
+	await drop('first book.pdf', 3, 300)
+	await drop('second book.pdf', 4, 700)
+	const cards = page.locator('.lb-book')
+	await expect(cards).toHaveCount(2)
+	await expect(cards.locator('img')).toHaveCount(2, { timeout: 20_000 })
+
+	// From the book itself: the one dropped last is selected.
+	await page.getByRole('button', { name: 'Add to the Library' }).click()
+	const panel = page.getByRole('complementary', { name: 'Learning' })
+	await expect(panel.getByRole('textbox', { name: 'Title' })).toHaveValue(/second book/i)
+	await shot(page, 'library-from-board')
+
+	// From the Library beside the board, which lists the other.
+	await panel.getByRole('button', { name: 'All sources' }).click()
+	await expect(panel.getByRole('heading', { name: 'Books on this board' })).toBeVisible()
+	await shot(page, 'library-board-books')
+	await panel.getByRole('button', { name: /^Add first book/i }).click()
+	await expect(panel.getByRole('textbox', { name: 'Title' })).toHaveValue(/first book/i)
+	await panel.getByRole('button', { name: 'All sources' }).click()
+	await expect(panel.locator('.lb-lib-source')).toHaveCount(2)
+	await expect(panel.getByRole('heading', { name: 'Books on this board' })).toHaveCount(0)
+	await panel.getByRole('button', { name: /first book/i }).click()
+	await panel.getByRole('button', { name: 'Open', exact: true }).click()
+	await expect(page.locator('.lb-window--wide .lb-reader__body')).toContainText('Leaf 1', { timeout: 20_000 })
 })

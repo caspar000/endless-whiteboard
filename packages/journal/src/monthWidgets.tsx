@@ -1,3 +1,4 @@
+import { Select } from '@lifeboard/node-kit'
 import { Check, TriangleAlert } from 'lucide-react'
 import { useDaily } from './context'
 import { JOURNAL_SETTINGS_HASH } from './extension'
@@ -91,11 +92,11 @@ function NextMonth({ widget }: { widget: Widget }) {
 						<span>
 							W{weekNumber(week)} <span className="lb-daily-faint">{weekRange(week)}</span>
 						</span>
-						<select
+						<Select
 							className="lb-daily-select lb-daily-select--tiny"
 							aria-label={`Cycle for week ${weekNumber(week)}`}
 							value={plans[week]?.cycleId ?? ''}
-							onChange={(e) => updateWeek(week, (w) => ({ ...w, cycleId: e.target.value }))}
+							onChange={(value) => updateWeek(week, (w) => ({ ...w, cycleId: value }))}
 						>
 							<option value="">—</option>
 							{setup.cycles.map((c) => (
@@ -103,7 +104,7 @@ function NextMonth({ widget }: { widget: Widget }) {
 									{cycleLabel(setup, c)}
 								</option>
 							))}
-						</select>
+						</Select>
 					</li>
 				))}
 			</ul>
@@ -242,14 +243,14 @@ function Rotation({ widget }: { widget: Widget }) {
 			</div>
 			<div className="lb-review-q">
 				<span>Is an area getting squeezed out?</span>
-				<select className="lb-daily-select lb-daily-select--tiny" aria-label="Area getting squeezed out" value={plan?.answers.squeezed ?? ''} onChange={(e) => updateMonth(month, (m) => ({ ...m, answers: { ...m.answers, squeezed: e.target.value } }))}>
+				<Select className="lb-daily-select lb-daily-select--tiny" aria-label="Area getting squeezed out" value={plan?.answers.squeezed ?? ''} onChange={(value) => updateMonth(month, (m) => ({ ...m, answers: { ...m.answers, squeezed: value } }))}>
 					<option value="">—</option>
 					{['None', ...setup.areas.map((a) => a.name)].map((v) => (
 						<option key={v} value={v}>
 							{v}
 						</option>
 					))}
-				</select>
+				</Select>
 			</div>
 		</Block>
 	)

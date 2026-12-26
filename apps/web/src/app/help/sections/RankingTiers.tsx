@@ -61,8 +61,12 @@ export function RankingTiers({ go }: SectionProps) {
 				<p>
 					Stamp an album Liked, Unsure or Disliked on a randomizer and it lands in the card's{' '}
 					<strong>rank queue</strong>, newest first, above the tiers (in a record crate, on the shelf). Drag
-					it from there into any tier. Covers you never stamped wait in the rail on the left: click it open,
-					and <strong>search</strong> it by title or artist to find one among hundreds.
+					it from there into any tier.
+				</p>
+				<p>
+					Covers you never stamped are in the <strong>Unranked</strong> block above it. It is one line until
+					you click it. Open, it shows them as covers with a <strong>search</strong> by title or artist, 24
+					at a time.
 				</p>
 				<p>
 					The card's settings have a switch each for Liked, Unsure and Disliked under{' '}
@@ -75,17 +79,16 @@ export function RankingTiers({ go }: SectionProps) {
 				<p>
 					<strong>Drag covers into tiers</strong>, between tiers, and along a tier to order it. Or click a
 					cover and use <Keys keys={['↑']} /> <Keys keys={['↓']} /> to move it a tier, and{' '}
-					<Keys keys={['←']} /> <Keys keys={['→']} /> to move it along. Above the first tier, it waits in
-					the queue again; below the last, in the rail.
+					<Keys keys={['←']} /> <Keys keys={['→']} /> to move it along. Above the first tier is the
+					queue, and above that Unranked.
 				</p>
 				<p>
-					A cover keeps the stamp it was given: moving it into a tier, or between tiers, never stamps it
-					again. A cover nobody stamped is stamped Liked when you first rank it, as if you had stamped it on
-					a randomizer, which takes it out of this board's randomizers' shuffles. And if a{' '}
+					If a{' '}
 					<Jump to="syllabus" go={go}>
 						syllabus
 					</Jump>{' '}
-					has the same work (the same album by the same artist), ranking it ticks it there.
+					has the same work (the same album by the same artist), ranking it ticks it there.{' '}
+					<Keys keys={['⌘Z']} /> takes back a move, together with the tick and any stamp that came with it.
 				</p>
 				<p>
 					<strong>+</strong> at the top adds a tier at the bottom. Click a tier's name to rename it. Its{' '}
@@ -93,6 +96,28 @@ export function RankingTiers({ go }: SectionProps) {
 					at a glance, and moves it up or down, takes everything off it (stamped covers go back to the
 					queue), or removes it. New cards start with the tiers in Settings → Extensions → Ranking Tiers,
 					where you can change them.
+				</p>
+			</Section>
+			<Section title="What a tier stamps">
+				<p>
+					A tier stamps nothing until you set it to. Open its <strong>⋯</strong> menu and choose under{' '}
+					<strong>Stamp covers put here</strong>: Liked, Unsure, Disliked or None. A tier called Unsure can
+					stamp Unsure, and one called Not for me can stamp Disliked. The tier then shows that stamp beside
+					its <strong>⋯</strong>.
+				</p>
+				<p>
+					Every cover you put in the tier gets its stamp, over the one it had. Covers that were there before
+					keep theirs until you press <strong>Stamp the 5 already here Disliked</strong> in the same menu. A
+					tier set to None leaves stamps alone.
+				</p>
+				<p>
+					To take back a stamp a ranking gave, drag the cover to <strong>Unranked</strong>. Dropped in the
+					queue it keeps the stamp. A stamp you gave on a randomizer stays either way: undo that one on the
+					randomizer. Liked and Disliked take an item out of the shuffle of this board's{' '}
+					<Jump to="randomizer" go={go}>
+						randomizers
+					</Jump>
+					, and Unsure leaves it in.
 				</p>
 			</Section>
 			<Section title="Tiers or a shelf">
@@ -108,7 +133,7 @@ export function RankingTiers({ go }: SectionProps) {
 			<Section title="Randomizing from it">
 				<p>
 					A randomizer on the same board can draw from any one tier: pick{' '}
-					<strong>Albums, ranked: Heavy rotation</strong> from its menu to shuffle only what you put there.
+					<strong>Heavy rotation</strong> under <em>Rankings: Albums, ranked</em> in its menu to shuffle only what you put there.
 				</p>
 				<p>
 					<strong>Weighted shuffle</strong>, off until you turn it on in the card's settings, offers the whole

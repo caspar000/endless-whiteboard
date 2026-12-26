@@ -1,4 +1,5 @@
 import {
+	Select,
 	createShapePropsMigrationIds,
 	createShapePropsMigrationSequence,
 	NodeEditorPopover,
@@ -126,9 +127,9 @@ function UpNextComponentImpl({ shape, isEditing, editor }: NodeComponentProps<Up
 				<div className="lb-skill-editor">
 					<label>
 						<span>Track</span>
-						<select
+						<Select
 							value={shape.props.trackId}
-							onChange={(e) => editor.updateShape({ id: shape.id, type: UP_NEXT_TYPE, props: { trackId: e.target.value } } as never)}
+							onChange={(value) => editor.updateShape({ id: shape.id, type: UP_NEXT_TYPE, props: { trackId: value } } as never)}
 						>
 							<option value="">Follow the first active track</option>
 							{data.tracks.map((t) => (
@@ -136,7 +137,7 @@ function UpNextComponentImpl({ shape, isEditing, editor }: NodeComponentProps<Up
 									{t.name}
 								</option>
 							))}
-						</select>
+						</Select>
 					</label>
 				</div>
 			</NodeEditorPopover>

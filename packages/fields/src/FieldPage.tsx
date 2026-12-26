@@ -1,5 +1,5 @@
 import { useValue } from '@lifeboard/canvas'
-import type { ExtensionPageProps } from '@lifeboard/node-kit'
+import { Select, type ExtensionPageProps } from '@lifeboard/node-kit'
 import { nodeName } from '@lifeboard/practice'
 import { Check, Plus, Sparkles } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -68,7 +68,7 @@ export default function FieldPage({ path, onNavigate }: ExtensionPageProps) {
 				<h1>{draft.name.trim() || 'New Field'}</h1>
 				<span className="lb-prac-grow" />
 				{others.length > 0 && (
-					<select className="lb-prac-field" aria-label="Fields being drafted" value="" onChange={(e) => onNavigate(e.target.value === 'new' ? '' : encodeURIComponent(e.target.value))}>
+					<Select className="lb-prac-field" aria-label="Fields being drafted" value="" onChange={(value) => onNavigate(value === 'new' ? '' : encodeURIComponent(value))}>
 						<option value="">Other drafts</option>
 						{others.map((d) => (
 							<option key={d.id} value={d.id}>
@@ -76,7 +76,7 @@ export default function FieldPage({ path, onNavigate }: ExtensionPageProps) {
 							</option>
 						))}
 						{kept && <option value="new">Start another</option>}
-					</select>
+					</Select>
 				)}
 				{kept && (
 					<button
@@ -273,7 +273,7 @@ function Drafting({ draft, edit, ask, onApprove }: { draft: FieldDraft; edit: (c
 					<>
 						<label className="lb-field-which">
 							{draft.areas.some((a) => a.planted) ? 'Area to add next' : 'Area to finish first'}
-							<select value={work.id} onChange={(e) => edit((d) => ({ ...d, area: e.target.value }))}>
+							<Select value={work.id} onChange={(value) => edit((d) => ({ ...d, area: value }))}>
 								{draft.areas
 									.filter((a) => !a.planted)
 									.map((a) => (
@@ -281,7 +281,7 @@ function Drafting({ draft, edit, ask, onApprove }: { draft: FieldDraft; edit: (c
 											{a.name}
 										</option>
 									))}
-							</select>
+							</Select>
 						</label>
 						{work.tiers.map((tier, k) => (
 							<section key={tier.id} className="lb-field-tests" style={{ '--area': areaColor(draft.areas.indexOf(work)) } as React.CSSProperties}>
@@ -299,7 +299,7 @@ function Drafting({ draft, edit, ask, onApprove }: { draft: FieldDraft; edit: (c
 											<Words label={`Drill for ${skill.name}`} placeholder="Drill, a step on each line" value={skill.drill} onChange={(drill: Said) => edits.change(skill.id, { drill })} />
 											<label>
 												<span>Comes after</span>
-												<select value={skill.after} onChange={(e) => edits.change(skill.id, { after: e.target.value })}>
+												<Select value={skill.after} onChange={(value) => edits.change(skill.id, { after: value })}>
 													<option value="">{k ? `${work.tiers[k - 1]!.name}, the tier before` : 'Nothing'}</option>
 													{work.tiers
 														.slice(0, k + 1)
@@ -310,7 +310,7 @@ function Drafting({ draft, edit, ask, onApprove }: { draft: FieldDraft; edit: (c
 																{s.name}
 															</option>
 														))}
-												</select>
+												</Select>
 											</label>
 											<label className="lb-prac-switch">
 												<input type="checkbox" checked={skill.theory} onChange={(e) => edits.change(skill.id, { theory: e.target.checked })} />

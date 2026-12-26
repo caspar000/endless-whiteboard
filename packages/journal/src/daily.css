@@ -1650,7 +1650,7 @@
 	min-width: 0;
 	padding: 0 6px;
 }
-.lb-daily-insp__counts select {
+.lb-daily-insp__counts .lb-select {
 	flex: 1;
 	min-width: 0;
 }
@@ -2767,7 +2767,7 @@
 	justify-content: space-between;
 	gap: 8px;
 }
-.lb-month-plan select {
+.lb-month-plan .lb-select {
 	flex: none;
 	max-width: 60%;
 	height: 20px;

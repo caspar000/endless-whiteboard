@@ -1,5 +1,5 @@
 import { useValue } from '@lifeboard/canvas'
-import { ChevronDown } from 'lucide-react'
+import { Select } from '@lifeboard/node-kit'
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import {
@@ -17,18 +17,6 @@ import {
 } from '../../server/accounts'
 
 const NEW_VAULT = '__new'
-
-/** A `<select>` with the app's own caret. */
-function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
-	return (
-		<span className="lb-select">
-			<select value={value} aria-label={label} onChange={(event) => onChange(event.currentTarget.value)}>
-				{children}
-			</select>
-			<ChevronDown className="lb-select__caret" size={13} aria-hidden />
-		</span>
-	)
-}
 
 type OpenAccount = { id: string; kind: 'edit' | 'password' | 'delete' } | null
 type OpenVault = { id: string; kind: 'rename' | 'delete' } | null
@@ -104,7 +92,7 @@ export function ServerPanel() {
 								<td>{vaultName(account.vaultId)}</td>
 								<td>
 									<Select
-										label={`Role of ${account.displayName}`}
+										aria-label={`Role of ${account.displayName}`}
 										value={account.role}
 										onChange={(role) =>
 											void run(() => adminUpdateAccount(account.id, { role: role as VaultRole }), `${account.displayName} is ${role === 'owner' ? 'an owner' : 'a member'} now.`)
@@ -314,7 +302,7 @@ function DeleteAccount({
 			{needsOwner ? (
 				<label className="lb-account__inline">
 					{account.displayName} is the last owner of {name}. Who owns it next?
-					<Select label="New owner" value={newOwner} onChange={setNewOwner}>
+					<Select aria-label="New owner" value={newOwner} onChange={setNewOwner}>
 						{others.map((other) => (
 							<option key={other.id} value={other.id}>
 								{other.displayName}
@@ -442,7 +430,7 @@ function CreateAccount({ vaults, run }: { vaults: AdminVault[]; run: Run }) {
 			</label>
 			<label>
 				Vault
-				<Select label="Vault" value={target} onChange={pickVault}>
+				<Select aria-label="Vault" value={target} onChange={pickVault}>
 					<option value={NEW_VAULT}>New vault…</option>
 					{vaults.map((vault) => (
 						<option key={vault.id} value={vault.id}>
@@ -458,7 +446,7 @@ function CreateAccount({ vaults, run }: { vaults: AdminVault[]; run: Run }) {
 			)}
 			<label>
 				Role
-				<Select label="Role" value={role} onChange={(value) => setRole(value as VaultRole)}>
+				<Select aria-label="Role" value={role} onChange={(value) => setRole(value as VaultRole)}>
 					<option value="owner">Owner</option>
 					<option value="member">Member</option>
 				</Select>

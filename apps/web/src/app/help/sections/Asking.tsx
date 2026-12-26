@@ -1,4 +1,5 @@
 import {
+	Select,
 	formatCurrency,
 	formatNumber,
 	summaryIsCount,
@@ -238,33 +239,32 @@ function AskBuilder() {
 			<div className="lb-ask__form">
 				<label className="lb-ask__row">
 					<span>From</span>
-					<select value={source} onChange={(e) => setSource(e.currentTarget.value as SourceId)}>
+					<Select value={source} onChange={(value) => setSource(value as SourceId)}>
 						{SOURCES.map((s) => (
 							<option key={s.id} value={s.id}>
 								{s.label}
 							</option>
 						))}
-					</select>
+					</Select>
 				</label>
 				<label className="lb-ask__row">
 					<span>Of</span>
-					<select
+					<Select
 						value={property}
-						onChange={(e) => setProperty(e.currentTarget.value as PropertyId)}
+						onChange={(value) => setProperty(value as PropertyId)}
 					>
 						{PROPERTIES.map((p) => (
 							<option key={p.id} value={p.id}>
 								{p.name}
 							</option>
 						))}
-					</select>
+					</Select>
 				</label>
 				<label className="lb-ask__row">
 					<span>Show</span>
-					<select
+					<Select
 						value={show === 'list' ? 'list' : op}
-						onChange={(e) => {
-							const next = e.currentTarget.value
+						onChange={(next) => {
 							setShow(next === 'list' ? 'list' : (next as SummaryOp))
 						}}
 					>
@@ -274,7 +274,7 @@ function AskBuilder() {
 								{summaryLabel(o)}
 							</option>
 						))}
-					</select>
+					</Select>
 				</label>
 			</div>
 

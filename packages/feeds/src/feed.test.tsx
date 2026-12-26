@@ -1,3 +1,4 @@
+import { pickOption, selectOptions } from '@lifeboard/node-kit/testing'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { setBoardOf, setNetworkBridge, type ExternalText } from '@lifeboard/node-kit'
 import { useState } from 'react'
@@ -94,8 +95,7 @@ function newCategory(panel: ReturnType<typeof mount>['panel'], name: string) {
 
 async function addChannel(panel: ReturnType<typeof mount>['panel'], input: string, category: string) {
 	const select = panel.getByRole('combobox')
-	const option = [...(select as HTMLSelectElement).options].find((o) => o.text === category)
-	fireEvent.change(select, { target: { value: option?.value ?? '' } })
+	pickOption(select, selectOptions(select).find((o) => o.label === category)?.value ?? '')
 	fireEvent.change(panel.getByLabelText('Channel URL or @handle'), { target: { value: input } })
 	fireEvent.click(panel.getByRole('button', { name: 'Add' }))
 	await panel.findByText(new RegExp(`added${category ? ` to ${category}` : ''}\\.$`))

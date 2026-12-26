@@ -1,5 +1,5 @@
 import { useValue } from '@lifeboard/canvas'
-import { openPanel, type BoardPanelProps, type ExtensionPageProps } from '@lifeboard/node-kit'
+import { Select, openPanel, type BoardPanelProps, type ExtensionPageProps } from '@lifeboard/node-kit'
 import { Choice, IconButton, nodeName, openSkill, sayAgo, daysBetween, SkillMark, SkillPicker, skillLabel, today } from '@lifeboard/practice'
 import { readLink, SourcePeek } from '@lifeboard/library'
 import { useOnBoard, type OnBoard } from '@lifeboard/skill-tree'
@@ -39,14 +39,14 @@ function Flashcards({ path, onNavigate, board }: Pick<ExtensionPageProps, 'path'
 			<header className="lb-recall__head">
 				{!board && <h1 className="lb-sr-only">Flashcards</h1>}
 				{!all && skills.length > 1 && (
-					<select className="lb-prac-field" aria-label="Which cards" value={nodeId} onChange={(e) => onNavigate(pathTo('skill', e.target.value))}>
+					<Select className="lb-prac-field" aria-label="Which cards" value={nodeId} onChange={(value) => onNavigate(pathTo('skill', value))}>
 						<option value="">Every skill with cards</option>
 						{skills.map((id) => (
 							<option key={id} value={id}>
 								{nodeName(id)}
 							</option>
 						))}
-					</select>
+					</Select>
 				)}
 				<Choice
 					label="View"

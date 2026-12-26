@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { pickOption, selectOptions } from '@lifeboard/node-kit/testing'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { RANDOMIZER_TYPE, randomizerNodeDefinition, type RandomizerProps } from '@lifeboard/randomizer'
 import { useMemo, useRef, useState } from 'react'
@@ -97,10 +98,12 @@ describe('a randomizer shuffling /mu/core', () => {
 		mount()
 		fireEvent.click(within(card()).getByRole('button', { name: 'Choose what to shuffle' }))
 
-		const picker = screen.getByLabelText('Shuffle from') as HTMLSelectElement
-		const mucore = Array.from(picker.options).find((o) => o.textContent === '/mu/core')
-		expect(mucore?.parentElement?.getAttribute('label')).toBe('Syllabi: Music listener')
-		fireEvent.change(picker, { target: { value: mucore!.value } })
+		const picker = screen.getByLabelText('Shuffle from')
+		const mucore = selectOptions(picker).find((o) => o.label === '/mu/core')
+		fireEvent.click(picker)
+		expect(screen.getByText('Syllabi: Music listener')).toBeTruthy()
+		fireEvent.click(picker)
+		pickOption(picker, mucore!.value)
 		expect(props.source).toBe('syllabus:mucore/chart')
 		expect(screen.getByText(/2 albums from \/mu\/core/)).toBeTruthy()
 		fireEvent.click(screen.getByRole('button', { name: 'Done' }))

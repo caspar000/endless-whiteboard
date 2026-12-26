@@ -1,5 +1,5 @@
 import { useValue } from '@lifeboard/canvas'
-import { openWindow, type BoardPanelProps, type ExtensionPageProps } from '@lifeboard/node-kit'
+import { Select, openWindow, type BoardPanelProps, type ExtensionPageProps } from '@lifeboard/node-kit'
 import { treesOf, useOnBoard, type OnBoard } from '@lifeboard/skill-tree'
 import { ChevronDown, ChevronUp, History, Pencil, Play, Plus, Timer } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -207,13 +207,13 @@ function Skills({ roots }: { roots: string }) {
 		<div className="lb-prac-skills">
 			<div className="lb-prac-actions">
 				<input type="search" aria-label="Find a skill" placeholder="Find a skill" value={query} onChange={(e) => setQuery(e.target.value)} />
-				<select className="lb-prac-field" aria-label="Which skills" value={filter} onChange={(e) => setFilter(e.target.value)}>
+				<Select className="lb-prac-field" aria-label="Which skills" value={filter} onChange={(value) => setFilter(value)}>
 					{FILTERS.map(([id, name]) => (
 						<option key={id} value={id}>
 							{name}
 						</option>
 					))}
-				</select>
+				</Select>
 			</div>
 			{groups.map(({ area, name, skills }) => (
 				// Drawn once it is opened: a tree can hold a thousand skills.

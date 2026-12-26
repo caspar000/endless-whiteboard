@@ -13,6 +13,8 @@ import {
 	formatList,
 	inShuffle,
 	isOut,
+	itemsFrom,
+	joinSources,
 	lastPicks,
 	mergeList,
 	parseLine,
@@ -24,6 +26,7 @@ import {
 	parseSourceKey,
 	shortDate,
 	sourceKey,
+	splitSources,
 	storeItem,
 	withEntries,
 	withRankings,
@@ -128,20 +131,20 @@ describe('stamps and the shuffle', () => {
 		expect(isOut(item('a', [{ kind: 'unsure', date: '2026-11-19' }]))).toBe(false)
 		expect(isOut(item('a', [{ kind: 'unsure', date: '2026-11-02' }, { kind: 'liked', date: '2026-11-19' }]))).toBe(true)
 		const items = [item('a'), item('b', [{ kind: 'liked', date: '2026-11-19' }]), item('c', [], FEED)]
-		expect(inShuffle(items, TYPED_SOURCE).map((i) => i.id)).toEqual(['a'])
+		expect(inShuffle(items).map((i) => i.id)).toEqual(['a', 'c'])
 	})
 
 	it('never lands on a stamped-out item or the one on show', () => {
 		const items = [item('a'), item('b', [{ kind: 'liked', date: '2026-11-19' }]), item('c'), item('d')]
 		for (let draw = 0; draw < 6; draw++) {
-			const pick = pickNext(items, TYPED_SOURCE, 'a', scripted(draw))
+			const pick = pickNext(items, item('a'), scripted(draw))
 			expect(['c', 'd']).toContain(pick?.id)
 		}
 	})
 
 	it('returns the only one left, and nothing when every item is out', () => {
-		expect(pickNext([item('a')], TYPED_SOURCE, 'a')?.id).toBe('a')
-		expect(pickNext([item('a', [{ kind: 'disliked', date: '2026-11-19' }])], TYPED_SOURCE, null)).toBeNull()
+		expect(pickNext([item('a')], item('a'))?.id).toBe('a')
+		expect(pickNext([item('a', [{ kind: 'disliked', date: '2026-11-19' }])], null)).toBeNull()
 	})
 })
 
@@ -162,12 +165,12 @@ describe('picks', () => {
 		const items = [item('a'), item('b'), item('c')]
 		let picks = recordPick([], { source: TYPED_SOURCE, id: 'b' })
 		picks = recordPick(picks, { source: TYPED_SOURCE, id: 'c' })
-		expect(currentItem(items, picks, TYPED_SOURCE)?.id).toBe('c')
-		expect(lastPicks(items, picks, TYPED_SOURCE).map((i) => i.id)).toEqual(['b'])
+		expect(currentItem(items, picks)?.id).toBe('c')
+		expect(lastPicks(items, picks).map((i) => i.id)).toEqual(['b'])
 	})
 
 	it('falls back to the first item, and keeps a bounded history per source', () => {
-		expect(currentItem([item('a'), item('b')], [], TYPED_SOURCE)?.id).toBe('a')
+		expect(currentItem([item('a'), item('b')], [])?.id).toBe('a')
 		let picks = recordPick([], { source: FEED, id: 'x' })
 		for (let i = 0; i < 9; i++) picks = recordPick(picks, { source: TYPED_SOURCE, id: String(i) })
 		expect(picks.filter((p) => p.source === TYPED_SOURCE)).toHaveLength(PICKS_KEPT_PER_SOURCE)
@@ -207,8 +210,8 @@ describe('groups and long lists', () => {
 	it('draws a group first, so a small platform comes up as often as a large one', () => {
 		const items = [...Array.from({ length: 999 }, (_, i) => game(`w${i}`, 'Windows')), game('lone', 'Vectrex')]
 		// The second of two groups, then the only one in it.
-		expect(pickNext(items, 'backlog:b1', null, scripted(1, 0))?.id).toBe('lone')
-		expect(pickNext(items, 'backlog:b1', null, scripted(0, 5))?.id).toBe('w5')
+		expect(pickNext(items, null, scripted(1, 0))?.id).toBe('lone')
+		expect(pickNext(items, null, scripted(0, 5))?.id).toBe('w5')
 	})
 
 	it('flips through a hundred thousand without copying the list each time', () => {
@@ -300,6 +303,45 @@ describe("another source's entries", () => {
 	})
 })
 
+describe('several sources at once', () => {
+	const entry = (id: string, title = id): SourceEntry => ({ id, title, creator: 'Band', year: '', cover: '', url: '' })
+	const part = (key: string, ids: SourceEntry[], ranked = false) => ({ key, entries: ids, ranked })
+	const ids = (items: RandomItem[]) => items.map((i) => `${i.source}/${i.id}`)
+	const same = (items: RandomItem[]) => items
+
+	it('are kept in one string, one to a line', () => {
+		expect(splitSources(joinSources(['list', 'feeds:all']))).toEqual(['list', 'feeds:all'])
+		expect(splitSources('')).toEqual([])
+		expect(splitSources('feeds:all')).toEqual(['feeds:all'])
+	})
+
+	it('shuffle as one list, the typed one among them, each item under its own source', () => {
+		const typed = { ...item('t'), title: 'Typed' }
+		expect(ids(itemsFrom([typed], [{ key: TYPED_SOURCE, entries: null, ranked: false }, part('a:1', [entry('x')]), part('b:1', [entry('x', 'Another')])], same))).toEqual(['list/t', 'a:1/x', 'b:1/x'])
+	})
+
+	it('hold an item that is in several once: a ranking’s first, then one this card stamped', () => {
+		const stored = [item('s', [{ kind: 'unsure', date: '2026-12-01' }], 'b:1')]
+		const items = itemsFrom(stored, [part('a:1', [entry('x', 'Same'), entry('y', 'Stamped')]), part('b:1', [entry('s', 'Stamped')]), part('r:1', [entry('x', 'SAME ')], true)], same)
+		expect(ids(items)).toEqual(['b:1/s', 'r:1/x'])
+		// Two of a name in one source are two items.
+		expect(itemsFrom([], [part('a:1', [entry('pc', 'Doom'), entry('snes', 'Doom')]), part('b:1', [])], same)).toHaveLength(2)
+	})
+
+	it('leave a ranking’s stamps off the items of a ranking alone', () => {
+		const liked = (items: RandomItem[]) => withRankings(items, () => [{ kind: 'liked', date: '2026-12-26' }])
+		const items = itemsFrom([], [part('a:1', [entry('x')]), part('r:1', [entry('y')], true)], liked)
+		expect(ids(inShuffle(items))).toEqual(['r:1/y'])
+	})
+
+	it('tell apart two items whose sources gave them the same id', () => {
+		const items = itemsFrom([], [part('a:1', [entry('1', 'One')]), part('b:1', [entry('1', 'Other')])], same)
+		expect(currentItem(items, [{ source: 'b:1', id: '1' }])?.title).toBe('Other')
+		expect(pickNext(items, items[1]!, scripted(0))?.title).toBe('One')
+		expect(lastPicks(items, [{ source: 'b:1', id: '1' }, { source: 'a:1', id: '1' }]).map((i) => i.title)).toEqual(['One'])
+	})
+})
+
 describe('cards from before DARK-7', () => {
 	it('put the three lists into one typed list, the one on show first, keeping every stamp and pick', () => {
 		const stamps = [{ kind: 'liked', date: '2026-11-19' }]
@@ -345,30 +387,30 @@ describe('a weighted draw (DARK-11)', () => {
 		const heavy = { ...item('h', [], FEED), weight: 3 }
 		const light = { ...item('l', [], FEED), weight: 1 }
 		// Sum 4: draws 0–2 are the heavy one, 3 the light one.
-		expect(pickNext([heavy, light], FEED, null, scripted(2))?.id).toBe('h')
-		expect(pickNext([heavy, light], FEED, null, scripted(3))?.id).toBe('l')
-		expect(pickNext([item('a', [], FEED), item('b', [], FEED)], FEED, null, scripted(1))?.id).toBe('b')
+		expect(pickNext([heavy, light], null, scripted(2))?.id).toBe('h')
+		expect(pickNext([heavy, light], null, scripted(3))?.id).toBe('l')
+		expect(pickNext([item('a', [], FEED), item('b', [], FEED)], null, scripted(1))?.id).toBe('b')
 	})
 
 	it('draws by weight from the whole pool, the one on show included, so the odds hold draw after draw', () => {
 		const heavy = { ...item('h', [], FEED), weight: 4 }
 		const light = { ...item('l', [], FEED), weight: 1 }
 		// With heavy on show, draws 0–3 still land on it: four in five, not every other time.
-		const next = Array.from({ length: 5 }, (_, d) => pickNext([heavy, light], FEED, 'h', scripted(d))?.id)
+		const next = Array.from({ length: 5 }, (_, d) => pickNext([heavy, light], heavy, scripted(d))?.id)
 		expect(next).toEqual(['h', 'h', 'h', 'h', 'l'])
 		// Over many successive draws, each one from the last, heavy comes up about four times as often.
-		let current: string | null = null
+		let current: RandomItem | null = null
 		const seen = { h: 0, l: 0 }
 		for (let i = 0; i < 4000; i++) {
-			current = pickNext([heavy, light], FEED, current)!.id
-			seen[current as 'h' | 'l']++
+			current = pickNext([heavy, light], current)!
+			seen[current.id as 'h' | 'l']++
 		}
 		expect(seen.h / 4000).toBeGreaterThan(0.75)
 		expect(seen.h / 4000).toBeLessThan(0.85)
 	})
 
 	it('still never repeats the one on show when drawing evenly', () => {
-		const next = Array.from({ length: 4 }, (_, d) => pickNext([item('a', [], FEED), item('b', [], FEED)], FEED, 'a', scripted(d))?.id)
+		const next = Array.from({ length: 4 }, (_, d) => pickNext([item('a', [], FEED), item('b', [], FEED)], item('a', [], FEED), scripted(d))?.id)
 		expect(next).toEqual(['b', 'b', 'b', 'b'])
 	})
 
@@ -385,7 +427,7 @@ describe('stamps a ranking gave (DARK-13)', () => {
 	it('count on the card: a ranked album is Liked, and out of the shuffle', () => {
 		const items = withRankings([item('a'), item('b')], (i) => (i.id === 'a' ? [ranked('2026-11-21')] : []))
 		expect(isOut(items[0]!)).toBe(true)
-		expect(inShuffle(items, TYPED_SOURCE).map((i) => i.id)).toEqual(['b'])
+		expect(inShuffle(items).map((i) => i.id)).toEqual(['b'])
 	})
 
 	it('sit among the card’s own by day, after the card’s on the same day', () => {

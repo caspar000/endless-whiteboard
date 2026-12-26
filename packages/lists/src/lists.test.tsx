@@ -1,3 +1,4 @@
+import { pickOption } from '@lifeboard/node-kit/testing'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { clearItemSources, registerItemSource, resolveItemSource, setAssetBridge, setNetworkBridge, sourceEntries, sourceKeyOfShape, type ServerJson } from '@lifeboard/node-kit'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -304,7 +305,7 @@ describe('its card', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Sony Playstation' }))
 		fireEvent.change(screen.getByLabelText('From year'), { target: { value: '199' } })
 		fireEvent.change(screen.getByLabelText('From year'), { target: { value: '1998' } })
-		fireEvent.change(screen.getByLabelText('Rating'), { target: { value: '80' } })
+		pickOption(screen.getByLabelText('Rating'), '80')
 		fireEvent.click(screen.getByLabelText(/Draw each platform/))
 		const filter = { only: { platform: ['Sony Playstation'] }, without: {}, from: 1998, score: 80, flat: true }
 		expect(savedLists.one(whole)!.filter).toEqual(filter)
@@ -324,7 +325,7 @@ describe('its card', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Make the list' }))
 		expect((await screen.findByRole('status')).textContent).toBe('Type or paste a title first.')
 		fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'To see' } })
-		fireEvent.change(screen.getByLabelText('They are'), { target: { value: 'films' } })
+		pickOption(screen.getByLabelText('They are'), 'films')
 		fireEvent.change(screen.getByLabelText('Items, one on each line'), { target: { value: 'Mirror — Andrei Tarkovsky — 1975\nLate Spring - Yasujirō Ozu - 1949' } })
 		fireEvent.click(screen.getByRole('button', { name: 'Make the list' }))
 		await waitFor(() => expect(listId).not.toBe(''))

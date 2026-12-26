@@ -1,5 +1,5 @@
 import { useValue } from '@lifeboard/canvas'
-import type { ExtensionWindowProps } from '@lifeboard/node-kit'
+import { Select, type ExtensionWindowProps } from '@lifeboard/node-kit'
 import type { OnBoard } from '@lifeboard/skill-tree'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronUp, Minus, Pause, Play, Plus, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -361,7 +361,7 @@ function Tries({ session, tries, total, clean }: { session: Session; tries: stri
 				{!tries && (
 					<label className="lb-prac-tests__count">
 						Or count them yourself
-						<select value="" onChange={(e) => setClean(Number(e.target.value))}>
+						<Select value="" onChange={(value) => setClean(Number(value))}>
 							<option value="" disabled>
 								Clean tries
 							</option>
@@ -370,7 +370,7 @@ function Tries({ session, tries, total, clean }: { session: Session; tries: stri
 									{n} of {total}
 								</option>
 							))}
-						</select>
+						</Select>
 					</label>
 				)}
 				{!full && <span className="lb-prac-dim">{clean} clean is a pass</span>}

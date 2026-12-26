@@ -48,6 +48,7 @@ import { startDrain } from './drainSchedule'
 import { readBoards, useBoards, useMoves } from './useBoards'
 import { useHashRoute } from './useHashRoute'
 import { ExtensionPageView } from './ExtensionPage'
+import { ExtensionWindows } from './ExtensionWindows'
 import { startExtensionFileSync } from './extensionFiles'
 import { useTabs } from './useTabs'
 import {
@@ -1477,6 +1478,8 @@ export function App() {
 					onSearch={leaveSidebar(() => setPalette({ seed: '' }))}
 				/>
 				<SidebarReopen collapsed={sidebarCollapsed} onExpand={() => updateSidebarCollapsed(false)} />
+
+				<ExtensionWindows />
 
 				{/* The button and the panel take turns: one is always hidden, and inert while it is. */}
 				{route.view === 'board' && (

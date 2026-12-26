@@ -167,10 +167,21 @@ export class Vault {
 		return row ? JSON.parse(row.value) : undefined
 	}
 
-	/** One setting's stored value in every vault that has it: what the asset GC marks pictures from. */
-	settingInEveryVault(key: string): unknown[] {
-		const rows = this.db.prepare('SELECT value FROM settings WHERE key = ?').all(key) as unknown as { value: string }[]
-		return rows.map((row) => JSON.parse(row.value))
+	/**
+	 * The hashes of the files the settings name, one vault's or every vault's: what the asset GC and a
+	 * backup keep. Any 64 hex digits count, whatever field they are in: keeping a file nothing uses costs
+	 * a little disk, and missing one loses a picture.
+	 */
+	filesInSettings(vaultId?: string): Set<string> {
+		const rows = (vaultId === undefined
+			? this.db.prepare('SELECT value FROM settings').all()
+			: this.db.prepare('SELECT value FROM settings WHERE vault_id = ?').all(vaultId)) as unknown as { value: string }[]
+		return new Set(rows.flatMap((row) => row.value.match(/(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/g) ?? []))
+	}
+
+	/** Writes a copy of the whole database to a file that doesn't exist yet. */
+	copyTo(path: string): void {
+		this.db.prepare('VACUUM INTO ?').run(path)
 	}
 
 	setSetting(vaultId: string, key: string, value: unknown): void {

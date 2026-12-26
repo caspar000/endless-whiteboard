@@ -39,10 +39,13 @@ function SkillComponentImpl({ shape, isEditing, editor }: NodeComponentProps<Ski
 	const { fraction, caption } = ringOf(fill, mastery, status)
 	const tier = status?.mastery.tier ?? 0
 	const { Icon } = getIconBridge()
+	const standing = mastery ? null : (status?.standing ?? null)
+	// In quarters, so a node is drawn again when it has faded enough to see and not every day.
+	const faded = standing && state === 'unlocked' ? Math.round((1 - standing.fresh) * 4) : 0
 	const picture = useAssetUrl(shape.props.picture ?? '')
 
 	const body = (
-		<div className={`lb-skillnode lb-skillnode--${state}${done ? ' lb-skillnode--done' : ''} lb-skillnode--${shape.props.kind}${tier ? ` lb-skillnode--tier${tier}` : ''}${draftClass(shape as never) || (draft ? ' lb-draft' : '')}`}>
+		<div className={`lb-skillnode lb-skillnode--${state}${done ? ' lb-skillnode--done' : ''} lb-skillnode--${shape.props.kind}${tier && !standing ? ` lb-skillnode--tier${tier}` : ''}${standing?.level ? ` lb-skillnode--level${standing.level}` : ''}${faded ? ` lb-skillnode--faded${faded}` : ''}${draftClass(shape as never) || (draft ? ' lb-draft' : '')}`}>
 			<svg className="lb-skillnode__ring" viewBox="0 0 100 100" aria-hidden>
 				<circle className="lb-skillnode__track" cx="50" cy="50" r="44" />
 				{/* Not drawn at nothing: its round cap would still leave a dot at the top. */}
@@ -97,6 +100,8 @@ function progressBelow(editor: NodeComponentProps<SkillNodeProps>['editor'], nod
  */
 function ringOf(fill: NodeFill | null, aggregate: { trees: string } | null, status: NodeStatus | null): { fraction: number; caption: string } {
 	const fraction = fill?.fraction ?? 0
+	// A skill being practised says how that stands: its share of the tree says nothing about it.
+	if (!aggregate && status?.standing && status.state !== 'locked') return status.standing
 	if (aggregate) return { fraction, caption: `${aggregate.trees} · ${formatFill(fraction)}` }
 	if (fill?.below) return { fraction, caption: formatFill(fraction) }
 	if (fill?.works) return { fraction, caption: `${fill.works.done}/${fill.works.total}` }

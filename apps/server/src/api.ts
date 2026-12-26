@@ -97,7 +97,23 @@ const KEYED_SETTINGS: Record<string, string> = {
 	journalSheets: 'sheet',
 	journalQuests: 'questId',
 	journalErrands: 'errandId',
+	skillTrees: 'treeId',
 }
+
+/**
+ * The records an extension names in its manifest (`Extension.stores`), whichever extension it is:
+ * `ext.practice.log`. Every record is keyed by its `id`, so no list of them is needed here.
+ */
+const EXTENSION_STORE = /^ext\.[a-z0-9-]+\.[a-z0-9-]+$/
+
+/** The field a keyed setting's entries name themselves by, or undefined for one that isn't kept so. */
+const keyFieldOf = (key: string): string | undefined =>
+	EXTENSION_STORE.test(key) ? 'id' : Object.hasOwn(KEYED_SETTINGS, key) ? KEYED_SETTINGS[key] : undefined
+
+/** What a setting's value must look like, or undefined for a key the vault doesn't keep. */
+const validatorOf = (key: string): ((value: unknown) => boolean) | undefined =>
+	// `hasOwn`, or `constructor` and friends would arrive from the prototype as validators.
+	EXTENSION_STORE.test(key) ? (value) => keyedBy(value, 'id') : Object.hasOwn(VAULT_SETTINGS, key) ? VAULT_SETTINGS[key] : undefined
 
 const VAULT_SETTINGS: Record<string, (value: unknown) => boolean> = {
 	disabledExtensions: isStringArray,
@@ -704,8 +720,7 @@ export function registerApi(
 		'/api/vault/settings/:key',
 		{ bodyLimit: MAX_SETTING_BYTES },
 		async (request, reply) => {
-			// `hasOwn`, or `constructor` and friends would arrive from the prototype as validators.
-			const valid = Object.hasOwn(VAULT_SETTINGS, request.params.key) ? VAULT_SETTINGS[request.params.key] : undefined
+			const valid = validatorOf(request.params.key)
 			if (!valid) return reply.code(404).send({ error: 'No such setting.' })
 			if (!valid(request.body?.value)) return reply.code(400).send({ error: 'Not a valid value for that setting.' })
 			vault.setSetting(me(request).vaultId, request.params.key, request.body!.value)
@@ -723,11 +738,11 @@ export function registerApi(
 		{ bodyLimit: MAX_SETTING_BYTES },
 		async (request, reply) => {
 			const { key } = request.params
-			const field = Object.hasOwn(KEYED_SETTINGS, key) ? KEYED_SETTINGS[key] : undefined
-			if (!field) return reply.code(404).send({ error: 'No such setting, or not one kept by id.' })
+			const valid = keyFieldOf(key) ? validatorOf(key) : undefined
+			if (!valid) return reply.code(404).send({ error: 'No such setting, or not one kept by id.' })
 			const set = request.body?.set ?? {}
 			const remove = request.body?.delete ?? []
-			if (!keyedBy(set, field) || !isStringArray(remove)) return reply.code(400).send({ error: 'Not a valid change for that setting.' })
+			if (!valid(set) || !isStringArray(remove)) return reply.code(400).send({ error: 'Not a valid change for that setting.' })
 			const { vaultId } = me(request)
 			const stored = vault.setting(vaultId, key)
 			const gone = new Set(remove)

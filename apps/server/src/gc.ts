@@ -29,13 +29,8 @@ export function collectGarbage(vault: Vault, rooms: Rooms, assets: AssetFiles, n
 		if (refs.pending) return { skipped: `board ${board.id} has an image still uploading` }
 		for (const hash of refs.hashes) referenced.add(hash)
 	}
-	// The daily pages' food photos (DARK-17) are kept by the vault, not by any board.
-	for (const pages of vault.settingInEveryVault('dailyPages')) for (const hash of dailyPhotoHashes(pages)) referenced.add(hash)
-	// So are the pictures and the drawings on the notebook's paper.
-	for (const sheets of vault.settingInEveryVault('journalSheets')) for (const hash of sheetHashes(sheets)) referenced.add(hash)
-
-	// And the items of each list someone made.
-	for (const lists of vault.settingInEveryVault('lists')) for (const hash of listHashes(lists)) referenced.add(hash)
+	// The pictures kept outside boards: the journal's, practice's, the items of a list, and whatever an extension adds next.
+	for (const hash of vault.filesInSettings()) referenced.add(hash)
 
 	let deleted = 0
 	for (const { hash, writtenAt } of assets.list()) {
@@ -44,47 +39,6 @@ export function collectGarbage(vault: Vault, rooms: Rooms, assets: AssetFiles, n
 		deleted++
 	}
 	return { deleted }
-}
-
-/**
- * The pictures a vault's daily pages keep: each page's `food[].hash` (`packages/journal/src/model.ts`).
- * Read loosely, as the GC reads everything: a page it can't read keeps nothing it can't name.
- */
-export function dailyPhotoHashes(pages: unknown): string[] {
-	if (!pages || typeof pages !== 'object') return []
-	const out: string[] = []
-	for (const page of Object.values(pages)) {
-		const food = (page as { food?: unknown } | null)?.food
-		if (!Array.isArray(food)) continue
-		for (const photo of food) {
-			const hash = (photo as { hash?: unknown } | null)?.hash
-			if (typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash)) out.push(hash)
-		}
-	}
-	return out
-}
-
-/**
- * The files a vault's notebook sheets use: each sheet's `items[].hash`, its pictures, and the values of
- * its `ink`, a drawing per page (`packages/journal/src/sheets.ts`).
- */
-export function sheetHashes(sheets: unknown): string[] {
-	if (!sheets || typeof sheets !== 'object') return []
-	return Object.values(sheets)
-		.flatMap((sheet: { items?: unknown; ink?: unknown } | null) => [
-			...(Array.isArray(sheet?.items) ? sheet.items.map((item: { hash?: unknown } | null) => item?.hash) : []),
-			...(sheet?.ink && typeof sheet.ink === 'object' ? Object.values(sheet.ink) : []),
-		])
-		.filter((hash): hash is string => typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash))
-}
-
-/** The files a vault's own lists keep their items in: each one's `from`, `file:<hash>` (`packages/lists/src/model.ts`). */
-export function listHashes(lists: unknown): string[] {
-	if (!lists || typeof lists !== 'object') return []
-	return Object.values(lists).flatMap((list: { from?: unknown } | null) => {
-		const hash = typeof list?.from === 'string' ? /^file:([0-9a-f]{64})$/.exec(list.from)?.[1] : undefined
-		return hash ? [hash] : []
-	})
 }
 
 /** Once at startup and then daily. `unref`, so a pending sweep never keeps the process alive. */

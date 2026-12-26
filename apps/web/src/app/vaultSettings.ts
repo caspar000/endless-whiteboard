@@ -8,6 +8,7 @@ import { applyRemoteSkillIndex } from './skillIndex'
 import { applyRemoteFeeds } from './feeds'
 import { applyRemoteCollections } from './collections'
 import { applyRemoteJournal } from './journal'
+import { applyRemoteExtensionStores, storesReadMark } from './extensionStores'
 import { isSettingUnsent, sendSetting } from './unsentSetting'
 
 /**
@@ -19,6 +20,7 @@ import { isSettingUnsent, sendSetting } from './unsentSetting'
  * setting it has never seen is seeded from this device, so the first device to connect brings what it had.
  */
 export async function syncVaultSettings(): Promise<void> {
+	const mark = storesReadMark()
 	const remote = await getVaultSettings()
 
 	if (remote.disabledExtensions === undefined || isSettingUnsent('disabledExtensions')) {
@@ -40,4 +42,5 @@ export async function syncVaultSettings(): Promise<void> {
 	applyRemoteFeeds(remote, currentAccount.get()?.vault.id ?? null)
 	applyRemoteCollections(remote, currentAccount.get()?.vault.id ?? null)
 	applyRemoteJournal(remote, currentAccount.get()?.vault.id ?? null)
+	await applyRemoteExtensionStores(remote, currentAccount.get()?.vault.id ?? null, mark)
 }

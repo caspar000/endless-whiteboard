@@ -386,6 +386,16 @@ an id, a display name, an icon and a version for the Settings card:
   as an ordinary board and hands the kind its editor on the first open (`boards/pendingKind.ts`), and
   `holdBoardToKind` puts a drawing tool back to Select and takes a disallowed shape off as this device
   makes it, whichever door it came through. Switching the extension off makes its boards ordinary.
+- **Records of its own.** `Extension.stores` names stores of records an extension keeps outside any board
+  (`extensionStore('ext.<extension>.<store>', read)`, node-kit's `stores.ts`). The app does the rest
+  (`app/extensionStores.ts`): a copy in IndexedDB, each change sent to the vault by the records it
+  touched, unsent changes kept and sent again, other tabs kept in step, and the files a record names as
+  `asset:<hash>` kept from the clean-up. The server takes any key of that form, so a new store needs no
+  change there. Two devices that both wrote offline keep both.
+- **Windows over the app.** `Extension.windows` are panels that stay while you move between boards and
+  pages (`openWindow(id, params)`, node-kit's `windows.ts`): `side` stands at the right, `wide` covers
+  most of the app, and either can be minimised to a bar. The app draws the frame
+  (`app/ExtensionWindows.tsx`), and closes it when the extension is switched off.
 - **Additions to the text editors.** `Extension.textExtensions` hands TipTap extensions to every text
   editor the board draws (stickies, text, labels), collected once when a board opens, since swapping a
   text editor's extensions tears it down under the caret. That is how a box's cards get their `[[`

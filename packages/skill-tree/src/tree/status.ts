@@ -1,7 +1,7 @@
 import { computed, type Computed, type Editor } from '@lifeboard/canvas'
 import { isDraft, treeNodes } from '../board'
 import { evaluateTree, type NodeStatus } from '../requirements'
-import { allEvidence } from '../sources'
+import { allEvidence, standingOf } from '../sources'
 import { getTreeDef, getTreeDefs } from '../treeDefs'
 
 /**
@@ -17,21 +17,26 @@ import { getTreeDef, getTreeDefs } from '../treeDefs'
  * line and branch of a tree asks for it, and a tree can be a thousand nodes, so evaluating it whole
  * per ask made opening one quadratic. A tree asked for from inside another tree's evaluation is
  * evaluated as before, not kept: its answer depends on which trees are already being asked.
+ *
+ * With no board (`null`: a page of an extension) it is the vault's tree alone.
  */
-export function treeStatus(editor: Editor, treeId: string): Map<string, NodeStatus> {
+export function treeStatus(editor: Editor | null, treeId: string): Map<string, NodeStatus> {
 	if (evaluating.size) return evaluateTreeStatus(editor, treeId)
-	let byTree = cached.get(editor)
-	if (!byTree) cached.set(editor, (byTree = new Map()))
+	const board = editor ?? VAULT
+	let byTree = cached.get(board)
+	if (!byTree) cached.set(board, (byTree = new Map()))
 	let status = byTree.get(treeId)
 	if (!status) byTree.set(treeId, (status = computed(`lifeboard:tree-status:${treeId}`, () => evaluateTreeStatus(editor, treeId))))
 	return status.get()
 }
 
-const cached = new WeakMap<Editor, Map<string, Computed<Map<string, NodeStatus>>>>()
+/** Stands for no board: a page asks about the vault's trees themselves (`treeStatus(null, …)`). */
+const VAULT = {}
+const cached = new WeakMap<object, Map<string, Computed<Map<string, NodeStatus>>>>()
 
-function evaluateTreeStatus(editor: Editor, treeId: string): Map<string, NodeStatus> {
+function evaluateTreeStatus(editor: Editor | null, treeId: string): Map<string, NodeStatus> {
 	const def = getTreeDef(treeId)
-	const shapes = treeNodes(editor, treeId)
+	const shapes = editor ? treeNodes(editor, treeId) : []
 	const fromShapes = (def ? shapes.filter(isDraft) : shapes).map((n) => ({
 		nodeId: n.props.nodeId,
 		name: n.props.name,
@@ -47,7 +52,7 @@ function evaluateTreeStatus(editor: Editor, treeId: string): Map<string, NodeSta
 		return evaluateTree(nodes, allEvidence(), (nodeId) => {
 			const other = Object.values(getTreeDefs()).find((t) => t.nodes.some((n) => n.nodeId === nodeId))
 			return other && !evaluating.has(other.treeId) ? treeStatus(editor, other.treeId).get(nodeId) : undefined
-		})
+		}, standingOf)
 	} finally {
 		evaluating.delete(treeId)
 	}

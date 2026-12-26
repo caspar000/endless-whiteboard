@@ -38,8 +38,9 @@ export {
 	type TreeItem,
 	type TreeItemLook,
 	type TreeSource,
+	type NodeStanding,
 } from './sources'
-export { evaluateTree, masteryOf, parseRequirements, type Condition, type NodeStatus, type TreeNode } from './requirements'
+export { asksForTick, evaluateTree, masteryOf, opensNext, parseRequirements, type Condition, type NodeStatus, type TreeNode } from './requirements'
 export { prerequisitesOf } from './tree/prerequisites'
 export { parentsOf, reachFrom, treeGraph, type TreeGraph } from './views'
 export { treeStatus } from './tree/status'

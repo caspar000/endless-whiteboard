@@ -28,6 +28,8 @@ import {
 	type NodeDefinition,
 	type NodeToolbarIcon,
 } from './registry'
+import { filesIn, type ExtensionStore } from './stores'
+import type { ExtensionWindow } from './windows'
 
 export interface FileImportContext {
 	editor: Editor
@@ -160,6 +162,8 @@ export interface ExtensionPage {
 	count?: () => number | string
 	/** The page itself. Wrap it in `lazy`: the app shows "Loading…" until it arrives. */
 	Component: ComponentType<ExtensionPageProps>
+	/** What the agent is told while this page is on screen, in a line or two: `null` for nothing. */
+	agentContext?: (path: string) => string | null
 }
 
 export interface ExtensionPageProps {
@@ -261,6 +265,13 @@ export interface Extension {
 	 * server does its own clean-up: a new kind of record has to be added to its `gc.ts` too.
 	 */
 	usedFiles?: () => Iterable<string>
+	/**
+	 * Records it keeps outside any board (`extensionStore`), saved here and to the vault by the app. The
+	 * files they name as `asset:<hash>` are kept and sent by themselves, without `usedFiles`.
+	 */
+	stores?: readonly ExtensionStore[]
+	/** Windows it opens over boards and pages alike: see {@link ExtensionWindow}. */
+	windows?: readonly ExtensionWindow[]
 	/** Actions offered on a shape's context menu. Gated by enablement when the menu opens. */
 	actions?: readonly ShapeAction[]
 	/**
@@ -456,7 +467,23 @@ export function getVisibleExtensionPages(): ExtensionPage[] {
 
 /** Every file the extensions' own data uses (`Extension.usedFiles`), switched-off ones' included. */
 export function getExtensionFiles(): Set<string> {
-	return new Set([...extensions.values()].flatMap((ext) => [...(ext.usedFiles?.() ?? [])]))
+	const files = new Set([...extensions.values()].flatMap((ext) => [...(ext.usedFiles?.() ?? [])]))
+	for (const store of getExtensionStores()) filesIn(store.get(), files)
+	return files
+}
+
+/** Every extension's stores, switched-off ones' included: what they hold is kept and synced all the same. */
+export function getExtensionStores(): ExtensionStore[] {
+	return [...extensions.values()].flatMap((ext) => [...(ext.stores ?? [])])
+}
+
+/** A window by its id, if its extension is on. */
+export function getExtensionWindow(id: string): ExtensionWindow | undefined {
+	for (const ext of extensions.values()) {
+		const window = ext.windows?.find((w) => w.id === id)
+		if (window) return isExtensionEnabled(ext.id) ? window : undefined
+	}
+	return undefined
 }
 
 /** Registration order, which is also toolbar order for their nodes. */

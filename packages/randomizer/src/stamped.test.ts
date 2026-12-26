@@ -12,6 +12,7 @@ import {
 	rankingCard,
 	replaceStamped,
 	stampOf,
+	stampedFrom,
 	stampRanked,
 	stampedChoiceId,
 	stampedChoices,
@@ -200,6 +201,11 @@ describe('ranking an item (DARK-13, DARK-14)', () => {
 		expect(ranked(once)).toBe(once)
 	})
 
+	it('stamps one of a name that is another item of the same source, as a game’s version for another machine is', () => {
+		const other = nextStamped({}, A, [item('x2', [disliked('2026-11-01')], 'feeds:all', { title: 'Solaris', creator: 'Tarkovsky' })], none)
+		expect(Object.values(ranked(other)).map((e) => [e.id, e.kind])).toEqual([['x2', 'disliked'], ['x1', 'liked']])
+	})
+
 	it('stamps it on its own board when only another board has stamped it', () => {
 		const all = nextStamped({}, B, [item('x1', [disliked('2026-11-01')], 'feeds:all', { title: 'Solaris', creator: 'Tarkovsky' })], none)
 		expect(Object.values(ranked(all)).filter((e) => e.board === 'board-1')).toHaveLength(1)
@@ -225,6 +231,11 @@ describe('an item’s latest stamp, for a ranking’s badges and queue', () => {
 		expect(stampOf({ title: 'title A', creator: 'artist a' }, 'board-1')).toEqual({ kind: 'disliked', date: '2026-11-03' })
 		expect(stampOf({ title: 'title A', creator: 'artist a' }, 'board-2')).toBeNull()
 		expect(stampOf({ title: 'Something else', creator: '' }, 'board-1')).toBeNull()
+		// And by the source it was stamped from, as a ranking of that source asks.
+		const [from] = Object.values(getStamped()).map((e) => e.source)
+		expect(stampedFrom(from!, 'board-1')).toMatchObject([{ id: 'a', title: 'Title a' }])
+		expect(stampedFrom(from!, 'board-2')).toEqual([])
+		expect(stampedFrom('backlog:other', 'board-1')).toEqual([])
 		replaceStamped({})
 	})
 

@@ -15,6 +15,7 @@
 		"@fastify/cookie": "^11.1.2",
 		"@fastify/static": "^10.1.5",
 		"@fastify/websocket": "^11.3.3",
+		"@lifeboard/lists": "workspace:*",
 		"@lifeboard/canvas-sync": "workspace:*",
 		"@lifeboard/schema": "workspace:*",
 		"@tldraw/tlschema": "5.5.2",

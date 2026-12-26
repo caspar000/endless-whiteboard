@@ -106,6 +106,49 @@ afterEach(() => {
 })
 
 describe('a ranking card', () => {
+	it('keeps what was stamped or ranked when its source filters it out, but not what the source lost', () => {
+		let partial = true
+		registerItemSource({
+			id: 'shelf',
+			label: 'Shelf',
+			choices: () => [{ id: 'albums', label: 'My albums', group: '' }],
+			entries: () => albums,
+			kind: () => ({ noun: 'albums', one: 'album', creator: 'Artist', tag: '', shape: 'square' }),
+			partial: () => partial,
+		})
+		registerItemStamps({
+			sourceId: 'stamped',
+			kinds: [{ id: 'liked', label: 'Liked', ink: '#2f9e44' }],
+			stampOf: (entry) => (['Album 1', 'Album 2'].includes(entry.title) ? { kind: 'liked', date: '2026-12-01' } : null),
+			stampedFrom: (source, boardId) => (source === ALBUMS && boardId === 'board-1' ? [album(1), album(2)] : []),
+		})
+		// Album 1 is in a tier, album 2 waits in the queue, and neither is in what the source lists now.
+		albums = [3, 4].map(album)
+		const first = newRanking('r1', undefined, 'board-1')
+		rankings.put('r1', { ...first, source: ALBUMS, placed: { [ALBUMS]: { [first.tiers[0]!.id]: ['a1'] } } })
+		const { unmount } = render(<Board rankingId="r1" />)
+		expect(coversIn(first.tiers[0]!.name)).toEqual(['a1'])
+		expect(within(card()).getByLabelText('Rank queue, 1 waiting')).toBeTruthy()
+		unmount()
+		partial = false
+		render(<Board rankingId="r1" />)
+		expect(coversIn(first.tiers[0]!.name)).toEqual([])
+	})
+
+	it('queues the one version that was stamped, of several with the same name', () => {
+		albums = [1, 2, 3].map((i) => ({ ...album(i), title: 'Doom', creator: 'id Software' }))
+		registerItemStamps({
+			sourceId: 'stamped',
+			kinds: [{ id: 'liked', label: 'Liked', ink: '#2f9e44' }],
+			// By name, as the randomizer finds them.
+			stampOf: () => ({ kind: 'liked', date: '2026-12-01' }),
+			stampedFrom: () => [{ ...albums[1]! }],
+		})
+		rankings.put('r1', { ...newRanking('r1', undefined, 'board-1'), source: ALBUMS })
+		render(<Board rankingId="r1" />)
+		expect(within(within(card()).getByRole('list', { name: 'Rank queue' })).getAllByRole('listitem').map((el) => el.getAttribute('data-item-id'))).toEqual(['a2'])
+	})
+
 	it('ranks any source in the registry, but never a ranking', () => {
 		render(<Board rankingId="r1" />)
 		expect(within(card()).getByText('Nothing to rank yet')).toBeTruthy()

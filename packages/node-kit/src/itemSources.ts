@@ -53,6 +53,13 @@ export interface SourceEntry {
 	 * weighted shuffle on gives weights; a source that gives none is drawn evenly.
 	 */
 	weight?: number
+	/**
+	 * What a draw chooses between first, when a source's entries have one: a game's platform. Each group
+	 * is as likely as the next, however many entries it has. Optional, and never stored.
+	 */
+	group?: string
+	/** A smaller picture for a shuffle to flip past, when `cover` is a large one. '' for none. Never stored. */
+	flip?: string
 }
 
 /** One thing a source can be pointed at: all feeds, a category, a channel. */
@@ -103,6 +110,18 @@ export interface ItemSource {
 	 * what it marks is that board's (DARK-14). Without it, its `url` opens in a new tab.
 	 */
 	open?(entry: { id: string; url: string }, boardId: string): void
+	/**
+	 * Whether `entries` may leave out things the choice still holds: a filter is on, or a long list is
+	 * still loading. An item missing from it then isn't gone, so a ranking goes on showing it.
+	 */
+	partial?(choiceId: string): boolean
+	/**
+	 * Whether a choice's entries are all different things, even two of one name: a game made for two
+	 * machines. A card that shows each thing once then takes them as they are, without comparing names.
+	 */
+	distinct?(choiceId: string): boolean
+	/** Why a choice has no entries now (still loading, no server), in place of the card's own words. */
+	emptyNote?(choiceId: string): { title: string; hint: string } | null
 	/**
 	 * Cards on the board that stand for one of its choices, so dropping one on a card that collects
 	 * sources (a backlog) adds that choice: a syllabus track's card is that track.
@@ -210,6 +229,20 @@ export function sourceEntries(key: string): readonly SourceEntry[] {
 	} finally {
 		reading.pop()
 	}
+}
+
+/**
+ * An item typed on one line, `Title — Creator — Year`: an em dash, an en dash, a spaced hyphen, a tab
+ * or a `|` separate. `null` for a line with no title.
+ */
+export function parseTypedItem(line: string): Pick<SourceEntry, 'title' | 'creator' | 'year'> | null {
+	const text = line.trim()
+	if (!text) return null
+	const parts = text.split(/\s+[—–-]\s+|\s*[—–|\t]\s*/).map((p) => p.trim())
+	const [title = '', second = '', third = ''] = parts
+	if (!title) return null
+	if (parts.length === 2 && /^\d{4}$/.test(second)) return { title, creator: '', year: second }
+	return { title, creator: second, year: third }
 }
 
 /* ----------------------------------------------------------------- dragging an item between cards */

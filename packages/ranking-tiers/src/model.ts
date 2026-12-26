@@ -252,8 +252,10 @@ export function splitUnranked(unranked: readonly SourceEntry[], stampOf: (entry:
  * in case it comes back); an item placed twice is shown in the first tier that has it.
  */
 export function rankingView(ranking: Ranking, entries: readonly SourceEntry[]): RankingView {
-	const byId = new Map(entries.map((e) => [e.id, e]))
 	const placed = ranking.placed[ranking.source] ?? {}
+	const wanted = placedIds(ranking)
+	const byId = new Map<string, SourceEntry>()
+	for (const e of entries) if (wanted.has(e.id)) byId.set(e.id, e)
 	const seen = new Set<string>()
 	const bands = ranking.tiers.map((tier) => {
 		const items: SourceEntry[] = []

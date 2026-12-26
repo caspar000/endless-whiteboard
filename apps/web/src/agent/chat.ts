@@ -59,14 +59,6 @@ export interface Turn {
 	interrupted: boolean
 }
 
-/**
- * Whether the agent can reach Claude.
- *
- * `unknown` until a host says otherwise, so a freshly connected panel does not flash a sign-in
- * screen at someone who is signed in.
- */
-export type AuthState = 'unknown' | 'ok' | 'signed-out'
-
 export interface ChatState {
 	rows: TranscriptRow[]
 	/** True between sending a prompt and the turn's `done`. Drives the stop button. */
@@ -75,8 +67,6 @@ export interface ChatState {
 	chats: ChatSummary[]
 	/** The conversation on screen, or `null` for a new one that has not been saved yet. */
 	activeId: string | null
-	auth: AuthState
-	authDetail: string
 	/**
 	 * How full the conversation's context window is, or `null` before the first turn has reported.
 	 *
@@ -98,8 +88,6 @@ const EMPTY: ChatState = {
 	busy: false,
 	chats: [],
 	activeId: null,
-	auth: 'unknown',
-	authDetail: '',
 	context: null,
 	turns: [],
 }
@@ -169,7 +157,7 @@ export function getChatState(): ChatState {
 	return state
 }
 
-/** Empties the transcript without forgetting the chat list or who is signed in. */
+/** Empties the transcript without forgetting the chat list. */
 export function clearChat(): void {
 	streamingRowId = null
 	interruptRequested = false
@@ -180,10 +168,6 @@ export function clearChat(): void {
 
 export function setChats(chats: ChatSummary[], activeId: string | null): void {
 	publish({ ...state, chats, activeId })
-}
-
-export function setAuth(auth: AuthState, detail = ''): void {
-	publish({ ...state, auth, authDetail: detail })
 }
 
 /**

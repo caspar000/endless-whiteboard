@@ -1,5 +1,6 @@
 /**
- * Agent-bridge preferences: whether to connect at all, where, and with what secret.
+ * Agent-bridge preferences: whether to connect to an agent of the user's own, where, and with what
+ * secret. The desktop app's agent needs none of those, and follows the last two like any other.
  *
  * localStorage, like every other app-wide preference (see `canvasPrefs.tsx` for the pattern and the
  * rationale). **Off by default, and that is a security property, not a default someone picked**: the
@@ -107,6 +108,6 @@ export function setAgentPrefs(next: AgentPrefs): void {
  * turn "let my agent edit my boards" into "let anything on the network edit my boards" the first time
  * somebody pasted a hostname in to see what happened.
  */
-export function agentUrl(prefs: AgentPrefs): string {
-	return `ws://127.0.0.1:${prefs.port}`
+export function agentUrl(host: { port: number }): string {
+	return `ws://127.0.0.1:${host.port}`
 }

@@ -65,7 +65,7 @@ function fakeBridge(): AgentBridge {
 }
 
 function session(options: { model?: string } = {}) {
-	return new AgentSession({ bridge: fakeBridge(), ...options })
+	return new AgentSession({ bridge: fakeBridge(), claudePath: () => undefined, onSignedOut: () => {}, ...options })
 }
 
 beforeEach(() => {

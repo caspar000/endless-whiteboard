@@ -1,0 +1,26 @@
+{
+	"name": "@lifeboard/desktop",
+	"productName": "Lifeboard",
+	"version": "0.4.0",
+	"private": true,
+	"type": "module",
+	"main": "dist/main.js",
+	"scripts": {
+		"bundle": "rolldown -c && node scripts/copy-static.mjs",
+		"start": "pnpm run bundle && electron .",
+		"electron:download": "install-electron",
+		"install:app": "pnpm run bundle && node scripts/install.mjs",
+		"typecheck": "tsc -p tsconfig.json",
+		"test": "vitest run",
+		"test:e2e": "pnpm run bundle && playwright test"
+	},
+	"devDependencies": {
+		"@electron/packager": "^20.3.1",
+		"@playwright/test": "^1.62.0",
+		"@types/node": "^26.1.2",
+		"electron": "45.8.2",
+		"rolldown": "1.1.5",
+		"typescript": "5.9.3",
+		"vitest": "^4.1.10"
+	}
+}

@@ -24,9 +24,12 @@ import { readBoardSnapshotResult, TLDRAW_PERSIST_THROTTLE_MS } from '../persiste
 import { usePlatform } from '../platform/PlatformContext'
 import { setAgentBoardApi } from '../agent/boardBridge'
 import { watchBoard } from '../agent/boardContext'
-import { setAgentEditorSource, startAgentBridge, stopAgentBridge } from '../agent/bridge'
-import { discoverDevHost, getDevHost, setDevHost, subscribeToDevHost } from '../agent/devHost'
+import { setAgentEditorSource, startAgentBridge, startPanelBridge } from '../agent/bridge'
+import { followManagedHost, getManagedHost, subscribeToManagedHost } from '../agent/managedHost'
 import { getAgentPrefs, subscribeToAgentPrefs } from '../agent/prefs'
+import { desktop, useDesktopCommands } from '../desktop/desktop'
+import { useOpenedFiles } from '../desktop/openedFiles'
+import { useQuickCapture } from '../desktop/quickCapture'
 import { AgentPanel } from './AgentPanel'
 import { useAgentPanelWidth } from './agentPanelWidth'
 import { registerBoardKindCommands, setAppCommandApi } from './appCommands'
@@ -897,47 +900,16 @@ export function App() {
 	 * sequence the UI does.
 	 */
 	/**
-	 * The agent bridge's connection, owned here rather than by the Settings panel that configures it:
+	 * The agent connections, owned here rather than by the Settings panel that configures one of them:
 	 * the panel unmounts the moment you navigate to a board, which is precisely when you want an agent
-	 * still connected. Restarts on any preference change, which is what makes editing the token or
-	 * port take effect.
+	 * still connected. Each restarts when a preference it depends on changes.
 	 */
-	const agentPrefs = useSyncExternalStore(subscribeToAgentPrefs, getAgentPrefs)
-	const devHost = useSyncExternalStore(subscribeToDevHost, getDevHost)
+	const { enabled, port, token } = useSyncExternalStore(subscribeToAgentPrefs, getAgentPrefs)
+	useEffect(() => (enabled ? startAgentBridge({ port, token }) : undefined), [enabled, port, token])
 
-	// Ask the dev server whether it started a host for us. In a built app this resolves `null`
-	// immediately and compiles away — see `devHost.ts`.
-	useEffect(() => {
-		const controller = new AbortController()
-		void discoverDevHost(controller.signal).then((found) => {
-			if (!controller.signal.aborted) setDevHost(found)
-		})
-		return () => controller.abort()
-	}, [])
-
-	/**
-	 * A managed host wins over the stored preferences, and is deliberately **not written to them**.
-	 *
-	 * Its port is ephemeral and its token is new on every dev-server restart, so persisting either
-	 * would leave stale credentials behind the moment you stop `pnpm dev` — exactly the manual
-	 * re-pasting this replaced. `readOnly` still comes from the user, because that is a choice about
-	 * what an agent may do rather than about where it lives.
-	 */
-	const effectiveAgentPrefs = devHost
-		? { ...agentPrefs, enabled: true, port: devHost.port, token: devHost.token }
-		: agentPrefs
-
-	useEffect(() => {
-		startAgentBridge(effectiveAgentPrefs)
-		return () => stopAgentBridge()
-		// Spread rather than the object: it is rebuilt every render, and depending on it would tear
-		// the connection down and back up on each one.
-	}, [
-		effectiveAgentPrefs.enabled,
-		effectiveAgentPrefs.port,
-		effectiveAgentPrefs.token,
-		effectiveAgentPrefs.readOnly,
-	])
+	const managedHost = useSyncExternalStore(subscribeToManagedHost, getManagedHost)
+	useEffect(followManagedHost, [])
+	useEffect(() => (managedHost?.state === 'ready' ? startPanelBridge(managedHost) : undefined), [managedHost])
 
 	useEffect(() => {
 		setAgentBoardApi({
@@ -1157,6 +1129,18 @@ export function App() {
 	 * shortcuts on `getIsFocused()`, and `focusOnly` blurs every editor outside the board view.
 	 */
 	useKeymap({ getContext: getCommandContext })
+	useDesktopCommands(getCommandContext)
+	useQuickCapture({
+		boards: api.boards,
+		hasTab: (id) => tabs.tabs.some((tab) => boardIdOf(tab) === id),
+		closeTab: (id) => closeTabsById(tabs.tabs.filter((tab) => boardIdOf(tab) === id).map((tab) => tab.id)),
+	})
+	useOpenedFiles({
+		ready: !api.loading,
+		onBoard: route.view === 'board',
+		editor: activeEditorNow,
+		newBoard: createAndOpen,
+	})
 
 	const routedBoard = activeBoardId
 		? api.boards.find((b) => b.id === activeBoardId)
@@ -1287,6 +1271,8 @@ export function App() {
 				   dock, the dice, the sync pill — as one custom property. */
 				style={{ '--lb-agent-width': `${agentDivider.width}px` } as CSSProperties}
 			>
+				{/* First, so what floats over it can take its place back (styles.css). */}
+				{desktop && <div className="lb-window-drag" aria-hidden="true" />}
 				<div className="lb-shell__content" ref={contentRef}>
 					{mounted.map((board) => {
 						const pane = paneOfBoard.get(board.id)

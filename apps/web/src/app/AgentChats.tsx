@@ -1,13 +1,14 @@
-import { MessageSquare, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import type { ChatSummary } from '../agent/protocol'
+import { brandOf } from './agentBrands'
 
 /**
  * The conversation list.
  *
  * Grouped by day rather than listed flat, which is how the VS Code extension's history reads and the
  * right call for the same reason: people look for a chat by *when* they had it, not by its position
- * in a list. The titles come from Claude Code's own session store, so a chat is named by what was
- * asked in it without anyone having to name it.
+ * in a list. A chat is named by what was asked in it, without anyone having to name it, and carries the
+ * mark of the agent it is with.
  */
 
 /** Day buckets, newest first. Anything older than a week is one pile — precision stops helping there. */
@@ -62,7 +63,9 @@ export function AgentChats({
 				groups.map((group) => (
 					<section key={group.label} className="lb-agent-chats__group">
 						<h3 className="lb-agent-chats__label">{group.label}</h3>
-						{group.chats.map((chat) => (
+						{group.chats.map((chat) => {
+							const { Mark, model } = brandOf(chat.agent)
+							return (
 							// A row rather than a button, because the delete control is a real button and
 							// buttons cannot nest — the same shape the tab strip uses for its close control.
 							<div
@@ -77,9 +80,9 @@ export function AgentChats({
 									type="button"
 									className="lb-agent-chats__open"
 									onClick={() => onOpen(chat.sessionId)}
-									title={chat.title}
+									title={`${chat.title}  ${model}`}
 								>
-									<MessageSquare size={13} aria-hidden="true" />
+									<Mark size={13} />
 									<span className="lb-agent-chats__title">{chat.title}</span>
 								</button>
 								<button
@@ -92,7 +95,8 @@ export function AgentChats({
 									<Trash2 size={12} aria-hidden="true" />
 								</button>
 							</div>
-						))}
+							)
+						})}
 					</section>
 				))
 			)}

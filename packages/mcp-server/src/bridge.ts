@@ -2,6 +2,7 @@ import { WebSocketServer, type WebSocket } from 'ws'
 import type { IncomingMessage } from 'node:http'
 import {
 	AGENT_PROTOCOL_VERSION,
+	MIN_APP_VERSION,
 	encode,
 	parseClientMessage,
 	type ChatEvent,
@@ -95,7 +96,7 @@ export class AgentBridge {
 	>()
 	private readonly interruptListeners = new Set<() => void>()
 	private readonly chatsListeners = new Set<(message: ChatsMessage) => void>()
-	private readonly authTokenListeners = new Set<(token: string) => void>()
+	private readonly loginListeners = new Set<(agent: string) => void>()
 	/** Called when a tab connects, so the host can send it the current chat list and auth state. */
 	private readonly attachListeners = new Set<() => void>()
 	private readonly chat: boolean
@@ -201,10 +202,11 @@ export class AgentBridge {
 		}
 	}
 
-	onAuthToken(listener: (token: string) => void): () => void {
-		this.authTokenListeners.add(listener)
+	/** The panel's Sign in button, for that agent. */
+	onLogin(listener: (agent: string) => void): () => void {
+		this.loginListeners.add(listener)
 		return () => {
-			this.authTokenListeners.delete(listener)
+			this.loginListeners.delete(listener)
 		}
 	}
 
@@ -249,11 +251,11 @@ export class AgentBridge {
 
 			if (!authenticated) {
 				if (message.type !== 'hello') return
-				if (message.version !== AGENT_PROTOCOL_VERSION) {
+				if (message.version < MIN_APP_VERSION) {
 					socket.send(
 						encode({
 							type: 'rejected',
-							reason: `Protocol version ${message.version} is not supported (server speaks ${AGENT_PROTOCOL_VERSION}). Update Lifeboard or the MCP server so both match.`,
+							reason: `This Lifeboard page is too old for its agent (it speaks version ${message.version}, and the agent needs ${MIN_APP_VERSION}). Reload it.`,
 						})
 					)
 					socket.close()
@@ -306,7 +308,7 @@ export class AgentBridge {
 					// what an absent field means. A model with no effort field is a real selection (the
 					// model has no reasoning control); no model at all is no selection.
 					const selection: TurnSelection | null = message.model
-						? { model: message.model, effort: message.effort ?? null }
+						? { model: message.model, effort: message.effort ?? null, ...(message.agent ? { agent: message.agent } : {}) }
 						: null
 					for (const listener of this.promptListeners) {
 						listener(message.text, message.images ?? [], selection, message.context ?? null)
@@ -323,9 +325,9 @@ export class AgentBridge {
 					for (const listener of this.chatsListeners) listener(message)
 					return
 				}
-				case 'auth.token': {
+				case 'agent.login': {
 					if (!this.chat) return
-					for (const listener of this.authTokenListeners) listener(message.token)
+					for (const listener of this.loginListeners) listener(message.agent)
 					return
 				}
 				case 'hello':

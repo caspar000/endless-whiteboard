@@ -1,5 +1,6 @@
 import { useValue } from '@lifeboard/canvas'
-import { openWindow, type ExtensionPageProps } from '@lifeboard/node-kit'
+import { openWindow, type BoardPanelProps, type ExtensionPageProps } from '@lifeboard/node-kit'
+import { treesOf, useOnBoard, type OnBoard } from '@lifeboard/skill-tree'
 import { ChevronDown, ChevronUp, History, Pencil, Play, Plus, Timer } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { dayOf, daysBetween, sayDay, sayIn } from './days'
@@ -8,9 +9,9 @@ import { startFree } from './free'
 import { FieldSelect, IconButton, Remove, SkillMark, SkillPicker, SkillRow } from './parts'
 import { cleanIn, sayQuiz, sayResult, sayTier, type LogEntry, type LogItem, type Result, type SkillState } from './rules'
 import { endPause, pauseNow } from './pauses'
-import { getSession, REVIEW_WINDOW, SESSION_WINDOW, openSkill } from './session'
+import { forBoard, getSession, REVIEW_WINDOW, SESSION_WINDOW, openSkill } from './session'
 import { SkillPanel } from './SkillPanel'
-import { areaOf, currentField, fields, nodeName, practisedSkills, recordOf, skillLabel, skillState, today, treesToPractise, waitOf } from './skills'
+import { areaOf, fields, nodeName, recordOf, skillLabel, skillsInView, skillState, today, treesToPractise, waitOf } from './skills'
 import { moveInList, practiceFields, practiceLog, putInList, skillsIn } from './store'
 import './practice.css'
 
@@ -22,13 +23,23 @@ const TABS = [
 
 /** Practice's page: what you are working on, every skill with where it stands, and the log. */
 export default function PracticePage({ path, onNavigate }: ExtensionPageProps) {
-	const none = useValue('lifeboard:practice-none', () => fields().length === 0, [])
+	return <Practice path={path} onNavigate={onNavigate} />
+}
+
+/** The same beside a board, for the skills on it alone. */
+export function PracticePanel({ board, path, onNavigate }: BoardPanelProps) {
+	return <Practice path={path} onNavigate={onNavigate} board={useOnBoard(board)} />
+}
+
+function Practice({ path, onNavigate, board }: Pick<ExtensionPageProps, 'path' | 'onNavigate'> & { board?: OnBoard }) {
+	const roots = board?.roots ?? ''
+	const none = useValue('lifeboard:practice-none', () => (roots ? skillsInView(roots) : fields()).length === 0, [roots])
 	const [first = '', ...rest] = path.split('/')
 	const skill = first === 'skill' ? decodeURIComponent(rest.join('/')) : ''
 	return (
 		<div className="lb-prac lb-prac-page">
 			<header className="lb-prac-page__head">
-				<h1>Practice</h1>
+				{!board && <h1 className="lb-sr-only">Practice</h1>}
 				<nav aria-label="Practice">
 					{TABS.map(([id, name]) => (
 						<button key={id} type="button" aria-current={id === first ? 'page' : undefined} onClick={() => onNavigate(id)}>
@@ -37,23 +48,23 @@ export default function PracticePage({ path, onNavigate }: ExtensionPageProps) {
 					))}
 				</nav>
 				<span className="lb-prac-grow" />
-				{!none && <FieldSelect />}
+				{!none && !board && <FieldSelect />}
 				{!none && (
 					<>
 						<button type="button" className="lb-btn lb-btn--icon" onClick={startFree}>
 							<Timer size={15} aria-hidden="true" /> Free practice
 						</button>
-						<button type="button" className="lb-btn lb-btn--icon" onClick={() => openWindow(REVIEW_WINDOW)}>
+						<button type="button" className="lb-btn lb-btn--icon" onClick={() => openWindow(REVIEW_WINDOW, forBoard(board))}>
 							<History size={15} aria-hidden="true" /> Review
 						</button>
-						<button type="button" className="lb-btn lb-btn--primary lb-btn--icon" onClick={() => openWindow(SESSION_WINDOW)}>
+						<button type="button" className="lb-btn lb-btn--primary lb-btn--icon" onClick={() => openWindow(SESSION_WINDOW, forBoard(board))}>
 							<Play size={15} aria-hidden="true" /> <SessionLabel />
 						</button>
 					</>
 				)}
 			</header>
 			<div className="lb-prac-page__body">
-				{first === 'log' ? <Log add={rest[0] === 'add'} /> : skill ? <SkillPanel key={skill} nodeId={skill} /> : none ? <ChooseTree /> : first === 'skills' ? <Skills /> : <Today onNavigate={onNavigate} />}
+				{first === 'log' ? <Log add={rest[0] === 'add'} roots={roots} /> : skill ? <SkillPanel key={skill} nodeId={skill} /> : none ? <ChooseTree roots={roots} /> : first === 'skills' ? <Skills roots={roots} /> : <Today roots={roots} onNavigate={onNavigate} />}
 			</div>
 		</div>
 	)
@@ -61,12 +72,12 @@ export default function PracticePage({ path, onNavigate }: ExtensionPageProps) {
 
 const SessionLabel = () => <>{useValue('lifeboard:practice-has-session', () => !!getSession(), []) ? 'Back to the session' : 'Practise'}</>
 
-/** Before anything is practised: which tree. */
-export function ChooseTree() {
-	const trees = useValue('lifeboard:practice-trees', treesToPractise, [])
+/** Before anything is practised: which tree. At a board, one of its own. */
+export function ChooseTree({ roots = '' }: { roots?: string }) {
+	const trees = useValue('lifeboard:practice-trees', () => treesToPractise().filter((t) => !roots || treesOf(roots).includes(t.id)), [roots])
 	return (
 		<section className="lb-prac-choose">
-			<h2>Choose a tree to practise</h2>
+			<h2>{roots && trees.length === 1 ? 'Practise this tree' : 'Choose a tree to practise'}</h2>
 			<p>Practice keeps a log for a skill tree and works out from it which skills are yours and which are fading. Your tree stays as it is.</p>
 			{trees.map((tree) => (
 				<button key={tree.id} type="button" className="lb-prac-choose__tree" onClick={() => practiceFields.put({ id: tree.id, at: Date.now() })}>
@@ -87,14 +98,15 @@ export function ChooseTree() {
 
 /* --------------------------------------------------------------------------------------------- today */
 
-function Today({ onNavigate }: { onNavigate: (path: string) => void }) {
+function Today({ roots, onNavigate }: { roots: string; onNavigate: (path: string) => void }) {
 	const { working, queue, recent } = useValue(
 		'lifeboard:practice-today',
 		() => {
-			const mine = (id: string) => practisedSkills().get(id)?.field === currentField()
-			return { working: skillsIn('working').filter(mine), queue: skillsIn('queue').filter(mine), recent: newestFirst(practiceLog.all()).slice(0, 5) }
+			const here = new Set(skillsInView(roots).map((s) => s.nodeId))
+			const mine = (id: string) => here.has(id)
+			return { working: skillsIn('working').filter(mine), queue: skillsIn('queue').filter(mine), recent: newestFirst(practiceLog.all().filter((e) => !roots || aboutSome(e, here))).slice(0, 5) }
 		},
-		[]
+		[roots]
 	)
 	const pause = useValue('lifeboard:practice-pause', pauseNow, [])
 	return (
@@ -108,8 +120,8 @@ function Today({ onNavigate }: { onNavigate: (path: string) => void }) {
 						</button>
 					</p>
 				)}
-				<ListPart which="working" ids={working} title="Working on" empty="Add the two or three skills you are learning now. Sessions are built around them." />
-				<ListPart which="queue" ids={queue} title="Queue" empty="What you want to learn after those." />
+				<ListPart roots={roots} which="working" ids={working} title="Working on" empty="Add the two or three skills you are learning now. Sessions are built around them." />
+				<ListPart roots={roots} which="queue" ids={queue} title="Queue" empty="What you want to learn after those." />
 			</div>
 			<section>
 				<div className="lb-prac-title">
@@ -124,7 +136,7 @@ function Today({ onNavigate }: { onNavigate: (path: string) => void }) {
 	)
 }
 
-function ListPart({ which, ids, title, empty }: { which: 'working' | 'queue'; ids: readonly string[]; title: string; empty: string }) {
+function ListPart({ roots, which, ids, title, empty }: { roots: string; which: 'working' | 'queue'; ids: readonly string[]; title: string; empty: string }) {
 	return (
 		<section>
 			<h2>{title}</h2>
@@ -132,7 +144,7 @@ function ListPart({ which, ids, title, empty }: { which: 'working' | 'queue'; id
 			{ids.map((id, at) => (
 				<ListRow key={id} nodeId={id} first={at === 0} last={at === ids.length - 1} />
 			))}
-			<SkillPicker label={which === 'working' ? 'Add a skill to work on' : 'Add a skill to the queue'} skip={ids} onPick={(id) => putInList(id, which)} />
+			<SkillPicker label={which === 'working' ? 'Add a skill to work on' : 'Add a skill to the queue'} roots={roots} skip={ids} onPick={(id) => putInList(id, which)} />
 		</section>
 	)
 }
@@ -170,7 +182,7 @@ const FILTERS: readonly (readonly [string, string, readonly SkillState[]])[] = [
 	['locked', 'Locked', ['locked']],
 ]
 
-function Skills() {
+function Skills({ roots }: { roots: string }) {
 	const [query, setQuery] = useState('')
 	const [filter, setFilter] = useState('all')
 	const groups = useValue(
@@ -179,8 +191,8 @@ function Skills() {
 			const states = FILTERS.find(([id]) => id === filter)![2]
 			const want = query.trim().toLowerCase()
 			const out = new Map<string, { nodeId: string; open: boolean }[]>()
-			for (const skill of practisedSkills().values()) {
-				if (skill.field !== currentField() || (want && !skill.name.toLowerCase().includes(want))) continue
+			for (const skill of skillsInView(roots)) {
+				if (want && !skill.name.toLowerCase().includes(want)) continue
 				const state = skillState(skill.nodeId)
 				if (states.length && !states.includes(state)) continue
 				const area = areaOf(skill.nodeId)
@@ -188,7 +200,7 @@ function Skills() {
 			}
 			return [...out].map(([area, skills]) => ({ area, name: nodeName(area), skills }))
 		},
-		[query, filter]
+		[query, filter, roots]
 	)
 	const narrowed = !!query.trim() || filter !== 'all'
 	return (
@@ -234,16 +246,26 @@ function Area({ name, open: start, count, ids }: { name: string; open: boolean; 
 
 /* ----------------------------------------------------------------------------------------------- log */
 
+/** Practice of any of these skills, or a note that names none, which is anyone's. */
+const aboutSome = ({ items }: LogEntry, skills: ReadonlySet<string>): boolean => !items.length || items.some((i) => skills.has(i.nodeId))
+
 const newestFirst = (entries: readonly LogEntry[]) => [...entries].sort((a, b) => (a.day === b.day ? b.at - a.at : a.day < b.day ? 1 : -1))
 
 const WEEKS = 6
 
-function Log({ add }: { add: boolean }) {
+function Log({ add, roots }: { add: boolean; roots: string }) {
 	const [skill, setSkill] = useState('')
 	const [adding, setAdding] = useState(add)
 	const [gone, setGone] = useState<LogEntry | null>(null)
 	const [shown, setShown] = useState(100)
-	const entries = useValue('lifeboard:practice-log', () => newestFirst(practiceLog.all().filter((e) => !skill || e.items.some((i) => i.nodeId === skill))), [skill])
+	const entries = useValue(
+		'lifeboard:practice-log',
+		() => {
+			const here = roots && !skill ? new Set(skillsInView(roots).map((s) => s.nodeId)) : null
+			return newestFirst(practiceLog.all().filter((e) => (skill ? e.items.some((i) => i.nodeId === skill) : !here || aboutSome(e, here))))
+		},
+		[skill, roots]
+	)
 	return (
 		<div className="lb-prac-log">
 			<div className="lb-prac-actions">
@@ -252,7 +274,7 @@ function Log({ add }: { add: boolean }) {
 						<SkillMark nodeId={skill} size={20} /> {nodeName(skill)} <Remove label="Show every skill" onClick={() => setSkill('')} />
 					</span>
 				) : (
-					<SkillPicker label="Filter by skill" onPick={setSkill} />
+					<SkillPicker label="Filter by skill" roots={roots} onPick={setSkill} />
 				)}
 				<span className="lb-prac-grow" />
 				<button type="button" className="lb-btn lb-btn--icon" onClick={() => setAdding(true)}>

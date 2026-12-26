@@ -207,6 +207,23 @@ export {
 	type OpenWindow,
 	type WindowParams,
 } from './windows'
+// Panels beside one board, and the group they and pages go under.
+export {
+	choosePanel,
+	closePanel,
+	getChosenPanel,
+	getOpenPanel,
+	openPanel,
+	openPanelGroup,
+	panelOpenings,
+	panelCommand,
+	panelsHere,
+	setBoardInFront,
+	type BoardInFront,
+	type BoardPanel,
+	type BoardPanelProps,
+	type ExtensionGroup,
+} from './panels'
 // tldraw's own shapes, described well enough for an agent to create one. Not registry entries — see
 // the file's doc comment for why that distinction is load-bearing.
 export { NATIVE_SHAPES, createNativeShape, getNativeShape, type NativeShapeSpec } from './nodes/native'

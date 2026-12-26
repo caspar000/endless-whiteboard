@@ -5,7 +5,7 @@ import { addAddress, loadArticle } from './add'
 import { sectionOf } from './article'
 import { sameName } from './citations'
 import { linkTo } from './links'
-import { goToSource, openSource } from './open'
+import { goToAdded, openSource } from './open'
 import { filePages, nodeName, placesIn, placesOf, sayWhere, type Place } from './places'
 import { BLANK_LINK, libraryLinks, librarySources, sourcesByTitle, type Source } from './store'
 
@@ -67,7 +67,7 @@ export const addOperation = defineOperation({
 		try {
 			const id = await addAddress(url)
 			// A person asked to add it and goes to it; an agent adding five leaves them where they are.
-			if (!ctx.agent) goToSource(id)
+			if (!ctx.agent) goToAdded(id)
 			return ok({ id, title: librarySources.one(id)?.title ?? '' })
 		} catch (error) {
 			return fail(error instanceof Error ? error.message : String(error))

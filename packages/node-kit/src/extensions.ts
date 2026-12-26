@@ -30,6 +30,7 @@ import {
 } from './registry'
 import { proposals } from './proposals'
 import { filesIn, type ExtensionStore } from './stores'
+import type { BoardPanel, ExtensionGroup } from './panels'
 import type { ExtensionWindow } from './windows'
 
 export interface FileImportContext {
@@ -159,6 +160,8 @@ export interface ExtensionPage {
 	/** Its name in the sidebar and on its tab. */
 	label: string
 	icon: LucideIcon
+	/** Pages of one group share a row in the sidebar and a tab, and are switched between at their top. */
+	group?: ExtensionGroup
 	/** First parts of addresses it had before, which still open it. */
 	aliases?: readonly string[]
 	/** What its sidebar row counts, as the boards' rows count boards. */
@@ -283,6 +286,8 @@ export interface Extension {
 	 * files they name as `asset:<hash>` are kept and sent by themselves, without `usedFiles`.
 	 */
 	stores?: readonly ExtensionStore[]
+	/** Panels it opens beside a board, about that board: see {@link BoardPanel}. */
+	panels?: readonly BoardPanel[]
 	/** Windows it opens over boards and pages alike: see {@link ExtensionWindow}. */
 	windows?: readonly ExtensionWindow[]
 	/**
@@ -483,6 +488,11 @@ export function getExtensionPage(segment: string): { page: ExtensionPage; extens
 /** The pages of the extensions that are on, in registration order. */
 export function getVisibleExtensionPages(): ExtensionPage[] {
 	return [...extensions.values()].filter((ext) => ext.pages?.length && isExtensionEnabled(ext.id)).flatMap((ext) => [...ext.pages!])
+}
+
+/** The panels of the extensions that are on, in registration order. */
+export function getVisibleBoardPanels(): BoardPanel[] {
+	return [...extensions.values()].filter((ext) => ext.panels?.length && isExtensionEnabled(ext.id)).flatMap((ext) => [...ext.panels!])
 }
 
 /** Every file the extensions' own data uses (`Extension.usedFiles`), switched-off ones' included. */

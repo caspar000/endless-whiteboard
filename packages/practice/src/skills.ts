@@ -1,5 +1,5 @@
 import { atom, computed } from '@lifeboard/canvas'
-import { asksForTick, getTreeDef, getTreeDefs, liveTreeDefs, parentsOf, parseRequirements, reachFrom, treeGraph, treeStatus, type NodeDef, type NodeStanding } from '@lifeboard/skill-tree'
+import { asksForTick, getTreeDef, getTreeDefs, grownFrom, liveTreeDefs, parentsOf, parseRequirements, reachFrom, treeGraph, treeStatus, type NodeDef, type NodeStanding } from '@lifeboard/skill-tree'
 import { dayOf, type Day } from './days'
 import { freshnessOn, nextStop, readLog, sayState, stateOf, waitFor, type Rules, type SkillRecord, type SkillState } from './rules'
 import { practiceFields, practiceLog, practicePauses, practiceSkills, settings, skillNotes, type Drill, type SkillType, type WrittenBy } from './store'
@@ -85,7 +85,16 @@ const practised = computed('lifeboard:practised-skills', () => {
 	return out
 })
 
-export const practisedSkills = (): ReadonlyMap<string, SkillInfo & { field: string }> => practised.get()
+export type PractisedSkill = SkillInfo & { field: string }
+export const practisedSkills = (): ReadonlyMap<string, PractisedSkill> => practised.get()
+
+/** The skills in view: those of the trees a board shows (`rootsOn`), or without one the chosen field's. */
+export function skillsInView(roots = ''): PractisedSkill[] {
+	const all = [...practised.get().values()]
+	if (!roots) return all.filter((s) => s.field === currentField())
+	const grown = grownFrom(roots)
+	return all.filter((s) => grown.has(s.nodeId))
+}
 
 /** A skill, practised or not; `undefined` for a node that is gone or was never in the vault. */
 export function skillInfo(nodeId: string): SkillInfo | undefined {

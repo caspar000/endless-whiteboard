@@ -41,6 +41,7 @@ import { Feeds } from './sections/Feeds'
 import { Flashcards } from './sections/Flashcards'
 import { NewField } from './sections/NewField'
 import { Notes } from './sections/Notes'
+import { Learning } from './sections/Learning'
 import { Library } from './sections/Library'
 import { Overview } from './sections/Overview'
 import { Phone } from './sections/Phone'
@@ -231,6 +232,15 @@ export const HELP_SECTIONS: HelpSection[] = [
 		group: 'Extensions',
 		icon: <Network size={15} />,
 		Component: SkillTrees,
+	},
+	{
+		id: 'learning',
+		label: 'Learning',
+		title: 'Learning, beside a board',
+		lede: 'Practice, sources and flashcards for the skill trees on one board, in a panel at its side, and all of them together on their own pages.',
+		group: 'Extensions',
+		icon: <GraduationCap size={15} />,
+		Component: Learning,
 	},
 	{
 		id: 'practice',

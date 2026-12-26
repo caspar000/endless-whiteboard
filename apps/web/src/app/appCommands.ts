@@ -11,6 +11,7 @@ import {
 	isRelation,
 	layoutsMatch,
 	matchingCards,
+	panelsHere,
 	readPropertyLayout,
 	setPropertyLayouts,
 	registerCommand,
@@ -73,6 +74,8 @@ export interface AppCommandApi {
 	hasActiveTab(): boolean
 	setTheme(theme: Theme): void
 	toggleAgentPanel(): void
+	/** Shows an extension's panels beside the board in front, by their group, or puts them away. */
+	togglePanel(groupId: string): void
 	toggleSidebar(): void
 	/**
 	 * Opens the palette with `seed` already in its input, or closes it if it is already open on that
@@ -254,6 +257,15 @@ registerCommand({
 	group: NAVIGATE_GROUP,
 	kbd: 'cmd+shift+a',
 	run: () => api?.toggleAgentPanel(),
+})
+
+registerCommand({
+	id: 'view.learning',
+	title: 'Toggle Learning panel',
+	group: NAVIGATE_GROUP,
+	kbd: 'cmd+shift+l',
+	when: () => panelsHere().some((p) => p.group.id === 'learning'),
+	run: () => api?.togglePanel('learning'),
 })
 
 registerCommand({

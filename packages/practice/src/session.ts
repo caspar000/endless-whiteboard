@@ -1,5 +1,6 @@
 import { atom } from '@lifeboard/canvas'
-import { closeWindow, newRecordId, openWindow } from '@lifeboard/node-kit'
+import { closeWindow, newRecordId, openWindow, type WindowParams } from '@lifeboard/node-kit'
+import type { OnBoard } from '@lifeboard/skill-tree'
 import { dayOf } from './days'
 import type { LogEntry, LogItem, Result, SkillState } from './rules'
 import { nodeName, practisedSkills, recordOf, skillState } from './skills'
@@ -9,6 +10,10 @@ export const SESSION_WINDOW = 'practice.session'
 export const REVIEW_WINDOW = 'practice.review'
 export const NOTE_WINDOW = 'practice.note'
 export const SKILL_WINDOW = 'practice.skill'
+
+/** What a session or a review opened from a board is opened with: only that board's skills are picked for it. */
+export const forBoard = (board?: OnBoard): WindowParams => (board ? { board: board.id, name: board.name, roots: board.roots } : {})
+export const boardOf = ({ board, name, roots }: WindowParams): OnBoard | undefined => (board && roots ? { id: board, name: name ?? '', roots } : undefined)
 
 /**
  * The session going on. Each result is in the log as soon as it is known, under one entry, so a closed tab

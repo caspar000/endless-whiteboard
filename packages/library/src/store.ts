@@ -34,6 +34,8 @@ export interface Source extends StoreRecord {
 	url: string
 	/** Claude may read it. */
 	read: boolean
+	/** The boards it was put on, by id. What teaches a skill on a board's tree is listed there without. */
+	boards: string[]
 	at: number
 }
 
@@ -56,6 +58,7 @@ export const librarySources = extensionStore<Source>('ext.library.sources', (r) 
 				location: str(r.location),
 				url: str(r.url),
 				read: r.read !== false,
+				boards: strs(r.boards),
 				at: num(r.at),
 			}
 		: null
@@ -112,6 +115,7 @@ export const BLANK_SOURCE: Omit<Source, 'id' | 'kind' | 'title' | 'at'> = {
 	location: '',
 	url: '',
 	read: true,
+	boards: [],
 }
 
 export const BLANK_LINK: Omit<Link, 'id' | 'sourceId' | 'nodeId'> = { what: '', chapter: '', from: 0, to: 0, heading: '', location: '', itemId: '', by: 'you' }
@@ -121,6 +125,11 @@ export const sourcesByTitle = (): Source[] => [...librarySources.all()].sort((a,
 export function editSource(id: string, patch: Partial<Omit<Source, 'id'>>): void {
 	const source = librarySources.one(id)
 	if (source) librarySources.put({ ...source, ...patch })
+}
+
+export function putOnBoard(id: string, boardId: string, on = true): void {
+	const had = librarySources.one(id)?.boards ?? []
+	if (had.includes(boardId) !== on) editSource(id, { boards: on ? [...had, boardId] : had.filter((b) => b !== boardId) })
 }
 
 export function deleteSource(id: string): void {

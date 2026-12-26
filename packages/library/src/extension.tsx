@@ -1,12 +1,13 @@
-import { type Command, type Extension, type ShapeAction } from '@lifeboard/node-kit'
+import { boardIdOf, panelCommand, type BoardPanel, type Command, type Extension, type ShapeAction } from '@lifeboard/node-kit'
+import { LEARNING, rootsOn } from '@lifeboard/skill-tree'
 import type { TLShapeId } from '@lifeboard/canvas'
 import { Library as LibraryIcon } from 'lucide-react'
 import { lazy } from 'react'
 import { addBook } from './add'
 import { linkTo, openLink } from './links'
-import { goToSource, LIBRARY_PAGE, SOURCE_WINDOW } from './open'
+import { goToSource, LIBRARY_PAGE, LIBRARY_PANEL, SOURCE_WINDOW } from './open'
 import { libraryCommands, libraryOperations } from './operations'
-import { libraryLinks, librarySources } from './store'
+import { libraryLinks, librarySources, putOnBoard } from './store'
 
 export const LIBRARY_EXTENSION_ID = 'lifeboard.library'
 
@@ -18,8 +19,21 @@ const addFromBoard: ShapeAction = {
 	run: ({ editor, shape }) => {
 		const book = editor.getShape(shape.id as TLShapeId)
 		if (book?.type !== 'node.book' || !book.props.fileSrc) return
-		goToSource(addBook(book.props))
+		const id = addBook(book.props)
+		putOnBoard(id, boardIdOf(editor))
+		goToSource(id)
 	},
+}
+
+const panel: BoardPanel = {
+	id: LIBRARY_PANEL,
+	label: 'Library',
+	icon: LibraryIcon,
+	group: LEARNING,
+	page: LIBRARY_PAGE,
+	shows: ({ id, editor }) => !!rootsOn(editor) || librarySources.all().some((s) => s.boards.includes(id)),
+	Component: lazy(() => import('./LibraryPage').then((m) => ({ default: m.LibraryPanel }))),
+	agentContext: () => 'beside the board: the Library, with the sources of this board',
 }
 
 const commands: Command[] = [
@@ -31,6 +45,7 @@ const commands: Command[] = [
 			window.location.hash = `#/${LIBRARY_PAGE}`
 		},
 	},
+	panelCommand(panel),
 	...libraryCommands,
 ]
 
@@ -50,11 +65,13 @@ export const libraryExtension: Extension = {
 		'What your syllabi already cite is read from them: an item called “The break (Card College 1, ch. 1, p. 28)” is a link once a source goes by the name Card College 1. The Library’s page lists the books they cite that it doesn’t have.',
 		'An article is saved as its words, and its pictures where the site lets them be read. Saving one needs your server. A video plays from its own site.',
 		'Choose for each source whether the agent may read it. It reads the pages you ask about and cites them with links that open them. “Show its skills on the tree” makes them stand out on a board.',
+		'On a board with a skill tree, the Learning button opens the Library beside it, with the sources that teach that tree. A source you add there is put on that board, and is still one of the Library’s, so other boards can have it too.',
 		'Switching the Library off hides its page and its part of a skill’s window. What is in it stays in your vault.',
 	],
 	nodes: [],
 	stores: [librarySources, libraryLinks],
-	pages: [{ id: LIBRARY_PAGE, label: 'Library', icon: LibraryIcon, Component: lazy(() => import('./LibraryPage')), agentContext: () => 'page: the Library' }],
+	pages: [{ id: LIBRARY_PAGE, label: 'Library', icon: LibraryIcon, group: LEARNING, Component: lazy(() => import('./LibraryPage')), agentContext: () => 'page: the Library' }],
+	panels: [panel],
 	windows: [
 		{
 			id: SOURCE_WINDOW,

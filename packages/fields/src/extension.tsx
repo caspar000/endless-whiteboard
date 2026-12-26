@@ -1,4 +1,5 @@
 import type { Extension } from '@lifeboard/node-kit'
+import { LEARNING } from '@lifeboard/skill-tree'
 import { Hexagon } from 'lucide-react'
 import { lazy } from 'react'
 import { fieldDrafts, STOPS } from './draft'
@@ -31,6 +32,7 @@ export const fieldsExtension: Extension = {
 			id: FIELD_PAGE,
 			label: 'New Field',
 			icon: Hexagon,
+			group: LEARNING,
 			Component: lazy(() => import('./FieldPage')),
 			agentContext: (path) => {
 				const draft = path ? findDraft(decodeURIComponent(path)) : undefined

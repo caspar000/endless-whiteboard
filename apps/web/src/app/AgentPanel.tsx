@@ -244,25 +244,25 @@ export function AgentPanel({
 
 	return (
 		<aside
-			className={open ? 'lb-agent-panel lb-float lb-agent-panel--open' : 'lb-agent-panel lb-float'}
+			className={open ? 'lb-side-panel lb-agent-panel lb-float lb-side-panel--open lb-agent-panel--open' : 'lb-side-panel lb-agent-panel lb-float'}
 			aria-label="Agent"
 			inert={!open}
 		>
 			<AgentResizeDivider {...divider} />
-			<header className="lb-agent-panel__header">
-				<span className="lb-agent-panel__mark" aria-hidden="true">
+			<header className="lb-side-panel__header">
+				<span className="lb-side-panel__mark" aria-hidden="true">
 					<Sparkles size={18} strokeWidth={1.75} />
 				</span>
-				<span className="lb-agent-panel__heading">
-					<span className="lb-agent-panel__title">Agent</span>
-					<span className="lb-agent-panel__subline">
+				<span className="lb-side-panel__heading">
+					<span className="lb-side-panel__title">Agent</span>
+					<span className="lb-side-panel__subline">
 						{subject ? `Working on ${subject}` : 'Open a board to work on it'}
 					</span>
 				</span>
-				<span className="lb-agent-panel__spacer" />
+				<span className="lb-side-panel__spacer" />
 				<button
 					type="button"
-					className={showChats ? 'lb-agent-panel__icon lb-agent-panel__icon--active' : 'lb-agent-panel__icon'}
+					className={showChats ? 'lb-side-panel__icon lb-side-panel__icon--active' : 'lb-side-panel__icon'}
 					onClick={() => {
 						// Refreshed on open rather than polled: the list only changes when a turn ends or a
 						// chat is deleted, and both are things the user just did.
@@ -277,7 +277,7 @@ export function AgentPanel({
 				</button>
 				<button
 					type="button"
-					className="lb-agent-panel__icon"
+					className="lb-side-panel__icon"
 					onClick={() => {
 						openChat(null)
 						setShowChats(false)
@@ -289,7 +289,7 @@ export function AgentPanel({
 				</button>
 				<button
 					type="button"
-					className="lb-agent-panel__icon"
+					className="lb-side-panel__icon"
 					onClick={onClose}
 					title="Close agent panel  ⌘⇧A"
 					aria-label="Close agent panel"
@@ -432,7 +432,7 @@ export function AgentPanel({
 					    so a follow-up can steer the work, and stopping has to remain one click away. */}
 					<div className="lb-agent-panel__actions">
 						<AgentModelControls disabled={!ready} />
-						<span className="lb-agent-panel__spacer" />
+						<span className="lb-side-panel__spacer" />
 						{/* Only once a turn has reported. Before that there is nothing to be a fraction of. */}
 						{chat.context && <AgentContextMeter usage={chat.context} />}
 						{chat.busy && (

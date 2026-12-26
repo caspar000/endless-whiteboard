@@ -1,12 +1,13 @@
 import { useValue } from '@lifeboard/canvas'
-import { closeWindow } from '@lifeboard/node-kit'
+import { closeWindow, type ExtensionWindowProps } from '@lifeboard/node-kit'
+import type { OnBoard } from '@lifeboard/skill-tree'
 import { Replace } from 'lucide-react'
 import { useState } from 'react'
 import { daysBetween, sayAgo } from './days'
 import { Choice, FieldSelect, IconButton, Remove, SkillMark } from './parts'
 import { planReview, REVIEW_LENGTHS, reviewable, type ReviewKind, type ReviewLength } from './plan'
-import { REVIEW_WINDOW, startSession } from './session'
-import { currentField, nodeName, recordOf, skillInfo, today } from './skills'
+import { boardOf, REVIEW_WINDOW, startSession } from './session'
+import { nodeName, recordOf, skillInfo, skillsInView, today } from './skills'
 import './practice.css'
 
 const LENGTHS = [10, 20, 40] as const
@@ -17,26 +18,33 @@ const KINDS: readonly (readonly [ReviewKind, string])[] = [
 ]
 
 /** What to go over again, the most faded first. It opens when you ask for it, and nothing else ever asks. */
-export default function ReviewWindow() {
+export default function ReviewWindow({ params }: ExtensionWindowProps) {
+	const board = boardOf(params)
+	return <Review key={board?.roots ?? ''} {...(board ? { board } : {})} />
+}
+
+function Review({ board }: { board?: OnBoard }) {
+	const [roots, setRoots] = useState(board?.roots ?? '')
 	const [minutes, setMinutes] = useState<ReviewLength>(20)
 	const [kind, setKind] = useState<ReviewKind>('both')
-	const [ids, setIds] = useState(() => reviewable(currentField(), 'both').slice(0, REVIEW_LENGTHS[20]))
+	const [ids, setIds] = useState(() => reviewable(skillsInView(roots), 'both').slice(0, REVIEW_LENGTHS[20]))
 	/** Swapped or taken out: not offered again while this window is open. */
 	const [out, setOut] = useState<readonly string[]>([])
 
-	const pick = (length: ReviewLength, of: ReviewKind, field = currentField()) => {
+	const pick = (length: ReviewLength, of: ReviewKind, from = roots) => {
+		setRoots(from)
 		setMinutes(length)
 		setKind(of)
 		setOut([])
-		setIds(reviewable(field, of).slice(0, REVIEW_LENGTHS[length]))
+		setIds(reviewable(skillsInView(from), of).slice(0, REVIEW_LENGTHS[length]))
 	}
-	const next = reviewable(currentField(), kind).find((id) => !ids.includes(id) && !out.includes(id))
-	const none = !reviewable(currentField(), 'both').length
+	const next = reviewable(skillsInView(roots), kind).find((id) => !ids.includes(id) && !out.includes(id))
+	const none = !reviewable(skillsInView(roots), 'both').length
 
 	return (
 		<div className="lb-prac lb-prac-plan">
 			<aside>
-				<FieldSelect onChange={(id) => pick(minutes, kind, id)} />
+				<FieldSelect {...(board ? { board } : {})} roots={roots} onChange={(from) => pick(minutes, kind, from)} />
 				<span className="lb-prac-label">Length</span>
 				{LENGTHS.map((n) => (
 					<button key={n} type="button" aria-pressed={n === minutes} onClick={() => pick(n, kind)}>

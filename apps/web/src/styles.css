@@ -688,7 +688,7 @@ button {
 		--fl-page-left: calc(var(--fl-edge) * 2 + var(--fl-sidebar-w));
 		--fl-tabs-left: calc(var(--fl-edge) * 2 + var(--fl-sidebar-w));
 	}
-	.lb-shell--agent-open {
+	.lb-shell--side-open {
 		--fl-right: calc(var(--fl-edge) + var(--lb-agent-width, var(--fl-agent-w)));
 		--fl-page-right: var(--fl-right);
 	}
@@ -873,7 +873,8 @@ button {
 .lb-sidebar-reopen:focus-visible,
 .lb-tabs :focus-visible,
 .lb-agent-fab:focus-visible,
-.lb-agent-panel button:focus-visible,
+.lb-side-panel :focus-visible,
+.lb-page-group__nav :focus-visible,
 .lb-dock :focus-visible,
 .lb-expand :focus-visible,
 .lb-dice-tray :focus-visible {
@@ -904,7 +905,7 @@ button {
 	display: flex;
 	align-items: flex-start;
 	/* Clear of the agent button, or of the agent panel while that is open. */
-	max-width: calc(100vw - var(--fl-tabs-left) - var(--fl-right) - var(--fl-edge) - 60px);
+	max-width: calc(100vw - var(--fl-tabs-left) - var(--fl-right) - var(--fl-edge) - 4px - var(--lb-side-buttons, 1) * 56px);
 	/* Room underneath for the labels' shadows, which the horizontal scroll would otherwise clip. */
 	padding: 0 0 14px;
 	overflow-x: auto;
@@ -1797,11 +1798,17 @@ div.lb-sidebar__moves {
 
 /* ------------------------------------------------------------- agent button */
 
-.lb-agent-fab {
+.lb-side-buttons {
 	position: fixed;
 	top: var(--fl-edge);
-	right: var(--fl-edge);
+	right: calc(var(--fl-right) + var(--fl-edge));
 	z-index: 60;
+	display: flex;
+	flex-direction: row-reverse;
+	gap: 8px;
+	transition: right var(--mo-in);
+}
+.lb-side-button {
 	display: grid;
 	place-items: center;
 	width: 48px;
@@ -1809,23 +1816,148 @@ div.lb-sidebar__moves {
 	padding: 0;
 	border: 0;
 	border-radius: 50%;
-	color: var(--lb-agent);
+	color: var(--lb-text-dim);
 	cursor: pointer;
 	transition:
 		opacity var(--mo-in) 80ms,
 		transform var(--mo-pop) 80ms;
 }
-.lb-agent-fab:hover {
+.lb-side-button:hover {
 	transform: scale(1.06);
 	transition: transform var(--mo-pop);
 }
-.lb-shell--agent-open .lb-agent-fab {
+.lb-agent-fab {
+	color: var(--lb-agent);
+}
+/* The open panel's own button gives its place to the others, which stand beside the panel. */
+.lb-side-button[inert] {
+	position: absolute;
+	right: 0;
 	opacity: 0;
 	transform: scale(0.6);
 	pointer-events: none;
 	transition:
 		opacity var(--mo-out),
 		transform var(--mo-out);
+}
+@media (max-width: 1023px) {
+	/* The panel covers them here. */
+	.lb-shell--side-open .lb-side-buttons {
+		visibility: hidden;
+	}
+}
+
+/* ---------------------------------------------------- a board's own panels */
+/*
+ * Panels an extension opens beside a board (app/BoardSidePanel.tsx), in the agent panel's frame: Practice,
+ * the Library and Flashcards for the trees on it. What is in one is its page's own component, so it takes
+ * the layout a narrow page has, by its container and not the window's width.
+ */
+.lb-board-panel {
+	animation: lb-side-in var(--mo-in);
+}
+@keyframes lb-side-in {
+	from {
+		opacity: 0;
+		transform: translateX(24px);
+	}
+}
+.lb-board-panel .lb-side-panel__mark {
+	background: var(--lb-accent-tint);
+	color: var(--lb-accent);
+}
+.lb-board-panel__tabs {
+	display: flex;
+	flex: none;
+	gap: 2px;
+	padding: 8px 10px;
+	border-bottom: 1px solid var(--lb-border);
+}
+.lb-board-panel__tabs button {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	min-height: 36px;
+	padding: 0 8px;
+	border: 0;
+	border-radius: var(--fl-radius-ctl);
+	background: none;
+	color: var(--lb-text-dim);
+	font: inherit;
+	font-size: 13px;
+	cursor: pointer;
+}
+.lb-board-panel__tabs button:hover {
+	color: var(--lb-text);
+}
+.lb-board-panel__tabs button[aria-current] {
+	background: var(--lb-surface-hover);
+	color: var(--lb-text);
+	font-weight: 600;
+}
+.lb-board-panel__body,
+.lb-page-group__page {
+	--fl-card-top: 16px;
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	container: lb-page / inline-size;
+}
+.lb-board-panel__body {
+	--fl-page-bottom: 24px;
+	overscroll-behavior: contain;
+}
+@media (max-width: 767px) {
+	/* Under the windows, so a review opened from it is over it. */
+	.lb-side-panel.lb-board-panel {
+		z-index: 180;
+	}
+	.lb-agent-scrim.lb-board-scrim {
+		z-index: 179;
+	}
+}
+
+/* Pages of one group (app/ExtensionPage.tsx): their names stand at the top as the title, and switch. */
+.lb-page-group {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+}
+.lb-page-group__nav {
+	display: flex;
+	flex: none;
+	gap: 22px;
+	padding: 20px 28px 4px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.lb-page-group__nav button {
+	flex: none;
+	padding: 2px 0;
+	border: 0;
+	border-radius: 4px;
+	background: none;
+	color: var(--lb-text-dim);
+	font: inherit;
+	font-size: 22px;
+	font-weight: 650;
+	letter-spacing: -0.015em;
+	cursor: pointer;
+}
+.lb-page-group__nav button:hover,
+.lb-page-group__nav button[aria-current] {
+	color: var(--lb-text);
+}
+@media (max-width: 767px) {
+	.lb-page-group__nav {
+		gap: 18px;
+		padding: var(--fl-card-top) 16px 2px;
+	}
+	.lb-page-group__nav button {
+		font-size: 19px;
+	}
 }
 
 /* --------------------------------------------------------- extension windows */
@@ -3089,7 +3221,7 @@ div.lb-sidebar__moves {
 .lb-board-pills {
 	position: absolute;
 	top: calc(var(--fl-edge) + 11px);
-	right: calc(var(--fl-edge) + 58px);
+	right: calc(var(--fl-edge) + 2px + var(--lb-side-buttons, 1) * 56px);
 	z-index: 300;
 	transition: right var(--mo-in);
 	display: flex;
@@ -3109,11 +3241,11 @@ div.lb-sidebar__moves {
 	font-size: 12px;
 	pointer-events: none;
 }
-.lb-shell--agent-open .lb-board-pills {
-	right: calc(var(--fl-right) + var(--fl-edge));
+.lb-shell--side-open .lb-board-pills {
+	right: calc(var(--fl-right) + var(--fl-edge) + 2px + var(--lb-side-buttons, 0) * 56px);
 }
 @media (max-width: 1023px) {
-	.lb-shell--agent-open .lb-board-pills {
+	.lb-shell--side-open .lb-board-pills {
 		right: calc(var(--fl-edge) + 58px);
 	}
 }
@@ -10950,10 +11082,11 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
    interesting output is the board, and a panel competing with it for attention would be wrong. */
 
 /*
- * Full window height at the right, taking turns with the round agent button. Mounted while closed
- * (slid off and `inert`, see AgentPanel.tsx), so closing it keeps a half-written message.
+ * Full window height at the right, taking turns with its round button: the agent's, or a board's panels
+ * (BoardSidePanel.tsx). The agent's is mounted while closed (slid off and `inert`, see AgentPanel.tsx), so
+ * closing it keeps a half-written message.
  */
-.lb-agent-panel {
+.lb-side-panel {
 	position: fixed;
 	top: var(--fl-edge);
 	right: var(--fl-edge);
@@ -10972,7 +11105,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 		opacity var(--mo-out),
 		visibility 0s linear 140ms;
 }
-.lb-agent-panel--open {
+.lb-side-panel--open {
 	transform: none;
 	opacity: 1;
 	visibility: visible;
@@ -10987,7 +11120,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
  * 7px of target straddling the edge, inset from the rounded corners. It shows itself on hover rather
  * than always: a permanent vertical accent beside the board would read as a second border.
  */
-.lb-agent-panel__divider {
+.lb-side-panel__divider {
 	position: absolute;
 	top: var(--fl-radius-panel);
 	bottom: var(--fl-radius-panel);
@@ -10998,7 +11131,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	/* Or a touch drag here is a scroll gesture, and the browser cancels the pointer stream mid-resize. */
 	touch-action: none;
 }
-.lb-agent-panel__divider::after {
+.lb-side-panel__divider::after {
 	content: '';
 	position: absolute;
 	inset: 0 2px;
@@ -11007,17 +11140,17 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	opacity: 0;
 	transition: opacity 120ms ease;
 }
-.lb-agent-panel__divider:hover::after,
-.lb-agent-panel__divider:focus-visible::after,
-.lb-shell--resizing .lb-agent-panel__divider::after {
+.lb-side-panel__divider:hover::after,
+.lb-side-panel__divider:focus-visible::after,
+.lb-shell--resizing .lb-side-panel__divider::after {
 	opacity: 1;
 }
 /* The ::after *is* the focus ring here — a 7px outline on a hairline would sit over the transcript. */
-.lb-agent-panel__divider:focus-visible {
+.lb-side-panel__divider:focus-visible {
 	outline: none;
 }
 
-.lb-agent-panel__header {
+.lb-side-panel__header {
 	display: flex;
 	align-items: center;
 	gap: 10px;
@@ -11025,7 +11158,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	border-bottom: 1px solid var(--lb-border);
 	flex: none;
 }
-.lb-agent-panel__mark {
+.lb-side-panel__mark {
 	display: grid;
 	place-items: center;
 	flex: none;
@@ -11035,26 +11168,26 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	background: var(--lb-agent-soft);
 	color: var(--lb-agent);
 }
-.lb-agent-panel__heading {
+.lb-side-panel__heading {
 	display: grid;
 	min-width: 0;
 }
-.lb-agent-panel__title {
+.lb-side-panel__title {
 	font-size: 16px;
 	font-weight: 700;
 	color: var(--lb-text);
 }
-.lb-agent-panel__subline {
+.lb-side-panel__subline {
 	overflow: hidden;
 	color: var(--lb-text-dim);
 	font-size: 12px;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.lb-agent-panel__spacer {
+.lb-side-panel__spacer {
 	flex: 1;
 }
-.lb-agent-panel__icon {
+.lb-side-panel__icon {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -11070,7 +11203,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 		background var(--mo-in),
 		color var(--mo-in);
 }
-.lb-agent-panel__icon:hover {
+.lb-side-panel__icon:hover {
 	background: var(--lb-surface-hover);
 	color: var(--lb-text);
 }
@@ -12391,10 +12524,10 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 
 /* A phone: the panel spans the window, less the edges. */
 @media (max-width: 767px) {
-	.lb-agent-panel {
+	.lb-side-panel {
 		width: calc(100vw - var(--fl-edge) * 2);
 	}
-	.lb-agent-panel__divider {
+	.lb-side-panel__divider {
 		display: none;
 	}
 }
@@ -12575,7 +12708,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	text-decoration: underline;
 }
 
-.lb-agent-panel__icon--active {
+.lb-side-panel__icon--active {
 	background: var(--lb-accent-tint);
 	color: var(--lb-text);
 }
@@ -16807,7 +16940,7 @@ button.lb-backlog__panel-foot:hover {
 
 /* Under 1024px the agent panel covers the board, and the dice tray would sit on top of it. */
 @media (max-width: 1023px) {
-	.lb-shell--agent-open .lb-dice-tray {
+	.lb-shell--side-open .lb-dice-tray {
 		display: none;
 	}
 }
@@ -17017,15 +17150,18 @@ button.lb-backlog__panel-foot:hover {
 	}
 
 	.lb-sidebar-reopen,
-	.lb-agent-fab {
+	.lb-side-buttons {
 		top: calc(var(--fl-safe-top) + var(--fl-edge));
+	}
+	.lb-sidebar-reopen,
+	.lb-side-button {
 		width: var(--fl-bar);
 		height: var(--fl-bar);
 	}
 	.lb-sidebar-reopen {
 		left: calc(var(--fl-safe-left) + var(--fl-edge));
 	}
-	.lb-agent-fab {
+	.lb-side-buttons {
 		right: calc(var(--fl-safe-right) + var(--fl-edge));
 	}
 
@@ -17033,7 +17169,7 @@ button.lb-backlog__panel-foot:hover {
 		position: fixed;
 		top: calc(var(--fl-safe-top) + var(--fl-edge));
 		left: calc(var(--fl-safe-left) + var(--fl-edge) * 2 + var(--fl-bar));
-		right: calc(var(--fl-safe-right) + var(--fl-edge) * 2 + var(--fl-bar));
+		right: calc(var(--fl-safe-right) + var(--fl-edge) + 4px + var(--lb-side-buttons, 1) * (var(--fl-bar) + 8px));
 		z-index: 58;
 		display: flex;
 		justify-content: center;
@@ -17197,8 +17333,8 @@ button.lb-backlog__panel-foot:hover {
 		display: none;
 	}
 
-	/* The agent: the same card, from the right, lifted above the keyboard while one is up. */
-	.lb-agent-panel {
+	/* The agent and a board's panel: the same card, from the right, lifted above the keyboard while one is up. */
+	.lb-side-panel {
 		top: var(--fl-card-top);
 		bottom: max(var(--fl-card-bottom), calc(var(--lb-keyboard, 0px) + var(--fl-edge)));
 		left: calc(var(--fl-safe-left) + var(--fl-edge));

@@ -23,7 +23,11 @@ export function Flashcards({ go }: SectionProps) {
 
 			<Section title="Going through them">
 				<p>
-					Open <strong>Flashcards</strong> in the sidebar (or ⌘K → <em>Open Flashcards</em>). The cards you
+					Open <strong>Learning → Flashcards</strong> in the sidebar (or ⌘K → <em>Open Flashcards</em>), or{' '}
+					<Jump to="learning" go={go}>
+						beside a board
+					</Jump>{' '}
+					for its skills alone. The cards you
 					have gone longest without come first, from one skill or from all of them. Write your answer and
 					press <strong>Check</strong>. Each idea is marked covered or missed by the words you used, which is
 					only a guess. Press a mark to change it.

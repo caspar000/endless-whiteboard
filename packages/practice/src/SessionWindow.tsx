@@ -1,13 +1,14 @@
 import { useValue } from '@lifeboard/canvas'
 import type { ExtensionWindowProps } from '@lifeboard/node-kit'
+import type { OnBoard } from '@lifeboard/skill-tree'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronUp, Minus, Pause, Play, Plus, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { clock } from './days'
 import { minutesOf, planInput, planSession } from './plan'
 import { cleanIn, sayResult, sayTier } from './rules'
-import { addTry, changes, finish, getSession, goToStep, isTest, leaveSession, openSkill, resultOf, secondsOn, setClean, setNote, setRunning, startSession, undoTry, type Session } from './session'
+import { addTry, boardOf, changes, finish, getSession, goToStep, isTest, leaveSession, openSkill, resultOf, secondsOn, setClean, setNote, setRunning, startSession, undoTry, type Session } from './session'
 import { FieldSelect, IconButton, Remove, SkillMark, SkillRow } from './parts'
-import { currentField, nodeName, recordOf, skillLabel, testOf } from './skills'
+import { currentField, nodeName, recordOf, skillLabel, skillsInView, testOf } from './skills'
 import { editSettings, newRecordId, practiceRoutines, settings, type Step } from './store'
 import { theoryPart } from './theory'
 import './practice.css'
@@ -15,7 +16,8 @@ import './practice.css'
 /** The practice window: the plan before a session, the session, and what came of it. */
 export default function SessionWindow({ params }: ExtensionWindowProps) {
 	const session = useValue('lifeboard:practice-running', getSession, [])
-	if (!session) return <Plan routine={params.routine} />
+	const board = boardOf(params)
+	if (!session) return <Plan key={board?.roots ?? ''} routine={params.routine} {...(board ? { board } : {})} />
 	return session.done ? <Summary session={session} /> : <Runner session={session} />
 }
 
@@ -24,16 +26,22 @@ export default function SessionWindow({ params }: ExtensionWindowProps) {
 const KIND: Record<Step['kind'], string> = { cold: 'Cold test', testout: 'Test out', work: 'Drill', refresh: 'Refresh', recall: 'From memory', note: 'Optional' }
 const LENGTHS = [10, 20, 40] as const
 
-function Plan({ routine }: { routine?: string }) {
+function Plan({ routine, board }: { routine?: string; board?: OnBoard }) {
+	const [roots, setRoots] = useState(board?.roots ?? '')
 	const field = useValue('lifeboard:practice-field', currentField, [])
-	const routines = useValue('lifeboard:practice-routines', () => practiceRoutines.all().filter((r) => !r.field || r.field === field), [field])
+	const routines = useValue('lifeboard:practice-routines', () => {
+		if (!roots) return practiceRoutines.all().filter((r) => !r.field || r.field === field)
+		const here = new Set(skillsInView(roots).map((s) => s.nodeId))
+		return practiceRoutines.all().filter((r) => r.steps.every((s) => !s.nodeId || here.has(s.nodeId)))
+	}, [field, roots])
 	const [chosen, setChosen] = useState<string>(routine ?? '20')
-	const [steps, setSteps] = useState<Step[]>(() => practiceRoutines.one(routine ?? '')?.steps ?? planSession(20, planInput(field)))
+	const [steps, setSteps] = useState<Step[]>(() => practiceRoutines.one(routine ?? '')?.steps ?? planSession(20, planInput(skillsInView(roots))))
 	const [name, setName] = useState<string | null>(null)
 
-	const choose = (key: string, inField = field) => {
+	const choose = (key: string, from = roots) => {
+		setRoots(from)
 		setChosen(key)
-		setSteps(practiceRoutines.one(key)?.steps ?? planSession(Number(key), planInput(inField)))
+		setSteps(practiceRoutines.one(key)?.steps ?? planSession(Number(key), planInput(skillsInView(from))))
 		setName(null)
 	}
 	const change = (at: number, patch: Partial<Step>) => setSteps(steps.map((s, i) => (i === at ? { ...s, ...patch } : s)))
@@ -47,7 +55,7 @@ function Plan({ routine }: { routine?: string }) {
 	return (
 		<div className="lb-prac lb-prac-plan">
 			<aside>
-				<FieldSelect onChange={(id) => choose(practiceRoutines.one(chosen) ? '20' : chosen, id)} />
+				<FieldSelect {...(board ? { board } : {})} roots={roots} onChange={(from) => choose(practiceRoutines.one(chosen) ? '20' : chosen, from)} />
 				<span className="lb-prac-label">Length</span>
 				{LENGTHS.map((n) => (
 					<button key={n} type="button" aria-pressed={chosen === String(n)} onClick={() => choose(String(n))}>
@@ -66,7 +74,7 @@ function Plan({ routine }: { routine?: string }) {
 					<h3>{saved ? saved.name : `${chosen} minutes`}</h3>
 					<span className="lb-prac-dim">{minutesOf(steps)} min in all</span>
 				</div>
-				{steps.length === 0 && <p className="lb-prac-empty">There is nothing to practise in this field yet. Its skills appear here once one is in reach.</p>}
+				{steps.length === 0 && <p className="lb-prac-empty">There is nothing to practise {roots ? 'on this board' : 'in this field'} yet. Its skills appear here once one is in reach.</p>}
 				<ol className="lb-prac-steps">
 					{steps.map((step, at) => (
 						<li key={at}>
@@ -123,7 +131,7 @@ function Plan({ routine }: { routine?: string }) {
 								e.preventDefault()
 								if (!name.trim()) return
 								const id = newRecordId()
-								practiceRoutines.put({ id, name: name.trim(), field, steps })
+								practiceRoutines.put({ id, name: name.trim(), field: skillsInView(roots)[0]?.field ?? field, steps })
 								choose(id)
 							}}
 						>

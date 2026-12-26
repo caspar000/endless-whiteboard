@@ -15,7 +15,9 @@ export const draftOf = (e: LogEntry): EntryDraft => ({ day: e.day, minutes: Stri
 
 /** What is wrong with a draft, or '' when it can be kept. */
 export function problemWith(draft: EntryDraft): string {
-	if (!(Number(draft.minutes) > 0)) return 'Enter how many minutes you practised.'
+	// A page marked as read and a quiz are logged without a time.
+	const untimed = draft.items.some((i) => i.kind === 'read' || i.kind === 'quiz') && draft.minutes.trim() !== ''
+	if (!(Number(draft.minutes) > (untimed ? -1 : 0))) return 'Enter how many minutes you practised.'
 	if (!draft.day || draft.day > dayOf()) return 'Pick a day that isn’t in the future.'
 	if (!draft.items.length && !draft.note.trim()) return 'Add a skill, or write what you practised in the note.'
 	return ''

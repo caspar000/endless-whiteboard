@@ -9,6 +9,7 @@ import { addTry, changes, finish, getSession, goToStep, isTest, leaveSession, op
 import { FieldSelect, IconButton, Remove, SkillMark, SkillRow } from './parts'
 import { currentField, nodeName, recordOf, skillLabel, testOf } from './skills'
 import { editSettings, newRecordId, practiceRoutines, settings, type Step } from './store'
+import { theoryPart } from './theory'
 import './practice.css'
 
 /** The practice window: the plan before a session, the session, and what came of it. */
@@ -232,7 +233,7 @@ function Runner({ session }: { session: Session }) {
 					{test ? (
 						<Tries session={session} tries={tries} total={rules.tries} clean={rules.clean} />
 					) : step.kind === 'recall' ? (
-						<Recall answer={tries} />
+						<Recall key={session.at} nodeId={step.nodeId} answer={tries} />
 					) : (
 						timed && (
 							<p className={`lb-prac-run__clock${over ? ' lb-prac-run__clock--over' : ''}`} role="timer">
@@ -276,10 +277,12 @@ function Runner({ session }: { session: Session }) {
 }
 
 /** Something known: said from memory, then judged against its source by whoever said it. */
-function Recall({ answer }: { answer: string }) {
+function Recall({ nodeId, answer }: { nodeId: string; answer: string }) {
+	const part = useValue('lifeboard:practice-asks', () => (theoryPart()?.has(nodeId) ? theoryPart() : null), [nodeId])
+	if (part && !answer) return <part.Cards nodeId={nodeId} onDone={(how) => addTry(how === 'fine')} />
 	return (
 		<div className="lb-prac-tests">
-			<p className="lb-prac-dim">Say it out loud or write it down, then check it against the source.</p>
+			{!part && <p className="lb-prac-dim">Say it out loud or write it down, then check it against the source.</p>}
 			{answer ? (
 				<p className="lb-prac-tests__said" aria-live="polite">
 					{answer === '1' ? 'Known.' : 'Not all of it.'}

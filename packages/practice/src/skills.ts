@@ -166,8 +166,14 @@ export function skillState(nodeId: string): SkillState {
 }
 
 /** A skill's state in words, `2 of 3` while it is being learnt. */
-export const skillLabel = (nodeId: string): string =>
-	skillInfo(nodeId)?.type === 'tier' && recordOf(nodeId)?.open ? 'Passed' : sayState(skillState(nodeId), recordOf(nodeId)?.passes ?? 0, settings().rules)
+export function skillLabel(nodeId: string): string {
+	const type = skillInfo(nodeId)?.type
+	const record = recordOf(nodeId)
+	if (type === 'tier' && record?.open) return 'Passed'
+	const state = skillState(nodeId)
+	if (type === 'theory' && (state === 'unlocked' || record?.read)) return state === 'unlocked' ? 'Known' : 'Read'
+	return sayState(state, record?.passes ?? 0, settings().rules)
+}
 
 /** What a skill still waits for: the names of the nodes that must be unlocked first. */
 export function missingFor(nodeId: string): string[] {
@@ -244,6 +250,10 @@ export function standing(nodeId: string): NodeStanding | null {
 	if (skill?.type === 'tier') {
 		const met = !!record?.open
 		return { met, have: met ? 1 : 0, need: 1, through: !!record?.through, level: 0, fresh: 1, caption: met ? 'Passed' : 'Tier test', fraction: met ? 1 : 0 }
+	}
+	if (skill?.type === 'theory') {
+		const met = !!record?.open
+		return { met, have: met ? 1 : 0, need: 1, through: !!record?.through, level: 0, fresh: freshOf(nodeId), caption: met ? 'Known' : record?.read ? 'Read' : 'To read', fraction: met ? 1 : record?.read ? 0.5 : 0 }
 	}
 	if (skill?.type !== 'physical') return null
 	const { rules } = settings()

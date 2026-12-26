@@ -558,6 +558,62 @@ test.describe('the agent bridge', () => {
 			.toEqual([card.x, card.y])
 	})
 
+	test('writes flashcards that wait to be accepted, and goes over an answer when asked', async ({ page }) => {
+		server.agents = [{ id: 'claude', name: 'Claude Code', state: 'ok', models: [] }]
+		await gotoFresh(page)
+		await skipFirstRunDemo(page)
+		await enableBridge(page, port)
+		await server.ready
+		await server.run('board.create', { name: 'Cards board' })
+		await server.run('skill.import', {
+			yaml: `goal: cards
+name: Cards
+tracks:
+  - { id: basics, name: Cards, items: [{ id: size, title: Card size, medium: article, tags: [size] }] }
+tree:
+  id: cards
+  name: Cards
+  nodes:
+    - { id: root, name: Cards, kind: root }
+    - { id: size, name: Card Size, kind: theory, requires: [{ node: [root] }, { manual: Explain it }] }
+`,
+		})
+		await page.getByRole('alertdialog', { name: 'Imported syllabus draft' }).getByRole('button', { name: 'Confirm' }).click()
+		await server.run('skill.tree.make', { from: 'Cards' })
+		if (await page.locator('.lb-proposals-open:visible').count()) {
+			await page.locator('.lb-proposals-open:visible button').click()
+			await page.getByRole('button', { name: 'Accept', exact: true }).click()
+		}
+		await page.goto('/#/practice')
+		await page.locator('.lb-prac-choose__tree').click()
+		await page.goto('/#/flashcards/skill/' + encodeURIComponent('cards/size'))
+
+		// Asked from the empty page, it proposes a card.
+		await page.getByRole('button', { name: 'Ask Claude for some' }).click()
+		await expect.poll(() => server.prompts.at(-1)?.text).toContain('Write flashcards for the skill "Card Size"')
+		await server.run('recall.write', { skill: 'Card Size', cards: JSON.stringify([{ q: 'Why poker size?', ideas: ['More surface to press against', 'Larger faces'] }]) })
+		await page.locator('.lb-proposals-open:visible button').click()
+		const changes = page.getByRole('dialog', { name: 'Changes from Claude' })
+		await expect(changes).toContainText('New: Why poker size?')
+		await expect(changes).toContainText('Not from a source')
+		await changes.getByRole('button', { name: 'Accept', exact: true }).click()
+
+		// It sees the ideas once the answer is checked, and its marks land beside them.
+		await page.getByLabel('Your answer to: Why poker size?').fill('There is more room for the fingers')
+		expect(await server.run('recall.answers')).toEqual({ answers: [], stillWriting: ['Why poker size?'] })
+		await page.locator('.lb-recall').getByRole('button', { name: 'Check' }).click()
+		await page.getByRole('button', { name: 'Ask Claude to check' }).click()
+		await expect.poll(() => server.prompts.length).toBe(2)
+		expect(server.prompts[1]!.context?.looking).toEqual([expect.stringContaining('on a card of Card Size')])
+		const { answers } = (await server.run('recall.answers')) as { answers: { card: string }[] }
+		await server.run('recall.check', { card: answers[0]!.card, covered: '1', grade: 'shaky', note: 'The faces are missing.' })
+		await expect(page.locator('.lb-recall-ideas li').first()).toContainText('Covered')
+		await expect(page.locator('.lb-recall-claude')).toHaveText('Claude would say shaky. The faces are missing.')
+		if (process.env.LB_SHOTS) await page.screenshot({ path: `${process.env.LB_SHOTS}/recall-claude.png` })
+		await page.getByRole('button', { name: 'Shaky' }).click()
+		await expect(page.getByRole('heading', { name: 'That was the last card' })).toBeVisible()
+	})
+
 	test('is told which skill is open, proposes changes to it, and cites a page that opens', async ({ page }) => {
 		const shot = async (name: string) => {
 			if (process.env.LB_SHOTS) await page.screenshot({ path: `${process.env.LB_SHOTS}/${name}.png` })

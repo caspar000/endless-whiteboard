@@ -2,7 +2,7 @@ import { defineOperation, fail, newRecordId, ok, type JsonValue, type Registered
 import { getTreeDefs, treeGraph } from '@lifeboard/skill-tree'
 import { blankDraft, problemWith } from './entryDraft'
 import { isDay } from './days'
-import { sayResult, type LogItem } from './rules'
+import { sayQuiz, sayResult, type LogItem } from './rules'
 import { openSkill } from './session'
 import { drillOf, fields, freshOf, missingFor, nodeName, practisedSkills, recordOf, skillInfo, skillLabel, skillState, testOf, testWriter, today, waitOf } from './skills'
 import { editSkill, notesOf, practiceLog, practiceNotes, putInList, settings, skillNotes, skillsIn } from './store'
@@ -86,12 +86,12 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 				standing: skillLabel(info.nodeId),
 				passes: record?.passes ?? 0,
 				...(record?.open ? { fresh: Math.round(freshOf(info.nodeId) * 100) / 100 } : {}),
-				nextPassCountsInDays: waitOf(info.nodeId),
+				...(info.type === 'theory' ? { read: record?.read || 'not yet' } : { nextPassCountsInDays: waitOf(info.nodeId) }),
 				comesFirst: missingFor(info.nodeId),
 				test: testOf(info.nodeId),
 				...(by === 'claude' ? { testFrom: from || 'made up' } : {}),
 				drill: { steps: drill.steps, from: drill.from || (drill.by === 'claude' ? 'made up' : '') },
-				results: (record?.results ?? []).slice(0, 10).map((r) => `${r.day}: ${sayResult(r)}`),
+				results: (record?.results ?? []).slice(0, 10).map((r) => `${r.day}: ${info.type === 'theory' ? sayQuiz(r) : sayResult(r)}`),
 				notes: notesOf(info.nodeId).slice(0, 20).map((n) => `${n.day}: ${n.text}`),
 			})
 		},
@@ -104,6 +104,7 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 		params: {
 			minutes: { type: 'number', description: 'How long it took, in minutes.', required: true },
 			skills: { type: 'string[]', description: 'The skills practised, by name or node id.' },
+			read: { type: 'string[]', description: 'Theory skills whose pages they read, by name or node id.' },
 			cold: { type: 'string[]', description: 'Cold tests, each as "skill: clean tries", e.g. "Classic Pass: 9". Only when the user counted their first tries of the day.' },
 			note: { type: 'string', description: 'What they said about it, in their own words.' },
 			day: { type: 'string', description: 'The day, YYYY-MM-DD. Today when left out.' },
@@ -122,6 +123,13 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 				if (clean > tries) return fail(`A cold test is ${tries} tries, so ${clean} can't be clean.`)
 				cold.add(nodeId)
 				items.push({ nodeId, name: nodeName(nodeId), kind: skillState(nodeId) === 'locked' ? 'testout' : 'cold', tries: '1'.repeat(clean) + '0'.repeat(tries - clean) })
+			}
+			for (const asked of args.read ?? []) {
+				const nodeId = findSkill(asked)
+				if (!nodeId) return fail(noSkill(asked))
+				if (skillInfo(nodeId)?.type !== 'theory') return fail(`${nodeName(nodeId)} isn't theory. Leave it in skills.`)
+				cold.add(nodeId)
+				items.push({ nodeId, name: nodeName(nodeId), kind: 'read' })
 			}
 			for (const asked of args.skills ?? []) {
 				const nodeId = findSkill(asked)

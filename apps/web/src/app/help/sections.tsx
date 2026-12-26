@@ -24,6 +24,7 @@ import {
 	LayoutDashboard,
 	Dumbbell,
 	Library as LibraryIcon,
+	GalleryHorizontalEnd,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { SectionProps } from './kit'
@@ -35,6 +36,7 @@ import { Desktop } from './sections/Desktop'
 import { Dice } from './sections/Dice'
 import { Embeds } from './sections/Embeds'
 import { Feeds } from './sections/Feeds'
+import { Flashcards } from './sections/Flashcards'
 import { Notes } from './sections/Notes'
 import { Library } from './sections/Library'
 import { Overview } from './sections/Overview'
@@ -243,6 +245,15 @@ export const HELP_SECTIONS: HelpSection[] = [
 		group: 'Extensions',
 		icon: <LibraryIcon size={15} />,
 		Component: Library,
+	},
+	{
+		id: 'flashcards',
+		label: 'Flashcards',
+		title: 'Flashcards and quizzes',
+		lede: 'Questions about the skills you practise. You write the answer, and it is checked against the source idea by idea.',
+		group: 'Extensions',
+		icon: <GalleryHorizontalEnd size={15} />,
+		Component: Flashcards,
 	},
 	{
 		id: 'zettelkasten',

@@ -222,6 +222,8 @@ export {
 	type AgentActivityKind,
 } from './agentPresence'
 
+export { agentAsker, setAgentAsker } from './agentAsk'
+
 // The board-capability seam operations run against — installed by the app, like the other bridges.
 export {
 	clearBoardBridge,

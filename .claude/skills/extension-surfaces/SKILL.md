@@ -63,6 +63,7 @@ the extension's `commands`; they are hidden with it when it is disabled.
   a command. Contributing an operation contributes an MCP tool — the server needs no edit.
 - An operation that would change something the user must decide on (a tree, a test) gets a `propose`: what
   it would do, in words. An agent's call then waits in *Changes from Claude* until the user accepts it.
+- A button that asks Claude something uses `agentAsker()`, and isn't drawn while it is null.
 - Give a page or window an `agentContext`, one line on what it shows, with the ids the agent needs.
 - Behaviour is its own contribution, and there are **two** kinds. `hooks` (`onBoardOpen`,
   `onShapeCreate`, `onPropertyChange`) are *reactions*: everyone's runs, nobody claims, synchronous,

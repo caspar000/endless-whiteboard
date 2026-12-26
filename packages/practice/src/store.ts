@@ -14,13 +14,13 @@ const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.fi
 /* ------------------------------------------------------------------------------------------- the log */
 
 function readItem(r: Record<string, unknown>): LogItem | null {
-	const kind = (['cold', 'testout', 'work', 'recall', 'tier', 'free'] as const).find((k) => k === r.kind)
+	const kind = (['cold', 'testout', 'work', 'recall', 'tier', 'read', 'quiz', 'cards', 'free'] as const).find((k) => k === r.kind)
 	if (!str(r.nodeId) || !kind) return null
 	return {
 		nodeId: str(r.nodeId),
 		name: str(r.name),
 		kind,
-		...(kind === 'cold' || kind === 'testout' ? { tries: str(r.tries).replace(/[^01]/g, '') } : {}),
+		...(kind === 'cold' || kind === 'testout' || kind === 'quiz' ? { tries: str(r.tries).replace(/[^01]/g, '') } : {}),
 		...(r.how === 'fine' || r.how === 'shaky' ? { how: r.how } : {}),
 		...(kind === 'tier' && Array.isArray(r.skills) ? { skills: r.skills.filter((s): s is string => typeof s === 'string') } : {}),
 	}

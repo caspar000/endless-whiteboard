@@ -189,6 +189,14 @@ const GROUPS_AFTER: ShortcutGroup[] = [
 		],
 	},
 	{
+		// Bound by the card itself (packages/recall/src/Asking.tsx).
+		title: 'On a flashcard',
+		rows: [
+			[['⌘ ↵'], 'Check your answer'],
+			[['1', '2', '3', '4'], 'Once it is checked: lost, shaky, clean or easy'],
+		],
+	},
+	{
 		// The stack covers the board and binds its own keys, as the reader does (packages/zettelkasten).
 		title: 'In a Zettelkasten box',
 		rows: [

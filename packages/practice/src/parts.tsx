@@ -18,13 +18,14 @@ export function SkillMark({ nodeId, size = 26 }: { nodeId: string; size?: number
 		() => {
 			const state = skillState(nodeId)
 			const passes = recordOf(nodeId)?.passes ?? 0
-			const physical = skillInfo(nodeId)?.type === 'physical'
+			const type = skillInfo(nodeId)?.type
+			const physical = type === 'physical'
 			const open = state === 'unlocked' || state === 'solid' || state === 'mastered'
 			return {
 				state,
-				theory: skillInfo(nodeId)?.type === 'theory',
-				fill: state === 'locked' ? 0 : physical ? (open && passes < settings().rules.unlock ? 1 : (nextStop(passes, settings().rules)?.fraction ?? 1)) : open ? 1 : 0,
-				keep: open && physical ? Math.round(30 + 70 * freshOf(nodeId)) : 100,
+				theory: type === 'theory',
+				fill: state === 'locked' ? 0 : physical ? (open && passes < settings().rules.unlock ? 1 : (nextStop(passes, settings().rules)?.fraction ?? 1)) : open ? 1 : type === 'theory' && recordOf(nodeId)?.read ? 0.5 : 0,
+				keep: open && (physical || type === 'theory') ? Math.round(30 + 70 * freshOf(nodeId)) : 100,
 			}
 		},
 		[nodeId]

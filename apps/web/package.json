@@ -27,6 +27,7 @@
     "@lifeboard/note-markdown": "workspace:*",
     "@lifeboard/randomizer": "workspace:*",
     "@lifeboard/ranking-tiers": "workspace:*",
+    "@lifeboard/recall": "workspace:*",
     "@lifeboard/schema": "workspace:*",
     "@lifeboard/skill-tree": "workspace:*",
     "@lifeboard/syllabus": "workspace:*",

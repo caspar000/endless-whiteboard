@@ -1,4 +1,4 @@
-import { createShapePropsMigrationIds, createShapePropsMigrationSequence, NodeEditorPopover, type NodeComponentProps, type NodeDefinition } from '@lifeboard/node-kit'
+import { Select, createShapePropsMigrationIds, createShapePropsMigrationSequence, NodeEditorPopover, type NodeComponentProps, type NodeDefinition } from '@lifeboard/node-kit'
 import { stopEventPropagation, T, useValue, type Editor } from '@lifeboard/canvas'
 import { Network } from 'lucide-react'
 import { memo, type KeyboardEvent, type SyntheticEvent } from 'react'
@@ -111,14 +111,14 @@ function TreeComponentImpl({ shape, isEditing, editor }: NodeComponentProps<Skil
 					</label>
 					<label>
 						<span>Show from</span>
-						<select value={shape.props.root} onChange={(e) => set({ root: e.target.value })}>
+						<Select value={shape.props.root} onChange={(value) => set({ root: value })}>
 							<option value="">Its root node</option>
 							{nodes.map((n) => (
 								<option key={n.id} value={n.nodeId}>
 									{n.name || n.nodeId}
 								</option>
 							))}
-						</select>
+						</Select>
 					</label>
 					<label>
 						<span>Sectors</span>

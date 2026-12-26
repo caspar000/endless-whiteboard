@@ -471,42 +471,256 @@ button {
 	box-shadow: 0 0 0 3px var(--lb-accent-tint);
 }
 
-/* A menu, with our own caret: the native arrow is a different grey and a different size on every
-   platform, and it is the one part of a `<select>` that cannot be themed. */
-.lb-select {
-	position: relative;
-	display: inline-flex;
-	align-items: center;
-	flex: 1;
-	min-width: 0;
-}
-.lb-select select {
-	appearance: none;
-	-webkit-appearance: none;
-	width: 100%;
-	min-width: 0;
-	padding: 6px 28px 6px 10px;
+/*
+ * The app's own select (`Select` in the node kit): a field, and the list it opens. The look is written
+ * under `:where`, so any page's rule for its fields wins over it. What makes it a field and not a
+ * button is written stronger, since many pages style every button in them.
+ */
+:where(.lb-select) {
+	padding: 6px 8px 6px 10px;
 	border: 1px solid var(--lb-border);
 	border-radius: 7px;
 	background: var(--lb-surface-2);
 	color: var(--lb-text);
 	font-family: var(--lb-font);
 	font-size: 12px;
+}
+button.lb-select.lb-select {
+	display: inline-flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	min-width: 0;
+	max-width: 100%;
+	font-weight: 400;
+	text-align: left;
 	cursor: pointer;
-	transition: background 120ms ease, border-color 120ms ease;
+	pointer-events: auto;
+	transition: border-color 120ms ease;
 }
-.lb-select select:hover {
-	background: var(--lb-surface-hover);
+button.lb-select.lb-select:hover:not(:disabled) {
+	border-color: var(--lb-border-strong);
 }
-.lb-select select:focus-visible {
-	outline: none;
+button.lb-select.lb-select[aria-expanded='true'] {
 	border-color: var(--lb-accent);
 }
+button.lb-select.lb-select:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+button.lb-select.lb-select:focus-visible {
+	outline: 2px solid var(--lb-accent);
+	outline-offset: 1px;
+}
+.lb-select__label {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.lb-select--empty .lb-select__label {
+	color: var(--lb-text-dim);
+}
 .lb-select__caret {
-	position: absolute;
-	right: 9px;
+	flex: none;
 	color: var(--lb-text-faint);
-	pointer-events: none;
+}
+
+/* The list, drawn over everything (`popover`), so nothing of the place it is written in may leak in. */
+.lb-select-pop {
+	position: fixed;
+	inset: auto;
+	z-index: 100000;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: max-content;
+	max-width: min(420px, calc(100vw - 16px));
+	max-height: 380px;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--lb-border);
+	border-radius: 10px;
+	background: var(--lb-surface);
+	box-shadow: var(--lb-shadow-2);
+	color: var(--lb-text);
+	font: 400 13px/18px var(--lb-font);
+	letter-spacing: normal;
+	text-align: left;
+	text-transform: none;
+	white-space: normal;
+	pointer-events: auto;
+	user-select: none;
+}
+.lb-select-pop__search {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	padding: 0 12px;
+	border-bottom: 1px solid var(--lb-border);
+	color: var(--lb-text-faint);
+}
+.lb-select-pop .lb-select-pop__search input[type='search'] {
+	flex: 1;
+	width: auto;
+	min-width: 0;
+	height: 38px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	outline: none;
+	background: none;
+	color: var(--lb-text);
+	font: 13px var(--lb-font);
+}
+.lb-select-pop__filters {
+	display: flex;
+	flex: none;
+	gap: 4px;
+	padding: 8px;
+	overflow-x: auto;
+	border-bottom: 1px solid var(--lb-border);
+	scrollbar-width: none;
+}
+.lb-select-pop.lb-select-pop button {
+	flex: none;
+	width: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 3px 8px;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	background: var(--lb-surface-2);
+	box-shadow: none;
+	color: var(--lb-text-dim);
+	font: 12px/16px var(--lb-font);
+	white-space: nowrap;
+	cursor: pointer;
+}
+.lb-select-pop.lb-select-pop button:hover:not(:disabled) {
+	background: var(--lb-surface-hover);
+	color: var(--lb-text);
+}
+.lb-select-pop.lb-select-pop button[aria-pressed='true'] {
+	border-color: var(--lb-accent);
+	background: var(--lb-accent-tint);
+	color: var(--lb-text);
+}
+.lb-select-pop.lb-select-pop button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+.lb-select-pop__list {
+	flex: 1;
+	min-height: 0;
+	padding: 4px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	outline: none;
+	scrollbar-width: thin;
+}
+.lb-select-pop__group {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 10px 4px 4px 8px;
+	color: var(--lb-text-dim);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 16px;
+}
+.lb-select-pop.lb-select-pop .lb-select-pop__group button {
+	padding: 0 8px;
+	background: none;
+	font-size: 11px;
+}
+.lb-select-pop__option {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 8px;
+	border-radius: 6px;
+	cursor: pointer;
+}
+.lb-select-pop__option[data-active] {
+	background: var(--lb-surface-hover);
+}
+.lb-select-pop__option[aria-disabled] {
+	opacity: 0.5;
+	cursor: default;
+}
+.lb-select-pop__name {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.lb-select-pop__tick {
+	flex: none;
+	color: var(--lb-accent);
+}
+.lb-select-pop__box {
+	display: grid;
+	flex: none;
+	place-items: center;
+	box-sizing: border-box;
+	width: 16px;
+	height: 16px;
+	border: 1.5px solid var(--lb-border-strong);
+	border-radius: 4px;
+	color: var(--lb-on-accent);
+}
+.lb-select-pop__option[aria-selected='true'] .lb-select-pop__box {
+	border-color: var(--lb-accent);
+	background: var(--lb-accent);
+}
+.lb-select-pop__none {
+	margin: 0;
+	padding: 12px 8px;
+	color: var(--lb-text-dim);
+	font-size: 12px;
+	text-align: center;
+}
+.lb-select-pop__foot {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	padding: 8px;
+	border-top: 1px solid var(--lb-border);
+}
+.lb-select-pop.lb-select-pop .lb-select-pop__foot button {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 5px 10px;
+	border-radius: 7px;
+}
+.lb-select-pop.lb-select-pop .lb-select-pop__foot .lb-select-pop__done {
+	background: var(--lb-accent);
+	color: var(--lb-on-accent);
+}
+.lb-select-pop.lb-select-pop .lb-select-pop__foot .lb-select-pop__done:hover:not(:disabled) {
+	background: var(--lb-accent);
+	color: var(--lb-on-accent);
+	filter: brightness(1.08);
+}
+@media (pointer: coarse) {
+	.lb-select-pop__option {
+		padding: 11px 10px;
+	}
+	/* Under 16px, an iPhone zooms the page in to the field. */
+	.lb-select-pop .lb-select-pop__search input[type='search'] {
+		height: 44px;
+		font-size: 16px;
+	}
+	.lb-select-pop.lb-select-pop button {
+		padding: 7px 12px;
+	}
 }
 
 /*
@@ -4445,6 +4659,10 @@ div.lb-sidebar__moves {
 .tl-shape:has(.tl-html-container[data-lb-popup]) {
 	z-index: 2147483000 !important;
 }
+/* The selection's outline and the edges you resize by lie over everything, the menu too. */
+[data-lb-popup-open] :is(.tl-selection__fg, .tl-overlays__canvas, [class*='tl-user-indicator__']) {
+	visibility: hidden;
+}
 
 .lb-note {
 	width: 100%;
@@ -4844,7 +5062,7 @@ div.lb-sidebar__moves {
 	white-space: nowrap;
 }
 .lb-fields input,
-.lb-fields select {
+.lb-fields .lb-select {
 	background: var(--lb-surface-2);
 	border: 1px solid var(--lb-border);
 	border-radius: 5px;
@@ -4856,7 +5074,7 @@ div.lb-sidebar__moves {
 	outline: none;
 }
 .lb-fields input:focus,
-.lb-fields select:focus {
+.lb-fields .lb-select:focus {
 	border-color: var(--lb-accent);
 }
 .lb-fields input[type='checkbox'] {
@@ -5018,7 +5236,7 @@ div.lb-sidebar__moves {
 	color: var(--lb-text-dim);
 }
 .lb-rollup__config input,
-.lb-rollup__config select {
+.lb-rollup__config .lb-select {
 	background: var(--lb-surface-2);
 	border: 1px solid var(--lb-border);
 	border-radius: 5px;
@@ -5030,7 +5248,7 @@ div.lb-sidebar__moves {
 	outline: none;
 }
 .lb-rollup__config input:focus,
-.lb-rollup__config select:focus {
+.lb-rollup__config .lb-select:focus {
 	border-color: var(--lb-accent);
 }
 .lb-rollup__tags {
@@ -5594,7 +5812,7 @@ div.lb-sidebar__moves {
 	color: var(--lb-text-dim);
 	font-size: 12px;
 }
-.lb-collect-edit__row select {
+.lb-collect-edit__row .lb-select {
 	background: var(--lb-surface-2);
 	border: 1px solid var(--lb-border);
 	border-radius: 5px;
@@ -5747,7 +5965,7 @@ div.lb-sidebar__moves {
 	padding: 2px 6px;
 }
 /* The panel's general `width: 100%` for inputs would stretch every control in a row. */
-.lb-props .lb-display select,
+.lb-props .lb-display .lb-select,
 .lb-props .lb-display input {
 	width: auto;
 }
@@ -6028,7 +6246,7 @@ button.lb-props__eye:hover {
 }
 
 .lb-props input,
-.lb-props select {
+.lb-props .lb-select {
 	background: var(--lb-surface-2);
 	border: 1px solid var(--lb-border);
 	border-radius: 5px;
@@ -6040,7 +6258,7 @@ button.lb-props__eye:hover {
 	width: 100%;
 }
 .lb-props input:focus,
-.lb-props select:focus {
+.lb-props .lb-select:focus {
 	outline: 1px solid var(--lb-accent);
 }
 .lb-props input[type='checkbox'] {
@@ -7266,7 +7484,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	font-size: 12px;
 }
 .lb-tcfg input,
-.lb-tcfg select {
+.lb-tcfg .lb-select {
 	background: var(--lb-surface-2);
 	border: 1px solid var(--lb-border);
 	border-radius: 5px;
@@ -7278,7 +7496,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	width: 100%;
 }
 .lb-tcfg input:focus,
-.lb-tcfg select:focus {
+.lb-tcfg .lb-select:focus {
 	outline: 1px solid var(--lb-accent);
 }
 /* The calendar's date, with a "Today" button beside it once the card has been pinned to a week. */
@@ -9089,7 +9307,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	font-size: 12px;
 	color: var(--lb-text-dim);
 }
-.lb-ask__row select {
+.lb-ask__row .lb-select {
 	background: var(--lb-surface-2);
 	border: 1px solid var(--lb-border);
 	border-radius: 5px;
@@ -9099,7 +9317,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	padding: 5px 6px;
 	width: 100%;
 }
-.lb-ask__row select:focus {
+.lb-ask__row .lb-select:focus {
 	border-color: var(--lb-accent);
 	outline: none;
 }
@@ -9173,7 +9391,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	gap: 8px;
 	margin-bottom: 12px;
 }
-.lb-tb__controls select {
+.lb-tb__controls .lb-select {
 	background: var(--lb-surface-2);
 	border: 1px solid var(--lb-border);
 	border-radius: 6px;
@@ -9182,7 +9400,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	font-size: 12px;
 	padding: 5px 7px;
 }
-.lb-tb__controls select:focus {
+.lb-tb__controls .lb-select:focus {
 	border-color: var(--lb-accent);
 	outline: none;
 }
@@ -13944,6 +14162,10 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+.lb-rand__source-more {
+	flex: none;
+	color: var(--lb-text-dim);
+}
 /* No source yet: the one thing on the card worth pressing. */
 .lb-rand__source--empty,
 .lb-rand__source--empty > svg {
@@ -14695,7 +14917,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	color: var(--lb-text-dim);
 	font-size: 12px;
 }
-.lb-rand-editor__shape select {
+.lb-rand-editor__shape .lb-select {
 	padding: 3px 6px;
 	border: 1px solid var(--lb-border);
 	border-radius: 6px;
@@ -14830,13 +15052,12 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 .lb-rank button,
 .lb-rank input,
 .lb-rank__band,
-.lb-rank__rail,
 .lb-rank__cover,
 .lb-rank__pop,
 .lb-backlog,
 .lb-backlog button,
 .lb-backlog input,
-.lb-backlog select,
+.lb-backlog .lb-select,
 .lb-backlog__tile {
 	pointer-events: auto;
 }
@@ -15018,7 +15239,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	font-size: 11px;
 }
 .lb-rank__field input,
-.lb-rank__field select {
+.lb-rank__field .lb-select {
 	height: 28px;
 	padding: 0 8px;
 	border: 1px solid var(--lb-border);
@@ -15066,80 +15287,25 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	font-weight: 600;
 }
 
-/* The body: the unranked rail on the left, the bands beside it. */
+/* The body: what is unranked, the queue, then the tiers. */
 .lb-rank__body {
 	display: grid;
-	grid-template-columns: auto minmax(0, 1fr);
-	gap: 10px;
-	align-items: stretch;
-}
-.lb-rank__rail {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
 	gap: 8px;
-	width: 32px;
-	padding: 8px 0;
-	box-sizing: border-box;
-	border: 1px solid var(--lb-border);
-	border-radius: 10px;
-	background: var(--lb-bg-raised);
-}
-.lb-rank__rail--open {
-	width: 104px;
-}
-.lb-rank__rail--target {
-	border-color: var(--lb-accent);
-	background: var(--lb-accent-tint);
-}
-.lb-rank__rail-toggle {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 6px;
-	padding: 4px 0;
-	border: 0;
-	background: transparent;
-	color: var(--lb-text-dim) !important;
-	cursor: pointer;
-}
-.lb-rank__rail-toggle:hover {
-	color: var(--lb-text) !important;
-}
-.lb-rank__rail-n {
-	font: 600 12px/1 var(--lb-col-mono);
-	color: var(--lb-text);
-}
-.lb-rank__rail-label {
-	writing-mode: vertical-rl;
-	transform: rotate(180deg);
-	font-size: 11px;
-	font-weight: 500;
-	letter-spacing: 0.04em;
-}
-.lb-rank__rail--open .lb-rank__rail-label {
-	writing-mode: horizontal-tb;
-	transform: none;
-}
-.lb-rank__rail-list {
-	display: grid;
-	grid-template-columns: repeat(2, var(--lb-rank-small, 40px));
-	gap: 6px;
-}
-.lb-rank--shaped .lb-rank__rail--open {
-	width: max(104px, calc(var(--lb-rank-small) * 2 + 24px));
+	min-width: 0;
 }
 /* Searching the unranked (DARK-13). */
 .lb-rank__search {
 	display: flex;
 	align-items: center;
-	gap: 4px;
-	width: calc(100% - 12px);
-	height: 24px;
-	padding: 0 6px;
+	gap: 6px;
+	flex: 0 1 260px;
+	min-width: 0;
+	height: 30px;
+	margin-left: auto;
+	padding: 0 10px;
 	box-sizing: border-box;
 	border: 1px solid var(--lb-border);
-	border-radius: 6px;
+	border-radius: 8px;
 	background: var(--lb-surface);
 	color: var(--lb-text-faint);
 	cursor: text;
@@ -15156,27 +15322,24 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	border: 0;
 	background: transparent;
 	color: var(--lb-text);
-	font: 11px var(--lb-font);
+	font: 13px var(--lb-font);
 	outline: none;
 }
 .lb-rank__search input::-webkit-search-cancel-button {
 	display: none;
 }
-.lb-rank__rail-more {
-	width: var(--lb-rank-small, 40px);
+.lb-rank__more {
+	width: var(--lb-col-cover);
 	aspect-ratio: var(--lb-rank-aspect, 1);
 	border: 1px dashed var(--lb-border-strong);
-	border-radius: 5px;
+	border-radius: 6px;
 	background: transparent;
-	font: 11px var(--lb-col-mono);
+	font: 12px var(--lb-col-mono);
 	color: var(--lb-text-dim) !important;
 	cursor: pointer;
 }
-.lb-rank__rail-empty {
-	grid-column: 1 / -1;
-	color: var(--lb-text-faint);
-	font-size: 10px;
-	text-align: center;
+.lb-rank__more:hover {
+	color: var(--lb-text) !important;
 }
 
 .lb-rank__bands {
@@ -15278,9 +15441,6 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	cursor: grab;
 	outline-offset: 2px;
 }
-.lb-rank__cover--small {
-	width: var(--lb-rank-small, 40px);
-}
 /* The picture and its badge. */
 .lb-rank__frame {
 	position: relative;
@@ -15301,16 +15461,6 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	font: 700 9px/1 var(--lb-font);
 	box-shadow: 0 0 0 1.5px var(--lb-surface), 0 1px 3px rgb(16 16 28 / 25%);
 	pointer-events: none;
-}
-.lb-rank__cover--small .lb-rank__badge {
-	top: -3px;
-	right: -3px;
-	width: 13px;
-	height: 13px;
-}
-.lb-rank__cover--small .lb-rank__badge svg {
-	width: 8px;
-	height: 8px;
 }
 .lb-rank__art,
 .lb-backlog__art {
@@ -15573,6 +15723,47 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	outline-offset: 2px;
 }
 
+/* The stamp a tier gives: picked in its menu, and worn beside its ⋯. */
+.lb-rank__look + .lb-rank__look {
+	margin-top: 0;
+	border-top: 0;
+}
+.lb-rank__stamp-picks {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 4px;
+}
+.lb-rank__pop .lb-rank__stamp-picks button {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 999px;
+	background: none;
+	color: inherit;
+	font-size: 12px;
+}
+.lb-rank__pop .lb-rank__stamp-picks button[aria-checked='true'] {
+	border-color: var(--lb-accent);
+	background: var(--lb-accent-tint);
+}
+.lb-rank__pop .lb-rank__stamp-all {
+	padding: 4px 0;
+	border: 0;
+	background: none;
+	color: var(--lb-accent);
+	font-size: 12px;
+	text-align: left;
+}
+.lb-rank__gives {
+	display: inline-flex;
+	flex: none;
+}
+.lb-rank__gives .lb-rank__badge {
+	position: static;
+}
+
 /* The queue, above the banded rows. */
 .lb-rank__queue {
 	display: grid;
@@ -15580,6 +15771,25 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	padding: 8px 8px 10px;
 	border: 1px dashed var(--lb-border);
 	border-radius: 10px;
+}
+.lb-rank__unranked {
+	border-style: solid;
+	background: var(--lb-bg-raised);
+}
+/* The block's own title opens and closes it: the whole left of its line is the target. */
+.lb-rank__fold {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 6px;
+	min-height: 30px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text-dim);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
 }
 .lb-rank__queue--target {
 	border-color: var(--lb-accent);
@@ -16411,7 +16621,7 @@ button.lb-backlog__panel-foot:hover {
 }
 .lb-backlog__search,
 .lb-list-filter input:not([type='checkbox']),
-.lb-list-filter select {
+.lb-list-filter .lb-select {
 	box-sizing: border-box;
 	width: 100%;
 	padding: 6px 8px;
@@ -17834,7 +18044,7 @@ button.lb-backlog__panel-foot:hover {
 	grid-template-columns: 15px 1fr !important;
 }
 .lb-skill-editor input:not([type='checkbox']),
-.lb-skill-editor select {
+.lb-skill-editor .lb-select {
 	background: var(--lb-surface-2);
 	border: 1px solid var(--lb-border);
 	border-radius: 5px;
@@ -18629,7 +18839,7 @@ button.lb-backlog__panel-foot:hover {
 	padding-left: 16px;
 }
 .lb-mastery__add input,
-.lb-mastery__trees select {
+.lb-mastery__trees .lb-select {
 	flex: 1;
 	min-width: 0;
 	border: 1px solid var(--lb-border);
@@ -18639,7 +18849,7 @@ button.lb-backlog__panel-foot:hover {
 	font: inherit;
 	padding: 4px 8px;
 }
-.lb-mastery__trees select {
+.lb-mastery__trees .lb-select {
 	width: 100%;
 	margin-top: 8px;
 }
@@ -18732,7 +18942,7 @@ button.lb-backlog__panel-foot:hover {
 	background: var(--lb-surface);
 	outline: none;
 }
-.lb-syllabi__head select {
+.lb-syllabi__head .lb-select {
 	flex: none;
 	border: 1px solid var(--lb-border);
 	border-radius: 5px;
@@ -19066,7 +19276,7 @@ button.lb-backlog__panel-foot:hover {
 	gap: 6px;
 	padding: 2px 0;
 }
-.lb-tuner__row select {
+.lb-tuner__row .lb-select {
 	grid-column: 2 / 4;
 }
 .lb-tuner__row--check {
@@ -19077,7 +19287,7 @@ button.lb-backlog__panel-foot:hover {
 	font-weight: 600;
 }
 .lb-tuner input[type='number'],
-.lb-tuner select {
+.lb-tuner .lb-select {
 	min-width: 0;
 	padding: 2px 4px;
 	border-radius: 6px;

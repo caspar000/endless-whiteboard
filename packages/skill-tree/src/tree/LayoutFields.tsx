@@ -1,3 +1,4 @@
+import { Select } from '@lifeboard/node-kit'
 import { DEFAULT_LAYOUT, LAYOUT_FIELDS, type LayoutConfig } from './layoutDefaults'
 
 /**
@@ -35,13 +36,13 @@ export function LayoutFields({ config, onChange }: { config: LayoutConfig; onCha
 						return (
 							<label key={field.key} className={row} title={field.hint}>
 								<span>{field.label}</span>
-								<select value={config[field.key]} onChange={(e) => onChange({ [field.key]: e.target.value } as Partial<LayoutConfig>)}>
+								<Select value={config[field.key]} onChange={(value) => onChange({ [field.key]: value } as Partial<LayoutConfig>)}>
 									{field.options.map((o) => (
 										<option key={o.value} value={o.value}>
 											{o.label}
 										</option>
 									))}
-								</select>
+								</Select>
 							</label>
 						)
 					})}

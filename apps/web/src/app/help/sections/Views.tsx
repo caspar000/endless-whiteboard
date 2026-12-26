@@ -1,4 +1,5 @@
 import {
+	Select,
 	choiceStyle,
 	formatCurrency,
 	formatNumber,
@@ -247,20 +248,20 @@ function TableBuilder() {
 	return (
 		<div className="lb-tb">
 			<div className="lb-tb__controls">
-				<select value={groupBy} onChange={(e) => setGroupBy(e.currentTarget.value as GroupBy)}>
+				<Select value={groupBy} onChange={(value) => setGroupBy(value as GroupBy)}>
 					{GROUPS.map((g) => (
 						<option key={g.id} value={g.id}>
 							{g.label}
 						</option>
 					))}
-				</select>
-				<select value={op} onChange={(e) => setOp(e.currentTarget.value as SummaryOp)}>
+				</Select>
+				<Select value={op} onChange={(value) => setOp(value as SummaryOp)}>
 					{SUMMARIES.map((o) => (
 						<option key={o} value={o}>
 							Rent: {summaryLabel(o)}
 						</option>
 					))}
-				</select>
+				</Select>
 				<label className="lb-tb__toggle">
 					<input type="checkbox" checked={big} onChange={(e) => setBig(e.currentTarget.checked)} />
 					One big number

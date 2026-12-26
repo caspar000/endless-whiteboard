@@ -3,7 +3,7 @@ import type { RandomItem, RandomPick } from './model'
 export const RANDOMIZER_TYPE = 'node.randomizer'
 
 export interface RandomizerProps {
-	/** What the card shuffles, as a source key (`model.ts`): `''` for none yet, `list`, `feeds:all`. */
+	/** What the card shuffles, as source keys, one to a line (`model.ts`): `''` for none yet, `list`, `feeds:all`. */
 	source: string
 	/** The typed list's items, and whatever the card keeps for other sources' (their stamps). */
 	items: RandomItem[]

@@ -1,3 +1,4 @@
+import { pickOption, selectOptions, selectValue } from '@lifeboard/node-kit/testing'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { registerItemSource, setAssetBridge, setBoardOf, setNetworkBridge, type ExternalText } from '@lifeboard/node-kit'
 import { RANDOMIZER_TYPE, randomizerNodeDefinition, replaceStamped, type RandomizerProps } from '@lifeboard/randomizer'
@@ -105,11 +106,11 @@ describe('a randomizer connected to a YouTube channel', () => {
 		mount()
 		fireEvent.click(within(card()).getByRole('button', { name: 'Choose what to shuffle' }))
 
-		const picker = screen.getByLabelText('Shuffle from') as HTMLSelectElement
-		const offered = Array.from(picker.options).map((o) => o.textContent)
+		const picker = screen.getByLabelText('Shuffle from')
+		const offered = selectOptions(picker).map((o) => o.label)
 		expect(offered).toEqual(expect.arrayContaining(['A list I type', 'All feeds']))
 		expect(offered).not.toContain('Ben Eater')
-		fireEvent.change(picker, { target: { value: sourceKey } })
+		pickOption(picker, sourceKey)
 		expect(props.source).toBe(sourceKey)
 		expect(screen.getByText(/2 videos from All feeds/)).toBeTruthy()
 		fireEvent.click(screen.getByRole('button', { name: 'Done' }))
@@ -127,7 +128,7 @@ describe('a randomizer connected to a YouTube channel', () => {
 	it('opens the video on show on YouTube and marks it watched in Feeds', async () => {
 		mount()
 		fireEvent.click(within(card()).getByRole('button', { name: 'Choose what to shuffle' }))
-		fireEvent.change(screen.getByLabelText('Shuffle from'), { target: { value: sourceKey } })
+		pickOption(screen.getByLabelText('Shuffle from'), sourceKey)
 		fireEvent.click(screen.getByRole('button', { name: 'Done' }))
 
 		const open = vi.spyOn(window, 'open').mockImplementation(() => null)
@@ -139,7 +140,7 @@ describe('a randomizer connected to a YouTube channel', () => {
 	it('shows a placeholder, never the last picture, while a video’s thumbnail loads (DARK-13)', () => {
 		mount()
 		fireEvent.click(within(card()).getByRole('button', { name: 'Choose what to shuffle' }))
-		fireEvent.change(screen.getByLabelText('Shuffle from'), { target: { value: sourceKey } })
+		pickOption(screen.getByLabelText('Shuffle from'), sourceKey)
 		fireEvent.click(screen.getByRole('button', { name: 'Done' }))
 
 		const stage = within(card()).getByRole('img', { name: /^Video cover/ })
@@ -155,13 +156,13 @@ describe('a randomizer connected to a YouTube channel', () => {
 	it('takes the window shape it is set to, as it is changed and when it is undone (DARK-13)', () => {
 		mount()
 		fireEvent.click(within(card()).getByRole('button', { name: 'Choose what to shuffle' }))
-		fireEvent.change(screen.getByLabelText('Shuffle from'), { target: { value: sourceKey } })
+		pickOption(screen.getByLabelText('Shuffle from'), sourceKey)
 		const stage = () => within(card()).getByRole('img', { name: /^Video cover/ }) as HTMLElement
 		// Only the shape changes, with the editor still open: the window follows at once.
-		fireEvent.change(screen.getByLabelText("The window's shape"), { target: { value: '16:9' } })
+		pickOption(screen.getByLabelText("The window's shape"), '16:9')
 		expect(props.aspect).toBe('16:9')
 		expect(stage().style.aspectRatio).toMatch(/^1\.777/)
-		expect((screen.getByLabelText("The window's shape") as HTMLSelectElement).value).toBe('16:9')
+		expect(selectValue(screen.getByLabelText("The window's shape"))).toBe('16:9')
 		fireEvent.click(screen.getByRole('button', { name: 'Done' }))
 		// Undone with the editor closed: square again.
 		act(() => setBoardProps((p) => ({ ...p, aspect: '' })))

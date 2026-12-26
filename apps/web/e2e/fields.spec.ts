@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { gotoFresh, skipFirstRunDemo } from './helpers'
+import { gotoFresh, skipFirstRunDemo, pick } from './helpers'
 
 /** New Field (packages/fields): a tree written by hand in its three stops, then practised and shown on a board. Drafting it with Claude is in agent.spec.ts. */
 
@@ -52,7 +52,7 @@ test('a field is written in three stops, and grows an area at a time', async ({ 
 	await add('a skill', 'Long Lines', 1)
 	for (const name of ['Pressure Steps', 'Dot to Dot', 'Long Lines']) await page.getByLabel(`Test of ${name}`).fill(`Ten of ${name}`)
 	await page.getByLabel('Drill for Dot to Dot').fill('Slow, over the dots in the air first\nTen at your own pace')
-	await page.locator('.lb-field-skill').nth(2).getByLabel('Comes after').selectOption({ label: 'Dot to Dot' })
+	await pick(page.locator('.lb-field-skill').nth(2).getByLabel('Comes after'), { label: 'Dot to Dot' })
 	await shot(page, 'field-skills')
 
 	// It is all kept, wherever you go in between.
@@ -78,9 +78,10 @@ test('a field is written in three stops, and grows an area at a time', async ({ 
 	await expect(listed).toBeVisible()
 
 	// The next area, from the draft that stayed.
+	await page.getByRole('dialog', { name: 'Pressure Steps' }).getByRole('button', { name: /^Close/ }).click()
 	await page.goto('/#/new-field')
-	await page.getByLabel('Fields being drafted').selectOption({ label: 'Drawing' })
-	await expect(page.getByLabel('Area to add next')).toHaveValue(/.+/)
+	await pick(page.getByLabel('Fields being drafted'), { label: 'Drawing' })
+	await expect(page.getByLabel('Area to add next')).toHaveAttribute('data-value', /.+/)
 	await add('a skill', 'Cube')
 	await page.getByLabel('Test of Cube').fill('Ten cubes')
 	await page.getByRole('button', { name: 'Approve and add' }).click()
@@ -88,7 +89,6 @@ test('a field is written in three stops, and grows an area at a time', async ({ 
 	await page.getByRole('button', { name: 'Show it on a new board' }).click()
 	await expect(page.locator('.lb-skillnode')).toHaveCount(10)
 	await expect(page.locator('.lb-skillnode').filter({ hasText: 'Cube' })).toBeVisible()
-	await page.getByRole('dialog', { name: 'Pressure Steps' }).getByRole('button', { name: 'Close' }).click()
 	await page.waitForTimeout(600)
 	await shot(page, 'field-board')
 

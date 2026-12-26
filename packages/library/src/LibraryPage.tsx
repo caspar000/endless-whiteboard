@@ -1,9 +1,10 @@
-import { useValue } from '@lifeboard/canvas'
-import { getBoardBridge, useAssetUrl, type BoardPanelProps, type BoardSummary, type ExtensionPageProps } from '@lifeboard/node-kit'
+import { useValue, type Editor } from '@lifeboard/canvas'
+import { Select, getBoardBridge, useAssetUrl, type BoardPanelProps, type BoardSummary, type ExtensionPageProps } from '@lifeboard/node-kit'
 import { grownFrom, isSkill, lightNodes, useOnBoard, type OnBoard } from '@lifeboard/skill-tree'
 import { ChevronLeft, Plus, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { addAddress, addFile, addPaper } from './add'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { addAddress, addBook, addFile, addPaper } from './add'
+import { booksOn, sourceOfFile } from './boardBooks'
 import { openLink, readLink } from './links'
 import { openPlace, openSource, pathToSource } from './open'
 import { IconButton, KIND_ICONS, KIND_NAMES, PlaceLine } from './parts'
@@ -16,12 +17,15 @@ export default function LibraryPage(props: ExtensionPageProps) {
 	return <Library {...props} />
 }
 
-/** The same beside a board, with that board's sources: those put on it, and those that teach a skill on its tree. */
+/** The same beside a board, with that board's sources: those put on it, its books, and those that teach a skill on its tree. */
 export function LibraryPanel({ board, path, onNavigate }: BoardPanelProps) {
-	return <Library path={path} onNavigate={onNavigate} board={useOnBoard(board)} />
+	const on = useOnBoard(board)
+	return <Library path={path} onNavigate={onNavigate} board={useMemo(() => ({ ...on, editor: board.editor }), [on, board.editor])} />
 }
 
-function Library({ path, onNavigate, board, boards = [], onOpenBoard }: Pick<ExtensionPageProps, 'path' | 'onNavigate'> & Partial<ExtensionPageProps> & { board?: OnBoard }) {
+type Beside = OnBoard & { editor: Editor }
+
+function Library({ path, onNavigate, board, boards = [], onOpenBoard }: Pick<ExtensionPageProps, 'path' | 'onNavigate'> & Partial<ExtensionPageProps> & { board?: Beside }) {
 	const chosen = path.startsWith('source/') ? decodeURIComponent(path.slice(7)) : ''
 	const source = useValue('lifeboard:library-chosen', () => librarySources.one(chosen), [chosen])
 	const [over, setOver] = useState(false)
@@ -76,6 +80,7 @@ function Library({ path, onNavigate, board, boards = [], onOpenBoard }: Pick<Ext
 					</p>
 				)}
 				<Sources chosen={chosen} onChoose={go} {...(board ? { board } : {})} />
+				<BoardBooks boards={boards} onAdded={go} {...(board ? { board } : {})} />
 				{board && <FromLibrary board={board} />}
 				<Missing onAdded={added} roots={board?.roots ?? ''} />
 			</div>
@@ -148,14 +153,66 @@ function Add({ onFiles, onAdded, onProblem }: { onFiles: (files: readonly File[]
 
 const GROUPS: Record<SourceKind, string> = { book: 'Books', paper: 'On paper', video: 'Videos', article: 'Articles' }
 
-/** Whether a board has a source: put there, or teaching one of its skills. */
-const sourcesOn = ({ id, roots }: OnBoard): Source[] => {
+/** A board's sources: put there, lying there as a book, or teaching one of its skills. */
+const sourcesOn = ({ id, roots, editor }: Beside): Source[] => {
 	const teaches = teaching(roots)
-	return sourcesByTitle().filter((s) => s.boards.includes(id) || teaches.has(s.id))
+	const files = new Set(booksOn(editor).map((b) => b.fileSrc))
+	return sourcesByTitle().filter((s) => s.boards.includes(id) || teaches.has(s.id) || (s.fileSrc && files.has(s.fileSrc)))
+}
+
+/** The books on this board, or on every open one, that the Library doesn't have. */
+function BoardBooks({ board, boards, onAdded }: { board?: Beside; boards: readonly BoardSummary[]; onAdded: (id: string) => void }) {
+	const books = useValue(
+		'lifeboard:library-board-books',
+		() => {
+			const open = board ? [board] : boards.flatMap(({ id }) => ({ id, editor: getBoardBridge()?.editorFor(id) }))
+			const found = new Map<string, { book: ReturnType<typeof booksOn>[number]; on: string[] }>()
+			for (const { id, editor } of open) {
+				for (const book of editor ? booksOn(editor) : []) {
+					if (sourceOfFile(book.fileSrc)) continue
+					const before = found.get(book.fileSrc)
+					if (before) before.on.push(id)
+					else found.set(book.fileSrc, { book, on: [id] })
+				}
+			}
+			return [...found.values()]
+		},
+		[board, boards]
+	)
+	if (!books.length) return null
+	const add = ({ book, on }: (typeof books)[number]) => {
+		const id = addBook(book)
+		for (const boardId of on) putOnBoard(id, boardId)
+		return id
+	}
+	return (
+		<section>
+			<h2>{board ? 'Books on this board' : 'Books on your open boards'}</h2>
+			{books.map((found) => {
+				const title = found.book.title || found.book.fileName
+				return (
+					<div key={found.book.fileSrc} className="lb-lib-missing lb-lib-missing--book">
+						<span>
+							<b title={title}>{title}</b>
+							{found.book.author && <small>{found.book.author}</small>}
+						</span>
+						<button type="button" className="lb-btn" aria-label={`Add ${title} to the Library`} onClick={() => onAdded(add(found))}>
+							<Plus size={14} aria-hidden="true" /> Add
+						</button>
+					</div>
+				)
+			})}
+			{books.length > 1 && (
+				<button type="button" className="lb-lib-link" onClick={() => books.forEach(add)}>
+					Add all {books.length}
+				</button>
+			)}
+		</section>
+	)
 }
 
 /** A source you have already, for this board too. */
-function FromLibrary({ board }: { board: OnBoard }) {
+function FromLibrary({ board }: { board: Beside }) {
 	const others = useValue(
 		'lifeboard:library-others',
 		() => {
@@ -166,7 +223,7 @@ function FromLibrary({ board }: { board: OnBoard }) {
 	)
 	if (!others.length) return null
 	return (
-		<select aria-label="Put a source from your Library on this board" value="" onChange={(e) => putOnBoard(e.target.value, board.id)}>
+		<Select aria-label="Put a source from your Library on this board" value="" onChange={(value) => putOnBoard(value, board.id)}>
 			<option value="" disabled>
 				Add one from your Library
 			</option>
@@ -175,11 +232,11 @@ function FromLibrary({ board }: { board: OnBoard }) {
 					{s.title}
 				</option>
 			))}
-		</select>
+		</Select>
 	)
 }
 
-function Sources({ chosen, onChoose, board }: { chosen: string; onChoose: (id: string) => void; board?: OnBoard }) {
+function Sources({ chosen, onChoose, board }: { chosen: string; onChoose: (id: string) => void; board?: Beside }) {
 	const [query, setQuery] = useState('')
 	const sources = useValue(
 		'lifeboard:library-list',
@@ -235,11 +292,10 @@ function Missing({ onAdded, roots }: { onAdded: (id: string) => void; roots: str
 									{count} {count === 1 ? 'place' : 'places'}
 								</small>
 							</span>
-							<select
+							<Select
 								aria-label={`What ${name} is`}
 								value=""
-								onChange={(e) => {
-									const id = e.target.value
+								onChange={(id) => {
 									if (id === 'paper') return onAdded(addPaper(name))
 									const source = librarySources.one(id)
 									if (source) editSource(id, { names: [...source.names, name] })
@@ -255,7 +311,7 @@ function Missing({ onAdded, roots }: { onAdded: (id: string) => void; roots: str
 										{s.title}
 									</option>
 								))}
-							</select>
+							</Select>
 						</div>
 					))}
 					{books.length > 8 && (

@@ -1,40 +1,39 @@
 import { useValue, type Editor } from '@lifeboard/canvas'
-import { COVER_ASPECTS, NodeEditorPopover, boardIdOf, offeredItemSources, updateNodeProps, type NodeShape } from '@lifeboard/node-kit'
+import { Select, COVER_ASPECTS, NodeEditorPopover, boardIdOf, updateNodeProps, useSourceOptions, type NodeShape } from '@lifeboard/node-kit'
 import { useEffect, useRef, useState } from 'react'
-import { NO_SOURCE, TYPED_KIND, TYPED_SOURCE, formatList, itemsOf, mergeList, sourceKey } from './model'
+import { TYPED_KIND, TYPED_SOURCE, formatList, itemsFrom, itemsOf, joinSources, mergeList, splitSources } from './model'
 import type { RandomizerProps } from './props'
-import { resolveSource } from './sources'
+import { cardSources } from './sources'
 
 /**
  * The card's editor (a double-click, or the source button in its header): what the card shuffles,
  * and, for the typed list, the list itself.
  *
- * A source is a plain choice from a menu rather than tabs on the card, because the card doesn't know
- * what sources there are: a typed list is its own, the rest are whatever the enabled extensions offer
- * in the kit's registry. Changing the source is an ordinary edit, so ⌘Z puts the last one back.
+ * Sources are chosen from a menu, as many as you like, because the card doesn't know what there are: a
+ * typed list is its own, the rest are whatever the enabled extensions offer in the kit's registry.
+ * Changing them is an ordinary edit, so ⌘Z puts the last choice back.
  */
 export function SourceEditor({ shape, editor }: { shape: NodeShape<RandomizerProps>; editor: Editor }) {
-	const key = shape.props.source
+	const keys = splitSources(shape.props.source)
+	const typed = keys.includes(TYPED_SOURCE)
+	// Only a card that opens on its typed list opens in it: choosing the list later leaves the menu open.
+	const [startsTyped] = useState(typed)
 	// What this board has (DARK-14): its rankings, backlogs, stamps and feeds, never another board's.
-	const boardId = boardIdOf(editor)
-	const offered = useValue(
-		'lifeboard:randomizer-offered',
-		() => offeredItemSources().map((s) => ({ id: s.id, label: s.label, choices: s.choices(boardId) })),
-		[boardId]
-	)
+	const options = useSourceOptions(boardIdOf(editor), keys.filter((key) => key !== TYPED_SOURCE))
 	const view = useValue(
 		'lifeboard:randomizer-editing',
 		() => {
-			const resolved = resolveSource(key)
-			return { ...resolved, count: resolved.type === 'source' ? (resolved.source?.entries(resolved.choiceId).length ?? 0) : 0 }
+			const sources = cardSources(shape.props.source)
+			const read = sources.parts.map((part) => ({ key: part.key, entries: part.type === 'source' ? (part.source?.entries(part.choiceId) ?? []) : null, ranked: true }))
+			return { ...sources, count: itemsFrom(shape.props.items, read, (items) => items).length }
 		},
-		[key]
+		[shape.props.source, shape.props.items]
 	)
-	const listed = key === NO_SOURCE || key === TYPED_SOURCE || offered.some((s) => s.choices.some((c) => sourceKey(s.id, c.id) === key))
+	const counted = `${view.count.toLocaleString('en')} ${view.count === 1 ? view.kind.one : view.kind.noun}`
 
-	const choose = (next: string) => {
+	const choose = (next: readonly string[]) => {
 		const live = editor.getShape(shape.id) as NodeShape<RandomizerProps> | undefined
-		if (live && next !== live.props.source) updateNodeProps(editor, live, { source: next })
+		if (live) updateNodeProps(editor, live, { source: joinSources(next) })
 	}
 
 	return (
@@ -46,12 +45,12 @@ export function SourceEditor({ shape, editor }: { shape: NodeShape<RandomizerPro
 					</label>
 					<label className="lb-rand-editor__shape">
 						<span>Window</span>
-						<select
+						<Select
 							value={shape.props.aspect ?? ''}
 							aria-label="The window's shape"
-							onChange={(e) => {
+							onChange={(value) => {
 								const live = editor.getShape(shape.id) as NodeShape<RandomizerProps> | undefined
-								if (live) updateNodeProps(editor, live, { aspect: e.target.value })
+								if (live) updateNodeProps(editor, live, { aspect: value })
 							}}
 						>
 							{COVER_ASPECTS.map((a) => (
@@ -59,51 +58,33 @@ export function SourceEditor({ shape, editor }: { shape: NodeShape<RandomizerPro
 									{a.id ? a.label : 'Square (auto)'}
 								</option>
 							))}
-						</select>
+						</Select>
 					</label>
 				</div>
-				<select id={`${shape.id}-source`} className="lb-rand-editor__source" value={key} autoFocus={key !== TYPED_SOURCE} onChange={(e) => choose(e.target.value)}>
-					{key === NO_SOURCE && (
-						<option value={NO_SOURCE} disabled>
-							Choose a source…
-						</option>
-					)}
-					{!listed && <option value={key}>{view.name}</option>}
+				<Select multiple id={`${shape.id}-source`} className="lb-rand-editor__source" value={keys} placeholder="Choose one or more…" autoFocus={!startsTyped} onChange={choose}>
 					<option value={TYPED_SOURCE}>A list I type</option>
-					{offered.flatMap((source) => {
-						const groups = [...new Set(source.choices.map((c) => c.group))]
-						return groups.map((group) => (
-							<optgroup key={`${source.id}/${group}`} label={group ? `${source.label}: ${group}` : source.label}>
-								{source.choices
-									.filter((c) => c.group === group)
-									.map((c) => (
-										<option key={c.id} value={sourceKey(source.id, c.id)}>
-											{c.label}
-										</option>
-									))}
-							</optgroup>
-						))
-					})}
-				</select>
-
-				{key === TYPED_SOURCE ? (
-					<TypedList shape={shape} editor={editor} />
+					{options}
+				</Select>
+				{!(typed && keys.length === 1) && (
+					<p className="lb-rand-editor__hint">
+						{view.type === 'missing'
+							? 'What this card shuffled is gone. Choose another source.'
+							: view.more
+								? `${counted} from ${view.more + 1} lists. One that is in several comes up once. Stamps you put on them stay with this card.`
+								: view.type === 'source'
+									? `${counted} from ${view.name}. Stamps you put on them stay with this card.`
+									: 'Choose as many as you like: shelves of a ranking, backlogs, feeds, a syllabus’s works, or a list you type, which holds anything.'}
+					</p>
+				)}
+				{typed ? (
+					<TypedList shape={shape} editor={editor} autoFocus={startsTyped} />
 				) : (
-					<>
-						<p className="lb-rand-editor__hint">
-							{view.type === 'source'
-								? `${view.count.toLocaleString('en')} ${view.count === 1 ? view.kind.one : view.kind.noun} from ${view.name}. Stamps you put on them stay with this card.`
-								: view.type === 'missing'
-									? 'What this card shuffled is gone. Choose another source.'
-									: 'A list you type holds anything: albums, films, books, chores. Or pick one of your feeds, and the card shuffles its videos, or a syllabus, and it shuffles its works.'}
-						</p>
-						<div className="lb-rand-editor__foot">
-							<span />
-							<button type="button" className="lb-rand-editor__done" onClick={() => editor.setEditingShape(null)}>
-								Done
-							</button>
-						</div>
-					</>
+					<div className="lb-rand-editor__foot">
+						<span />
+						<button type="button" className="lb-rand-editor__done" onClick={() => editor.setEditingShape(null)}>
+							Done
+						</button>
+					</div>
 				)}
 			</div>
 		</NodeEditorPopover>
@@ -118,7 +99,7 @@ export function SourceEditor({ shape, editor }: { shape: NodeShape<RandomizerPro
  * meant to keep. Lines are matched to what was there by title and creator, so an item keeps its cover
  * and stamps through an edit (`mergeList`).
  */
-function TypedList({ shape, editor }: { shape: NodeShape<RandomizerProps>; editor: Editor }) {
+function TypedList({ shape, editor, autoFocus }: { shape: NodeShape<RandomizerProps>; editor: Editor; autoFocus: boolean }) {
 	const { items } = shape.props
 	const kind = TYPED_KIND
 	const [text, setText] = useState(() => formatList(items))
@@ -148,7 +129,7 @@ function TypedList({ shape, editor }: { shape: NodeShape<RandomizerProps>; edito
 				className="lb-rand-editor__text"
 				value={text}
 				spellCheck={false}
-				autoFocus
+				autoFocus={autoFocus}
 				rows={12}
 				placeholder={`Low Tide Radio — Marlow Vance — 1978`}
 				onChange={(e) => setText(e.target.value)}

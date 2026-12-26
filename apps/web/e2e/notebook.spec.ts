@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { gotoFresh } from './helpers'
+import { gotoFresh, pick } from './helpers'
 
 /** What is put on the notebook's paper itself: writing, pictures and drawings (packages/journal/src/Paper.tsx). */
 
@@ -200,7 +200,7 @@ test('a quest is started, tracked, written round and finished, and nothing of it
 	await expect(page.getByLabel('Quest title')).toHaveValue('Find a new flat')
 
 	// Finished, it keeps its spread with a stamp, and is tracked no more.
-	await page.getByLabel('Where the quest stands').selectOption('done')
+	await pick(page.getByLabel('Where the quest stands'), 'done')
 	await expect(page.locator('.lb-quest-stamp')).toContainText('Done')
 	await expect(page.getByRole('button', { name: 'Quest: Find a new flat' })).toBeVisible()
 	await expect(page.getByRole('button', { name: /^Tracked: / })).toHaveCount(0)

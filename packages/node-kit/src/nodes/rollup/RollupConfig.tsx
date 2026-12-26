@@ -1,3 +1,4 @@
+import { Select } from '../../Select'
 import { useValue, type Editor } from '@lifeboard/canvas'
 import { listValuesOf } from '../../facts'
 import { propertyMap, readPropertyRegistry } from '../../properties/schema'
@@ -75,11 +76,11 @@ export function RollupConfig({
 
 			<label className="lb-rollup__row">
 				<span>Scope</span>
-				<select
+				<Select
 					aria-label="Scope"
 					value={source.scope}
-					onChange={(e) =>
-						update({ source: { ...source, scope: e.currentTarget.value as SourceScope } })
+					onChange={(value) =>
+						update({ source: { ...source, scope: value as SourceScope } })
 					}
 				>
 					{SOURCE_SCOPES.map((s) => (
@@ -87,17 +88,17 @@ export function RollupConfig({
 							{s === 'page' ? 'whole board' : s === 'frame' ? 'inside frame' : 'by tag'}
 						</option>
 					))}
-				</select>
+				</Select>
 			</label>
 
 			{source.scope === 'frame' && (
 				<label className="lb-rollup__row">
 					<span>Frame</span>
-					<select
+					<Select
 						aria-label="Frame"
 						value={source.frameId ?? ''}
-						onChange={(e) =>
-							update({ source: { ...source, frameId: e.currentTarget.value || null } })
+						onChange={(value) =>
+							update({ source: { ...source, frameId: value || null } })
 						}
 					>
 						<option value="">— pick a frame —</option>
@@ -106,7 +107,7 @@ export function RollupConfig({
 								{f.name}
 							</option>
 						))}
-					</select>
+					</Select>
 				</label>
 			)}
 
@@ -140,26 +141,26 @@ export function RollupConfig({
 
 			<label className="lb-rollup__row">
 				<span>Operation</span>
-				<select
+				<Select
 					aria-label="Operation"
 					value={agg.op}
-					onChange={(e) => update({ agg: { ...agg, op: e.currentTarget.value as AggOp } })}
+					onChange={(value) => update({ agg: { ...agg, op: value as AggOp } })}
 				>
 					{AGG_OPS.map((op) => (
 						<option key={op} value={op}>
 							{op}
 						</option>
 					))}
-				</select>
+				</Select>
 			</label>
 
 			{agg.op !== 'count' && (
 				<label className="lb-rollup__row">
 					<span>Property</span>
-					<select
+					<Select
 						aria-label="Property"
 						value={agg.fieldKey ?? ''}
-						onChange={(e) => update({ agg: { ...agg, fieldKey: e.currentTarget.value || null } })}
+						onChange={(value) => update({ agg: { ...agg, fieldKey: value || null } })}
 					>
 						<option value="">— pick a property —</option>
 						{numericProperties.map((p) => (
@@ -167,16 +168,16 @@ export function RollupConfig({
 								{p.name}
 							</option>
 						))}
-					</select>
+					</Select>
 				</label>
 			)}
 
 			<label className="lb-rollup__row">
 				<span>Group by</span>
-				<select
+				<Select
 					aria-label="Group by"
 					value={agg.groupBy ?? ''}
-					onChange={(e) => update({ agg: { ...agg, groupBy: e.currentTarget.value || null } })}
+					onChange={(value) => update({ agg: { ...agg, groupBy: value || null } })}
 				>
 					<option value="">— none —</option>
 					{properties.map((p) => (
@@ -184,16 +185,16 @@ export function RollupConfig({
 							{isListType(p.type) ? `${p.name} (first value)` : p.name}
 						</option>
 					))}
-				</select>
+				</Select>
 			</label>
 
 			<label className="lb-rollup__row">
 				<span>Format</span>
-				<select
+				<Select
 					aria-label="Format"
 					value={format.style}
-					onChange={(e) =>
-						update({ format: { ...format, style: e.currentTarget.value as FormatStyle } })
+					onChange={(value) =>
+						update({ format: { ...format, style: value as FormatStyle } })
 					}
 				>
 					{FORMAT_STYLES.map((s) => (
@@ -201,7 +202,7 @@ export function RollupConfig({
 							{s}
 						</option>
 					))}
-				</select>
+				</Select>
 			</label>
 
 			{format.style === 'currency' && (

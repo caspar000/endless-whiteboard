@@ -1,8 +1,9 @@
+import { Select } from '@lifeboard/node-kit'
 import { Highlighter, LayoutTemplate, Palette, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { stopEventPropagation } from '@lifeboard/canvas'
-import { Colour, HuePicker, Range, Select, Switch } from './controls'
+import { Colour, HuePicker, Range, Switch } from './controls'
 import { BOOK_FONTS } from './fonts'
 import { typingElsewhere } from './keys'
 import type { HighlightTag } from '../quote/definition'
@@ -325,12 +326,13 @@ function Row({
 				)}
 
 				{control.kind === 'select' && (
-					<Select
-						id={id}
-						value={value as string}
-						options={control.key === 'quoteTag' ? tagOptions(settings.tags) : optionsFor(control)}
-						onChange={(next) => set({ [control.key]: next })}
-					/>
+					<Select id={id} value={value as string} onChange={(next) => set({ [control.key]: next })}>
+						{(control.key === 'quoteTag' ? tagOptions(settings.tags) : optionsFor(control)).map((option) => (
+							<option key={option.id} value={option.id}>
+								{option.label}
+							</option>
+						))}
+					</Select>
 				)}
 			</div>
 

@@ -1,5 +1,5 @@
 import { useValue } from '@lifeboard/canvas'
-import { getItemStamps, offeredItemSources, resolveItemSource, sourceEntries, sourceKey } from '@lifeboard/node-kit'
+import { Select, getItemStamps, offeredItemSources, resolveItemSource, sourceEntries, sourceKey } from '@lifeboard/node-kit'
 import {
 	ArrowDown,
 	ArrowLeft,
@@ -658,7 +658,7 @@ function LookSection({ setup, widget, onChange, set }: { setup: DailySetup; widg
 	const id = useId()
 	const block = widget.type === 'block'
 	const side = (value: number | undefined, unit: string, onPick: (n: number | undefined) => void) => (
-		<select className="lb-daily-lib__field lb-daily-insp__select" aria-label={`${unit[0]!.toUpperCase()}${unit.slice(1)}s`} value={value ?? ''} onChange={(e) => onPick(e.target.value ? Number(e.target.value) : undefined)}>
+		<Select className="lb-daily-lib__field lb-daily-insp__select" aria-label={`${unit[0]!.toUpperCase()}${unit.slice(1)}s`} value={value ?? ''} onChange={(value) => onPick(value ? Number(value) : undefined)}>
 			<option value="">Auto {unit}s</option>
 			{Array.from({ length: GRID_MAX }, (_, i) => i + 1).map((n) => (
 				<option key={n} value={n}>
@@ -666,7 +666,7 @@ function LookSection({ setup, widget, onChange, set }: { setup: DailySetup; widg
 					{n === 1 ? '' : 's'}
 				</option>
 			))}
-		</select>
+		</Select>
 	)
 	return (
 		<>
@@ -793,12 +793,11 @@ function PickSection({ widget, boards, set }: { widget: Widget; boards: readonly
 				<label className="lb-daily-lib__seclabel" htmlFor={sourceId}>
 					Draw from
 				</label>
-				<select
+				<Select
 					id={sourceId}
 					className="lb-daily-lib__field lb-daily-insp__wide"
 					value={widget.config.source ?? ''}
-					onChange={(e) => {
-						const source = e.target.value
+					onChange={(source) => {
 						// A list of one board's: its stamps go to that board unless another was chosen.
 						const board = groups.find((g) => g.options.some((o) => o.key === source))?.boardId
 						set(!widget.config.board && board ? { source, board } : { source })
@@ -814,21 +813,21 @@ function PickSection({ widget, boards, set }: { widget: Widget; boards: readonly
 							))}
 						</optgroup>
 					))}
-				</select>
+				</Select>
 				<p className="lb-daily-lib__hint lb-daily-insp__hint">A new draw each day. Another one never repeats a draw from the last 30 days, and skips what the board below has stamped.</p>
 			</section>
 			<section className="lb-daily-lib__sec" aria-label="Save stamps to">
 				<label className="lb-daily-lib__seclabel" htmlFor={boardId}>
 					Save stamps to
 				</label>
-				<select id={boardId} className="lb-daily-lib__field lb-daily-insp__wide" value={widget.config.board ?? ''} onChange={(e) => set({ board: e.target.value })}>
+				<Select id={boardId} className="lb-daily-lib__field lb-daily-insp__wide" value={widget.config.board ?? ''} onChange={(value) => set({ board: value })}>
 					<option value="">Choose a board</option>
 					{boards.map((b) => (
 						<option key={b.id} value={b.id}>
 							{b.name}
 						</option>
 					))}
-				</select>
+				</Select>
 				<p className="lb-daily-lib__hint lb-daily-insp__hint">Liked, Disliked and Unsure are filed on this board, as a randomizer’s stamps there are.</p>
 				<PickBoardStatus widget={widget} boards={boards} />
 			</section>
@@ -938,13 +937,13 @@ function RowsSection({ setup, rows, onRows }: { setup: DailySetup; rows: readonl
 							</button>
 						</div>
 						<div className="lb-daily-insp__counts">
-							<select className="lb-daily-lib__field" aria-label={`What ${name} counts`} value={refValue(row.ref)} onChange={(e) => update(row.id, { ref: options.find((o) => o.value === e.target.value)?.ref ?? row.ref })}>
+							<Select className="lb-daily-lib__field" aria-label={`What ${name} counts`} value={refValue(row.ref)} onChange={(picked) => update(row.id, { ref: options.find((o) => o.value === picked)?.ref ?? row.ref })}>
 								{options.map((o) => (
 									<option key={o.value} value={o.value}>
 										{o.label}
 									</option>
 								))}
-							</select>
+							</Select>
 							<input
 								className="lb-daily-lib__field lb-daily-insp__unit"
 								type="number"
@@ -1173,13 +1172,13 @@ export function PageSettings({ setup, tab, inSettings = false }: { setup: DailyS
 						<label className="lb-daily-lib__seclabel" htmlFor={reviewDayId}>
 							Review day
 						</label>
-						<select id={reviewDayId} className="lb-daily-lib__field lb-daily-insp__wide" value={setup.reviewDay} onChange={(e) => set({ reviewDay: Number(e.target.value) })}>
+						<Select id={reviewDayId} className="lb-daily-lib__field lb-daily-insp__wide" value={setup.reviewDay} onChange={(value) => set({ reviewDay: Number(value) })}>
 							{WEEKDAYS.map((d, i) => (
 								<option key={d} value={i}>
 									{d}
 								</option>
 							))}
-						</select>
+						</Select>
 						<p className="lb-daily-lib__hint lb-daily-insp__hint">The day the week’s review is due. It has a star on its tab.</p>
 					</section>
 				</>
@@ -1199,15 +1198,15 @@ export function PageSettings({ setup, tab, inSettings = false }: { setup: DailyS
 										autoComplete="off"
 										onChange={(e) => set({ metrics: setup.metrics.map((x) => (x.id === m.id ? { ...x, unit: e.target.value } : x)) })}
 									/>
-									<select
+									<Select
 										className="lb-daily-lib__field lb-daily-insp__total"
 										aria-label="Weekly total"
 										value={m.total}
-										onChange={(e) => set({ metrics: setup.metrics.map((x) => (x.id === m.id ? { ...x, total: e.target.value === 'sum' ? 'sum' : 'avg' } : x)) })}
+										onChange={(value) => set({ metrics: setup.metrics.map((x) => (x.id === m.id ? { ...x, total: value === 'sum' ? 'sum' : 'avg' } : x)) })}
 									>
 										<option value="avg">avg</option>
 										<option value="sum">sum</option>
-									</select>
+									</Select>
 									<button type="button" className="lb-daily-lib__ibtn" aria-label={`Delete ${m.name}`} onClick={() => set({ metrics: setup.metrics.filter((x) => x.id !== m.id) })}>
 										<X size={14} aria-hidden="true" />
 									</button>

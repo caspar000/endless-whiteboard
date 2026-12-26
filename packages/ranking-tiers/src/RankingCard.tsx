@@ -1,5 +1,6 @@
 import { stopEventPropagation, useValue, type Editor } from '@lifeboard/canvas'
 import {
+	Select,
 	COVER_ASPECTS,
 	NodeEditorPopover,
 	SourceSelect,
@@ -23,13 +24,12 @@ import {
 	ArrowDown,
 	ArrowUp,
 	ChevronDown,
+	ChevronRight,
 	CircleHelp,
 	Heart,
 	Inbox,
 	ListPlus,
 	MoreHorizontal,
-	PanelLeftClose,
-	PanelLeftOpen,
 	Pencil,
 	Plus,
 	Search,
@@ -67,16 +67,16 @@ import { getPrefs, setPrefs } from './prefs'
 import type { RankingProps } from './props'
 import { QUEUE, ShelfView, type DropAt } from './ShelfView'
 import { RANKING_SOURCE_ID, rankedEntries } from './source'
-import { rankingOrNew, updateRanking } from './store'
+import { changeRanking, rankingOrNew } from './store'
 import { IconGrid, Swatches, TierIcon, tierStyle } from './tierLook'
 
 /** Clicks on the card's controls are the card's, not the canvas's: no select, no drag. */
 const swallow = (e: SyntheticEvent) => e.stopPropagation()
 
-/** How many unranked covers the open rail, or the queue, shows before "Show more": a syllabus can hold a thousand. */
-const RAIL_PAGE = 24
+/** How many covers the Unranked block, or the queue, shows before "Show more": a syllabus can hold a thousand. */
+const PAGE = 24
 
-/** Where a cover dropped on a zone goes: the queue and the rail are both "not in a tier". */
+/** Where a cover dropped on a zone goes: the queue and the Unranked block are both "not in a tier". */
 const placeOf = (zone: string) => (zone === QUEUE ? UNRANKED : zone)
 
 /** The pips of a die, for a weight of 1 to 5, on a 20-unit face. */
@@ -134,7 +134,6 @@ function Badge({ stamp }: { stamp: { kind: string; label: string; ink: string } 
 function Cover({
 	entry,
 	shape,
-	small = false,
 	bare = false,
 	tier,
 	badge,
@@ -146,7 +145,6 @@ function Cover({
 }: {
 	entry: SourceEntry
 	shape: SourceKind['shape']
-	small?: boolean
 	/** The picture alone, as on a shelf: its title goes in a tooltip. */
 	bare?: boolean
 	tier: string
@@ -162,7 +160,7 @@ function Cover({
 }) {
 	const url = useItemCover(entry, shape)
 	const label = `${entry.title}${entry.creator ? `, ${entry.creator}` : ''}${badge ? `. Stamped ${badge.label}` : ''}`
-	const className = ['lb-rank__cover', small && 'lb-rank__cover--small', bare && 'lb-rank__cover--bare', settling && 'lb-rank__cover--settle'].filter(Boolean).join(' ')
+	const className = ['lb-rank__cover', bare && 'lb-rank__cover--bare', settling && 'lb-rank__cover--settle'].filter(Boolean).join(' ')
 	return (
 		<div
 			className={className}
@@ -172,7 +170,7 @@ function Cover({
 			role="listitem"
 			aria-roledescription="draggable cover"
 			aria-label={`${label}. Drag, or press up and down to change tier, left and right to reorder.`}
-			title={small || bare ? label : undefined}
+			title={bare ? label : undefined}
 			style={z === undefined ? undefined : { zIndex: z }}
 			onPointerDown={swallow}
 			onDragStart={(e) => onDragStart(e, entry)}
@@ -183,7 +181,7 @@ function Cover({
 				<img className="lb-rank__art" src={url} alt="" draggable={false} loading="lazy" />
 				{badge && <Badge stamp={badge} />}
 			</span>
-			{!small && !bare && (
+			{!bare && (
 				<span className="lb-rank__cap">
 					<span className="lb-rank__title">{entry.title}</span>
 					{entry.creator && <span className="lb-rank__creator">{entry.creator}</span>}
@@ -191,6 +189,12 @@ function Cover({
 			)}
 		</div>
 	)
+}
+
+/** The local day, `YYYY-MM-DD`: what a stamp is dated. */
+function today(): string {
+	const now = new Date()
+	return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
 }
 
 /** Tells the board a menu or a field is open, so its own keys stand aside while you type. */
@@ -223,17 +227,18 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 	const view = useMemo(() => rankingView(ranking, source.entries), [ranking, source.entries])
 	const shares = tierShares(view.bands)
 	const kind = source.kind
+	const kinds = source.stampKinds?.kinds ?? []
 	const stampSource = source.stampKinds?.sourceId ?? null
-	// What isn't in a tier: stamped and shown waits in the queue, never stamped in the rail (DARK-14).
-	const { queue, rail } = useMemo(
+	// What isn't in a tier: stamped and shown waits in the queue, never stamped in the Unranked block (DARK-14).
+	const { queue, rest } = useMemo(
 		() => splitUnranked(view.unranked, (entry) => source.stamps.get(entry.id), (k) => showsStamp(ranking, k, stampSource)),
 		[view, source.stamps, ranking, stampSource]
 	)
 	const display: Display = ranking.display === 'shelf' ? 'shelf' : 'tiers'
 
-	const [railOpen, setRailOpen] = useState(false)
-	const [railShown, setRailShown] = useState(RAIL_PAGE)
-	const [queueShown, setQueueShown] = useState(RAIL_PAGE)
+	const restOpen = useValue('lifeboard:ranking-unranked-open', () => getPrefs().open.includes(rankingId), [rankingId])
+	const [restShown, setRestShown] = useState(PAGE)
+	const [queueShown, setQueueShown] = useState(PAGE)
 	const [query, setQuery] = useState('')
 	const [searching, setSearching] = useState(false)
 	const [renaming, setRenaming] = useState<string | null>(null)
@@ -281,20 +286,47 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 		}
 	}, [menu])
 
-	const change = (fn: (r: Ranking) => Ranking | null, said?: string) => {
-		updateRanking(rankingId, fn, boardId)
+	const change = (fn: (r: Ranking) => Ranking | null, said?: string, also?: () => (() => void) | null) => {
+		changeRanking(editor, rankingId, boardId, fn, also)
 		if (said) setAnnounce(said)
 	}
+	const setRestOpen = (open: boolean) => {
+		setPrefs({ open: [...getPrefs().open.filter((id) => id !== rankingId), ...(open ? [rankingId] : [])] })
+		if (open) return
+		setRestShown(PAGE)
+		setQuery('')
+	}
+	/** Gives covers a stamp on this ranking's board, or with `null` takes back the one this ranking gave. Returns the undo. */
+	const stampCovers = (entries: readonly SourceEntry[], stampKind: string | null) => {
+		const undos = entries.flatMap(
+			(entry) => source.stampKinds?.stamp?.({ boardId: ranking.boardId || boardId, card: rankingId, ranking: true, source: ranking.source, entry, kind: stampKind, date: today() }) ?? []
+		)
+		return undos.length ? () => undos.reverse().forEach((undo) => undo()) : null
+	}
 	/**
-	 * A move, said aloud. An item that goes from Unranked (the queue or the rail) into a tier is ranked:
-	 * the other extensions hear of it (DARK-13), so it is ticked in its syllabus, and stamped Liked only
-	 * if nothing has stamped it yet (DARK-14). Between tiers, nothing is said to anyone.
+	 * A cover moved from one zone to another, as one step to undo. One put in a tier gets that tier's
+	 * stamp, if it gives one. One put back in Unranked loses the stamp this ranking gave it, and one put
+	 * in the queue keeps it. An item that goes into its first tier is ranked: the other extensions hear of
+	 * it (DARK-13), so it is ticked in its syllabus.
 	 */
-	const move = (entry: SourceEntry, from: string, to: string, beforeId: string | null, said?: string) => {
-		change((r) => moveItem(r, entry.id, to, beforeId), said)
-		if (from === UNRANKED && to !== UNRANKED) itemRanked({ entry, from: ranking.source, rankingId, boardId: ranking.boardId || boardId, editor, shapeId: shape.id })
+	const move = (entry: SourceEntry, from: string, to: string, beforeId: string | null) => {
+		const gives = kinds.find((k) => k.id === ranking.tiers.find((t) => t.id === to)?.stamp)
+		const said = `${entry.title} moved to ${tierName(to)}.${gives && from !== to ? ` Stamped ${gives.label}.` : ''}`
+		change(
+			(r) => moveItem(r, entry.id, placeOf(to), beforeId),
+			said,
+			() => {
+				const ranked = placeOf(from) === UNRANKED && placeOf(to) !== UNRANKED
+				const undoRanked = ranked ? itemRanked({ entry, from: ranking.source, rankingId, boardId: ranking.boardId || boardId, editor, shapeId: shape.id }) : null
+				const undoStamp = from !== to && (gives || to === UNRANKED) ? stampCovers([entry], gives?.id ?? null) : null
+				return undoRanked || undoStamp ? () => (undoStamp?.(), undoRanked?.()) : null
+			}
+		)
 	}
 	const tierName = (id: string) => (id === UNRANKED ? 'Unranked' : id === QUEUE ? 'the rank queue' : (ranking.tiers.find((t) => t.id === id)?.name ?? ''))
+
+	/** Which zone a cover is in now. */
+	const zoneOf = (id: string) => view.bands.find((b) => b.items.some((en) => en.id === id))?.tier.id ?? (queue.some((en) => en.id === id) ? QUEUE : UNRANKED)
 
 	const chooseSource = () => {
 		setMenu(null)
@@ -353,18 +385,17 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 			setDropAt(null)
 			const entry = source.entries.find((en) => en.id === id)
 			if (!entry) return
-			const from = view.unranked.some((en) => en.id === id) ? UNRANKED : 'tier'
-			move(entry, from, placeOf(at.tier), at.beforeId, `${entry.title} moved to ${tierName(at.tier)}.`)
+			move(entry, zoneOf(id), at.tier, at.beforeId)
 			setSettling(entry.id)
 		},
 	})
 
-	/** Up and down change tier (the queue is above the first, the rail below the last), left and right reorder within one. */
+	/** Up and down change tier (the queue is above the first, and Unranked above that), left and right reorder within one. */
 	const onKey = (e: KeyboardEvent, entry: SourceEntry, tier: string) => {
 		if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return
 		e.preventDefault()
 		e.stopPropagation()
-		const zones = [QUEUE, ...ranking.tiers.map((t) => t.id), UNRANKED]
+		const zones = [UNRANKED, QUEUE, ...ranking.tiers.map((t) => t.id)]
 		if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
 			if (placeOf(tier) === UNRANKED) return
 			const items = view.bands.find((b) => b.tier.id === tier)?.items ?? []
@@ -376,23 +407,24 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 			change((r) => moveItem(r, entry.id, tier, before?.id ?? null))
 			return
 		}
-		const to = zones[zones.indexOf(tier) + (e.key === 'ArrowDown' ? 1 : -1)]
-		if (!to || placeOf(to) === placeOf(tier)) return
-		if (to === UNRANKED && !source.stamps.has(entry.id)) setRailOpen(true)
+		// Only a stamped cover waits in the queue, so the rest go past it.
+		const past = tier === UNRANKED || (tier === zones[2] && e.key === 'ArrowUp' && !source.stamps.has(entry.id)) ? 2 : 1
+		const to = zones[zones.indexOf(tier) + (e.key === 'ArrowDown' ? past : -past)]
+		if (!to) return
+		if (to === UNRANKED) setRestOpen(true)
 		focusNext.current = entry.id
-		move(entry, placeOf(tier), placeOf(to), null, `${entry.title} moved to ${tierName(to)}.`)
+		move(entry, tier, to, null)
 	}
 
 	/* ----------------------------------------------------------------------------- drawing */
 
-	const kinds = source.stampKinds?.kinds ?? []
 	const badgeOf = (entry: SourceEntry) => {
 		if (!ranking.badges) return null
 		const stamp = source.stamps.get(entry.id)
 		const info = stamp && kinds.find((k) => k.id === stamp.kind)
 		return info ? { kind: info.id, label: info.label, ink: info.ink } : null
 	}
-	const cover = (entry: SourceEntry, tier: string, extra: { small?: boolean; bare?: boolean; z?: number } = {}) => (
+	const cover = (entry: SourceEntry, tier: string, extra: { bare?: boolean; z?: number } = {}) => (
 		<Cover
 			key={entry.id}
 			entry={entry}
@@ -411,8 +443,16 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 	/** A tier's ⋯ and its menu: rename, its look, move it, empty it, remove it. */
 	const tierMenu = ({ tier, items }: Band, i: number) => {
 		const open = typeof menu === 'object' && menu?.tier === tier.id
+		const gives = kinds.find((k) => k.id === tier.stamp)
+		// Covers here from before the tier gave this stamp.
+		const others = gives ? items.filter((entry) => source.stamps.get(entry.id)?.kind !== gives.id) : []
 		return (
 			<>
+				{gives && (
+					<span className="lb-rank__gives" title={`Covers put here are stamped ${gives.label}`}>
+						<Badge stamp={{ kind: gives.id, label: gives.label, ink: gives.ink }} />
+					</span>
+				)}
 				<button
 					type="button"
 					className="lb-rank__icon lb-rank__menu-btn"
@@ -429,6 +469,31 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 						<button type="button" role="menuitem" onClick={() => (setMenu(null), setRenaming(tier.id))}>
 							<Pencil size={14} aria-hidden /> Rename
 						</button>
+						{kinds.length > 0 && (
+							<div className="lb-rank__look">
+								<span className="lb-rank__look-label">Stamp covers put here</span>
+								<div className="lb-rank__stamp-picks" role="radiogroup" aria-label={`${tier.name} stamp`}>
+									{[{ id: '', label: 'None', ink: 'var(--lb-border-strong)' }, ...kinds].map((k) => (
+										<button
+											key={k.id}
+											type="button"
+											role="radio"
+											aria-checked={tier.stamp === k.id}
+											style={{ '--lb-rank-ink': k.ink } as CSSProperties}
+											onClick={() => change((r) => setTierLook(r, tier.id, { stamp: k.id }), k.id ? `Covers put in ${tier.name} are stamped ${k.label}.` : `${tier.name} stamps nothing.`)}
+										>
+											<span className="lb-rank__switch-dot" aria-hidden="true" />
+											{k.label}
+										</button>
+									))}
+								</div>
+								{gives && others.length > 0 && (
+									<button type="button" className="lb-rank__stamp-all" onClick={() => change((r) => r, `Stamped ${others.length} ${gives.label}.`, () => stampCovers(others, gives.id))}>
+										Stamp the {others.length} already here {gives.label}
+									</button>
+								)}
+							</div>
+						)}
 						<div className="lb-rank__look">
 							<span className="lb-rank__look-label">Background</span>
 							<Swatches label={`${tier.name} background`} value={tier.color} onPick={(color) => change((r) => setTierLook(r, tier.id, { color }))} />
@@ -557,6 +622,55 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 		)
 	}
 
+	/** What is in no tier and was never stamped, above the queue: closed to one line, or open with a search. */
+	const matching = useMemo(() => (query ? rest.filter((entry) => matchesSearch(entry, query)) : rest), [rest, query])
+	const unrankedBlock = (
+		<section className={`lb-rank__queue lb-rank__unranked${dropAt?.tier === UNRANKED ? ' lb-rank__queue--target' : ''}`} aria-label={`Unranked, ${rest.length}`} {...zoneProps(UNRANKED)}>
+			<div className="lb-rank__queue-head">
+				<button type="button" className="lb-rank__fold" aria-label={`Unranked ${rest.length}`} aria-expanded={restOpen} onPointerDown={swallow} onClick={() => setRestOpen(!restOpen)}>
+					{restOpen ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
+					<span className="lb-rank__queue-name">Unranked</span>
+					<span className="lb-rank__n">{rest.length.toLocaleString('en')}</span>
+				</button>
+				{restOpen && rest.length > 0 && (
+					<label className="lb-rank__search">
+						<Search size={14} aria-hidden />
+						<input
+							type="search"
+							value={query}
+							placeholder="Search by title or name"
+							aria-label="Search unranked"
+							onPointerDown={swallow}
+							onFocus={() => setSearching(true)}
+							onBlur={() => setSearching(false)}
+							onChange={(e) => {
+								setQuery(e.target.value)
+								setRestShown(PAGE)
+							}}
+							onKeyDown={(e) => {
+								e.stopPropagation()
+								if (e.key !== 'Escape') return
+								if (query) setQuery('')
+								else e.currentTarget.blur()
+							}}
+						/>
+					</label>
+				)}
+			</div>
+			{restOpen && (
+				<div className="lb-rank__covers" role="list" aria-label="Unranked">
+					{matching.slice(0, restShown).map((entry) => cover(entry, UNRANKED))}
+					{matching.length > restShown && (
+						<button type="button" className="lb-rank__more" aria-label={`Show ${Math.min(PAGE, matching.length - restShown)} more`} onPointerDown={swallow} onClick={() => setRestShown(restShown + PAGE)}>
+							+{(matching.length - restShown).toLocaleString('en')}
+						</button>
+					)}
+					{matching.length === 0 && <span className="lb-rank__empty-band">{rest.length ? 'Nothing matches' : queue.length ? 'The rest wait in the queue' : 'All sorted'}</span>}
+				</div>
+			)}
+		</section>
+	)
+
 	/** The queue as a strip above the tiers: what you stamped, waiting to be put in one. */
 	const queueStrip = (
 		<section className={dropAt?.tier === QUEUE ? 'lb-rank__queue lb-rank__queue--target' : 'lb-rank__queue'} aria-label={`Rank queue, ${queue.length} waiting`} {...zoneProps(QUEUE)}>
@@ -570,8 +684,8 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 				<div className="lb-rank__covers lb-rank__queue-list" role="list" aria-label="Rank queue">
 					{queue.slice(0, queueShown).map((entry) => cover(entry, QUEUE))}
 					{queue.length > queueShown && (
-						<button type="button" className="lb-rank__rail-more" onPointerDown={swallow} onClick={() => setQueueShown(queueShown + RAIL_PAGE)}>
-							+{queue.length - queueShown}
+						<button type="button" className="lb-rank__more" onPointerDown={swallow} onClick={() => setQueueShown(queueShown + PAGE)}>
+							+{(queue.length - queueShown).toLocaleString('en')}
 						</button>
 					)}
 				</div>
@@ -581,9 +695,8 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 
 	const settingsOpen = menu === 'settings'
 	const canAdd = ranking.tiers.length < MAX_TIERS
-	// What the card shows: in tiers, waiting in the queue, or in the rail. Covers of a stamp switched off are not counted.
-	const total = view.bands.reduce((n, b) => n + b.items.length, 0) + queue.length + rail.length
-	const railShownList = useMemo(() => (query ? rail.filter((entry) => matchesSearch(entry, query)) : rail), [rail, query])
+	// What the card shows: in tiers, waiting in the queue, or unranked. Covers of a stamp switched off are not counted.
+	const total = view.bands.reduce((n, b) => n + b.items.length, 0) + queue.length + rest.length
 	// A cover of another shape keeps about the area of a square one: wider and shorter, or narrower and taller.
 	const ratio = aspectRatio(ranking.aspect)
 	const coverPx = ratio ? Math.round(80 * Math.sqrt(ratio)) : 80
@@ -591,7 +704,6 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 		? ({
 				'--lb-rank-aspect': ratio,
 				'--lb-col-cover': `${coverPx}px`,
-				'--lb-rank-small': `${Math.round(40 * Math.sqrt(ratio))}px`,
 			} as CSSProperties)
 		: undefined
 	const setDisplay = (next: Display) => next !== display && change((r) => ({ ...r, display: next }), `Shown as ${next === 'shelf' ? 'a shelf' : 'tiers'}.`)
@@ -668,13 +780,13 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 						</label>
 						<label className="lb-rank__field">
 							<span>Display</span>
-							<select value={display} onChange={(e) => setDisplay(e.target.value as Display)}>
+							<Select value={display} onChange={(value) => setDisplay(value as Display)}>
 								{DISPLAYS.map((d) => (
 									<option key={d.id} value={d.id}>
 										{d.id === 'shelf' ? 'Shelf: a bookcase, one shelf a tier' : 'Tiers: banded rows'}
 									</option>
 								))}
-							</select>
+							</Select>
 						</label>
 						{kinds.length > 0 && (
 							<fieldset className="lb-rank__stamps">
@@ -712,13 +824,13 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 						)}
 						<label className="lb-rank__field">
 							<span>Cover shape</span>
-							<select value={ranking.aspect} onChange={(e) => change((r) => ({ ...r, aspect: e.target.value }))}>
+							<Select value={ranking.aspect} onChange={(value) => change((r) => ({ ...r, aspect: value }))}>
 								{COVER_ASPECTS.map((a) => (
 									<option key={a.id} value={a.id}>
 										{a.id ? a.label : 'Square (auto)'}
 									</option>
 								))}
-							</select>
+							</Select>
 						</label>
 						{kinds.length > 0 && (
 							<label className="lb-rank__check">
@@ -744,61 +856,7 @@ function RankingCardImpl({ shape, isEditing, editor }: NodeComponentProps<Rankin
 				</div>
 			) : (
 				<div className="lb-rank__body">
-					<aside
-						className={`lb-rank__rail${railOpen ? ' lb-rank__rail--open' : ''}${dropAt?.tier === UNRANKED ? ' lb-rank__rail--target' : ''}`}
-						aria-label="Unranked"
-						{...zoneProps(UNRANKED)}
-					>
-						<button
-							type="button"
-							className="lb-rank__rail-toggle"
-							aria-expanded={railOpen}
-							aria-label={`Unranked, ${rail.length}. ${railOpen ? 'Collapse' : 'Expand'}`}
-							onPointerDown={swallow}
-							onClick={() => setRailOpen(!railOpen)}
-						>
-							{railOpen ? <PanelLeftClose size={16} aria-hidden /> : <PanelLeftOpen size={16} aria-hidden />}
-							<span className="lb-rank__rail-n">{rail.length.toLocaleString('en')}</span>
-							<span className="lb-rank__rail-label">Unranked</span>
-						</button>
-						{railOpen && rail.length > 0 && (
-							<label className="lb-rank__search">
-								<Search size={12} aria-hidden />
-								<input
-									type="search"
-									value={query}
-									placeholder="Search"
-									aria-label="Search unranked"
-									onPointerDown={swallow}
-									onFocus={() => setSearching(true)}
-									onBlur={() => setSearching(false)}
-									onChange={(e) => {
-										setQuery(e.target.value)
-										setRailShown(RAIL_PAGE)
-									}}
-									onKeyDown={(e) => {
-										e.stopPropagation()
-										if (e.key === 'Escape') {
-											if (query) setQuery('')
-											else e.currentTarget.blur()
-										}
-									}}
-								/>
-							</label>
-						)}
-						{railOpen && (
-							<div className="lb-rank__rail-list" role="list" aria-label="Unranked">
-								{railShownList.slice(0, railShown).map((entry) => cover(entry, UNRANKED, { small: true }))}
-								{railShownList.length > railShown && (
-									<button type="button" className="lb-rank__rail-more" onPointerDown={swallow} onClick={() => setRailShown(railShown + RAIL_PAGE)}>
-										+{(railShownList.length - railShown).toLocaleString('en')}
-									</button>
-								)}
-								{rail.length === 0 && <span className="lb-rank__rail-empty">{queue.length ? 'The rest wait in the queue' : 'All sorted'}</span>}
-								{rail.length > 0 && railShownList.length === 0 && <span className="lb-rank__rail-empty">Nothing matches</span>}
-							</div>
-						)}
-					</aside>
+					{unrankedBlock}
 					{display === 'shelf' ? (
 						<ShelfView
 							bands={view.bands}
@@ -848,7 +906,7 @@ function SourcePicker({ shape, editor, ranking, boardId }: { shape: NodeShape<Ra
 					exclude={[RANKING_SOURCE_ID]}
 					boardId={boardId}
 					autoFocus
-					onChange={(key) => updateRanking(ranking.rankingId, (r) => ({ ...r, source: key }), boardId)}
+					onChange={(key) => changeRanking(editor, ranking.rankingId, boardId, (r) => ({ ...r, source: key }))}
 				/>
 				<p className="lb-rank-editor__hint">
 					{ranking.source

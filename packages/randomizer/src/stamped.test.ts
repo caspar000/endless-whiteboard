@@ -13,7 +13,7 @@ import {
 	replaceStamped,
 	stampOf,
 	stampedFrom,
-	stampRanked,
+	itemStamps,
 	stampedChoiceId,
 	stampedChoices,
 	stampedEntries,
@@ -179,39 +179,58 @@ describe('an album stamped under different ids on two boards (DARK-14)', () => {
 	})
 })
 
-describe('ranking an item (DARK-13, DARK-14)', () => {
+describe('a stamp a tier gives', () => {
 	const entry = { id: 'x1', title: 'Solaris', creator: 'Tarkovsky', year: '1972', cover: 'https://example.test/s.jpg', url: '' }
 	const today = '2026-11-21'
-	const ranked = (all: Parameters<typeof stampRanked>[0], boardId = 'board-1') => stampRanked(all, { entry, from: 'feeds:all', rankingId: 'r1', boardId }, today)
+	type Kind = 'liked' | 'disliked' | 'unsure' | null
+	const ranked = (all: Parameters<typeof stampOutside>[0], kind: Kind = 'liked', boardId = 'board-1', at = 1000) =>
+		stampOutside(all, { entry, source: 'feeds:all', card: 'r1', ranking: true, boardId, kind, date: today }, at)
 
-	it('stamps an item nobody stamped Liked, on the ranking’s board, under the ranking’s own card', () => {
-		const all = ranked({})
+	it('is filed on the ranking’s board, under the ranking’s own card', () => {
+		const all = ranked({}, 'unsure')
 		const [stamp] = Object.values(all)
-		expect(stamp).toMatchObject({ card: rankingCard('r1'), board: 'board-1', source: 'feeds:all', id: 'x1', kind: 'liked', date: today, cover: entry.cover })
-		expect(stampedEntries(all, 'liked', { board: 'board-1', origin: 'feeds:all' }).map((e) => e.title)).toEqual(['Solaris'])
+		expect(stamp).toMatchObject({ card: rankingCard('r1'), board: 'board-1', source: 'feeds:all', id: 'x1', kind: 'unsure', date: today, cover: entry.cover })
+		expect(stampedEntries(all, 'unsure', { board: 'board-1', origin: 'feeds:all' }).map((e) => e.title)).toEqual(['Solaris'])
 	})
 
-	it('never stamps again an item already stamped on its board, whatever the stamp', () => {
-		for (const stamp of [liked('2026-11-01'), disliked('2026-11-01'), { kind: 'unsure' as const, date: '2026-11-01' }]) {
-			const all = nextStamped({}, A, [item('x1', [stamp], 'feeds:all', { title: 'solaris', creator: 'Tarkovsky ' })], none)
-			expect(ranked(all)).toBe(all)
-		}
-		// Ranked again, or moved between tiers, by the same ranking: still the one stamp.
-		const once = ranked({})
-		expect(ranked(once)).toBe(once)
+	it('changes with the tier, over the ranking’s own and a randomizer’s, and says nothing twice', () => {
+		const card = nextStamped({}, A, [item('x1', [liked(today)], 'feeds:all', { title: 'solaris', creator: 'Tarkovsky ' })], none, 500)
+		expect(ranked(card, 'liked')).toBe(card)
+		const disliked = ranked(card, 'disliked')
+		expect(titles(disliked, 'disliked')).toHaveLength(1)
+		expect(ranked(disliked, 'disliked')).toBe(disliked)
+		expect(titles(ranked(disliked, 'unsure', 'board-1', 2000), 'unsure')).toHaveLength(1)
+	})
+
+	it('comes off again and leaves a randomizer’s own', () => {
+		const card = nextStamped({}, A, [item('x1', [liked('2026-11-01')], 'feeds:all', { title: 'Solaris', creator: 'Tarkovsky' })], none, 500)
+		expect(ranked(ranked(card, 'disliked'), null)).toEqual(card)
+		expect(ranked(card, null)).toBe(card)
+	})
+
+	it('of one day, the one given last counts, on the card and in the lists', () => {
+		const card = nextStamped(ranked({}, 'liked', 'board-1', 1000), A, [item('x1', [disliked(today)], 'feeds:all', { title: 'Solaris', creator: 'Tarkovsky' })], none, 2000)
+		expect(titles(card, 'disliked')).toEqual(['Solaris'])
+		expect(titles(card, 'liked')).toEqual([])
+		const own = [item('x1', [disliked(today)], 'feeds:all', { title: 'Solaris', creator: 'Tarkovsky' })]
+		const tier: Stamp = { kind: 'liked', date: today, at: 1000 }
+		expect(withRankings(own, () => [tier], () => 2000)[0]!.stamps.map((s) => s.kind)).toEqual(['liked', 'disliked'])
+		expect(withRankings(own, () => [tier], () => 500)[0]!.stamps.map((s) => s.kind)).toEqual(['disliked', 'liked'])
 	})
 
 	it('stamps one of a name that is another item of the same source, as a game’s version for another machine is', () => {
-		const other = nextStamped({}, A, [item('x2', [disliked('2026-11-01')], 'feeds:all', { title: 'Solaris', creator: 'Tarkovsky' })], none)
-		expect(Object.values(ranked(other)).map((e) => [e.id, e.kind])).toEqual([['x2', 'disliked'], ['x1', 'liked']])
+		const other = nextStamped({}, A, [item('x2', [liked('2026-11-01')], 'feeds:all', { title: 'Solaris', creator: 'Tarkovsky' })], none)
+		expect(Object.values(ranked(other)).map((e) => [e.id, e.kind])).toEqual([['x2', 'liked'], ['x1', 'liked']])
 	})
 
-	it('stamps it on its own board when only another board has stamped it', () => {
-		const all = nextStamped({}, B, [item('x1', [disliked('2026-11-01')], 'feeds:all', { title: 'Solaris', creator: 'Tarkovsky' })], none)
-		expect(Object.values(ranked(all)).filter((e) => e.board === 'board-1')).toHaveLength(1)
+	it('files an item ranked from a stamped list as the item it was first stamped as', () => {
+		const all = nextStamped({}, A, [item('x1', [liked('2026-11-01')], 'feeds:all', { title: 'Solaris', creator: 'Tarkovsky' })], none)
+		const [listed] = stampedEntries(all, 'liked')
+		const next = stampOutside(all, { entry: listed!, source: `stamped:${stampedChoiceId('liked', { board: 'board-1', origin: '*' })}`, card: 'r1', ranking: true, boardId: 'board-1', kind: 'unsure', date: today })
+		expect(stampedEntries(next, 'unsure').map((e) => e.id)).toEqual([listed!.id])
 	})
 
-	it('takes an item ranked on a board out of that board’s randomizers, and no other board’s', () => {
+	it('takes an item stamped Liked by a tier out of that board’s randomizers, and no other board’s', () => {
 		replaceStamped(ranked({}))
 		const card = [item('x1', [], 'feeds:all', { title: 'Solaris', creator: 'Tarkovsky' })]
 		expect(isOut(withRankings(card, (i) => rankedStampsOf(i, 'board-1'))[0]!)).toBe(true)
@@ -222,6 +241,19 @@ describe('ranking an item (DARK-13, DARK-14)', () => {
 	it('keeps the ranking’s stamp when a randomizer writes its own', () => {
 		const next = nextStamped(ranked({}), A, [item('b', [liked('2026-11-02')])], none)
 		expect(titles(next, 'liked').sort()).toEqual(['Solaris', 'Title b'])
+	})
+
+	it('hands back an undo that puts the one stamp as it was', () => {
+		replaceStamped({})
+		const give = (kind: Kind) => itemStamps.stamp!({ entry, source: 'feeds:all', card: 'r1', ranking: true, boardId: 'board-1', kind, date: today })
+		const first = give('liked')
+		const second = give('unsure')
+		expect(give('unsure')).toBeNull()
+		expect(stampOf(entry, 'board-1')?.kind).toBe('unsure')
+		second!()
+		expect(stampOf(entry, 'board-1')?.kind).toBe('liked')
+		first!()
+		expect(getStamped()).toEqual({})
 	})
 })
 

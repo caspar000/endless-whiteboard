@@ -1,3 +1,4 @@
+import { Select } from '@lifeboard/node-kit'
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { useValue } from '@lifeboard/canvas'
 import { getTreePrefs, setTreePrefs, subscribeToTreePrefs } from './treePrefs'
@@ -22,19 +23,19 @@ export function TreeSettings() {
 			</div>
 			<div className="lb-appearance__card">
 				<Row title="A tree shown on a board" hint="What it opens on: its skill nodes, or those and the items tagged to them. Shift+E switches between the two.">
-					<select value={prefs.importShows} onChange={(e) => setTreePrefs({ importShows: e.target.value === 'overview' ? 'overview' : 'all' })}>
+					<Select value={prefs.importShows} onChange={(value) => setTreePrefs({ importShows: value === 'overview' ? 'overview' : 'all' })}>
 						<option value="all">Everything</option>
 						<option value="overview">Skill nodes only</option>
-					</select>
+					</Select>
 				</Row>
 				<Row title="Show tree headers" hint="Draw each tree's header card, to select it and change where its view starts.">
 					<input type="checkbox" checked={prefs.showHeaders} onChange={(e) => setTreePrefs({ showHeaders: e.target.checked })} />
 				</Row>
 				<Row title="Skill nodes" hint="Discs, or hexagons like the grid the tree grows on. On this device.">
-					<select aria-label="Shape of skill nodes" value={prefs.nodeShape} onChange={(e) => setTreePrefs({ nodeShape: e.target.value === 'hexagon' ? 'hexagon' : 'round' })}>
+					<Select aria-label="Shape of skill nodes" value={prefs.nodeShape} onChange={(value) => setTreePrefs({ nodeShape: value === 'hexagon' ? 'hexagon' : 'round' })}>
 						<option value="round">Round</option>
 						<option value="hexagon">Hexagons</option>
-					</select>
+					</Select>
 				</Row>
 				<Row
 					title="Layout"

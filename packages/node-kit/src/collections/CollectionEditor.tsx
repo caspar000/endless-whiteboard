@@ -1,3 +1,4 @@
+import { Select } from '../Select'
 import type { Editor, TLShape } from '@lifeboard/canvas'
 import { summaryLabel, summaryOpsForType } from '../nodes/table/spec'
 import type { PropertyDef } from '../properties/types'
@@ -76,17 +77,17 @@ export function CollectionEditor({
 				<div className="lb-collect-edit__body">
 					<label className="lb-collect-edit__row">
 						<span>From</span>
-						<select
+						<Select
 							aria-label="Collect from"
 							value={sourceKey(collection)}
-							onChange={(e) => update({ source: sourceFor(collection, e.currentTarget.value) })}
+							onChange={(value) => update({ source: sourceFor(collection, value) })}
 						>
 							<option value="in">arrows pointing in</option>
 							<option value="out">arrows pointing out</option>
 							<option value="either">arrows either way (in − out)</option>
 							<option value="frame">shapes in this frame</option>
 							<option value="page">everything on this board</option>
-						</select>
+						</Select>
 					</label>
 
 					{/*
@@ -98,10 +99,10 @@ export function CollectionEditor({
 					 */}
 					<label className="lb-collect-edit__row">
 						<span>Of</span>
-						<select
+						<Select
 							aria-label="Collect property"
 							value={collection.property ?? ''}
-							onChange={(e) => changeProperty(e.currentTarget.value || null)}
+							onChange={(value) => changeProperty(value || null)}
 						>
 							{/* Counting rows needs no property, and offering one implies it would change
 							    the answer. */}
@@ -111,16 +112,15 @@ export function CollectionEditor({
 									{entry.name}
 								</option>
 							))}
-						</select>
+						</Select>
 					</label>
 
 					<label className="lb-collect-edit__row">
 						<span>Show</span>
-						<select
+						<Select
 							aria-label="Collect show"
 							value={collection.view === 'list' ? 'list' : collection.op}
-							onChange={(e) => {
-								const next = e.currentTarget.value
+							onChange={(next) => {
 								if (next === 'list') update({ view: 'list' })
 								// Leaving the list goes back to a number, and `op` carries which one.
 								else update({ view: 'value', op: next as Collection['op'] })
@@ -132,7 +132,7 @@ export function CollectionEditor({
 									{summaryLabel(op)}
 								</option>
 							))}
-						</select>
+						</Select>
 					</label>
 				</div>
 			)}

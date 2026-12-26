@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { countShapes, createBoard, gotoFresh, openBoard, openBoardFromSidebar, skipFirstRunDemo } from './helpers'
+import { countShapes, createBoard, gotoFresh, openBoard, openBoardFromSidebar, skipFirstRunDemo, pick } from './helpers'
 
 /**
  * Mastery, built in Settings › Skill trees and put on a board (docs/skill-tree-plan.md, "Mastery"):
@@ -51,9 +51,9 @@ test('builds Mastery in Settings and puts it on a board, a tree under two pillar
 
 	// Craft under Practical and Making.
 	await page.getByLabel('Pillar name').nth(3).click()
-	await page.getByLabel('Add a tree').selectOption({ label: 'Craft' })
+	await pick(page.getByLabel('Add a tree'), { label: 'Craft' })
 	await page.getByLabel('Pillar name').nth(4).click()
-	await page.getByLabel('Add a tree').selectOption({ label: 'Craft' })
+	await pick(page.getByLabel('Add a tree'), { label: 'Craft' })
 	await expect(page.locator('.lb-mastery__tree', { hasText: 'Craft' })).toContainText('also under Practical')
 	// Each pillar shows what hangs under it.
 	await expect(page.getByLabel('Trees under Practical')).toContainText(/Craft\s*2 nodes/)

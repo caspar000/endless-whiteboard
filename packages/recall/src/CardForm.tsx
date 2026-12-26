@@ -1,3 +1,4 @@
+import { Select } from '@lifeboard/node-kit'
 import { useValue } from '@lifeboard/canvas'
 import { useState } from 'react'
 import { sourceChoices } from './sources'
@@ -46,11 +47,11 @@ export function CardForm({ nodeId, card, start, onDone, onCancel }: { nodeId: st
 			<div className={choice && choice.page !== null ? 'lb-prac-form__two lb-recall-from' : undefined}>
 				<label>
 					Where it is from
-					<select
+					<Select
 						value={source}
-						onChange={(e) => {
-							setSource(e.target.value)
-							setPage(String(choices.find((c) => c.key === e.target.value)?.page || ''))
+						onChange={(value) => {
+							setSource(value)
+							setPage(String(choices.find((c) => c.key === value)?.page || ''))
 						}}
 					>
 						<option value="">Nowhere in particular</option>
@@ -60,7 +61,7 @@ export function CardForm({ nodeId, card, start, onDone, onCancel }: { nodeId: st
 								{c.label}
 							</option>
 						))}
-					</select>
+					</Select>
 				</label>
 				{choice && choice.page !== null && (
 					<label>

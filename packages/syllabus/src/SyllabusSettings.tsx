@@ -1,3 +1,4 @@
+import { Select } from '@lifeboard/node-kit'
 import { useValue } from '@lifeboard/canvas'
 import { useState, type KeyboardEvent } from 'react'
 import {
@@ -150,13 +151,13 @@ function TrackRow({
 				<span className="lb-syllabi__count">
 					{done}/{entries.length}
 				</span>
-				<select aria-label={`State of ${name}`} value={track.state} onChange={(e) => updateTrack(track.trackId, { state: e.target.value })}>
+				<Select aria-label={`State of ${name}`} value={track.state} onChange={(value) => updateTrack(track.trackId, { state: value })}>
 					{STATES.map((s) => (
 						<option key={s.value} value={s.value}>
 							{s.label}
 						</option>
 					))}
-				</select>
+				</Select>
 				<button type="button" className="lb-syllabi__icon" aria-label={`Remove ${name}`} title="Remove this syllabus" onClick={() => setConfirming(true)}>
 					×
 				</button>

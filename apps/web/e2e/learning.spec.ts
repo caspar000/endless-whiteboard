@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createBoard, gotoFresh, openBoard, showSidebar, skipFirstRunDemo } from './helpers'
+import { createBoard, gotoFresh, openBoard, showSidebar, skipFirstRunDemo, pick } from './helpers'
 
 /**
  * Learning beside a board (`Extension.panels`, app/BoardSidePanel.tsx): Practice, the Library and Flashcards
@@ -105,7 +105,7 @@ test('a board’s Learning panel has that board’s skills, sources and cards, a
 	await expect(session.locator('.lb-prac-steps')).not.toContainText('Straight Line')
 	await expect(session.getByRole('combobox', { name: 'Which skills' })).toContainText('Only Cards board')
 	await shot(page, 'learning-session')
-	await session.getByRole('combobox', { name: 'Which skills' }).selectOption('Drawing')
+	await pick(session.getByRole('combobox', { name: 'Which skills' }), 'Drawing')
 	await expect(session.locator('.lb-prac-steps')).toContainText('Straight Line')
 	await page.keyboard.press('Escape')
 
@@ -148,7 +148,7 @@ test('a board’s Learning panel has that board’s skills, sources and cards, a
 	await expect(panel).toContainText('No flashcards for this board’s skills yet')
 	await panel.getByRole('button', { name: 'Library' }).click()
 	await expect(panel.locator('.lb-lib-source')).toHaveCount(0)
-	await panel.getByRole('combobox', { name: 'Put a source from your Library on this board' }).selectOption('Expert Card Technique')
+	await pick(panel.getByRole('combobox', { name: 'Put a source from your Library on this board' }), 'Expert Card Technique')
 	await expect(panel.locator('.lb-lib-source')).toHaveCount(1)
 	await page.reload()
 	await expect(panel.locator('.lb-lib-source')).toHaveCount(1)

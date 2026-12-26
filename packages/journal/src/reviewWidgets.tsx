@@ -1,3 +1,4 @@
+import { Select } from '@lifeboard/node-kit'
 import { Star, TriangleAlert, X } from 'lucide-react'
 import { useState } from 'react'
 import { useDaily } from './context'
@@ -114,13 +115,13 @@ function NextWeek({ widget }: { widget: Widget }) {
 									<span className="lb-daily-faint">
 										{WEEKDAY_LETTERS[i]} {shortDay(d).split(' ')[1]}
 									</span>
-									<select
+									<Select
 										className="lb-daily-select lb-daily-select--tiny lb-review-next__area"
 										style={area ? ({ '--chip': area.color } as React.CSSProperties) : undefined}
 										data-set={area ? '' : undefined}
 										aria-label={`${WEEKDAYS[i]} evening`}
 										value={area?.id ?? ''}
-										onChange={(e) => setEvening(i, e.target.value)}
+										onChange={(value) => setEvening(i, value)}
 									>
 										<option value="">—</option>
 										{setup.areas.map((a) => (
@@ -128,7 +129,7 @@ function NextWeek({ widget }: { widget: Widget }) {
 												{a.name}
 											</option>
 										))}
-									</select>
+									</Select>
 									{widget.config.notes !== false && (
 										<input
 											className="lb-daily-input lb-review-next__note"
@@ -208,16 +209,16 @@ function WeeklyTasks({ widget }: { widget: Widget }) {
 							<input type="checkbox" checked={t.done} onChange={() => set((list) => list.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))} />
 							<span className="lb-daily-check__text">{t.text}</span>
 						</label>
-						<select
+						<Select
 							className="lb-daily-select lb-daily-select--tiny"
 							aria-label={`Day for ${t.text}`}
 							value={t.day ?? ''}
-							onChange={(e) =>
+							onChange={(value) =>
 								set((list) =>
 									list.map((x) => {
 										if (x.id !== t.id) return x
 										const { day: _, ...rest } = x
-										return e.target.value ? { ...rest, day: e.target.value } : rest
+										return value ? { ...rest, day: value } : rest
 									})
 								)
 							}
@@ -228,7 +229,7 @@ function WeeklyTasks({ widget }: { widget: Widget }) {
 									{WEEKDAYS[i]!.slice(0, 3)}
 								</option>
 							))}
-						</select>
+						</Select>
 						<button type="button" className="lb-daily-iconbtn lb-daily-check__remove" aria-label={`Remove ${t.text}`} onClick={() => set((list) => list.filter((x) => x.id !== t.id))}>
 							<X size={12} aria-hidden="true" />
 						</button>

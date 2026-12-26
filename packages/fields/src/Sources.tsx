@@ -1,3 +1,4 @@
+import { Select } from '@lifeboard/node-kit'
 import { useValue } from '@lifeboard/canvas'
 import { addAddress, addFile, addPaper, KIND_ICONS, KIND_NAMES, librarySources, sourcesByTitle } from '@lifeboard/library'
 import { IconButton } from '@lifeboard/practice'
@@ -85,14 +86,14 @@ export function Sources({ draft, onName, onSources }: { draft: FieldDraft; onNam
 				</button>
 			</form>
 			{others.length > 0 && (
-				<select aria-label="Add from the Library" value="" onChange={(e) => e.target.value && add(e.target.value)}>
+				<Select aria-label="Add from the Library" value="" onChange={(value) => value && add(value)}>
 					<option value="">Add from the Library</option>
 					{others.map((s) => (
 						<option key={s.id} value={s.id}>
 							{s.title}
 						</option>
 					))}
-				</select>
+				</Select>
 			)}
 			{problem && (
 				<p className="lb-prac-problem" role="alert">

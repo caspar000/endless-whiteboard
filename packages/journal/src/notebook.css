@@ -916,11 +916,6 @@
 .lb-quest-kind:disabled {
 	opacity: 1;
 }
-.lb-quest-kind option {
-	background: var(--lb-surface);
-	color: var(--lb-text);
-	font-style: normal;
-}
 /* Clear of the words, which start at the edge. */
 .lb-quest .lb-daily-slot__grip {
 	left: -9px;

@@ -32,7 +32,7 @@ export const QUEUE = 'queue'
 /** Room inside a shelf, either side, and between covers. */
 const PAD = 14
 const GAP = 12
-/** The most covers the crate draws. More, and "+N" opens the whole queue beside it. */
+/** The most covers the crate draws. More, and "+N" opens the whole queue under it. */
 export const CRATE_SHOWS = 10
 
 const swallow = (e: SyntheticEvent) => e.stopPropagation()

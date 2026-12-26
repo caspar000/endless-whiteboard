@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { pickOption } from '@lifeboard/node-kit/testing'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -118,9 +119,9 @@ describe('the Inspector with a widget selected', () => {
 	it('sets the icon grid by rows and columns', () => {
 		render(<Harness start={block()} />)
 		fireEvent.click(screen.getByRole('tab', { name: 'Look' }))
-		fireEvent.change(panel().getByRole('combobox', { name: 'Rows' }), { target: { value: '2' } })
+		pickOption(panel().getByRole('combobox', { name: 'Rows' }), '2')
 		expect(shown?.config.iconRows).toBe(2)
-		fireEvent.change(panel().getByRole('combobox', { name: 'Columns' }), { target: { value: '1' } })
+		pickOption(panel().getByRole('combobox', { name: 'Columns' }), '1')
 		expect(shown?.config.iconCols).toBe(1)
 	})
 
@@ -150,7 +151,7 @@ describe('the Inspector with nothing selected', () => {
 		const carry = panel().getByRole('switch', { name: 'Carry unticked tasks' })
 		fireEvent.click(carry)
 		expect(current.carryTasks).toBe(!defaultSetup(DAY).carryTasks)
-		fireEvent.change(panel().getByRole('combobox', { name: 'Review day' }), { target: { value: '5' } })
+		pickOption(panel().getByRole('combobox', { name: 'Review day' }), '5')
 		expect(current.reviewDay).toBe(5)
 	})
 })

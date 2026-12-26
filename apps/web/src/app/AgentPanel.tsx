@@ -36,14 +36,14 @@ import { AgentMarkdown, CopyButton } from './AgentMarkdown'
 import { AgentMinimap, type MinimapMark } from './AgentMinimap'
 import { AgentModelControls } from './AgentModelControls'
 import { AgentResizeDivider, type AgentDivider } from './agentPanelWidth'
-import { AgentSignIn } from './AgentSignIn'
+import { AgentSetup, useAgentProblem } from './AgentSetup'
 import { AgentUserMessage } from './AgentUserMessage'
 import { AgentFoldRow, AgentWorkingRow } from './AgentWorking'
 import { AgentWorkGroup, WorkRow } from './AgentWorkGroup'
 import { ImageLightbox } from '@lifeboard/node-kit'
 
 /**
- * The agent panel: a conversation with Claude Code, floating at the right of the board.
+ * The agent panel: a conversation with an agent on the user's own machine, floating at the right of the board.
  *
  * The point of it being *here* rather than in a terminal is that the board is the shared subject.
  * You watch nodes appear as they are created, on the board you are already looking at, and every one
@@ -220,8 +220,8 @@ export function AgentPanel({
 		container.scrollTo({ top: container.scrollTop + delta - 8, behavior: 'smooth' })
 	}
 
-	const ready = status.connection === 'connected' && status.chat && chat.auth !== 'signed-out'
-	const signedOut = status.connection === 'connected' && status.chat && chat.auth === 'signed-out'
+	const problem = useAgentProblem()
+	const ready = problem === null
 
 	const submit = () => {
 		// Images alone are a turn: a screenshot with no words is a real question.
@@ -335,12 +335,9 @@ export function AgentPanel({
 					tabIndex={0}
 					aria-label="Transcript"
 				>
-					{signedOut ? (
-						<AgentSignIn detail={chat.authDetail} />
-					) : chat.rows.length === 0 ? (
-						<Empty ready={ready} status={status.connection} />
-					) : (
-						items.map((item) => (
+					{chat.rows.length === 0
+						? ready && <Examples />
+						: items.map((item) => (
 							<Item
 								key={item.kind === 'row' ? item.row.id : `${item.kind}-${item.turn}`}
 								item={item}
@@ -349,8 +346,9 @@ export function AgentPanel({
 								onToggleFold={toggleFold}
 								onExpandImage={(src, alt) => setLightbox({ src, alt })}
 							/>
-						))
-					)}
+						))}
+					{/* Under a conversation, a second of starting again isn't worth a notice. */}
+					{problem && (chat.rows.length === 0 || problem.kind !== 'starting') && <AgentSetup problem={problem} />}
 				</div>
 				<AgentMinimap marks={marks} onSelect={jumpTo} />
 				</div>
@@ -412,7 +410,7 @@ export function AgentPanel({
 						disabled={!ready}
 						placeholder={
 							!ready
-								? 'Not connected to an agent host'
+								? 'The agent isn’t ready yet'
 								: chat.busy
 									? 'Send another message to steer it…'
 									: 'Ask the agent, or paste an image…'
@@ -463,54 +461,18 @@ export function AgentPanel({
 	)
 }
 
-/**
- * The empty state, which is really the setup instructions.
- *
- * Written out in full rather than pointing at the docs because this is exactly the moment somebody
- * has opened the panel to find out what it is, and "see the README" is a worse answer than four
- * lines of shell.
- */
-function Empty({ ready, status }: { ready: boolean; status: string }) {
-	if (ready) {
-		return (
-			<div className="lb-agent-panel__empty">
-				<p>Ask for something and watch it happen on the board.</p>
-				<ul>
-					<li>“Make a board for my trip and add a note per city.”</li>
-					<li>“Look up the four biggest Icelandic waterfalls and add one node each.”</li>
-					<li>“Find every node with no Status and set it to Todo.”</li>
-				</ul>
-				<p className="lb-agent-panel__note">
-					Everything it does is a normal undo step, and it can search the web but cannot touch
-					your files.
-				</p>
-			</div>
-		)
-	}
-
-	// Connected, but to the stdio relay — which has no model behind it.
-	if (status === 'connected') {
-		return (
-			<div className="lb-agent-panel__empty">
-				<p>
-					The app is connected to the MCP relay, which forwards to an agent running somewhere else
-					and has nothing to answer this box.
-				</p>
-				<p className="lb-agent-panel__note">
-					Stop that server and restart the dev server, and the panel starts its own agent
-					automatically.
-				</p>
-			</div>
-		)
-	}
-
+/** What to ask for, before anything has been. */
+function Examples() {
 	return (
 		<div className="lb-agent-panel__empty">
-			<p>Waiting for the agent host.</p>
+			<p>Ask for something and watch it happen on the board.</p>
+			<ul>
+				<li>“Make a board for my trip and add a note per city.”</li>
+				<li>“Look up the four biggest Icelandic waterfalls and add one node each.”</li>
+				<li>“Find every node with no Status and set it to Todo.”</li>
+			</ul>
 			<p className="lb-agent-panel__note">
-				The dev server starts it for you, so there is nothing to configure — if this does not
-				clear in a moment, restart the dev server and check its output. It signs in with your
-				existing Claude Code login.
+				Everything it does is a normal undo step, and it cannot touch your files.
 			</p>
 		</div>
 	)

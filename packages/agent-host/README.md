@@ -1,14 +1,14 @@
 # @lifeboard/agent-host
 
-Runs Claude Code against your boards, so the agent lives in a panel inside Lifeboard instead of in a
+Runs Claude Code, Codex or OpenCode against your boards, so the agent lives in a panel inside Lifeboard instead of in a
 terminal somewhere else.
 
 ## How it fits together
 
 ```
-  you  ──▶  agent panel  ──WebSocket──▶  agent-host  ──▶  claude  (Claude Code)
-            (in the app)     127.0.0.1    (this pkg)         │
-                  ▲                            │             │ in-process MCP
+  you  ──▶  agent panel  ──WebSocket──▶  agent-host  ──▶  claude, codex
+            (in the app)     127.0.0.1    (this pkg)       or opencode
+                  ▲                            │             │ board tools
                   └────── turn events ─────────┘◀────────────┘
                                                │
                                           the live editor
@@ -18,64 +18,73 @@ This is the sibling of `@lifeboard/mcp-server`, and the difference between them 
 
 | | `mcp-server` | `agent-host` (this) |
 |---|---|---|
-| Launched by | an agent, over stdio | you |
-| Runs a model | no — it relays | **yes** |
-| The app is | driven from outside | driven from its own sidebar |
+| Launched by | an agent, over stdio | the desktop app or the dev server |
+| Runs a model | no, it relays | yes |
+| The app is | driven from outside | driven from its own panel |
 
-Both answer the same handshake on the same port, so the app's end of the bridge is identical for
-either. It learns which one it reached from the `chat` flag in the welcome, and shows the panel's
-text box only when there is something behind it.
-
-Under the dev server the host takes an ephemeral port, so it no longer *contends* for 8787 with a
-stdio relay — but the two still contend for the **tab**, which holds one bridge connection at a
-time. The managed host wins it, and Settings → Agents says so. That is the correct constraint
-rather than a limitation to work around: the tab drives one conversation, and two processes both
-claiming to be that conversation is not a state worth supporting.
-
-Set `LIFEBOARD_NO_AGENT=1` to stop the dev server starting one at all.
+Both answer the same handshake. The app holds a connection to each at once, and learns from the `chat`
+flag in the welcome which one the panel can talk to.
 
 ## Setup
 
-None. `pnpm dev` builds this package and the dev server starts it
-(`apps/web/vite/agentHost.ts`) — open the panel from the toggle at the right of the tab strip, or
-with `⌘⇧A`, and type.
+None. Two things start it, each on a free port with a token that is new every time:
 
-That works because the dev server is the only thing already running that can start a process for a
-browser tab: it spawns the host on an **ephemeral port**, hands the app the port and token over
-`/__lifeboard/agent-host` on its own origin, and kills it on shutdown. Nothing is pasted, and
-nothing is persisted — the credentials are new on every dev-server restart, which is exactly why
-storing them would be worse than not.
+- The desktop app bundles this package and runs it as a process of its own (`apps/desktop/src/agentHost.ts`).
+- `pnpm dev` builds it and the dev server runs it (`apps/web/vite/agentHost.ts`). `LIFEBOARD_NO_AGENT=1`
+  stops that.
 
-It signs in with your existing Claude Code login, so there is no API key either.
+It runs the agents installed on the machine, with the logins they have. `install.ts` finds each: the `PATH`,
+the usual install folders, then your login shell. It asks each whether it is signed in and which models it
+has, and sends the answers to the panel, which shows what to do when something is missing. Sign in there
+runs `claude auth login` or `codex login`. OpenCode's login needs a terminal.
 
-**Running it by hand** — for a built app, where there is no dev server to own a process, or to point
-the app at a specific port:
+## The agents
 
-```sh
-pnpm agent   # builds mcp-server + agent-host, then starts the host on 8787
-```
+`agent.ts` says what one is. `index.ts` has one of each and gives the panel's messages to the one whose chat
+is open.
 
-Then paste the token it prints into **Settings → Agents** and switch the bridge on.
+- **Claude Code** (`claude.ts`) runs through its SDK: `claudeCli.ts` is the install and `session.ts` the
+  conversation. It keeps its own transcripts.
+- **Codex** (`codex.ts`) runs as `codex app-server`.
+- **OpenCode** (`opencode.ts`) runs as `opencode acp`, and gets the board's tools from `boardServer.ts`.
+
+The last two share `hostedAgent.ts`, which runs a process per conversation and writes the chat down in
+`~/.lifeboard/agent/chats` (`chatStore.ts`). `LIFEBOARD_AGENT_DIR` puts all of this somewhere else.
+
+To run it by hand, `pnpm agent` starts it on 8787. Paste the token it prints into **Settings → Agents** and
+switch the bridge on.
 
 | Option | Env var | Default |
 |---|---|---|
 | `--port` (`0` binds an ephemeral one and reports it) | `LIFEBOARD_AGENT_PORT` | `8787` |
 | `--token` | `LIFEBOARD_AGENT_TOKEN` | generated per start |
-| `--model` (a *fallback* — the panel sends a model per turn) | `LIFEBOARD_AGENT_MODEL` | whatever Claude Code would pick |
+| `--model` (Claude's *fallback* — the panel sends a model per turn) | `LIFEBOARD_AGENT_MODEL` | whatever Claude Code would pick |
 | `--origin` (repeatable) | — | any loopback origin |
+| which command to run | `LIFEBOARD_CLAUDE_PATH`, `LIFEBOARD_CODEX_PATH`, `LIFEBOARD_OPENCODE_PATH` | the one it finds |
 
 ## What the agent can and cannot do
 
-It gets the operations the connected tab offers, plus `WebSearch` and `WebFetch` so it can research
-something and put the answer on the board. It gets **nothing else** — no shell, no filesystem, no
-subagents.
+It gets the operations the connected tab offers, plus the web so it can research something and put the
+answer on the board. It gets **nothing else** — no shell, no filesystem, no subagents. Codex has no web
+either.
+
+An agent belongs here only with a test that runs the real program against a model asking for a shell and for
+files, and shows them refused. `codex.test.ts` and `opencode.test.ts` are those tests. They are skipped where
+the program isn't installed, except in CI. Before using either, the host also asks the installed version
+whether it can still be limited (`canBeLimited` in `codex.ts`, `isLimited` in `opencode.ts`), since you
+update them and not Lifeboard. A version that can't isn't run.
+
+### Claude Code
 
 That boundary is one pure function, `decidePermission` in `session.ts`, and it is asserted directly
 in `session.test.ts` rather than inferred from how the model behaves. A model declining to read a
 file proves it was well behaved, not that it was prevented, and those are very different properties.
 
-Two decisions hold the boundary up:
+These hold the boundary up:
 
+- **`tools` lists only the two web tools.** Claude Code's own shell and file tools are not in the
+  conversation at all, so there is nothing for the gate to refuse.
+- **`strictMcpConfig`** leaves out the MCP servers you set up for your own projects.
 - **`allowedTools` is deliberately empty.** A bare name there auto-approves a tool *before*
   `canUseTool` is consulted, which would leave two places deciding what may run and only one of them
   auditable. Everything reaches the gate instead.
@@ -124,5 +133,8 @@ the MCP path, because it is the same operations.
 - **Text arrives twice** — as `delta` while the model writes, then as one authoritative `text` when
   the block closes. Deltas can be shed under load, so the transcript is built from `text` and
   `delta` is only ever a preview. See `ChatEvent` in `mcp-server/src/protocol.ts`.
-- `AGENT_PROTOCOL_VERSION` is checked on every handshake and lives in two structural duplicates —
-  this package imports `mcp-server`'s copy; the app has its own. Bump both when the wire changes.
+- The app and this host update separately: the app with every deploy, the host when a new desktop app is
+  installed. So the handshake takes a range. The host lets in any app from `MIN_APP_VERSION` up, and the app
+  refuses a host older than its `MIN_HOST_VERSION`, asking for a newer desktop app. The wire types live in two
+  copies, `mcp-server/src/protocol.ts` and `apps/web/src/agent/protocol.ts`. Change both and bump
+  `AGENT_PROTOCOL_VERSION`; raise a minimum only when the older side can't work any more.

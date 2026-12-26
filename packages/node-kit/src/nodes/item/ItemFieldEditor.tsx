@@ -32,6 +32,8 @@ export function ItemFieldEditor({
 	const [newKey, setNewKey] = useState('')
 	const [newType, setNewType] = useState<FieldType>('text')
 	const [tagDraft, setTagDraft] = useState('')
+	/** The name being typed for a new template, or `null` while none is being saved. */
+	const [templateName, setTemplateName] = useState<string | null>(null)
 
 	const update = (props: Partial<ItemNodeProps>) => updateNodeProps(editor, shape, props)
 
@@ -217,17 +219,27 @@ export function ItemFieldEditor({
 							{tpl.name}
 						</button>
 					))}
-					{fields.length > 0 && (
-						<button
-							className="lb-fields__save-template"
-							onClick={() => {
-								const name = window.prompt('Save these fields as a template named:')?.trim()
-								if (name) saveFieldTemplate(editor, name, fields)
-							}}
-						>
-							Save as template
-						</button>
-					)}
+					{fields.length > 0 &&
+						(templateName === null ? (
+							<button className="lb-fields__save-template" onClick={() => setTemplateName('')}>
+								Save as template
+							</button>
+						) : (
+							<input
+								autoFocus
+								value={templateName}
+								placeholder="Template name"
+								aria-label="Template name"
+								onChange={(e) => setTemplateName(e.currentTarget.value)}
+								onBlur={() => setTemplateName(null)}
+								onKeyDown={(e) => {
+									const name = templateName.trim()
+									if (e.key === 'Enter' && name) saveFieldTemplate(editor, name, fields)
+									if (e.key === 'Enter' || e.key === 'Escape') setTemplateName(null)
+									e.stopPropagation()
+								}}
+							/>
+						))}
 				</div>
 			)}
 		</div>

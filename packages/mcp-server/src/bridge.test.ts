@@ -3,6 +3,7 @@ import { WebSocket } from 'ws'
 import { AgentBridge, isOriginAllowed } from './bridge.js'
 import {
 	AGENT_PROTOCOL_VERSION,
+	MIN_APP_VERSION,
 	parseClientMessage,
 	type OperationManifestEntry,
 	type ServerMessage,
@@ -142,16 +143,27 @@ describe('the handshake', () => {
 		expect(b.isConnected()).toBe(false)
 	})
 
-	it('rejects a protocol version it cannot speak, naming both sides', async () => {
+	it('rejects an app too old to talk to, and says to reload it', async () => {
 		const { port } = await bridge()
 		const app = client(port)
 		await app.opened
-		app.hello({ version: 99 })
+		app.hello({ version: MIN_APP_VERSION - 1 })
 
 		const message = await app.next()
 		expect(message.type).toBe('rejected')
 		if (message.type !== 'rejected') return
-		expect(message.reason).toContain('99')
+		expect(message.reason).toContain('Reload')
+	})
+
+	it('lets in the oldest app it serves, and one newer than itself', async () => {
+		const { port } = await bridge()
+		for (const version of [MIN_APP_VERSION, AGENT_PROTOCOL_VERSION + 1]) {
+			const app = client(port)
+			await app.opened
+			app.hello({ version })
+			// Its own version, which is how a newer app learns what it is talking to.
+			expect(await app.next()).toMatchObject({ type: 'welcome', version: AGENT_PROTOCOL_VERSION })
+		}
 	})
 
 	it('refuses a remote origin before any handshake', async () => {

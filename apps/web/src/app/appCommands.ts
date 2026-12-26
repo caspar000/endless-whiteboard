@@ -39,6 +39,7 @@ import { isSharedWithMe, type BoardMeta } from '../boards/boardIndex'
 import { openShareDialog } from './ShareDialog'
 import { openBoardLook } from './boardLook/BoardLookPicker'
 import { commentFocus, commentsPanelOpen } from '../canvas/comments/comments'
+import { desktop } from '../desktop/desktop'
 import { currentAccount } from '../server/accounts'
 import { EXTENSIONS_TAB } from './settings/sections'
 import type { Theme } from './useTheme'
@@ -95,6 +96,8 @@ registerCommand({
 	id: 'board.new',
 	title: 'New board',
 	group: BOARDS_GROUP,
+	// ⌘N belongs to the browser everywhere else, as the tab keys below do.
+	kbd: desktop && 'cmd+n',
 	run: () => void api?.createAndOpen(),
 })
 
@@ -117,6 +120,14 @@ export function registerBoardKindCommands(): void {
 		)
 	}
 }
+
+registerCommand({
+	id: 'capture.open',
+	title: 'Quick capture…',
+	group: BOARDS_GROUP,
+	when: () => !!desktop?.capture,
+	run: () => desktop?.capture?.open(),
+})
 
 registerCommand({
 	id: 'board.share',
@@ -156,14 +167,15 @@ registerCommand({
 })
 
 /*
- * The tab strip's own commands (docs/tabs-plan.md). No default keys: in a browser tab ⌘W, ⌘T and ⌃Tab
- * belong to the browser, which never lets a page have them, so a default would be a key that does
- * nothing. Each can be given a key in Settings.
+ * The tab strip's own commands (docs/tabs-plan.md). Default keys only in the desktop app: in a browser
+ * tab ⌘W, ⌘T and ⌃Tab belong to the browser, which never lets a page have them, so a default would be a
+ * key that does nothing. Each can be given a key in Settings.
  */
 registerCommand({
 	id: 'tab.new',
 	title: 'New tab',
 	group: NAVIGATE_GROUP,
+	kbd: desktop && 'cmd+t',
 	run: () => api?.newTab(),
 })
 
@@ -171,6 +183,7 @@ registerCommand({
 	id: 'tab.close',
 	title: 'Close tab',
 	group: NAVIGATE_GROUP,
+	kbd: desktop && 'cmd+w',
 	when: () => !!api?.hasActiveTab(),
 	run: () => api?.closeTab(),
 })

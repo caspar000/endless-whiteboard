@@ -8581,11 +8581,13 @@ export class Editor extends EventEmitter<TLEventMap> {
 			)
 
 			// Bindings to or from the deleted shapes are removed with them; keep them so undo restores
-			// them. In 2023 they were part of the arrow snapshots above.
+			// them. In 2023 they were part of the arrow snapshots above. Both ends of a bound arrow: it may
+			// be deleted along with the shape at one end, and lose its hold on the shape at the other.
+			const kept = new Set<string>(snapshots.map((shape) => shape.id))
 			const bindings = this.store.query
 				.records('binding')
 				.get()
-				.filter((binding) => allIds.has(binding.fromId) || allIds.has(binding.toId))
+				.filter((binding) => kept.has(binding.fromId) || allIds.has(binding.toId))
 
 			const postSelectedShapeIds = prevSelectedShapeIds.filter((id) => !allIds.has(id))
 
@@ -8612,7 +8614,10 @@ export class Editor extends EventEmitter<TLEventMap> {
 				}))
 			},
 			undo: ({ snapshots, prevSelectedShapeIds }) => {
-				this.store.put(snapshots)
+				// A shape that stayed may have been deleted since, outside the history: its binding goes unrestored.
+				const back = new Set<string>(snapshots.map((record) => record.id))
+				const there = (id: TLShapeId) => back.has(id) || !!this.getShape(id)
+				this.store.put(snapshots.filter((record) => record.typeName !== 'binding' || there(record.toId)))
 				this.store.update(this.getCurrentPageState().id, (state) => ({
 					...state,
 					selectedShapeIds: prevSelectedShapeIds,

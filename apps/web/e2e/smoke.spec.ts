@@ -1217,6 +1217,8 @@ test.describe('nodes', () => {
 	test('a table filters, groups and sorts shapes, and says what it held back', async ({ page }) => {
 		// The table as a database view: the acceptance test for Phase 3. Built through the config UI, over
 		// shapes that are only related by carrying the same property.
+		// Tall enough that the config, which opens under the table, clears the dock.
+		await page.setViewportSize({ width: 1280, height: 1100 })
 		await gotoFresh(page)
 		await skipFirstRunDemo(page)
 		await createBoard(page)

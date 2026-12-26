@@ -170,6 +170,54 @@ describe('a backlog card', () => {
 	})
 })
 
+describe('a collection of thousands', () => {
+	const games: SourceEntry[] = Array.from({ length: 5000 }, (_, i) => ({ id: `${i}`, title: `Game ${i % 4999}`, creator: 'Studio', year: '', cover: '', url: `https://games.example/${i}`, group: 'Arcade' }))
+	let entries: readonly SourceEntry[]
+	beforeEach(() => {
+		entries = games
+		registerItemSource({
+			id: 'lists',
+			label: 'Lists',
+			choices: () => [{ id: 'l1', label: 'Every game', group: '' }],
+			entries: () => entries,
+			kind: () => ({ noun: 'games', one: 'game', creator: 'Developer', tag: '', shape: 'poster' }),
+			distinct: () => true,
+			partial: () => true,
+			emptyNote: () => (entries.length ? null : { title: 'Fetching Every game', hint: 'Give it a minute.' }),
+		})
+		backlogs.put('b1', { backlogId: 'b1', boardId: 'board-1', name: 'Backlog', entries: [{ kind: 'collection', id: 'lists:l1', via: 'Lists' }] })
+	})
+
+	it('is spoken of, drawn from and passed on as its source says', () => {
+		expect(backlogSource.kind('b1')).toMatchObject({ noun: 'games', shape: 'poster' })
+		expect(backlogSource.partial?.('b1')).toBe(true)
+		// Two of a name are two games. The same array until something changes.
+		expect(backlogSource.entries('b1')).toHaveLength(5000)
+		expect(backlogSource.entries('b1')).toBe(backlogSource.entries('b1'))
+		expect(backlogSource.entries('b1')[0]).toMatchObject({ id: itemKey('lists:l1', '0'), group: 'Arcade' })
+		// Something of another kind beside it, and they are just items.
+		backlogs.put('b1', { ...backlog(), entries: [...backlog().entries, { kind: 'collection', id: TRACK, via: 'Syllabi' }] })
+		expect(backlogSource.kind('b1').noun).toBe('items')
+	})
+
+	it('is searched in its open panel, a dozen at a time', () => {
+		mount()
+		fireEvent.click(screen.getByRole('button', { name: /^Every game, a collection of 5,000 games/ }))
+		const panel = within(screen.getByRole('region', { name: 'Every game: what it holds' }))
+		fireEvent.click(panel.getByRole('button', { name: /^\+4,988 more/ }))
+		expect(panel.getAllByText(/^Game \d+$/)).toHaveLength(24)
+		fireEvent.change(panel.getByLabelText('Search Every game'), { target: { value: 'studio 4321' } })
+		expect(panel.getAllByText(/^Game \d+$/).map((e) => e.textContent)).toEqual(['Game 4321'])
+	})
+
+	it('says why it has nothing yet', () => {
+		entries = []
+		mount()
+		expect(screen.getByText('Fetching Every game')).toBeTruthy()
+		expect(backlogSource.emptyNote?.('b1')?.title).toBe('Fetching Every game')
+	})
+})
+
 describe('a backlog of one media type', () => {
 	it('searches online for films once Film is chosen, and adds the one clicked with its poster', async () => {
 		const asked: string[] = []

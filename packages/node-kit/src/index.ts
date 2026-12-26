@@ -149,6 +149,7 @@ export {
 	isSourceShapeType,
 	offeredItemSources,
 	parseSourceKey,
+	parseTypedItem,
 	registerItemSource,
 	resolveItemSource,
 	setDraggedItem,
@@ -277,7 +278,7 @@ export {
 } from './boardKinds'
 
 // The outbound-request seam for extensions that reach the outside world — implemented by the app.
-export { getNetworkBridge, setNetworkBridge, type ExternalText, type NetworkBridge } from './network'
+export { getNetworkBridge, setNetworkBridge, type ExternalText, type NetworkBridge, type ServerJson } from './network'
 export { getIconBridge, setIconBridge, type IconBridge } from './icons'
 
 // The storage seam for extensions that own binary content — implemented by the app (§4.5).

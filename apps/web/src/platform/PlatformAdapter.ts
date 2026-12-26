@@ -1,4 +1,4 @@
-import type { ExternalText } from '@lifeboard/node-kit'
+import type { ExternalText, ServerJson } from '@lifeboard/node-kit'
 /**
  * What the app asks of the platform it runs on: storage, files and outbound requests (§4.5).
  *
@@ -70,4 +70,6 @@ export interface PlatformAdapter {
 	 * (`apps/server/src/externalText.ts`); `unavailable` without one. Never throws.
 	 */
 	fetchExternalText(url: string): Promise<ExternalText>
+	/** JSON from our own server, by path (`/api/lists`); `unavailable` without one. Never throws. */
+	fetchServerJson(path: string): Promise<ServerJson>
 }

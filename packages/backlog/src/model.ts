@@ -1,4 +1,4 @@
-import type { SourceEntry } from '@lifeboard/node-kit'
+import { parseTypedItem, type SourceEntry } from '@lifeboard/node-kit'
 
 /**
  * A backlog (DARK-11): media you mean to get to, gathered from anywhere. Every rule about it that is
@@ -81,20 +81,6 @@ export function itemKey(from: string, entryId: string): string {
 	return `${from}|${entryId}`
 }
 
-/**
- * One typed line, `Title — Creator — Year`, the way a randomizer's list reads them: an em dash, an en
- * dash, a spaced hyphen, a tab or a `|` separate. `null` for a line with no title.
- */
-export function parseTyped(line: string): Pick<BacklogItem, 'title' | 'creator' | 'year'> | null {
-	const text = line.trim()
-	if (!text) return null
-	const parts = text.split(/\s+[—–-]\s+|\s*[—–|\t]\s*/).map((p) => p.trim())
-	const [title = '', second = '', third = ''] = parts
-	if (!title) return null
-	if (parts.length === 2 && /^\d{4}$/.test(second)) return { title, creator: '', year: second }
-	return { title, creator: second, year: third }
-}
-
 /** Letters that keep their mark through NFKD: Ágætis, Lustmørd, Hliðskjálf. */
 const LETTERS: Readonly<Record<string, string>> = { æ: 'ae', ø: 'o', œ: 'oe', ð: 'd', þ: 'th', ß: 'ss', ł: 'l', đ: 'd', ı: 'i' }
 
@@ -121,7 +107,7 @@ const sameWork = (a: Pick<BacklogItem, 'title' | 'creator'>, b: Pick<BacklogItem
 
 /** A typed item on top; one already here moves to the top instead. `null` when the line has no title. */
 export function addTyped(backlog: Backlog, line: string, newId: () => string = randomId): Backlog | null {
-	const parsed = parseTyped(line)
+	const parsed = parseTypedItem(line)
 	if (!parsed) return null
 	const had = backlog.entries.find((e): e is BacklogItem => e.kind === 'item' && sameWork(e, parsed))
 	const item: BacklogItem = had ?? { kind: 'item', id: `typed|${newId()}`, ...parsed, cover: '', url: '', via: '' }
@@ -177,28 +163,56 @@ export function renameBacklog(backlog: Backlog, name: string): Backlog {
 }
 
 /**
- * Everything the backlog holds, as one list for other cards: items as they are, collections opened
- * out into what their source holds now, each thing once, in the backlog's order. A ranking's weights
- * stay behind: in a backlog everything counts the same.
+ * Everything the backlog holds, as one list for other cards: items as they are, collections opened out
+ * into what they hold now, each thing once, in the backlog's order. A ranking's weights stay behind: in
+ * a backlog everything counts the same.
+ *
+ * `isDistinct` names the collections that hold each thing once already, and may hold two of a name (a
+ * game made for two machines), as a list of a hundred thousand does (`ItemSource.distinct`). Those give
+ * way to what is here from elsewhere, wherever in the backlog that is, and two of them holding the same
+ * page show it once.
  */
-export function backlogEntries(backlog: Backlog, entriesOf: (sourceKey: string) => readonly SourceEntry[]): SourceEntry[] {
-	const out: SourceEntry[] = []
+export function backlogEntries(
+	backlog: Backlog,
+	entriesOf: (sourceKey: string) => readonly SourceEntry[],
+	isDistinct: (sourceKey: string) => boolean = () => false
+): SourceEntry[] {
 	const seen = new Set<string>()
 	const works = new Set<string>()
-	const push = (entry: SourceEntry) => {
-		const work = workKey(entry)
-		if (seen.has(entry.id) || works.has(work)) return
-		seen.add(entry.id)
-		works.add(work)
-		out.push(entry)
-	}
-	for (const e of backlog.entries) {
-		if (e.kind === 'item') push({ id: e.id, title: e.title, creator: e.creator, year: e.year, cover: e.cover, url: e.url, ...(e.detail ? { detail: e.detail } : {}) })
-		else
-			for (const { id, title, creator, year, cover, url, detail } of entriesOf(collectionKey(e)))
-				push({ id: itemKey(e.id, id), title, creator, year, cover, url, ...(detail ? { detail } : {}) })
-	}
-	return out
+	const parts = backlog.entries.map((e): SourceEntry[] | BacklogCollection => {
+		if (e.kind === 'collection' && isDistinct(collectionKey(e))) return e
+		const mine =
+			e.kind === 'item'
+				? [{ id: e.id, title: e.title, creator: e.creator, year: e.year, cover: e.cover, url: e.url, ...(e.detail ? { detail: e.detail } : {}) }]
+				: entriesOf(collectionKey(e)).map((entry) => collected(e, entry))
+		return mine.filter((entry) => {
+			const work = workKey(entry)
+			if (seen.has(entry.id) || works.has(work)) return false
+			seen.add(entry.id)
+			works.add(work)
+			return true
+		})
+	})
+	const several = parts.filter((part) => !Array.isArray(part)).length > 1
+	const pages = new Set<string>()
+	return parts.flatMap((part) => {
+		if (Array.isArray(part)) return part
+		const out: SourceEntry[] = []
+		for (const entry of entriesOf(collectionKey(part))) {
+			if (works.size && works.has(workKey(entry))) continue
+			if (several && entry.url) {
+				if (pages.has(entry.url)) continue
+				pages.add(entry.url)
+			}
+			out.push(collected(part, entry))
+		}
+		return out
+	})
+}
+
+/** A collection's entry as the backlog's own. */
+function collected(collection: BacklogCollection, { weight: _, ...entry }: SourceEntry): SourceEntry {
+	return { ...entry, id: itemKey(collection.id, entry.id) }
 }
 
 /* ------------------------------------------------------------------------------------ storing */

@@ -25,7 +25,14 @@ export interface NetworkBridge {
 	 * throws.
 	 */
 	getText(url: string): Promise<ExternalText>
+	/**
+	 * JSON from the app's own server, by path (`/api/lists`), with the session. Left out by a host that
+	 * has no server; `unavailable` means there is none here. Never throws.
+	 */
+	getServerJson?(path: string): Promise<ServerJson>
 }
+
+export type ServerJson = { ok: true; data: unknown } | { ok: false; reason: 'unavailable' | 'missing' | 'failed' }
 
 /** `url` is where the text was read, after redirects. */
 export type ExternalText =

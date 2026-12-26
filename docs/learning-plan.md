@@ -89,7 +89,7 @@ Flashcards and quizzes, each linked to a skill and a source page. It decides whe
 - Tree status works without a board.
 - A tier ends in a keystone node, which exists today. Practice adds the tier test to it.
 - A hexagon look for nodes, as an option. The layout already grows on a hexagon grid from the middle.
-- Clicking a skill offers "Open skill", which opens the skill window.
+- Clicking a skill offers "Open skill", which opens the skill window. Since 2026-12-26 a double-click opens it too, for every node: a pillar or the middle of a tree has nothing to tick by hand, so its window shows how much of what grows from it is unlocked, what is in reach and what teaches it. The node's own editor is under right-click › Edit, or Enter.
 
 ### Syllabus and Book reader, changed
 
@@ -122,7 +122,7 @@ A mind map is a board of cards and arrows. A slide deck is a board of frames, pl
 | 15 | Reviews only when asked | New | Practice, with cards from Recall |
 | 16 | "Show me this more often" | New | Practice |
 | 17 | Working on, and queue | New | Practice page |
-| 18 | Practice card with drill and results | New | Skill window |
+| 18 | Practice card with a description, drill and results | New | Skill window |
 | 19 | Your own photos and videos | New | Skill window, files up to 200 MB each |
 | 20 | Notes per skill | New | Skill window |
 | 21 | Books at the cited pages | Change | Library and Book reader |

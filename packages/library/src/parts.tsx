@@ -150,9 +150,9 @@ export function PlaceForm({ source, nodeId, over, headings = [], onDone }: { sou
 }
 
 /** A place, in a line: what it is in, and where. */
-export function PlaceLine({ place, onOpen, title }: { place: Place; onOpen: () => void; title: string }) {
+export function PlaceLine({ place, onOpen, title, note }: { place: Place; onOpen: () => void; title: string; /** In place of where in it. */ note?: string }) {
 	const Icon = KIND_ICONS[place.kind]
-	const where = sayWhere(place)
+	const where = note ?? sayWhere(place)
 	return (
 		<button type="button" className="lb-lib-place" onClick={onOpen}>
 			<Icon size={16} aria-hidden="true" />

@@ -5,8 +5,9 @@ import {
 } from '@lifeboard/node-kit'
 import { T } from '@lifeboard/canvas'
 import { Sparkle } from 'lucide-react'
-import { SKILL_TYPE, type SkillNodeProps } from '../board'
+import { SKILL_TYPE, type SkillNodeProps, type SkillShape } from '../board'
 import { makeItemId } from '../ids'
+import { openNode } from '../sources'
 import { SkillComponent } from './SkillComponent'
 import { getLayoutConfig } from '../tree/layoutConfig'
 
@@ -76,8 +77,9 @@ export const skillNodeDefinition: NodeDefinition<SkillNodeProps> = {
 	// The maze is a locked structure: dragging a skill node leaves it where the layout put it.
 	pinned: true,
 	component: SkillComponent,
+	// Enter or right-click › Edit opens its editor, and so does a double-click on a node no source has a window for.
 	canEdit: true,
+	onDoubleClick: ({ shape }) => openNode((shape as unknown as SkillShape).props.nodeId),
 	agentEdits: 'A skill node is a view of its tree, and the user approves changes to a tree. Propose them with skill.tree.change.',
-	// Double-click, Enter, or right-click › Edit opens its editor.
 	getLabel: (shape) => shape.props.name || undefined,
 }

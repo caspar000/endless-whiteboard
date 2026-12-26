@@ -1,18 +1,20 @@
 import { Select } from '@lifeboard/node-kit'
 import { useValue } from '@lifeboard/canvas'
+import { asksForTick, getTreeDefs, treeGraph } from '@lifeboard/skill-tree'
 import { Pencil, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { addAddress, loadArticle } from './add'
 import type { Block } from './article'
-import { openPlace } from './open'
+import { openPlace, openSource } from './open'
 import { IconButton, PlaceForm, PlaceLine } from './parts'
-import { placesOf, type Place } from './places'
+import { placesOf, sourcesUnder, type Place } from './places'
 import { libraryLinks, librarySources, sourcesByTitle, type Source } from './store'
 import './library.css'
 
 /** Where a skill is taught, on its window: what its syllabus cites and what you linked. */
 export function SkillSources({ nodeId }: { nodeId: string }) {
 	const places = useValue('lifeboard:library-skill-places', () => placesOf(nodeId), [nodeId])
+	const branch = useValue('lifeboard:library-is-branch', () => !asksForTick(treeGraph(getTreeDefs()).nodes.get(nodeId)?.def.requires ?? ''), [nodeId])
 	const [editing, setEditing] = useState('')
 	const [all, setAll] = useState(false)
 	const shown = all ? places : places.slice(0, 6)
@@ -43,6 +45,7 @@ export function SkillSources({ nodeId }: { nodeId: string }) {
 					{all ? 'Show fewer' : `All ${places.length}`}
 				</button>
 			)}
+			{branch && <SourcesUnder nodeId={nodeId} />}
 			{editing === 'new' ? (
 				<NewPlace nodeId={nodeId} onDone={() => setEditing('')} />
 			) : (
@@ -51,6 +54,29 @@ export function SkillSources({ nodeId }: { nodeId: string }) {
 				</button>
 			)}
 		</section>
+	)
+}
+
+/** For a pillar, or the middle of a tree: what teaches the skills that grow from it. */
+function SourcesUnder({ nodeId }: { nodeId: string }) {
+	const sources = useValue('lifeboard:library-under', () => sourcesUnder(nodeId), [nodeId])
+	const [all, setAll] = useState(false)
+	return (
+		<>
+			{(all ? sources : sources.slice(0, 6)).map(({ place, skills }) => {
+				const source = librarySources.one(place.sourceId)
+				return (
+					<div key={place.id} className="lb-lib-row">
+						<PlaceLine place={place} title={place.name} note={`${skills} ${skills === 1 ? 'skill' : 'skills'}`} onOpen={() => (source ? openSource(source) : openPlace(place))} />
+					</div>
+				)
+			})}
+			{sources.length > 6 && (
+				<button type="button" className="lb-lib-link" onClick={() => setAll(!all)}>
+					{all ? 'Show fewer' : `All ${sources.length}`}
+				</button>
+			)}
+		</>
 	)
 }
 

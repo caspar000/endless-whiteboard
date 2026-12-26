@@ -68,8 +68,10 @@ export function SkillTrees({ go }: SectionProps) {
 					come back to it and they are where you left them. A work is a small disc with the icon of what it
 					is (a book, a film, an album) and its title below; right-click it, or an entry without works, ›
 					Mark as done. Done fills it in. Right-click
-					an entry › Put a card on the board for its checklist. Double-click a skill node, or press Enter,
-					to edit it. You, at the middle of Mastery, is drawn large, and its editor's <strong>Picture</strong>
+					an entry › Put a card on the board for its checklist. Double-click a skill node to open its window
+					on the right: what it is, where to learn it, its test, drill and notes. Right-click it › Edit, or
+					select it and press Enter, to change its name, icon and what it requires (with Practice switched
+					off, a double-click does that too). You, at the middle of Mastery, is drawn large, and its editor's <strong>Picture</strong>
 					fills it with a picture of you; any skill node can have one.
 				</p>
 				<p>

@@ -77,7 +77,8 @@ function SkillComponentImpl({ shape, isEditing, editor }: NodeComponentProps<Ski
 	if (!isEditing) return body
 
 	return (
-		<div onPointerDown={stopEventPropagation} onTouchStart={stopEventPropagation} style={{ pointerEvents: 'all' }}>
+		// As tall as the node: the disc and its ring are drawn to fill what they are in.
+		<div onPointerDown={stopEventPropagation} onTouchStart={stopEventPropagation} style={{ height: '100%', pointerEvents: 'all' }}>
 			{body}
 			<NodeEditorPopover shape={shape} editor={editor} width={320}>
 				<SkillEditor skill={skill} editor={editor} status={status} />

@@ -248,3 +248,67 @@ test('a tier test opens the next tier, and a review is put together when asked f
 	await expect(page.getByRole('group', { name: 'Holidays' })).toBeVisible()
 	await shot(page, 'practice-settings')
 })
+
+/** Double-clicks a node of the tree by where it is, as the canvas takes the pointer over it. */
+async function openByDoubleClick(page: Page, name: string | RegExp): Promise<void> {
+	const node = page.locator('.lb-skillnode').filter({ hasText: name })
+	await expect(node).toBeVisible()
+	await page.waitForTimeout(800)
+	const box = (await node.boundingBox())!
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+	// As a hand would: the canvas learns from a move that the ⌘ of ⌘K is up again.
+	await page.mouse.move(x, y)
+	await page.waitForTimeout(300)
+	await page.mouse.dblclick(x, y)
+}
+
+test('a double-click opens a skill beside the board, and what a branch holds', async ({ page }) => {
+	await boardWithCards(page)
+	await openByDoubleClick(page, "Mechanic's Grip")
+	const skill = page.getByRole('dialog', { name: "Mechanic's Grip" })
+	await expect(skill).toContainText('In front of a mirror, ten tries with no flash')
+	await expect(page.locator('.lb-skill-editor')).toHaveCount(0)
+	await skill.getByRole('button', { name: 'Describe it' }).click()
+	await skill.getByRole('textbox', { name: 'What it is' }).fill('How the deck sits in the left hand.')
+	await skill.getByRole('button', { name: 'Save' }).click()
+	await expect(skill).toContainText('How the deck sits in the left hand.')
+	await shot(page, 'practice-opened')
+
+	// The middle has nothing to tick by hand: it says what grows from it instead.
+	await page.keyboard.press('Escape')
+	await openByDoubleClick(page, 'First Show')
+	await expect(page.getByRole('dialog', { name: 'First Show' })).toBeVisible()
+	await openByDoubleClick(page, /^Cards/)
+	const middle = page.getByRole('dialog', { name: 'Cards', exact: true })
+	await expect(middle).toContainText('0 of 3 skills unlocked')
+	await expect(middle.locator('.lb-prac-branch')).toContainText("Mechanic's Grip")
+	await expect(middle).not.toContainText('What counts as clean')
+	await expect(page.locator('.lb-window')).toHaveCount(1)
+	await shot(page, 'practice-branch')
+	await middle.getByRole('button', { name: 'Practise Cards' }).click()
+	await expect(middle.getByRole('button', { name: 'Practise Cards' })).toHaveCount(0)
+})
+
+test('a node keeps its shape while it is edited', async ({ page }) => {
+	await boardWithCards(page)
+	const node = page.locator('.lb-skillnode').filter({ hasText: "Mechanic's Grip" })
+	await expect(node).toBeVisible()
+	await page.waitForTimeout(800)
+	const before = (await node.boundingBox())!
+	await page.mouse.click(before.x + before.width / 2, before.y + before.height / 2, { button: 'right' })
+	await page.getByRole('menuitem', { name: 'Edit', exact: true }).click()
+	await expect(page.locator('.lb-skill-editor')).toBeVisible()
+	await shot(page, 'node-editing')
+	const after = (await node.boundingBox())!
+	expect(after.height).toBeCloseTo(before.height, 0)
+	expect(after.width).toBeCloseTo(before.width, 0)
+
+	// With Practice off there is no window to open, so a double-click edits.
+	const board = boardUrl(page)
+	await page.goto('/#/settings/extensions/lifeboard.practice')
+	await page.getByLabel('Enable Practice').uncheck()
+	await page.goto(board)
+	await openByDoubleClick(page, "Mechanic's Grip")
+	await expect(page.locator('.lb-skill-editor')).toBeVisible()
+	await expect(page.locator('.lb-window')).toHaveCount(0)
+})

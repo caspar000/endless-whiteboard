@@ -925,25 +925,31 @@ function SelectionToolbarContent({
 /** What an extension offers on the bar itself for this shape (`ShapeAction.onBar`). */
 function ActionButtons({ shapeId }: { shapeId: TLShapeId }) {
 	const editor = useEditor()
-	const shape = useValue('lifeboard:bar-action-target', () => editor.getShape(shapeId) ?? null, [editor, shapeId])
+	// The actions are asked for in here too: whether one applies can change with what an extension keeps.
+	const { shape, actions } = useValue(
+		'lifeboard:bar-actions',
+		() => {
+			const shape = editor.getShape(shapeId)
+			return { shape, actions: shape ? actionsForShape(shape).filter((action) => action.onBar) : [] }
+		},
+		[editor, shapeId]
+	)
 	if (!shape) return null
-	return actionsForShape(shape)
-		.filter((action) => action.onBar)
-		.map((action) => {
-			const Icon = action.icon
-			return (
-				<TldrawUiToolbarButton
-					key={action.id}
-					type="icon"
-					className="lb-seltb__props"
-					title={action.label}
-					onClick={() => runShapeAction(action, editor, shape)}
-				>
-					{Icon && <Icon size={16} aria-hidden="true" />}
-					<span className="lb-seltb__props-label">{action.label}</span>
-				</TldrawUiToolbarButton>
-			)
-		})
+	return actions.map((action) => {
+		const Icon = action.icon
+		return (
+			<TldrawUiToolbarButton
+				key={action.id}
+				type="icon"
+				className="lb-seltb__props"
+				title={action.label}
+				onClick={() => runShapeAction(action, editor, shape)}
+			>
+				{Icon && <Icon size={16} aria-hidden="true" />}
+				<span className="lb-seltb__props-label">{action.label}</span>
+			</TldrawUiToolbarButton>
+		)
+	})
 }
 
 /** Who made the shape and who changed it last (fork-parity S6), on a board others share. */

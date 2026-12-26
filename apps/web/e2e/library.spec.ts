@@ -146,3 +146,42 @@ test('a source opens where a skill is taught, by what the syllabus cites and by 
 	await command(page, 'Open the Library')
 	await expect(page.locator('.lb-lib-source')).toHaveCount(2)
 })
+
+test('a book on a board goes in the Library without its file being uploaded again', async ({ page }) => {
+	await gotoFresh(page)
+	await skipFirstRunDemo(page)
+	await createBoard(page, 'Shelf')
+	await openBoard(page, 'Shelf')
+	const drop = (name: string, pages: number, x: number) =>
+		page.evaluate(
+			async ({ bytes, name, x }) => {
+				const { editor } = window as unknown as { editor: { putExternalContent(input: unknown): Promise<void> } }
+				await editor.putExternalContent({ type: 'files', files: [new File([Uint8Array.from(bytes)], name, { type: 'application/pdf' })], point: { x, y: 300 } })
+			},
+			{ bytes: [...pdf(pages)], name, x }
+		)
+	await drop('first book.pdf', 3, 300)
+	await drop('second book.pdf', 4, 700)
+	const cards = page.locator('.lb-book')
+	await expect(cards).toHaveCount(2)
+	await expect(cards.locator('img')).toHaveCount(2, { timeout: 20_000 })
+
+	// From the book itself: the one dropped last is selected.
+	await page.getByRole('button', { name: 'Add to the Library' }).click()
+	const panel = page.getByRole('complementary', { name: 'Learning' })
+	await expect(panel.getByRole('textbox', { name: 'Title' })).toHaveValue(/second book/i)
+	await shot(page, 'library-from-board')
+
+	// From the Library beside the board, which lists the other.
+	await panel.getByRole('button', { name: 'All sources' }).click()
+	await expect(panel.getByRole('heading', { name: 'Books on this board' })).toBeVisible()
+	await shot(page, 'library-board-books')
+	await panel.getByRole('button', { name: /^Add first book/i }).click()
+	await expect(panel.getByRole('textbox', { name: 'Title' })).toHaveValue(/first book/i)
+	await panel.getByRole('button', { name: 'All sources' }).click()
+	await expect(panel.locator('.lb-lib-source')).toHaveCount(2)
+	await expect(panel.getByRole('heading', { name: 'Books on this board' })).toHaveCount(0)
+	await panel.getByRole('button', { name: /first book/i }).click()
+	await panel.getByRole('button', { name: 'Open', exact: true }).click()
+	await expect(page.locator('.lb-window--wide .lb-reader__body')).toContainText('Leaf 1', { timeout: 20_000 })
+})

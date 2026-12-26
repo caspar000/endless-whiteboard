@@ -95,6 +95,9 @@ export function useCardPopup(editor: Editor, shapeId: string, isOpen: boolean): 
 		const menuId = cardPopupMenuId(shapeId)
 		setOpen(shapeId, true)
 		editor.addOpenMenu(menuId)
+		// A selected card's outline and resize edges are drawn over its menu, and would take the clicks on it (styles.css).
+		const board = (editor as Partial<Editor>).getContainer?.()
+		board?.setAttribute('data-lb-popup-open', '')
 		// A stand-in editor (a test's) has no store and no GPU layer to tell.
 		const stop = (editor as Partial<Editor>).store
 			? watchLifted(
@@ -105,6 +108,7 @@ export function useCardPopup(editor: Editor, shapeId: string, isOpen: boolean): 
 		return () => {
 			stop()
 			setOpen(shapeId, false)
+			if (!open.get().size) board?.removeAttribute('data-lb-popup-open')
 			editor.deleteOpenMenu(menuId)
 		}
 	}, [editor, shapeId, isOpen])

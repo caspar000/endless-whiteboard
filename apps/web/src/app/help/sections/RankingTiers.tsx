@@ -133,7 +133,7 @@ export function RankingTiers({ go }: SectionProps) {
 			<Section title="Randomizing from it">
 				<p>
 					A randomizer on the same board can draw from any one tier: pick{' '}
-					<strong>Albums, ranked: Heavy rotation</strong> from its menu to shuffle only what you put there.
+					<strong>Heavy rotation</strong> under <em>Rankings: Albums, ranked</em> in its menu to shuffle only what you put there.
 				</p>
 				<p>
 					<strong>Weighted shuffle</strong>, off until you turn it on in the card's settings, offers the whole

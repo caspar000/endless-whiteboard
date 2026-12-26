@@ -14,7 +14,7 @@ import {
 	type SourceEntry,
 } from '@lifeboard/node-kit'
 import { Stamp } from 'lucide-react'
-import { STAMPS, STAMP_KINDS, TYPED_SOURCE, latestStamp, localDay, type RandomItem, type Stamp as CardStamp, type StampKind } from './model'
+import { STAMPS, STAMP_KINDS, TYPED_SOURCE, joinSources, latestStamp, localDay, splitSources, type RandomItem, type Stamp as CardStamp, type StampKind } from './model'
 import { RANDOMIZER_TYPE, type RandomizerProps } from './props'
 
 /**
@@ -399,13 +399,16 @@ export function scopeToBoard(key: string, boardId: string): string | null {
  * stamps and picks it keeps under it. `null` when it isn't set to one.
  */
 export function scopedCard(props: Pick<RandomizerProps, 'source' | 'items' | 'picks'>, boardId: string): Pick<RandomizerProps, 'source' | 'items' | 'picks'> | null {
-	const to = scopeToBoard(props.source, boardId)
-	if (!to) return null
-	const from = props.source
+	const moved = new Map(splitSources(props.source).flatMap((key) => {
+		const to = scopeToBoard(key, boardId)
+		return to ? [[key, to] as const] : []
+	}))
+	if (!moved.size) return null
+	const move = (key: string) => moved.get(key) ?? key
 	return {
-		source: to,
-		items: props.items.map((i) => (i.source === from ? { ...i, source: to } : i)),
-		picks: props.picks.map((p) => (p.source === from ? { ...p, source: to } : p)),
+		source: joinSources(splitSources(props.source).map(move)),
+		items: props.items.map((i) => ({ ...i, source: move(i.source) })),
+		picks: props.picks.map((p) => ({ ...p, source: move(p.source) })),
 	}
 }
 

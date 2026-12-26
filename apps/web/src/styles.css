@@ -4659,6 +4659,10 @@ div.lb-sidebar__moves {
 .tl-shape:has(.tl-html-container[data-lb-popup]) {
 	z-index: 2147483000 !important;
 }
+/* The selection's outline and the edges you resize by lie over everything, the menu too. */
+[data-lb-popup-open] :is(.tl-selection__fg, .tl-overlays__canvas) {
+	visibility: hidden;
+}
 
 .lb-note {
 	width: 100%;
@@ -14158,6 +14162,10 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+.lb-rand__source-more {
+	flex: none;
+	color: var(--lb-text-dim);
+}
 /* No source yet: the one thing on the card worth pressing. */
 .lb-rand__source--empty,
 .lb-rand__source--empty > svg {
@@ -15716,16 +15724,19 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 }
 
 /* The stamp a tier gives: picked in its menu, and worn beside its ⋯. */
+.lb-rank__look + .lb-rank__look {
+	margin-top: 0;
+	border-top: 0;
+}
 .lb-rank__stamp-picks {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
 	gap: 4px;
 }
 .lb-rank__pop .lb-rank__stamp-picks button {
-	display: inline-flex;
+	display: flex;
 	align-items: center;
 	gap: 6px;
-	width: auto;
 	padding: 4px 8px;
 	border: 1px solid var(--lb-border);
 	border-radius: 999px;

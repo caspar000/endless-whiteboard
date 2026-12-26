@@ -1,6 +1,7 @@
-import { detectBookFormat, extractBookInfo, titleFromFileName } from '@lifeboard/book-reader'
+import { detectBookFormat, extractBookInfo, titleFromFileName, type BookNodeProps } from '@lifeboard/book-reader'
 import { getAssetBridge, getNetworkBridge, newRecordId } from '@lifeboard/node-kit'
 import { readArticle, readBlocks, type Block } from './article'
+import { sourceOfFile } from './boardBooks'
 import { BLANK_SOURCE, editSource, librarySources, type Source } from './store'
 import { readVideo } from './video'
 
@@ -26,7 +27,7 @@ export async function addFile(file: File, into?: string): Promise<string> {
 	const format = detectBookFormat(file.name)
 	if (!format) throw new Error(`${file.name} isn’t a book or a video the Library can open. It takes PDF, EPUB, MOBI, FB2, CBZ and CBR files, and videos.`)
 	const fileSrc = await getAssetBridge().store(file)
-	const same = librarySources.all().find((s) => s.fileSrc === fileSrc)
+	const same = sourceOfFile(fileSrc)
 	if (same && !into) return same.id
 	const seed = titleFromFileName(file.name)
 	const id = into ?? put({ kind: 'book', title: seed, fileSrc, fileName: file.name, format })
@@ -56,8 +57,8 @@ async function describe(id: string, file: File, seed: string): Promise<void> {
 }
 
 /** A book whose file is stored already: one on a board. */
-export function addBook(book: { fileSrc: string; fileName: string; format: string; title: string; author: string; coverSrc: string; pageCount: number }): string {
-	const same = librarySources.all().find((s) => s.fileSrc === book.fileSrc)
+export function addBook(book: BookNodeProps): string {
+	const same = sourceOfFile(book.fileSrc)
 	if (same) return same.id
 	const { fileSrc, fileName, title, author, coverSrc, pageCount } = book
 	return put({ kind: 'book', title: title || titleFromFileName(fileName), author, fileSrc, fileName, coverSrc, pageCount, format: detectBookFormat(fileName) ?? 'pdf' })

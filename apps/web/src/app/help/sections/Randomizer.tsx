@@ -42,6 +42,13 @@ export function Randomizer({ go }: SectionProps) {
 					list keeps each item's cover and stamps, as long as its title and creator stay the same.
 				</p>
 				<p>
+					<strong>Choose as many sources as you like</strong>: the top three shelves of a ranking, two
+					backlogs and your typed list, say. The menu has a search, buttons to show one kind of source,{' '}
+					<strong>All</strong> beside each group, and <strong>Chosen</strong> to see only what you picked. The
+					card shuffles them as one list. An item that is in several comes up once, as the ranking's when a
+					ranking has it. The top of the card names the first source and counts the rest (“+2”).
+				</p>
+				<p>
 					With{' '}
 					<Jump to="feeds" go={go}>
 						Feeds
@@ -73,7 +80,7 @@ export function Randomizer({ go }: SectionProps) {
 					root everything.
 				</p>
 				<p>
-					The name at the top of the card is the source; click it to change to another. Changing it is an
+					The name at the top of the card is the source; click it to change what it shuffles. Changing it is an
 					ordinary edit, so <Keys keys={['⌘Z']} /> puts the last one back, and the stamps you put on a
 					source's items stay with the card for when you come back to it.
 				</p>
@@ -103,7 +110,7 @@ export function Randomizer({ go }: SectionProps) {
 					weighted 4 comes up four times as often as one in a tier weighted 1, and what isn't ranked stays
 					out of the draw. Every draw is from the whole ranking, the album on show included, so a heavy
 					one can come up twice running: that is what its odds mean. Any one tier of a ranking is in the
-					menu too, weighted or not: <strong>Albums, ranked: Heavy rotation</strong> shuffles only that
+					menu too, weighted or not: <strong>Heavy rotation</strong> under <em>Rankings: Albums, ranked</em> shuffles only that
 					tier. A{' '}
 					<Jump to="backlog" go={go}>
 						backlog

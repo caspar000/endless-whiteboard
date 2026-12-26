@@ -4,6 +4,7 @@ import type { TLShapeId } from '@lifeboard/canvas'
 import { Library as LibraryIcon } from 'lucide-react'
 import { lazy } from 'react'
 import { addBook } from './add'
+import { booksOn, sourceOfFile } from './boardBooks'
 import { linkTo, openLink } from './links'
 import { goToSource, LIBRARY_PAGE, LIBRARY_PANEL, SOURCE_WINDOW } from './open'
 import { libraryCommands, libraryOperations } from './operations'
@@ -11,11 +12,18 @@ import { libraryLinks, librarySources, putOnBoard } from './store'
 
 export const LIBRARY_EXTENSION_ID = 'lifeboard.library'
 
+const fileOf = (shape: { type: string }): string => (shape.type === 'node.book' ? (shape as { props?: { fileSrc?: string } }).props?.fileSrc : '') ?? ''
+
 /** A book on a board and one in the Library share their file, and each keeps its own place. */
 const addFromBoard: ShapeAction = {
 	id: 'library.add',
 	label: 'Add to the Library',
-	appliesTo: (shape) => shape.type === 'node.book',
+	icon: LibraryIcon,
+	onBar: true,
+	appliesTo: (shape) => {
+		const fileSrc = fileOf(shape)
+		return !!fileSrc && !sourceOfFile(fileSrc)
+	},
 	run: ({ editor, shape }) => {
 		const book = editor.getShape(shape.id as TLShapeId)
 		if (book?.type !== 'node.book' || !book.props.fileSrc) return
@@ -25,13 +33,24 @@ const addFromBoard: ShapeAction = {
 	},
 }
 
+const showFromBoard: ShapeAction = {
+	id: 'library.show',
+	label: 'Show in the Library',
+	icon: LibraryIcon,
+	appliesTo: (shape) => !!sourceOfFile(fileOf(shape)),
+	run: ({ shape }) => {
+		const source = sourceOfFile(fileOf(shape))
+		if (source) goToSource(source.id)
+	},
+}
+
 const panel: BoardPanel = {
 	id: LIBRARY_PANEL,
 	label: 'Library',
 	icon: LibraryIcon,
 	group: LEARNING,
 	page: LIBRARY_PAGE,
-	shows: ({ id, editor }) => !!rootsOn(editor) || librarySources.all().some((s) => s.boards.includes(id)),
+	shows: ({ id, editor }) => !!rootsOn(editor) || booksOn(editor).length > 0 || librarySources.all().some((s) => s.boards.includes(id)),
 	Component: lazy(() => import('./LibraryPage').then((m) => ({ default: m.LibraryPanel }))),
 	agentContext: () => 'beside the board: the Library, with the sources of this board',
 }
@@ -65,7 +84,8 @@ export const libraryExtension: Extension = {
 		'What your syllabi already cite is read from them: an item called “The break (Card College 1, ch. 1, p. 28)” is a link once a source goes by the name Card College 1. The Library’s page lists the books they cite that it doesn’t have.',
 		'An article is saved as its words, and its pictures where the site lets them be read. Saving one needs your server. A video plays from its own site.',
 		'Choose for each source whether the agent may read it. It reads the pages you ask about and cites them with links that open them. “Show its skills on the tree” makes them stand out on a board.',
-		'On a board with a skill tree, the Learning button opens the Library beside it, with the sources that teach that tree. A source you add there is put on that board, and is still one of the Library’s, so other boards can have it too.',
+		'A book that is on a board goes into the Library without uploading it again: select it and press “Add to the Library”, or press Add beside it in the Library, which lists the books on your open boards.',
+		'On a board with a skill tree or a book, the Learning button opens the Library beside it, with the books on it and the sources that teach that tree. A source you add there is put on that board, and is still one of the Library’s, so other boards can have it too.',
 		'Switching the Library off hides its page and its part of a skill’s window. What is in it stays in your vault.',
 	],
 	nodes: [],
@@ -83,7 +103,7 @@ export const libraryExtension: Extension = {
 		},
 	],
 	commands,
-	actions: [addFromBoard],
+	actions: [addFromBoard, showFromBoard],
 	operations: libraryOperations,
 	openLink,
 }

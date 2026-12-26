@@ -36,7 +36,7 @@ export function useSourceOptions(boardId: string, chosen: readonly string[], exc
 						.filter((c) => c.group === group)
 						.map((c) => (
 							<option key={c.id} value={sourceKey(source.id, c.id)}>
-								{c.label}
+								{c.short ?? c.label}
 							</option>
 						))}
 				</optgroup>

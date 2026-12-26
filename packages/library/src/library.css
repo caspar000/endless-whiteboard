@@ -140,6 +140,9 @@
 	gap: 10px;
 	padding: 4px 0;
 }
+.lb-lib-missing--book {
+	grid-template-columns: minmax(0, 1fr) auto;
+}
 .lb-lib-list details ul {
 	display: grid;
 	gap: 4px;

@@ -1,4 +1,4 @@
-import { drillOf, freshOf, practisedSkills, recordOf, skillInfo, skillState, tierSkills, today, waitOf } from './skills'
+import { drillOf, freshOf, recordOf, skillInfo, skillState, tierSkills, today, waitOf, type PractisedSkill } from './skills'
 import { skillNotes, skillsIn, type SkillType, type Step } from './store'
 
 /** What the planner knows of a skill. Pure below this, so the plan can be tested without a tree. */
@@ -64,11 +64,11 @@ const planSkill = (nodeId: string): PlanSkill => ({
 	drill: drillOf(nodeId).steps,
 })
 
-/** The skills of a field, sorted into what a plan needs. Only what is done rather than known or performed. */
-export function planInput(field: string): PlanInput {
-	const all = [...practisedSkills().values()].filter((s) => s.field === field && s.type === 'physical').map((s) => s.nodeId)
-	const inField = new Set(all)
-	const working = skillsIn('working').filter((id) => inField.has(id))
+/** The skills in view, sorted into what a plan needs. Only what is done rather than known or performed. */
+export function planInput(skills: readonly PractisedSkill[]): PlanInput {
+	const all = skills.filter((s) => s.type === 'physical').map((s) => s.nodeId)
+	const inView = new Set(all)
+	const working = skillsIn('working').filter((id) => inView.has(id))
 	const reach = all.filter((id) => ['available', 'learning'].includes(skillState(id)))
 	const queued = skillsIn('queue').filter((id) => reach.includes(id))
 	return {
@@ -99,10 +99,10 @@ export const REVIEW_LENGTHS = { 10: 3, 20: 6, 40: 12 } as const
 export type ReviewLength = keyof typeof REVIEW_LENGTHS
 export type ReviewKind = Extract<SkillType, 'physical' | 'theory'> | 'both'
 
-/** What could be reviewed in a field, the most faded first. Only skills that are yours, and never one you perform. */
-export const reviewable = (field: string, kind: ReviewKind): string[] =>
-	[...practisedSkills().values()]
-		.filter((s) => s.field === field && (kind === 'both' ? s.type === 'physical' || s.type === 'theory' : s.type === kind) && isOpen(s.nodeId))
+/** What could be reviewed of these, the most faded first. Only skills that are yours, and never one you perform. */
+export const reviewable = (skills: readonly PractisedSkill[], kind: ReviewKind): string[] =>
+	skills
+		.filter((s) => (kind === 'both' ? s.type === 'physical' || s.type === 'theory' : s.type === kind) && isOpen(s.nodeId))
 		.map((s) => planSkill(s.nodeId))
 		.sort(byFaded)
 		.map((s) => s.nodeId)

@@ -2,12 +2,14 @@ import { atom } from '@lifeboard/canvas'
 import { newRecordId } from '@lifeboard/node-kit'
 import { dayOf, nodeName, practiceLog, skillInfo, skillState } from '@lifeboard/practice'
 import { forget } from './sheet'
-import { byFaded, cardsOf, graded, recallCards, type Card, type Grade } from './store'
+import { byFaded, cardsFor, cardsOf, graded, recallCards, type Card, type Grade } from './store'
 
 /** Going through flashcards on the page: the most faded first, for as long as you like. */
 export interface Run {
 	/** The skill whose cards these are, or '' for every skill's. */
 	nodeId: string
+	/** The nodes a board's trees start from, for every skill of that board's; '' for all there are. */
+	roots: string
 	queue: string[]
 	at: number
 	/** The cards graded so far, each as it was before, so a grade can be taken back. */
@@ -19,10 +21,10 @@ export interface Run {
 const run = atom<Run | null>('lifeboard:recall-run', null)
 export const getRun = (): Run | null => run.get()
 
-export function startRun(nodeId = ''): void {
-	const queue = byFaded(cardsOf(nodeId)).map((c) => c.id)
+export function startRun(nodeId = '', roots = ''): void {
+	const queue = byFaded(cardsFor(nodeId, roots)).map((c) => c.id)
 	forget(...queue)
-	run.set({ nodeId, queue, at: 0, done: [], entryId: newRecordId(), startedAt: Date.now() })
+	run.set({ nodeId, roots, queue, at: 0, done: [], entryId: newRecordId(), startedAt: Date.now() })
 }
 
 /** The card in front, past any deleted since. */

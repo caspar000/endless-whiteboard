@@ -6,7 +6,7 @@ export function NewField({ go }: SectionProps) {
 		<>
 			<Section title="Three stops">
 				<p>
-					Open <strong>New Field</strong> in the sidebar (or ⌘K → <em>Start a new field</em>). Name what you
+					Open <strong>Learning → New Field</strong> in the sidebar (or ⌘K → <em>Start a new field</em>). Name what you
 					want to learn and choose what to learn it from. You can take sources from your{' '}
 					<Jump to="library" go={go}>
 						Library

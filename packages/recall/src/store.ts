@@ -1,5 +1,6 @@
 import { extensionStore, newRecordId, type StoreRecord } from '@lifeboard/node-kit'
 import { dayOf, daysBetween, today, type Day } from '@lifeboard/practice'
+import { grownFrom } from '@lifeboard/skill-tree'
 
 /** What Recall keeps, saved to the vault record by record (`Extension.stores`): the cards, each with how it last went. */
 
@@ -58,6 +59,9 @@ export const cardsOf = (nodeId = ''): Card[] =>
 		.filter((c) => !nodeId || c.nodeId === nodeId)
 		.sort((a, b) => a.at - b.at)
 
+/** One skill's cards, or all of them; with `roots`, those of the skills that grow from them. */
+export const cardsFor = (nodeId: string, roots = ''): Card[] => cardsOf(nodeId).filter((c) => !!nodeId || !roots || grownFrom(roots).has(c.nodeId))
+
 /** How much is left of a card, 0 to 1. One never asked has nothing yet. */
 export const freshness = (card: Card, on: Day): number => (card.day && card.strength ? 0.5 ** (Math.max(0, daysBetween(card.day, on)) / card.strength) : 0)
 
@@ -73,4 +77,4 @@ export function graded(card: Card, grade: Grade, on: Day = dayOf()): Card {
 }
 
 /** The skills that have cards, by node. */
-export const skillsWithCards = (): string[] => [...new Set(recallCards.all().map((c) => c.nodeId))]
+export const skillsWithCards = (roots = ''): string[] => [...new Set(cardsFor('', roots).map((c) => c.nodeId))]

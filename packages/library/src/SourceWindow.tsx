@@ -5,7 +5,7 @@ import { ExternalLink } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { addAddress, addFile } from './add'
 import { sectionOf, type Block } from './article'
-import { goToSource } from './open'
+import { goToAdded, goToSource } from './open'
 import { NodePicker } from './parts'
 import { filePages, nodeName } from './places'
 import { useArticle } from './SkillSources'
@@ -290,7 +290,7 @@ function Unsaved({ params }: { params: Params }) {
 					onClick={() => {
 						setBusy(true)
 						addAddress(params.url ?? '')
-							.then(goToSource, (error: unknown) => setProblem(error instanceof Error ? error.message : String(error)))
+							.then(goToAdded, (error: unknown) => setProblem(error instanceof Error ? error.message : String(error)))
 							.finally(() => setBusy(false))
 					}}
 				>

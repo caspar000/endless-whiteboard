@@ -9,7 +9,11 @@ export function Library({ go }: SectionProps) {
 		<>
 			<Section title="Put something in it">
 				<p>
-					Open <strong>Library</strong> in the sidebar (or ⌘K → <em>Open the Library</em>). Drop book files or
+					Open <strong>Learning → Library</strong> in the sidebar (or ⌘K → <em>Open the Library</em>), or{' '}
+					<Jump to="learning" go={go}>
+						beside a board
+					</Jump>{' '}
+					for that board’s sources. Drop book files or
 					videos on it, or press <strong>Add a file</strong>. <strong>Video or article</strong> takes a link: a
 					YouTube or Vimeo video, or a page whose words are saved for you. <strong>Paper book</strong> only
 					needs a title. A book already on a board has <em>Add to the Library</em> in its right-click menu.

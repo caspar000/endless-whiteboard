@@ -1,3 +1,4 @@
+import { getExtensionPage } from '@lifeboard/node-kit'
 import type { Route } from './useHashRoute'
 
 /**
@@ -5,7 +6,8 @@ import type { Route } from './useHashRoute'
  *
  * A tab holds the route it shows: a board, an extension's page (the journal, with the place in it), or the
  * home screen, which is what a New tab shows until a board is picked in it. A board can be open in several
- * tabs, each with its own view of it (`homeTabs`); an extension's page is open in one at most. `activeId` is the tab on
+ * tabs, each with its own view of it (`homeTabs`); an extension's page is open in one at most, and the pages of
+ * one group (Learning's) take turns in one. `activeId` is the tab on
  * screen, or `null` on a page outside the strip: the pinned All Boards, Settings or Help.
  *
  * A split shows several tabs at once, as oritask's do (after Zen): its first tab in the left column,
@@ -51,14 +53,17 @@ export function tabRouteOf(route: Route): TabRoute | null {
 	return null
 }
 
+/** What a page's tab is kept for: its group, or itself. */
+const tabFor = (page: string) => getExtensionPage(page)?.page.group?.id ?? page
+
 /**
- * Whether two routes are the same page for a tab: the same board, or the same extension's page. A link or a click
+ * Whether two routes are the same page for a tab: the same board, or the same extension's page or group of them. A link or a click
  * on a board shows the tab already open on it, rather than opening another.
  */
 const samePage = (a: TabRoute, b: TabRoute) =>
 	a.view === 'board'
 		? b.view === 'board' && a.boardId === b.boardId
-		: a.view === 'page' && b.view === 'page' && a.page === b.page
+		: a.view === 'page' && b.view === 'page' && tabFor(a.page) === tabFor(b.page)
 
 const sameRoute = (a: TabRoute, b: TabRoute) => JSON.stringify(a) === JSON.stringify(b)
 

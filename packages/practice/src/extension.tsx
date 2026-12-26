@@ -1,5 +1,5 @@
-import { commandFromOperation, getOpenWindows, openWindow, type Command, type Extension } from '@lifeboard/node-kit'
-import { asksForTick } from '@lifeboard/skill-tree'
+import { commandFromOperation, getOpenWindows, openWindow, panelCommand, type BoardPanel, type Command, type Extension } from '@lifeboard/node-kit'
+import { asksForTick, LEARNING, rootsOn } from '@lifeboard/skill-tree'
 import { Dumbbell, NotebookPen } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { startFree, FREE_WINDOW, freeMayClose } from './free'
@@ -17,9 +17,21 @@ const go = (path = '') => {
 }
 const practises = () => fields().length > 0
 
+const panel: BoardPanel = {
+	id: 'practice.board',
+	label: 'Practice',
+	icon: Dumbbell,
+	group: LEARNING,
+	page: PRACTICE_PAGE_ID,
+	shows: ({ editor }) => !!rootsOn(editor),
+	Component: lazy(() => import('./PracticePage').then((m) => ({ default: m.PracticePanel }))),
+	agentContext: () => 'beside the board: Practice, for the skills of the trees on it',
+}
+
 const commands: Command[] = [
 	{ id: 'view.practice', title: 'Open Practice', group: 'Navigate', run: () => go() },
 	{ id: 'view.practice-log', title: 'Open the practice log', group: 'Navigate', run: () => go('log') },
+	panelCommand(panel),
 	{ id: 'view.practice-skills', title: 'Open the skills you practise', group: 'Navigate', run: () => go('skills') },
 	{ id: 'practice.session', title: 'Practise', group: 'Practice', when: practises, run: () => openWindow(SESSION_WINDOW) },
 	{ id: 'practice.review', title: 'Review what has faded', group: 'Practice', when: practises, run: () => openWindow(REVIEW_WINDOW) },
@@ -65,10 +77,12 @@ export const practiceExtension: Extension = {
 		'Choose a skill tree and Practice keeps a log for it. A skill’s first ten tries of the day are its cold test, and nine clean ones are a pass. Three passes unlock a skill, five make it solid and ten mastered, with more days between them each time. All of these numbers can be changed.',
 		'A session is built from what you are working on and what has faded most. Change it before you start, save it as a routine, or practise freely and write down afterwards what you played.',
 		'Where a skill stands is worked out from the log, so correcting an entry corrects the skill. A skill you leave fades on its tree and never locks again. Nothing here reminds you, counts days in a row or gives points.',
+		'A board with a skill tree has a Learning button at its top right. It opens Practice beside the board for the skills of that tree alone, and the sessions and reviews started there pick from those. The log is one log, whichever board you practise from.',
 		'Switching Practice off hides its page and windows. The log and your notes stay in your vault, and the trees keep showing how each skill stands.',
 	],
 	nodes: [],
-	pages: [{ id: PRACTICE_PAGE_ID, label: 'Practice', icon: Dumbbell, Component: Page, agentContext: () => 'page: Practice' }],
+	pages: [{ id: PRACTICE_PAGE_ID, label: 'Practice', icon: Dumbbell, group: LEARNING, Component: Page, agentContext: () => 'page: Practice' }],
+	panels: [panel],
 	stores: [practiceLog, practiceSkills, practiceNotes, practiceRoutines, practiceFields, practiceSettings, practicePauses],
 	windows: [
 		{ id: SKILL_WINDOW, title: ({ nodeId }) => nodeName(nodeId ?? ''), size: 'side', Component: SkillWindow, agentContext: ({ nodeId }) => skillContext(nodeId ?? '') },

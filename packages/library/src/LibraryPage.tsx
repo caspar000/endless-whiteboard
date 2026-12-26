@@ -1,18 +1,27 @@
 import { useValue } from '@lifeboard/canvas'
-import { getBoardBridge, useAssetUrl, type ExtensionPageProps } from '@lifeboard/node-kit'
-import { isSkill, lightNodes } from '@lifeboard/skill-tree'
-import { ChevronLeft, Plus } from 'lucide-react'
+import { getBoardBridge, useAssetUrl, type BoardPanelProps, type BoardSummary, type ExtensionPageProps } from '@lifeboard/node-kit'
+import { grownFrom, isSkill, lightNodes, useOnBoard, type OnBoard } from '@lifeboard/skill-tree'
+import { ChevronLeft, Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { addAddress, addFile, addPaper } from './add'
 import { openLink, readLink } from './links'
-import { openPlace, openSource } from './open'
-import { KIND_ICONS, KIND_NAMES, PlaceLine } from './parts'
-import { missingBooks, nodeName, placesIn, unreadCitations } from './places'
-import { deleteSource, editSource, librarySources, SOURCE_KINDS, sourcesByTitle, type Source, type SourceKind } from './store'
+import { openPlace, openSource, pathToSource } from './open'
+import { IconButton, KIND_ICONS, KIND_NAMES, PlaceLine } from './parts'
+import { missingBooks, nodeName, placesIn, teaching, unreadCitations } from './places'
+import { deleteSource, editSource, librarySources, putOnBoard, SOURCE_KINDS, sourcesByTitle, type Source, type SourceKind } from './store'
 import './library.css'
 
 /** The Library's page: every source, and beside them the one chosen, with the skills it teaches. */
-export default function LibraryPage({ path, onNavigate }: ExtensionPageProps) {
+export default function LibraryPage(props: ExtensionPageProps) {
+	return <Library {...props} />
+}
+
+/** The same beside a board, with that board's sources: those put on it, and those that teach a skill on its tree. */
+export function LibraryPanel({ board, path, onNavigate }: BoardPanelProps) {
+	return <Library path={path} onNavigate={onNavigate} board={useOnBoard(board)} />
+}
+
+function Library({ path, onNavigate, board, boards = [], onOpenBoard }: Pick<ExtensionPageProps, 'path' | 'onNavigate'> & Partial<ExtensionPageProps> & { board?: OnBoard }) {
 	const chosen = path.startsWith('source/') ? decodeURIComponent(path.slice(7)) : ''
 	const source = useValue('lifeboard:library-chosen', () => librarySources.one(chosen), [chosen])
 	const [over, setOver] = useState(false)
@@ -21,16 +30,20 @@ export default function LibraryPage({ path, onNavigate }: ExtensionPageProps) {
 		const link = readLink(`library/${path}`)
 		if (!link) return
 		openLink(`#/library/${path}`)
-		onNavigate(`source/${encodeURIComponent(link.sourceId)}`)
+		onNavigate(pathToSource(link.sourceId))
 	}, [path, onNavigate])
 	const [problem, setProblem] = useState('')
 	const say = (error: unknown) => setProblem(error instanceof Error ? error.message : String(error))
-	const go = (id: string) => onNavigate(`source/${encodeURIComponent(id)}`)
+	const go = (id: string) => onNavigate(pathToSource(id))
+	const added = (id: string) => {
+		if (board) putOnBoard(id, board.id)
+		go(id)
+	}
 	const addFiles = async (files: readonly File[]) => {
 		setProblem('')
 		for (const file of files) {
 			try {
-				go(await addFile(file))
+				added(await addFile(file))
 			} catch (error) {
 				say(error)
 			}
@@ -55,17 +68,18 @@ export default function LibraryPage({ path, onNavigate }: ExtensionPageProps) {
 			}}
 		>
 			<div className="lb-lib-list">
-				<h1>Library</h1>
-				<Add onFiles={addFiles} onAdded={go} onProblem={setProblem} />
+				{!board && <h1 className="lb-sr-only">Library</h1>}
+				<Add onFiles={addFiles} onAdded={added} onProblem={setProblem} />
 				{problem && (
 					<p className="lb-lib-problem" role="alert">
 						{problem}
 					</p>
 				)}
-				<Sources chosen={chosen} onChoose={go} />
-				<Missing onAdded={go} />
+				<Sources chosen={chosen} onChoose={go} {...(board ? { board } : {})} />
+				{board && <FromLibrary board={board} />}
+				<Missing onAdded={added} roots={board?.roots ?? ''} />
 			</div>
-			<div className="lb-lib-detail">{source ? <Detail key={source.id} source={source} onBack={() => onNavigate('')} /> : <p className="lb-lib-empty">Choose a source to see the skills it teaches.</p>}</div>
+			<div className="lb-lib-detail">{source ? <Detail key={source.id} source={source} onBack={() => onNavigate('')} boards={boards} {...(board ? { board } : {})} {...(onOpenBoard ? { onOpenBoard } : {})} /> : <p className="lb-lib-empty">Choose a source to see the skills it teaches.</p>}</div>
 		</div>
 	)
 }
@@ -134,18 +148,49 @@ function Add({ onFiles, onAdded, onProblem }: { onFiles: (files: readonly File[]
 
 const GROUPS: Record<SourceKind, string> = { book: 'Books', paper: 'On paper', video: 'Videos', article: 'Articles' }
 
-function Sources({ chosen, onChoose }: { chosen: string; onChoose: (id: string) => void }) {
+/** Whether a board has a source: put there, or teaching one of its skills. */
+const sourcesOn = ({ id, roots }: OnBoard): Source[] => {
+	const teaches = teaching(roots)
+	return sourcesByTitle().filter((s) => s.boards.includes(id) || teaches.has(s.id))
+}
+
+/** A source you have already, for this board too. */
+function FromLibrary({ board }: { board: OnBoard }) {
+	const others = useValue(
+		'lifeboard:library-others',
+		() => {
+			const here = new Set(sourcesOn(board).map((s) => s.id))
+			return sourcesByTitle().filter((s) => !here.has(s.id))
+		},
+		[board]
+	)
+	if (!others.length) return null
+	return (
+		<select aria-label="Put a source from your Library on this board" value="" onChange={(e) => putOnBoard(e.target.value, board.id)}>
+			<option value="" disabled>
+				Add one from your Library
+			</option>
+			{others.map((s) => (
+				<option key={s.id} value={s.id}>
+					{s.title}
+				</option>
+			))}
+		</select>
+	)
+}
+
+function Sources({ chosen, onChoose, board }: { chosen: string; onChoose: (id: string) => void; board?: OnBoard }) {
 	const [query, setQuery] = useState('')
 	const sources = useValue(
 		'lifeboard:library-list',
 		() => {
 			const want = query.trim().toLowerCase()
-			return sourcesByTitle().filter((s) => !want || `${s.title} ${s.author}`.toLowerCase().includes(want))
+			return (board ? sourcesOn(board) : sourcesByTitle()).filter((s) => !want || `${s.title} ${s.author}`.toLowerCase().includes(want))
 		},
-		[query]
+		[query, board]
 	)
-	const none = useValue('lifeboard:library-none', () => librarySources.all().length === 0, [])
-	if (none) return <p className="lb-lib-empty">Add the books, videos and articles you learn from. Books open at the pages a skill is taught on.</p>
+	const none = useValue('lifeboard:library-none', () => (board ? sourcesOn(board) : librarySources.all()).length === 0, [board])
+	if (none) return <p className="lb-lib-empty">{board ? 'No sources for this board yet. Those that teach a skill on its tree come here by themselves, and so do the ones you add here.' : 'Add the books, videos and articles you learn from. Books open at the pages a skill is taught on.'}</p>
 	return (
 		<>
 			<input type="search" aria-label="Find a source" placeholder="Find a source" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -174,14 +219,14 @@ function Sources({ chosen, onChoose }: { chosen: string; onChoose: (id: string) 
 }
 
 /** Books your syllabi cite that the Library doesn't have, and citations it can't make out. */
-function Missing({ onAdded }: { onAdded: (id: string) => void }) {
-	const { books, unread, sources } = useValue('lifeboard:library-missing', () => ({ books: missingBooks(), unread: unreadCitations(), sources: sourcesByTitle().filter((s) => s.kind === 'book' || s.kind === 'paper') }), [])
+function Missing({ onAdded, roots }: { onAdded: (id: string) => void; roots: string }) {
+	const { books, unread, sources } = useValue('lifeboard:library-missing', () => ({ books: missingBooks(roots), unread: roots ? [] : unreadCitations(), sources: sourcesByTitle().filter((s) => s.kind === 'book' || s.kind === 'paper') }), [roots])
 	const [all, setAll] = useState(false)
 	return (
 		<>
 			{books.length > 0 && (
 				<section>
-					<h2>Cited in your syllabi</h2>
+					<h2>{roots ? 'Cited for these skills' : 'Cited in your syllabi'}</h2>
 					{(all ? books : books.slice(0, 8)).map(({ name, count }) => (
 						<div key={name} className="lb-lib-missing">
 							<span>
@@ -239,8 +284,9 @@ function Missing({ onAdded }: { onAdded: (id: string) => void }) {
 
 /* ------------------------------------------------------------------------------------------ a source */
 
-function Detail({ source, onBack }: { source: Source; onBack: () => void }) {
-	const places = useValue('lifeboard:library-teaches', () => placesIn(source.id), [source.id])
+function Detail({ source, onBack, board, boards, onOpenBoard }: { source: Source; onBack: () => void; board?: OnBoard; boards: readonly BoardSummary[]; onOpenBoard?: (id: string) => void }) {
+	const roots = board?.roots ?? ''
+	const places = useValue('lifeboard:library-teaches', () => placesIn(source.id).filter((p) => !roots || grownFrom(roots).has(p.nodeId)), [source.id, roots])
 	const skills = new Set(places.map((p) => p.nodeId)).size
 	const cover = useAssetUrl(source.coverSrc)
 	const [deleting, setDeleting] = useState(false)
@@ -297,7 +343,10 @@ function Detail({ source, onBack }: { source: Source; onBack: () => void }) {
 			)}
 
 			<section>
-				<h2>{skills === 1 ? 'Teaches 1 skill' : `Teaches ${skills} skills`}</h2>
+				<h2>
+					{skills === 1 ? 'Teaches 1 skill' : `Teaches ${skills} skills`}
+					{board && ' on this board'}
+				</h2>
 				{places.slice(0, shown).map((place) => (
 					<PlaceLine key={place.id} place={place} title={nodeName(place.nodeId)} onOpen={() => openPlace(place)} />
 				))}
@@ -308,6 +357,36 @@ function Detail({ source, onBack }: { source: Source; onBack: () => void }) {
 				)}
 				{!places.length && <p className="lb-lib-empty">{source.kind === 'paper' ? 'Link a skill to it from the skill’s own window.' : 'Open it, go to where a skill is taught, and link that place to the skill. You can also do it from the skill’s own window.'}</p>}
 			</section>
+
+			{board
+				? source.boards.includes(board.id) && (
+						<section>
+							<h2>On this board</h2>
+							<p className="lb-lib-dim">{places.length ? 'You put it here. It stays in this list without, for the skills it teaches.' : 'You put it here.'}</p>
+							<div className="lb-lib-actions">
+								<button type="button" className="lb-btn" onClick={() => putOnBoard(source.id, board.id, false)}>
+									Take it off this board
+								</button>
+							</div>
+						</section>
+					)
+				: boards.some((b) => source.boards.includes(b.id)) && (
+						<section>
+							<h2>On your boards</h2>
+							{boards
+								.filter((b) => source.boards.includes(b.id))
+								.map((b) => (
+									<div key={b.id} className="lb-lib-row">
+										<button type="button" className="lb-lib-link" onClick={() => onOpenBoard?.(b.id)}>
+											{b.name}
+										</button>
+										<IconButton label={`Take it off ${b.name}`} onClick={() => putOnBoard(source.id, b.id, false)}>
+											<X size={14} aria-hidden="true" />
+										</IconButton>
+									</div>
+								))}
+						</section>
+					)}
 
 			<section>
 				<label className="lb-lib-switch">

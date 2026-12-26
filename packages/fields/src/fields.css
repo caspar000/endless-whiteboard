@@ -407,7 +407,7 @@
 		height: auto;
 		min-height: 100%;
 		box-sizing: border-box;
-		padding: var(--fl-card-top, 60px) 0 calc(96px + var(--fl-safe-bottom, 0px));
+		padding: var(--fl-card-top, 60px) 0 var(--fl-page-bottom, calc(96px + var(--fl-safe-bottom, 0px)));
 	}
 	.lb-field__head {
 		padding: 8px 16px 12px;

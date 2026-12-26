@@ -80,7 +80,7 @@ export function AgentUserMessage({
 						{expanded ? 'Show less' : 'Show full message'}
 					</button>
 				)}
-				<span className="lb-agent-panel__spacer" />
+				<span className="lb-side-panel__spacer" />
 				{row.at > 0 && (
 					<time
 						className="lb-agent-user__time"

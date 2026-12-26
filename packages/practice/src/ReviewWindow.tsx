@@ -1,0 +1,122 @@
+import { useValue } from '@lifeboard/canvas'
+import { closeWindow } from '@lifeboard/node-kit'
+import { Replace } from 'lucide-react'
+import { useState } from 'react'
+import { daysBetween, sayAgo } from './days'
+import { Choice, FieldSelect, IconButton, Remove, SkillMark } from './parts'
+import { planReview, REVIEW_LENGTHS, reviewable, type ReviewKind, type ReviewLength } from './plan'
+import { REVIEW_WINDOW, startSession } from './session'
+import { currentField, nodeName, recordOf, skillInfo, today } from './skills'
+import './practice.css'
+
+const LENGTHS = [10, 20, 40] as const
+const KINDS: readonly (readonly [ReviewKind, string])[] = [
+	['physical', 'Physical'],
+	['theory', 'Theory'],
+	['both', 'Both'],
+]
+
+/** What to go over again, the most faded first. It opens when you ask for it, and nothing else ever asks. */
+export default function ReviewWindow() {
+	const [minutes, setMinutes] = useState<ReviewLength>(20)
+	const [kind, setKind] = useState<ReviewKind>('both')
+	const [ids, setIds] = useState(() => reviewable(currentField(), 'both').slice(0, REVIEW_LENGTHS[20]))
+	/** Swapped or taken out: not offered again while this window is open. */
+	const [out, setOut] = useState<readonly string[]>([])
+
+	const pick = (length: ReviewLength, of: ReviewKind, field = currentField()) => {
+		setMinutes(length)
+		setKind(of)
+		setOut([])
+		setIds(reviewable(field, of).slice(0, REVIEW_LENGTHS[length]))
+	}
+	const next = reviewable(currentField(), kind).find((id) => !ids.includes(id) && !out.includes(id))
+	const none = !reviewable(currentField(), 'both').length
+
+	return (
+		<div className="lb-prac lb-prac-plan">
+			<aside>
+				<FieldSelect onChange={(id) => pick(minutes, kind, id)} />
+				<span className="lb-prac-label">Length</span>
+				{LENGTHS.map((n) => (
+					<button key={n} type="button" aria-pressed={n === minutes} onClick={() => pick(n, kind)}>
+						{n} minutes
+					</button>
+				))}
+				<span className="lb-prac-label">Skills</span>
+				<Choice label="Kind of skill" value={kind} options={KINDS} onChange={(of) => pick(minutes, of)} />
+			</aside>
+			<div className="lb-prac-plan__main">
+				<div className="lb-prac-title">
+					<h3>{ids.length ? 'Most faded first' : 'Nothing picked'}</h3>
+					{ids.length > 0 && <span className="lb-prac-dim">About {Math.max(1, Math.round(minutes / ids.length))} min each</span>}
+				</div>
+				{!ids.length && <p className="lb-prac-empty">{none ? 'Skills come here once they are unlocked.' : 'No skills of this kind are left to pick.'}</p>}
+				<ol className="lb-prac-steps">
+					{ids.map((id) => (
+						<li key={id}>
+							<SkillMark nodeId={id} size={30} />
+							<div>
+								<b>{nodeName(id)}</b>
+								<LastTime nodeId={id} />
+							</div>
+							<span className="lb-prac-steps__move">
+								{next && (
+									<IconButton
+										label={`Swap ${nodeName(id)} for another skill`}
+										onClick={() => {
+											setOut([...out, id])
+											setIds(ids.map((x) => (x === id ? next : x)))
+										}}
+									>
+										<Replace size={15} aria-hidden="true" />
+									</IconButton>
+								)}
+								<Remove
+									label={`Leave ${nodeName(id)} out`}
+									onClick={() => {
+										setOut([...out, id])
+										setIds(ids.filter((x) => x !== id))
+									}}
+								/>
+							</span>
+						</li>
+					))}
+				</ol>
+				<footer className="lb-prac-foot">
+					{next && (
+						<button type="button" className="lb-btn" onClick={() => setIds([...ids, next])}>
+							Add another
+						</button>
+					)}
+					<span className="lb-prac-grow" />
+					<button
+						type="button"
+						className="lb-btn lb-btn--primary lb-prac-big"
+						disabled={!ids.length}
+						onClick={() => {
+							startSession(planReview(ids, minutes))
+							closeWindow(REVIEW_WINDOW)
+						}}
+					>
+						Start
+					</button>
+				</footer>
+			</div>
+		</div>
+	)
+}
+
+function LastTime({ nodeId }: { nodeId: string }) {
+	const said = useValue(
+		'lifeboard:practice-last-time',
+		() => {
+			const day = recordOf(nodeId)?.lastDay || recordOf(nodeId)?.freshOn
+			const ago = day ? sayAgo(daysBetween(day, today())) : ''
+			const theory = skillInfo(nodeId)?.type === 'theory'
+			return ago ? ago[0]!.toUpperCase() + ago.slice(1) + (theory ? ', theory' : '') : theory ? 'Theory' : ''
+		},
+		[nodeId]
+	)
+	return <span>{said}</span>
+}

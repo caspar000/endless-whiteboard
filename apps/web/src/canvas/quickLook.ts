@@ -27,6 +27,11 @@ export interface QuickLookState {
 	/** Where the camera was, and how it was configured, before the preview took it over. */
 	camera: TLCamera
 	cameraOptions: TLCameraOptions
+	/** Presenting: the board's frames as slides, over everything else (PresentOverlay.tsx). */
+	presenting?: {
+		/** Screen pixels under the slide, for the bar and the pictures of the slides. */
+		foot: number
+	}
 }
 
 type Preset = Required<QuickLookPreset>
@@ -50,6 +55,9 @@ const NATIVE_PRESETS: Record<string, Preset> = {
 	bookmark: DOCUMENT,
 	embed: DOCUMENT,
 }
+
+/** A slide fills what room there is. */
+const SLIDE: Preset = { fill: 0.96, maxZoom: null }
 
 const ANIMATION = { animation: { duration: 250 } }
 
@@ -160,23 +168,68 @@ function frameShape(editor: Editor, id: TLShapeId, immediate = false): void {
 	const shape = editor.getShape(id)
 	const bounds = editor.getShapePageBounds(id)
 	if (!shape || !bounds) return
-	const viewport = editor.getSafeViewportBounds()
+	const presenting = getQuickLook(editor)?.presenting
+	const screen = editor.getViewportScreenBounds()
+	const viewport = presenting ? { x: 0, y: 0, w: screen.w, h: Math.max(1, screen.h - presenting.foot) } : editor.getSafeViewportBounds()
 	// A zero-sized viewport fits to NaN, and `setCamera` throws on that since tldraw 5.5. A flat
 	// shape (a straight line or arrow) is fine: its flat side fits to Infinity and the other wins.
 	if (!viewport.w || !viewport.h) return
 	const zoomLimit = editor.getCameraOptions().zoomSteps.at(-1)! * editor.getBaseZoom()
-	editor.setCamera(fitCamera(bounds, viewport, presetFor(shape.type), zoomLimit), {
+	editor.setCamera(fitCamera(bounds, viewport, presenting ? SLIDE : presetFor(shape.type), zoomLimit), {
 		force: true,
-		...(immediate ? {} : ANIMATION),
+		// From slide to slide is a cut, not a trip across the board.
+		...(immediate || presenting ? {} : ANIMATION),
 	})
 }
 
 export function openQuickLook(editor: Editor): boolean {
 	if (getQuickLook(editor)) return true
 	const cycle = cycleFor(editor)
-	if (!cycle) return false
+	return cycle ? open(editor, cycle) : false
+}
+
+/** The frames that can be presented, in reading order: those on the page itself, not one inside another. */
+export function slidesOf(editor: Editor): TLShapeId[] {
+	const boxes = editor
+		.getSortedChildIdsForParent(editor.getCurrentPageId())
+		.filter((id) => editor.getShape(id)?.type === 'frame' && isPreviewable(editor, id))
+		.flatMap((id) => {
+			const bounds = editor.getShapePageBounds(id)
+			return bounds ? [{ id, x: bounds.x, y: bounds.y, w: bounds.w, h: bounds.h }] : []
+		})
+	return readingOrder(boxes).map((box) => box.id)
+}
+
+/** Shows the board's frames one at a time, from the one selected (or holding the selection), or the first. */
+export function present(editor: Editor): boolean {
+	if (getQuickLook(editor)) closeQuickLook(editor, { animate: false })
+	const ids = slidesOf(editor)
+	if (!ids.length) return false
+	const chosen = editor.getSelectedShapeIds()[0]
+	const from = chosen ? ids.findIndex((id) => id === chosen || editor.hasAncestor(chosen, id)) : -1
+	editor.setEditingShape(null)
+	return open(editor, { ids, index: Math.max(0, from), presenting: { foot: 0 } })
+}
+
+/** To one slide by its place, from the first (0) to the last. */
+export function goToSlide(editor: Editor, index: number): void {
+	const state = getQuickLook(editor)
+	const to = state && Math.max(0, Math.min(state.ids.length - 1, index))
+	if (!state || to === null || to === state.index) return
+	stateOf(editor).set({ ...state, index: to })
+	showCurrent(editor)
+}
+
+export function setPresentingFoot(editor: Editor, foot: number): void {
+	const state = getQuickLook(editor)
+	if (!state?.presenting || state.presenting.foot === foot) return
+	stateOf(editor).set({ ...state, presenting: { foot } })
+	refitQuickLook(editor)
+}
+
+function open(editor: Editor, opened: Pick<QuickLookState, 'ids' | 'index' | 'presenting'>): boolean {
 	const cameraOptions = editor.getCameraOptions()
-	stateOf(editor).set({ ...cycle, camera: editor.getCamera(), cameraOptions })
+	stateOf(editor).set({ ...opened, camera: editor.getCamera(), cameraOptions })
 	editor.setCameraOptions({ ...cameraOptions, isLocked: true })
 	showCurrent(editor)
 	return true
@@ -191,7 +244,10 @@ export function closeQuickLook(editor: Editor, { animate = true } = {}): void {
 }
 
 export function toggleQuickLook(editor: Editor): void {
-	if (getQuickLook(editor)) closeQuickLook(editor)
+	const state = getQuickLook(editor)
+	// Space goes on to the next slide, as it does wherever slides are shown.
+	if (state?.presenting) goToSlide(editor, state.index + 1)
+	else if (getQuickLook(editor)) closeQuickLook(editor)
 	else openQuickLook(editor)
 }
 
@@ -207,13 +263,14 @@ export function stepQuickLook(editor: Editor, delta: 1 | -1): void {
 /** Re-centres on the current shape, e.g. after the window was resized. */
 export function refitQuickLook(editor: Editor): void {
 	const id = getQuickLookShapeId(editor)
-	if (id) frameShape(editor, id, true)
+	if (id && editor.getShape(id)) frameShape(editor, id, true)
 }
 
 /** The shape on screen is also the selection, so Enter edits the thing you are looking at. */
 function showCurrent(editor: Editor): void {
 	const id = getQuickLookShapeId(editor)
 	if (!id) return
-	editor.select(id)
+	if (getQuickLook(editor)?.presenting) editor.selectNone().setHoveredShape(null)
+	else editor.select(id)
 	frameShape(editor, id)
 }

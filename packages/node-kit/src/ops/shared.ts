@@ -54,6 +54,9 @@ export async function resolveEditor(
 	return { ok: false, error: `No board with id "${boardId}". Use board.list to see what exists.` }
 }
 
+/** What to tell an agent that may not change this shape's contents (`NodeDefinition.agentEdits`), or `undefined`. */
+export const agentEdits = (ctx: OperationContext, shape: TLShape): string | undefined => (ctx.agent ? getNodeDefinition(shape.type)?.agentEdits : undefined)
+
 export type ShapeResult = { ok: true; shape: TLShape } | { ok: false; error: string }
 
 export function resolveShape(editor: Editor, shapeId: string): ShapeResult {

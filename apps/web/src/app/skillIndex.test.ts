@@ -20,7 +20,8 @@ vi.mock('../server/serverVault', () => ({
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
-describe('sendChanges', () => {
+// Each test imports the store afresh, with all it reaches: seconds, when the whole suite is running.
+describe('sendChanges', { timeout: 30_000 }, () => {
 	beforeEach(() => {
 		sent.length = 0
 		serverTakes = true

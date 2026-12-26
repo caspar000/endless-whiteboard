@@ -31,7 +31,10 @@ user to download. When the page can't work with an older app any more, raise
 - **Ask for a backup before merging** when the change touches stored data: the server's tables
   (`apps/server/src/accounts.ts`, `vault.ts`), or a board record's props or migrations (anything in
   `packages/` with a migration sequence). The user downloads one from Settings → Storage → *Download
-  server backup (.zip)*. Board data lives in the `lifeboard_data` volume, and nothing else backs it up.
+  server backup (.zip)*. It holds every board, and the skill trees, syllabi, journal, rankings and practice
+  in `settings.json`. All of it lives in the `lifeboard_data` volume, and nothing outside the volume
+  backs it up. Inside it, the server copies its database once a day to `copies/vault-<date>.sqlite` and
+  keeps 14. Those copies help after a bad write, not after a lost volume.
 
 ## Steps
 

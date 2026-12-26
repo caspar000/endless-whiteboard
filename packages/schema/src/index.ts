@@ -18,6 +18,7 @@ import { markdownNoteExtension } from '@lifeboard/note-markdown'
 import { randomizerExtension } from '@lifeboard/randomizer'
 import { rankingTiersExtension } from '@lifeboard/ranking-tiers'
 import { backlogExtension } from '@lifeboard/backlog'
+import { listsExtension } from '@lifeboard/lists'
 import { skillTreeExtension } from '@lifeboard/skill-tree'
 import { syllabusExtension } from '@lifeboard/syllabus'
 import { zettelkastenExtension } from '@lifeboard/zettelkasten'
@@ -33,6 +34,7 @@ import {
 	type TLRecord,
 	type TLSchema,
 } from '@lifeboard/canvas'
+import { studyBoardsExtension } from '@lifeboard/study-boards'
 
 /**
  * Every extension this build ships, in registration order (which is also toolbar order).
@@ -55,6 +57,8 @@ export const SHIPPED_EXTENSIONS: readonly Extension[] = [
 	randomizerExtension,
 	rankingTiersExtension,
 	backlogExtension,
+	listsExtension,
+	studyBoardsExtension,
 ]
 
 /**

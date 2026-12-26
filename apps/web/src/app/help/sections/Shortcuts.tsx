@@ -88,6 +88,27 @@ const GROUPS_AFTER: ShortcutGroup[] = [
 		],
 	},
 	{
+		// Bound by canvas/PresentOverlay.tsx, as Quick look's are by its own.
+		title: 'While presenting',
+		rows: [
+			[['→', '↓', 'PageDown', 'Space'], 'The next slide'],
+			[['←', '↑', 'PageUp'], 'The one before'],
+			[['Home', 'End'], 'The first or the last'],
+			[['click'], 'On the slide: the next one, or the one before in its left third'],
+			[['Esc'], 'Stop presenting'],
+		],
+	},
+	{
+		// Handled by the topic being written (packages/study-boards).
+		title: 'Writing a mind map topic',
+		rows: [
+			[['Enter'], 'Finish. One left empty goes away'],
+			[['Tab'], 'Finish, and write a topic under it'],
+			[['⇧Enter'], 'A new line'],
+			[['Esc'], 'Leave it as it was'],
+		],
+	},
+	{
 		// The tab strip's gestures (app/TabStrip.tsx). Its commands (New tab, Close tab, Next and Previous
 		// tab) are in the table and list themselves, with no keys until you give them one.
 		title: 'On the tabs',
@@ -174,6 +195,26 @@ const GROUPS_AFTER: ShortcutGroup[] = [
 			[[READER_HOTKEYS.clipPage], 'Clip the whole page'],
 			[[READER_HOTKEYS.settings], 'Reading settings'],
 			[['Esc'], 'Close the contents or the settings, then the reader'],
+		],
+	},
+	{
+		// Bound by the session's own window (packages/practice/src/SessionWindow.tsx).
+		title: 'In a practice session',
+		rows: [
+			[['Space'], 'Pause, or go on'],
+			[['→'], 'The next step'],
+			[['←'], 'The step before'],
+			[['C'], 'In a test: a clean try'],
+			[['X'], 'In a test: a try that was not clean'],
+			[['⌫'], 'In a test: take back the last try'],
+		],
+	},
+	{
+		// Bound by the card itself (packages/recall/src/Asking.tsx).
+		title: 'On a flashcard',
+		rows: [
+			[['⌘ ↵'], 'Check your answer'],
+			[['1', '2', '3', '4'], 'Once it is checked: lost, shaky, clean or easy'],
 		],
 	},
 	{

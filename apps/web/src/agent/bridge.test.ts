@@ -1,8 +1,10 @@
 import {
+	acceptProposal,
 	clearBoardBridge,
 	clearOperationRegistry,
 	defineOperation,
 	ok,
+	openProposals,
 	registerOperation,
 	setBoardBridge,
 	type BoardBridge,
@@ -133,6 +135,29 @@ describe('handleServerMessage', () => {
 
 		await handleServerMessage(frame({ type: 'invoke', id: 1, operation: 'test.peek' }), d)
 		expect(seen).toBe(editor)
+	})
+
+	it('writes down what an agent proposes instead of doing it', async () => {
+		setBoardBridge(boardBridge())
+		const run = vi.fn(async () => ok(null))
+		registerOperation(
+			defineOperation({
+				id: 'test.ask',
+				title: 'Ask',
+				description: 'Asks first.',
+				params: {},
+				propose: () => ({ title: 'Rename a skill', changes: ['Pass to Classic Pass'] }),
+				run,
+			})
+		)
+		const { deps: d, sent } = deps()
+		await handleServerMessage(frame({ type: 'invoke', id: 1, operation: 'test.ask' }), d)
+		expect(sent[0]).toMatchObject({ result: { ok: true, data: { proposed: 'Rename a skill' } } })
+		expect(run).not.toHaveBeenCalled()
+		const [proposal] = openProposals()
+		expect((await acceptProposal(proposal!.id, null)).ok).toBe(true)
+		expect(run).toHaveBeenCalledOnce()
+		expect(openProposals()).toEqual([])
 	})
 
 	it('refuses a mutating operation in read-only mode, and says how to change that', async () => {

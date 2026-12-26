@@ -17,6 +17,7 @@
 	},
 	"dependencies": {
 		"@lifeboard/backlog": "workspace:*",
+		"@lifeboard/lists": "workspace:*",
 		"@lifeboard/book-reader": "workspace:*",
 		"@lifeboard/canvas": "workspace:*",
 		"@lifeboard/dice": "workspace:*",
@@ -26,6 +27,7 @@
 		"@lifeboard/randomizer": "workspace:*",
 		"@lifeboard/ranking-tiers": "workspace:*",
 		"@lifeboard/skill-tree": "workspace:*",
+		"@lifeboard/study-boards": "workspace:*",
 		"@lifeboard/syllabus": "workspace:*",
 		"@lifeboard/zettelkasten": "workspace:*"
 	},

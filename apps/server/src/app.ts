@@ -9,8 +9,11 @@ import { registerAdminApi } from './adminApi.ts'
 import { registerApi } from './api.ts'
 import { AssetFiles } from './assets.ts'
 import { ExternalText, registerExternalText } from './externalText.ts'
+import { scheduleDailyCopy } from './dailyCopy.ts'
 import { collectGarbage, scheduleGarbageCollection } from './gc.ts'
+import { launchBoxGames } from './launchbox.ts'
 import { registerLinkPreview } from './linkPreview.ts'
+import { registerLists } from './lists.ts'
 import { registerAuth } from './auth.ts'
 import type { ServerConfig } from './config.ts'
 import { Accounts } from './accounts.ts'
@@ -50,8 +53,10 @@ export async function buildApp(config: ServerConfig, options: FastifyServerOptio
 	})
 	const assets = new AssetFiles(join(config.dataDir, 'assets'))
 	const stopGc = scheduleGarbageCollection(() => collectGarbage(vault, rooms, assets), app.log)
+	const stopCopies = scheduleDailyCopy(vault, join(config.dataDir, 'copies'), app.log)
 	app.addHook('onClose', async () => {
 		stopGc()
+		stopCopies()
 		rooms.closeAll()
 		vault.close()
 	})
@@ -68,6 +73,7 @@ export async function buildApp(config: ServerConfig, options: FastifyServerOptio
 	registerAdminApi(app, { vault, accounts, rooms, thumbnails })
 	registerExternalText(app, new ExternalText())
 	registerLinkPreview(app)
+	registerLists(app, join(config.dataDir, 'lists'), [launchBoxGames()])
 
 	if (!existsSync(join(config.webDir, 'index.html'))) {
 		app.log.warn(`No built web app in ${config.webDir}: serving the API only.`)

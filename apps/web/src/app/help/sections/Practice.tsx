@@ -1,0 +1,120 @@
+import { Jump, Keys, Section, type SectionProps } from '../kit'
+
+/**
+ * Practice (packages/practice), from the user's side. No demo: it is a screen of its own, one click away in
+ * the sidebar. Command names are the palette titles in its `extension.tsx`; change them together.
+ */
+export function Practice({ go }: SectionProps) {
+	return (
+		<>
+			<Section title="Start with a tree">
+				<p>
+					Open <strong>Practice</strong> in the sidebar (or ⌘K → <em>Open Practice</em>) and choose a{' '}
+					<Jump to="skill-trees" go={go}>
+						skill tree
+					</Jump>
+					. Every node of it that asks for a tick by hand becomes a skill to practise, and the text of that
+					tick becomes its test. The tree on your board stays the map: it shows how many passes each skill
+					has. A node that asks you to show something to people is still ticked by hand, and theory becomes
+					known by a quiz.
+				</p>
+				<p>
+					<strong>Today</strong> holds the skills you are working on and a queue for the ones after them. You
+					put skills there yourself. Nothing here is ever due, and nothing reminds you.
+				</p>
+			</Section>
+
+			<Section title="Passes">
+				<p>
+					A <strong>cold test</strong> is the first ten tries of the day, before any warm-up. Nine clean ones
+					are a pass, and a skill can earn one pass a day. Three passes unlock it, five make it solid and ten
+					make it mastered. Between passes you wait longer each time: a day, three days, a week, two weeks,
+					and on up to 90 days. Fewer than five clean takes one pass away. A skill once unlocked never locks
+					again.
+				</p>
+				<p>
+					<strong>Test out</strong> on a locked skill lets you take its test before the skills under it are
+					done. One pass there and you can work on it as if they were. To change any of these numbers, go to{' '}
+					<strong>Settings → Extensions → Practice</strong> (⌘K → <em>Change how passes count</em>). They apply
+					to everything you have logged, so changing one back undoes it.
+				</p>
+			</Section>
+
+			<Section title="A session">
+				<p>
+					<strong>Practise</strong> (⌘K → <em>Practise</em>) plans 10, 20 or 40 minutes from what you are
+					working on, cold tests first. Reorder, remove or add steps before you start, and save the plan as a
+					routine to use it again. Each step has its own timer. In a test, mark every try with{' '}
+					<Keys keys={['C']} /> for clean or <Keys keys={['X']} /> for not, or count them yourself and enter
+					the number.
+				</p>
+				<p>
+					The session stays open while you go to a board or another page. Minimise it and it becomes a small
+					bar with its timer. If you close or reload the tab, it waits for you, paused.
+				</p>
+				<p>
+					<strong>Free practice</strong> (⌘K → <em>Start free practice</em>) only runs a timer. Add the skills
+					you touched, a note, or both, when you stop.
+				</p>
+			</Section>
+
+			<Section title="Fading and reviews">
+				<p>
+					A skill you leave alone pales on its tree and in every list. It never locks again. The more passes it
+					has, the more slowly it fades, and practising a mastered skill also freshens the ones it builds on.
+				</p>
+				<p>
+					<strong>Review</strong> (⌘K → <em>Review what has faded</em>) puts together 10, 20 or 40 minutes of
+					unlocked skills, the most faded first. Pick physical skills, theory or both, swap any of them, and
+					start. A physical skill gets a cold test. Theory asks its{' '}
+					<Jump to="flashcards" go={go}>
+						flashcards
+					</Jump>
+					, or is said from memory when it has none. Reviews only happen when you open one.
+				</p>
+				<p>
+					Going away? Turn on <em>On holiday</em> in{' '}
+					<strong>Settings → Extensions → Practice</strong> (⌘K → <em>Start a holiday from practice</em>) and
+					nothing fades until you are back. A holiday you forgot to write down can be added afterwards.
+				</p>
+			</Section>
+
+			<Section title="Tier tests">
+				<p>
+					A <strong>keystone</strong> node that needs other skills ends a tier. Its test picks three of those
+					skills at random, and each takes nine clean of ten, cold. Passing it opens what comes after. You can
+					take it before the tier is done, to test out of all of it, or mark the keystone done yourself.
+				</p>
+			</Section>
+
+			<Section title="A skill">
+				<p>
+					Select a skill on a board and press <strong>Open skill</strong>, or use ⌘K →{' '}
+					<em>Open a skill to practise</em>. Its window has its passes and last results, what counts as clean,
+					its drill, the skills around it, and your own notes, photos and videos. You can edit the test and the
+					drill. <em>Show me this more often</em> moves it forward when a session is planned.
+				</p>
+			</Section>
+
+			<Section title="With the agent">
+				<p>
+					Tell{' '}
+					<Jump to="agent" go={go}>
+						the agent
+					</Jump>{' '}
+					what you did, for example “20 minutes on the pass, nine clean of my first ten”, and it writes that
+					in the log. Ask where a skill stands, or to put one in your queue. Press ✦ in a skill’s window to
+					ask about that skill. A test or a drill it writes is a proposal that waits for you to accept it.
+				</p>
+			</Section>
+
+			<Section title="The log">
+				<p>
+					Everything you do goes into one log (⌘K → <em>Open the practice log</em>). Add practice you did away
+					from the app with <em>Add practice</em>, on the day you did it. You can edit or delete any entry,
+					and the skills in it are worked out again from what is left.
+				</p>
+			</Section>
+		</>
+	)
+}

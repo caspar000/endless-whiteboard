@@ -15,10 +15,12 @@ export interface TreePrefs {
 	 * the header is still the view, switched from ⌘K; drawn, it can be selected and edited.
 	 */
 	showHeaders: boolean
+	/** What a skill node looks like. Theory stays a rounded square in either. */
+	nodeShape: 'round' | 'hexagon'
 }
 
 const KEY = 'lifeboard:skill-tree-prefs'
-export const DEFAULT_TREE_PREFS: TreePrefs = { importShows: 'all', showHeaders: false }
+export const DEFAULT_TREE_PREFS: TreePrefs = { importShows: 'all', showHeaders: false, nodeShape: 'round' }
 
 // An atom, so what reads it in a render or a shape's visibility follows a change at once.
 const current = atom<TreePrefs>('lifeboard:skill-tree-prefs', read())
@@ -30,6 +32,7 @@ function read(): TreePrefs {
 		return {
 			importShows: raw.importShows === 'overview' ? 'overview' : 'all',
 			showHeaders: raw.showHeaders === true,
+			nodeShape: raw.nodeShape === 'hexagon' ? 'hexagon' : 'round',
 		}
 	} catch {
 		return { ...DEFAULT_TREE_PREFS }

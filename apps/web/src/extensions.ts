@@ -15,7 +15,11 @@ import { loadCardLayouts } from './app/cardLayouts'
 import { loadSkillIndex } from './app/skillIndex'
 import { loadFeeds } from './app/feeds'
 import { loadCollections } from './app/collections'
+import { fieldsExtension } from '@lifeboard/fields'
 import { journalExtension } from '@lifeboard/journal'
+import { libraryExtension } from '@lifeboard/library'
+import { practiceExtension } from '@lifeboard/practice'
+import { recallExtension } from '@lifeboard/recall'
 import { loadJournal } from './app/journal'
 import { installIconBridge } from './app/boardLook/iconBridge'
 import { installBoardEmbedView } from './canvas/boardEmbed'
@@ -35,9 +39,13 @@ import { sendSetting } from './app/unsentSetting'
  */
 registerShippedExtensions()
 
-// Not in SHIPPED_EXTENSIONS, which the server reads for the board schema: the journal has a page and no
-// node types.
+// Not in SHIPPED_EXTENSIONS, which the server reads for the board schema: these have pages and no node
+// types.
 registerExtension(journalExtension)
+registerExtension(practiceExtension)
+registerExtension(libraryExtension)
+registerExtension(recallExtension)
+registerExtension(fieldsExtension)
 
 // The board icons, lent to extensions (a skill node wears one). Installed before anything renders.
 installIconBridge()

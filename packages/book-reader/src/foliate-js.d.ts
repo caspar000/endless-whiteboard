@@ -23,7 +23,9 @@ declare module 'foliate-js/view.js' {
 		toc?: FoliateTocItem[]
 		getCover?(): Promise<Blob | null>
 		/** One entry per spine document — and, in a pre-paginated book, one per page. */
-		sections?: { id?: string }[]
+		sections?: { id?: string; createDocument?(): Promise<Document> }[]
+		/** Where a link of the book's contents goes: the section, and the place in its document. */
+		resolveHref?(href: string): { index: number; anchor?: (doc: Document) => Element | Range | number | null } | null | Promise<{ index: number; anchor?: (doc: Document) => Element | Range | number | null } | null>
 		/** `layout: 'pre-paginated'` for comics and fixed-layout EPUBs: pages, not reflowed text. */
 		rendition?: { layout?: string }
 	}

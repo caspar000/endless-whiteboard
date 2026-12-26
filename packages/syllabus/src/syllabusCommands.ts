@@ -1,12 +1,12 @@
 import { defineOperation, fail, ok, type Command, type FileImport, type JsonValue, type RegisteredOperation } from '@lifeboard/node-kit'
 import { createShapeId, type Editor } from '@lifeboard/canvas'
 import { parse as parseYaml } from 'yaml'
-import { holdImport, isTree, treeNodes, treeStatus, working } from '@lifeboard/skill-tree'
+import { asWritten, holdImport, isTree, treeNodes, treeStatus, working } from '@lifeboard/skill-tree'
 import { isItem, isTrack, NOTE_TYPE } from './board'
 import { showTrack, tick } from './ops'
 import { getItem, getTrack, getTracks, updateItem } from './syllabus'
 import { getSkillIndex, getTrackIndex } from './skillIndex'
-import { boardGoals, confirmDraft, discardDraft, exportSyllabus, importSyllabus } from './syllabusIO'
+import { boardGoals, confirmDraft, discardDraft, changesOf, exportSyllabus, importSyllabus } from './syllabusIO'
 import { describeDoc, parseSyllabus } from './syllabusYaml'
 
 /**
@@ -50,7 +50,7 @@ function freeSpot(editor: Editor): { x: number; y: number } {
  * shows the draft, and returns what happened or why not. A big one takes seconds, so the board says
  * which step it is on (progress.ts) and lays the draft out once, at the end.
  */
-async function importText(editor: Editor, source: string | (() => Promise<string>), title = 'Importing the syllabus', at?: { x: number; y: number }) {
+async function importText(editor: Editor, source: string | (() => Promise<string>), title = 'Importing the syllabus', at?: { x: number; y: number }, byAgent = false) {
 	const outcome = await working(editor, title, 3, async (step) => {
 		await step('Reading the document')
 		const parsed = parseSyllabus(typeof source === 'string' ? source : await source())
@@ -58,7 +58,7 @@ async function importText(editor: Editor, source: string | (() => Promise<string
 		const release = holdImport(editor)
 		try {
 			await step(`Adding ${describeDoc(parsed.doc)}`)
-			const result = importSyllabus(editor, parsed.doc, at ?? freeSpot(editor))
+			const result = importSyllabus(editor, byAgent ? { ...parsed.doc, trees: asWritten(parsed.doc.trees) } : parsed.doc, at ?? freeSpot(editor))
 			await step('Laying out the trees')
 			release()
 			// The tree sync lays the board out in a microtask once the hold ends.
@@ -159,6 +159,23 @@ export const syllabusFileImport: FileImport = {
 	},
 }
 
+/** The tags `skill.tag` gives, by item id, or why they can't be read. */
+function readAssignments(source: string): Record<string, string[]> | string {
+	let map: unknown
+	try {
+		map = parseYaml(source)
+	} catch (error) {
+		return `Not valid YAML: ${error instanceof Error ? error.message : String(error)}`
+	}
+	if (!map || typeof map !== 'object' || Array.isArray(map)) return 'Expected a map from item id to a list of node ids.'
+	return Object.fromEntries(
+		Object.entries(map).map(([itemId, tags]) => {
+			const list = Array.isArray(tags) ? tags.map(String) : String(tags ?? '').split(',')
+			return [itemId, list.map((t) => t.trim()).filter(Boolean)]
+		})
+	)
+}
+
 const NO_BOARD = 'No board is open. Open a board and try again.'
 
 export const syllabusOperations: readonly RegisteredOperation[] = [
@@ -169,17 +186,27 @@ export const syllabusOperations: readonly RegisteredOperation[] = [
 			'Puts a syllabus written in the skill-tree YAML format on the open board, as a draft the user confirms or discards.',
 			'Top-level keys: goal (short id), name, tracks (each: id, name, state, defaultTags, items), tree (id, name, layout sectors|lineage|free, sectors, rings, nodes).',
 			'An item: id, title, kind (Study|Practice|Ship), medium (book, work, play, film, game, album, talk, exercise, artefact, visit, course, video, track, analysis), tags (node ids), core, childRule (core|all|a number), children.',
-			'A node: id, name, kind (root|skill|method|keystone|pillar), icon (a Tabler icon name), sector, ring, requires (a list of { node: [ids] } for the nodes it grows from, { needs: [ids] } for nodes it also waits for with no line drawn, { manual: text } for a tick by hand, { item: id }, { done: id }, { count: { min, kind, medium, method } }).',
+			'A node: id, name, kind (root|skill|theory|method|keystone|pillar), icon (a Tabler icon name), sector, ring, requires (a list of { node: [ids] } for the nodes it grows from, { needs: [ids] } for nodes it also waits for with no line drawn, { manual: text } for a tick by hand, { item: id }, { done: id }, { count: { min, kind, medium, method } }), source (where its test comes from, e.g. "Card College 3, p. 495"; a test without one is marked for the user as made up).',
 			'Ids are short and get the goal as a prefix; an id containing "/" is used as it is. Items whose id is already on the board are updated in place.',
 			'Returns what was created and updated, or the problems that stopped the import.',
 		].join(' '),
 		params: {
 			yaml: { type: 'string', description: 'The whole syllabus document, as YAML.', required: true },
 		},
+		// What is new comes as a draft with its own Confirm. What would change under the person's hands is asked first.
+		propose: (ctx, args) => {
+			if (!ctx.editor) return { refuse: NO_BOARD }
+			const parsed = parseSyllabus(args.yaml)
+			if (!parsed.ok) return { refuse: `Not imported:\n${parsed.errors.join('\n')}` }
+			const changes = changesOf(parsed.doc)
+			return changes.length ? { title: `Import ${parsed.doc.name} again (${describeDoc(parsed.doc)})`, changes } : null
+		},
 		run: async (ctx, args) => {
 			if (!ctx.editor) return fail(NO_BOARD)
-			const outcome = await importText(ctx.editor, args.yaml)
+			const outcome = await importText(ctx.editor, args.yaml, undefined, undefined, !!(ctx.agent || ctx.accepted))
 			if (!outcome.ok) return fail(`Not imported:\n${outcome.errors.join('\n')}`)
+			// Accepted already: one yes is enough.
+			if (ctx.accepted) confirmDraft(ctx.editor)
 			return ok({
 				draft: true,
 				summary: outcome.summary,
@@ -226,23 +253,26 @@ export const syllabusOperations: readonly RegisteredOperation[] = [
 		params: {
 			assignments: { type: 'string', description: 'YAML, e.g. "adler/001-homer: [adler/greek-epic-drama]".', required: true },
 		},
+		propose: (_ctx, args) => {
+			const map = readAssignments(args.assignments)
+			if (typeof map === 'string') return { refuse: map }
+			const changes = Object.entries(map).flatMap(([itemId, tags]) => {
+				const item = getItem(itemId)
+				return item && item.tags.join() !== tags.join() ? [`${item.title} teaches ${tags.join(', ') || 'nothing'}`] : []
+			})
+			return changes.length ? { title: 'Change what syllabus items teach', changes } : { refuse: 'Nothing would change: check the item ids.' }
+		},
 		run: async (ctx, args) => {
-			let map: unknown
-			try {
-				map = parseYaml(args.assignments)
-			} catch (error) {
-				return fail(`Not valid YAML: ${error instanceof Error ? error.message : String(error)}`)
-			}
-			if (!map || typeof map !== 'object' || Array.isArray(map)) return fail('Expected a map from item id to a list of node ids.')
+			const map = readAssignments(args.assignments)
+			if (typeof map === 'string') return fail(map)
 			const missing: string[] = []
 			let tagged = 0
-			for (const [itemId, tags] of Object.entries(map as Record<string, unknown>)) {
+			for (const [itemId, tags] of Object.entries(map)) {
 				if (!getItem(itemId)) {
 					missing.push(itemId)
 					continue
 				}
-				const list = Array.isArray(tags) ? tags.map(String) : String(tags ?? '').split(',')
-				updateItem(itemId, { tags: list.map((t) => t.trim()).filter(Boolean) })
+				updateItem(itemId, { tags })
 				tagged++
 			}
 			return ok({ tagged, missing })
@@ -322,8 +352,9 @@ export const syllabusOperations: readonly RegisteredOperation[] = [
 	defineOperation({
 		id: 'skill.draft.confirm',
 		title: 'Confirm the syllabus draft',
-		description: 'Confirms every draft (dashed) syllabus shape on the open board, so it joins the index. Only after the user has said yes.',
+		description: 'Confirms every draft (dashed) syllabus shape on the open board, so it joins the index. The user does this, with Confirm on the bar at the top of the board.',
 		params: {},
+		propose: () => ({ refuse: 'The user confirms a draft, with Confirm on the bar at the top of the board. Ask them to look it over.' }),
 		run: async (ctx) => (ctx.editor ? ok({ confirmed: confirmDraft(ctx.editor) }) : fail(NO_BOARD)),
 	}),
 	defineOperation({

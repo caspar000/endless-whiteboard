@@ -122,6 +122,7 @@ export {
 	type OperationContext,
 	type OperationManifestEntry,
 	type OperationImage,
+	type Proposed,
 	type OperationResult,
 	type ParamSpec,
 	type ParamType,
@@ -148,6 +149,7 @@ export {
 	isSourceShapeType,
 	offeredItemSources,
 	parseSourceKey,
+	parseTypedItem,
 	registerItemSource,
 	resolveItemSource,
 	setDraggedItem,
@@ -189,6 +191,22 @@ export { cardPopupMenuId, hasCardPopup, useCardPopup } from './cardPopup'
 export { SourceSelect } from './SourceSelect'
 // Records kept outside any board, which the app saves to the vault.
 export { keyedStore, type KeyedStore } from './keyedStore'
+// ...and the ones named in the manifest, which need no part of the app or the server written for them.
+export { extensionStore, filesIn, newRecordId, type ExtensionStore, type StoreRecord } from './stores'
+// What an agent wants to change, waiting for a yes.
+export { acceptProposal, openProposals, proposals, rejectProposal, runForAgent, type Proposal } from './proposals'
+// Windows over the whole app, not one board.
+export {
+	closeWindow,
+	getOpenWindows,
+	isWindowOpen,
+	minimiseWindow,
+	openWindow,
+	type ExtensionWindow,
+	type ExtensionWindowProps,
+	type OpenWindow,
+	type WindowParams,
+} from './windows'
 // tldraw's own shapes, described well enough for an agent to create one. Not registry entries — see
 // the file's doc comment for why that distinction is load-bearing.
 export { NATIVE_SHAPES, createNativeShape, getNativeShape, type NativeShapeSpec } from './nodes/native'
@@ -203,6 +221,8 @@ export {
 	type AgentActivity,
 	type AgentActivityKind,
 } from './agentPresence'
+
+export { agentAsker, setAgentAsker } from './agentAsk'
 
 // The board-capability seam operations run against — installed by the app, like the other bridges.
 export {
@@ -224,6 +244,10 @@ export {
 	getExtension,
 	getExtensionFiles,
 	getExtensionPage,
+	getExtensionStores,
+	getAnswerActions,
+	getExtensionWindow,
+	openAppLink,
 	getExtensions,
 	getVisibleExtensionPages,
 	getTextExtensions,
@@ -233,6 +257,7 @@ export {
 	subscribeToCanvasOverlays,
 	type CanvasOverlay,
 	type Extension,
+	type AnswerAction,
 	type ExtensionPage,
 	type ExtensionPageProps,
 	type ContentImport,
@@ -253,7 +278,7 @@ export {
 } from './boardKinds'
 
 // The outbound-request seam for extensions that reach the outside world — implemented by the app.
-export { getNetworkBridge, setNetworkBridge, type ExternalText, type NetworkBridge } from './network'
+export { getNetworkBridge, setNetworkBridge, type ExternalText, type NetworkBridge, type ServerJson } from './network'
 export { getIconBridge, setIconBridge, type IconBridge } from './icons'
 
 // The storage seam for extensions that own binary content — implemented by the app (§4.5).

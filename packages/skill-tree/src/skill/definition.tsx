@@ -77,6 +77,7 @@ export const skillNodeDefinition: NodeDefinition<SkillNodeProps> = {
 	pinned: true,
 	component: SkillComponent,
 	canEdit: true,
+	agentEdits: 'A skill node is a view of its tree, and the user approves changes to a tree. Propose them with skill.tree.change.',
 	// Double-click, Enter, or right-click › Edit opens its editor.
 	getLabel: (shape) => shape.props.name || undefined,
 }

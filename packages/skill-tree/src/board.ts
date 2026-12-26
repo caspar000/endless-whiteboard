@@ -11,7 +11,7 @@ export interface SkillNodeProps {
 	/** The tree this node belongs to; a board can hold several. */
 	treeId: string
 	name: string
-	/** `root` | `skill` | `method` | `keystone` */
+	/** `root` | `skill` | `theory` (something to know, not to do) | `method` | `keystone` */
 	kind: string
 	sector: string
 	ring: string

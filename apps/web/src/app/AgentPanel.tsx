@@ -31,6 +31,7 @@ import {
 import { formatToolInput, prettyToolName } from '../agent/toolRow'
 import { AgentChats } from './AgentChats'
 import { AgentContextChip } from './AgentContextChip'
+import { ProposalsBar } from './Proposals'
 import { AgentContextMeter } from './AgentContextMeter'
 import { AgentMarkdown, CopyButton } from './AgentMarkdown'
 import { AgentMinimap, type MinimapMark } from './AgentMinimap'
@@ -40,7 +41,7 @@ import { AgentSetup, useAgentProblem } from './AgentSetup'
 import { AgentUserMessage } from './AgentUserMessage'
 import { AgentFoldRow, AgentWorkingRow } from './AgentWorking'
 import { AgentWorkGroup, WorkRow } from './AgentWorkGroup'
-import { ImageLightbox } from '@lifeboard/node-kit'
+import { getAnswerActions, ImageLightbox } from '@lifeboard/node-kit'
 
 /**
  * The agent panel: a conversation with an agent on the user's own machine, floating at the right of the board.
@@ -62,13 +63,13 @@ import { ImageLightbox } from '@lifeboard/node-kit'
 export function AgentPanel({
 	open,
 	onClose,
-	boardName,
+	subject,
 	divider,
 }: {
 	open: boolean
 	onClose: () => void
-	/** The board in front of the user, if a board is what they are looking at. */
-	boardName?: string
+	/** What is in front of the user: a board or a page, by name. */
+	subject?: string
 	divider: AgentDivider
 }) {
 	const status = useSyncExternalStore(subscribeToAgentStatus, getAgentStatus)
@@ -255,7 +256,7 @@ export function AgentPanel({
 				<span className="lb-agent-panel__heading">
 					<span className="lb-agent-panel__title">Agent</span>
 					<span className="lb-agent-panel__subline">
-						{boardName ? `Working on ${boardName}` : 'Open a board to work on it'}
+						{subject ? `Working on ${subject}` : 'Open a board to work on it'}
 					</span>
 				</span>
 				<span className="lb-agent-panel__spacer" />
@@ -354,6 +355,7 @@ export function AgentPanel({
 				</div>
 			)}
 
+			<ProposalsBar />
 			<form
 				className="lb-agent-panel__composer"
 				onSubmit={(event) => {
@@ -397,7 +399,7 @@ export function AgentPanel({
 				    than as app chrome that happens to be nearby. */}
 				<div className="lb-agent-composer" data-disabled={!ready || undefined}>
 					<label className="lb-agent-composer__label" htmlFor="lb-agent-input">
-						Ask about this board
+						Ask about what is open
 					</label>
 					{/* `rows={1}` with the floor in CSS: `field-sizing: content` sizes the box to its text and
 					    treats `rows` as the smallest it will shrink to, so a 2-row floor here would leave a
@@ -465,7 +467,7 @@ export function AgentPanel({
 function Examples() {
 	return (
 		<div className="lb-agent-panel__empty">
-			<p>Ask for something and watch it happen on the board.</p>
+			<p>Ask for something and watch it happen on the board, or ask about the skill or the page you have open.</p>
 			<ul>
 				<li>“Make a board for my trip and add a note per city.”</li>
 				<li>“Look up the four biggest Icelandic waterfalls and add one node each.”</li>
@@ -531,7 +533,16 @@ function Item({
 					<AgentMarkdown text={row.text} />
 					{/* Only once the block has closed. A copy button on a half-written answer copies half an
 					    answer, and it would move under the pointer on the next delta. */}
-					{!row.streaming && <CopyButton text={row.text} label="Copy reply" className="lb-agent-row__copy" />}
+					{!row.streaming && (
+						<div className="lb-agent-row__actions">
+							<CopyButton text={row.text} label="Copy reply" />
+							{getAnswerActions().map(({ id, label, icon: Icon, run }) => (
+								<button key={id} type="button" className="lb-agent-copy" title={label} aria-label={label} onClick={() => run(row.text)}>
+									<Icon size={12} aria-hidden="true" />
+								</button>
+							))}
+						</div>
+					)}
 				</div>
 			)
 		case 'status':

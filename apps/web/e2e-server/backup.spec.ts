@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { unzipSync } from 'fflate'
+import { unzipSync, zipSync } from 'fflate'
 
 /** Settings → Storage → Download server backup is the browser's own download, and a whole backup. */
 test('the server backup downloads as a file the browser saves', async ({ page }) => {
@@ -25,4 +25,15 @@ test('the server backup downloads as a file the browser saves', async ({ page })
 	const manifest = JSON.parse(new TextDecoder().decode(zip['manifest.json'])) as { boards: Array<{ id: string; name: string }> }
 	expect(manifest.boards.map((board) => board.name)).toContain('Home office shopping')
 	expect(Object.keys(zip).some((name) => name.startsWith('boards/'))).toBe(true)
+
+	// It holds what lives outside boards too, and Restore puts back what has gone missing.
+	const settings = JSON.parse(new TextDecoder().decode(zip['settings.json'])) as Record<string, unknown>
+	settings.skillTrees = { ...(settings.skillTrees as object | undefined), 'e2e-tree': { treeId: 'e2e-tree', name: 'Restored Tree', goal: '', sectors: '', rings: '', mounts: [], nodes: [], removed: [], draft: '', ticked: {}, madeFrom: [], deleted: false } }
+	const older = Buffer.from(zipSync({ ...zip, 'settings.json': new TextEncoder().encode(JSON.stringify(settings)) }))
+	for (const answer of ['Put back 1 missing record.', 'Nothing was missing']) {
+		const chooser = page.waitForEvent('filechooser')
+		await page.getByRole('button', { name: 'Restore trees, lists and practice' }).click()
+		await (await chooser).setFiles({ name: 'older.zip', mimeType: 'application/zip', buffer: older })
+		await expect(page.getByText(answer)).toBeVisible()
+	}
 })

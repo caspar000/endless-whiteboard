@@ -338,6 +338,24 @@ describe('board index', () => {
 		})
 	})
 
+	it('keeps any extension’s records by id, sent whole or as changes', async () => {
+		const { app, cookie } = await startServer()
+		const send = (method: 'PUT' | 'PATCH', key: string, payload: object) =>
+			app.inject({ method, url: `/api/vault/settings/${key}`, headers: { cookie }, payload })
+		expect((await send('PATCH', 'ext.practice.log', { set: { a: { id: 'a', tries: 10 }, b: { id: 'b' } } })).statusCode).toBe(204)
+		expect((await send('PATCH', 'ext.practice.log', { set: { a: { id: 'a', tries: 9 } }, delete: ['b'] })).statusCode).toBe(204)
+		expect((await send('PATCH', 'ext.practice.log', { set: { a: { tries: 9 } } })).statusCode).toBe(400)
+		expect((await send('PUT', 'ext.library.sources', { value: { s: { id: 's' } } })).statusCode).toBe(204)
+		expect((await send('PUT', 'ext.library', { value: {} })).statusCode).toBe(404)
+		// A tick sends the tree it is on.
+		expect((await send('PATCH', 'skillTrees', { set: { t: { treeId: 't', nodes: [] } } })).statusCode).toBe(204)
+		expect((await send('PATCH', 'skillTrees', { set: { t: { treeId: 't' } } })).statusCode).toBe(400)
+		expect((await app.inject({ url: '/api/vault/settings', headers: { cookie } })).json()).toMatchObject({
+			'ext.practice.log': { a: { id: 'a', tries: 9 } },
+			'ext.library.sources': { s: { id: 's' } },
+		})
+	})
+
 	it('keeps the daily page’s setup, pages and weeks (DARK-17)', async () => {
 		const { app, cookie } = await startServer()
 		const put = (key: string, value: unknown) =>
@@ -515,6 +533,7 @@ describe('assets', () => {
 		const { app, port, cookie } = await startServer()
 		const board = await createBoard(app, cookie, 'Exported')
 		await put(app, cookie, hash, bytes)
+		await app.inject({ method: 'PUT', url: '/api/vault/settings/ext.practice.log', headers: { cookie }, payload: { value: { a: { id: 'a' } } } })
 		const client = await connect(port, cookie, board.id)
 		client.put([AssetRecordType.create({ type: 'image', props: { name: 'p', src: `asset:${hash}`, w: 1, h: 1, mimeType: 'image/png', isAnimated: false } })])
 		await new Promise((r) => setTimeout(r, 300))
@@ -524,6 +543,7 @@ describe('assets', () => {
 		expect(manifest).toMatchObject({ formatVersion: 1, boards: expect.arrayContaining([expect.objectContaining({ id: board.id })]) })
 		expect(JSON.parse(new TextDecoder().decode(zip[`boards/${board.id}.json`]))).toHaveProperty('schema')
 		expect(Buffer.from(zip[`assets/${hash}`]!).equals(bytes)).toBe(true)
+		expect(JSON.parse(new TextDecoder().decode(zip['settings.json']))).toMatchObject({ 'ext.practice.log': { a: { id: 'a' } } })
 	})
 })
 
@@ -566,6 +586,14 @@ describe('asset GC', () => {
 		expect(collectGarbage(vault, fakeRooms as unknown as Rooms, assets)).toEqual({ deleted: 0 })
 		vault.setSetting('default', 'journalSheets', {})
 		expect(collectGarbage(vault, fakeRooms as unknown as Rooms, assets)).toEqual({ deleted: 2 })
+
+		// And the items of a list someone made.
+		const items = file('{"v":1,"items":[]}')
+		utimesSync(join(dir, 'assets', items), twoDaysAgo, twoDaysAgo)
+		vault.setSetting('default', 'lists', { a: { listId: 'a', from: `file:${items}` }, b: { listId: 'b', from: 'launchbox-games' } })
+		expect(collectGarbage(vault, fakeRooms as unknown as Rooms, assets)).toEqual({ deleted: 0 })
+		vault.setSetting('default', 'lists', {})
+		expect(collectGarbage(vault, fakeRooms as unknown as Rooms, assets)).toEqual({ deleted: 1 })
 
 		// An image still uploading means nothing can be said about what is referenced.
 		const pending = { readSnapshot: () => ({ store: { a: { typeName: 'asset', props: { src: '' } } }, schema: {} }) }

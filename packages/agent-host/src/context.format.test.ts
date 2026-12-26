@@ -28,6 +28,12 @@ describe('the turn context block', () => {
 		)
 	})
 
+	it('says what else is open, on a line each', () => {
+		expect(formatTurnContext({ boardId: null, boardName: null, selection: [], looking: ['skill: Classic Pass (pass), 1 of 3', 'page:\nthe Library'] })).toBe(
+			'<lifeboard-context>\nboard: none open\nskill: Classic Pass (pass), 1 of 3\npage: the Library\n</lifeboard-context>'
+		)
+	})
+
 	it('lists the selection with ids, so the next call needs no lookup', () => {
 		const block = formatTurnContext({
 			boardId: 'b1',

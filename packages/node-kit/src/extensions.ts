@@ -28,6 +28,9 @@ import {
 	type NodeDefinition,
 	type NodeToolbarIcon,
 } from './registry'
+import { proposals } from './proposals'
+import { filesIn, type ExtensionStore } from './stores'
+import type { ExtensionWindow } from './windows'
 
 export interface FileImportContext {
 	editor: Editor
@@ -56,6 +59,8 @@ export interface ShapeAction {
 	id: string
 	label: string
 	icon?: NodeToolbarIcon
+	/** Also a button on the selection's bar, beside Properties. For the one thing people select the shape to do. */
+	onBar?: boolean
 	/** Which shapes this applies to. Called for the single selected shape, so keep it cheap. */
 	appliesTo(shape: { type: string }): boolean
 	/** Errors are caught and logged by the host; long work should show its own progress. */
@@ -160,6 +165,8 @@ export interface ExtensionPage {
 	count?: () => number | string
 	/** The page itself. Wrap it in `lazy`: the app shows "Loading…" until it arrives. */
 	Component: ComponentType<ExtensionPageProps>
+	/** What the agent is told while this page is on screen, in a line or two: `null` for nothing. */
+	agentContext?: (path: string) => string | null
 }
 
 export interface ExtensionPageProps {
@@ -170,6 +177,16 @@ export interface ExtensionPageProps {
 	/** The boards the person has, for a page that names one. */
 	boards: readonly BoardSummary[]
 	onOpenBoard: (boardId: string) => void
+}
+
+/** A button under an answer of the agent's: keep it as a note, make a card of it. */
+export interface AnswerAction {
+	/** Namespaced like an extension id: `<extension>.<verb>`. */
+	id: string
+	label: string
+	icon: LucideIcon
+	/** Given the answer as markdown. */
+	run: (text: string) => void
 }
 
 /**
@@ -261,6 +278,20 @@ export interface Extension {
 	 * server does its own clean-up: a new kind of record has to be added to its `gc.ts` too.
 	 */
 	usedFiles?: () => Iterable<string>
+	/**
+	 * Records it keeps outside any board (`extensionStore`), saved here and to the vault by the app. The
+	 * files they name as `asset:<hash>` are kept and sent by themselves, without `usedFiles`.
+	 */
+	stores?: readonly ExtensionStore[]
+	/** Windows it opens over boards and pages alike: see {@link ExtensionWindow}. */
+	windows?: readonly ExtensionWindow[]
+	/**
+	 * Opens a link of the app's own (`#/library/read/…`) where the person is, for text that isn't on a page:
+	 * an agent's answer cites a page of a book, and it opens over the board. `false` for one that isn't its.
+	 */
+	openLink?: (href: string) => boolean
+	/** What can be done with an answer of the agent's, as buttons under it: see {@link AnswerAction}. */
+	answers?: readonly AnswerAction[]
 	/** Actions offered on a shape's context menu. Gated by enablement when the menu opens. */
 	actions?: readonly ShapeAction[]
 	/**
@@ -456,7 +487,28 @@ export function getVisibleExtensionPages(): ExtensionPage[] {
 
 /** Every file the extensions' own data uses (`Extension.usedFiles`), switched-off ones' included. */
 export function getExtensionFiles(): Set<string> {
-	return new Set([...extensions.values()].flatMap((ext) => [...(ext.usedFiles?.() ?? [])]))
+	const files = new Set([...extensions.values()].flatMap((ext) => [...(ext.usedFiles?.() ?? [])]))
+	for (const store of getExtensionStores()) filesIn(store.get(), files)
+	return files
+}
+
+/** The app's own store of proposals and every extension's, switched-off ones' included: what they hold is kept and synced all the same. */
+export function getExtensionStores(): ExtensionStore[] {
+	return [proposals, ...[...extensions.values()].flatMap((ext) => [...(ext.stores ?? [])])]
+}
+
+/** Opens one of the app's own links through the extension it belongs to; `false` when none takes it. */
+export const openAppLink = (href: string): boolean => [...extensions.values()].some((ext) => isExtensionEnabled(ext.id) && ext.openLink?.(href))
+
+export const getAnswerActions = (): AnswerAction[] => [...extensions.values()].flatMap((ext) => (isExtensionEnabled(ext.id) ? [...(ext.answers ?? [])] : []))
+
+/** A window by its id, if its extension is on. */
+export function getExtensionWindow(id: string): ExtensionWindow | undefined {
+	for (const ext of extensions.values()) {
+		const window = ext.windows?.find((w) => w.id === id)
+		if (window) return isExtensionEnabled(ext.id) ? window : undefined
+	}
+	return undefined
 }
 
 /** Registration order, which is also toolbar order for their nodes. */

@@ -24,7 +24,7 @@ import { canHaveFillColor, readFillColor, setNextFillColor } from '../canvas/sha
 import { openProperties } from '../canvas/propertiesTarget'
 import { openLayoutEditor } from '../canvas/layoutEditorTarget'
 import { PHONE_QUERY } from './usePhone'
-import { canQuickLook, getQuickLook, toggleQuickLook } from '../canvas/quickLook'
+import { canQuickLook, getQuickLook, present, slidesOf, toggleQuickLook } from '../canvas/quickLook'
 import { runTldrawAction } from '../canvas/tldrawUi'
 import { toggleOverview } from '../canvas/overview'
 import { toggleTracing } from '../canvas/tracing'
@@ -36,6 +36,7 @@ import {
 	NAVIGATE_GROUP,
 } from './paletteItems'
 import { isSharedWithMe, type BoardMeta } from '../boards/boardIndex'
+import { openProposalsWindow } from './Proposals'
 import { openShareDialog } from './ShareDialog'
 import { openBoardLook } from './boardLook/BoardLookPicker'
 import { commentFocus, commentsPanelOpen } from '../canvas/comments/comments'
@@ -127,6 +128,18 @@ registerCommand({
 	group: BOARDS_GROUP,
 	when: () => !!desktop?.capture,
 	run: () => desktop?.capture?.open(),
+})
+
+registerCommand({
+	id: 'desktop.update',
+	title: 'Check for updates',
+	group: NAVIGATE_GROUP,
+	when: () => !!desktop?.updates,
+	run: () => {
+		// Settings says what comes of it.
+		void desktop?.updates?.check()
+		void api?.goSettings('general')
+	},
 })
 
 registerCommand({
@@ -241,6 +254,13 @@ registerCommand({
 	group: NAVIGATE_GROUP,
 	kbd: 'cmd+shift+a',
 	run: () => api?.toggleAgentPanel(),
+})
+
+registerCommand({
+	id: 'view.proposals',
+	title: 'Changes from the agent',
+	group: NAVIGATE_GROUP,
+	run: () => openProposalsWindow(),
 })
 
 registerCommand({
@@ -416,6 +436,16 @@ registerCommand({
 		ctx.editor !== null && (getQuickLook(ctx.editor) !== null || canQuickLook(ctx.editor)),
 	run: (ctx) => {
 		if (ctx.editor) toggleQuickLook(ctx.editor)
+	},
+})
+
+registerCommand({
+	id: 'view.present',
+	title: 'Present the frames on this board as slides',
+	group: CANVAS_GROUP,
+	when: (ctx) => ctx.editor !== null && slidesOf(ctx.editor).length > 0,
+	run: (ctx) => {
+		if (ctx.editor) present(ctx.editor)
 	},
 })
 

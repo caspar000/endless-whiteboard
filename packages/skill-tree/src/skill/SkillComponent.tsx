@@ -6,10 +6,15 @@ import { conditionFraction, TIER_AT, TIERS, type NodeStatus } from '../requireme
 import { treeStatus } from '../tree/status'
 import { branchProgress, inFinishedBranch } from '../tree/branch'
 import { formatFill, nodeFill, type NodeFill } from '../tree/fill'
+import { getLit } from '../lit'
 import { isDraftNode } from '../treeDefs'
+import { getTreePrefs } from '../treePrefs'
 import { SkillEditor } from './SkillEditor'
 
-const RING = 2 * Math.PI * 44
+/** The ring, clockwise from the top: a circle, or a hexagon on its flat side. Its length counts as 1. */
+const RINGS = { round: 'M50 6A44 44 0 0 1 50 94A44 44 0 0 1 50 6Z', hexagon: 'M50 11.9H72L94 50L72 88.1H28L6 50L28 11.9Z' }
+/** The hexagon inside its ring: the disc of a round node. */
+const CELL = 'M31.5 18H68.5L87 50L68.5 82H31.5L13 50Z'
 
 /**
  * A skill on the tree: a disc whose ring shows how much of what it stands for is done (tree/fill.ts):
@@ -39,23 +44,20 @@ function SkillComponentImpl({ shape, isEditing, editor }: NodeComponentProps<Ski
 	const { fraction, caption } = ringOf(fill, mastery, status)
 	const tier = status?.mastery.tier ?? 0
 	const { Icon } = getIconBridge()
+	const standing = mastery ? null : (status?.standing ?? null)
+	// In quarters, so a node is drawn again when it has faded enough to see and not every day.
+	const faded = standing && state === 'unlocked' ? Math.round((1 - standing.fresh) * 4) : 0
+	const aside = useValue('lifeboard:skill-aside', () => getLit()?.nodeIds.has(shape.props.nodeId) === false, [shape.props.nodeId])
 	const picture = useAssetUrl(shape.props.picture ?? '')
+	const look = useValue('lifeboard:skill-look', () => getTreePrefs().nodeShape, [])
 
 	const body = (
-		<div className={`lb-skillnode lb-skillnode--${state}${done ? ' lb-skillnode--done' : ''} lb-skillnode--${shape.props.kind}${tier ? ` lb-skillnode--tier${tier}` : ''}${draftClass(shape as never) || (draft ? ' lb-draft' : '')}`}>
+		<div className={`lb-skillnode lb-skillnode--${state}${done ? ' lb-skillnode--done' : ''} lb-skillnode--${shape.props.kind}${tier && !standing ? ` lb-skillnode--tier${tier}` : ''}${standing?.level ? ` lb-skillnode--level${standing.level}` : ''}${faded ? ` lb-skillnode--faded${faded}` : ''}${aside ? ' lb-skillnode--aside' : ''}${look === 'hexagon' ? ' lb-skillnode--hexagon' : ''}${draftClass(shape as never) || (draft ? ' lb-draft' : '')}`}>
 			<svg className="lb-skillnode__ring" viewBox="0 0 100 100" aria-hidden>
-				<circle className="lb-skillnode__track" cx="50" cy="50" r="44" />
+				<path className="lb-skillnode__track" d={RINGS[look]} />
+				{look === 'hexagon' && <path className="lb-skillnode__cell" d={CELL} />}
 				{/* Not drawn at nothing: its round cap would still leave a dot at the top. */}
-				{fraction > 0 && (
-					<circle
-						className="lb-skillnode__fill"
-						cx="50"
-						cy="50"
-						r="44"
-						strokeDasharray={`${RING * fraction} ${RING}`}
-						transform="rotate(-90 50 50)"
-					/>
-				)}
+				{fraction > 0 && <path className="lb-skillnode__fill" d={RINGS[look]} pathLength={1} strokeDasharray={`${fraction} 1`} />}
 			</svg>
 			<div className={`lb-skillnode__disc${picture ? ' lb-skillnode__disc--picture' : ''}`}>
 				{picture && <img className="lb-skillnode__picture" src={picture} alt="" draggable={false} />}
@@ -97,6 +99,8 @@ function progressBelow(editor: NodeComponentProps<SkillNodeProps>['editor'], nod
  */
 function ringOf(fill: NodeFill | null, aggregate: { trees: string } | null, status: NodeStatus | null): { fraction: number; caption: string } {
 	const fraction = fill?.fraction ?? 0
+	// A skill being practised says how that stands: its share of the tree says nothing about it.
+	if (!aggregate && status?.standing && status.state !== 'locked') return status.standing
 	if (aggregate) return { fraction, caption: `${aggregate.trees} · ${formatFill(fraction)}` }
 	if (fill?.below) return { fraction, caption: formatFill(fraction) }
 	if (fill?.works) return { fraction, caption: `${fill.works.done}/${fill.works.total}` }

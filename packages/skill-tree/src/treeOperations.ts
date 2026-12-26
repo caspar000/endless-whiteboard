@@ -7,6 +7,9 @@ import { getTreePrefs } from './treePrefs'
 import { deleteTree, EMPTY_TREE, findMaker, findTree, makerLabels, makeTrees, treeLabels } from './treeMaking'
 import { takeTreeOffBoard } from './treeSync'
 import { treeGraph } from './views'
+import { applyTreePlan, asks, planTreeChange } from './changeTree'
+import { testIn } from './requirements'
+import { treeStatus } from './tree/status'
 
 /**
  * The skill tree for the agent, and through ⌘K for a person: making and deleting a tree, laying one
@@ -26,7 +29,73 @@ const noTree = (asked: string) => `No tree "${asked}". Trees: ${treeChoices().jo
 
 const NO_BOARD = 'No board is open. Open a board and try again.'
 
+/** Nodes given to an agent at once: a tree of eight hundred is read by the branch. */
+const MOST_NODES = 150
+
 export const treeOperations: readonly RegisteredOperation[] = [
+	defineOperation({
+		id: 'skill.tree.read',
+		title: 'Read a skill tree',
+		description:
+			'Returns the nodes of a skill tree: id, name, kind, what it comes after, its test, and whether it is locked, available or unlocked. Needs no board. A large tree is cut short, so narrow it with find or under.',
+		params: {
+			tree: { type: 'string', description: 'The tree, by name or id.', required: true, liveChoices: treeChoices },
+			find: { type: 'string', description: 'Only nodes with these words in their name, id or test.' },
+			under: { type: 'string', description: 'Only this node, by id, and what grows from it.' },
+		},
+		readOnly: true,
+		run: async (_ctx, args) => {
+			const def = findTree(args.tree)
+			if (!def) return fail(noTree(args.tree))
+			const status = treeStatus(null, def.treeId)
+			const words = args.find?.toLowerCase().split(/\s+/).filter(Boolean) ?? []
+			let nodes = def.nodes
+			if (args.under) {
+				const kept = new Set([args.under])
+				for (let before = 0; before !== kept.size; ) {
+					before = kept.size
+					for (const n of def.nodes) if (asks(n.requires).some((id) => kept.has(id))) kept.add(n.nodeId)
+				}
+				nodes = nodes.filter((n) => kept.has(n.nodeId))
+			}
+			nodes = nodes.filter((n) => words.every((w) => `${n.name} ${n.nodeId} ${n.requires}`.toLowerCase().includes(w)))
+			return ok({
+				tree: def.treeId,
+				name: def.name,
+				nodes: nodes.slice(0, MOST_NODES).map((n) => ({ id: n.nodeId, name: n.name, kind: n.kind, after: asks(n.requires), test: testIn(n.requires), state: status.get(n.nodeId)?.state ?? 'locked' })),
+				...(nodes.length > MOST_NODES ? { more: `${nodes.length - MOST_NODES} more nodes match. Narrow it with find or under.` } : {}),
+			})
+		},
+	}),
+	defineOperation({
+		id: 'skill.tree.change',
+		title: 'Change a skill tree',
+		description: [
+			'Proposes changes to a skill tree as one list the user accepts or rejects: nodes to add, change and take out. Read the tree first with skill.tree.read.',
+			'YAML with any of: add (a list of nodes: id, name, kind skill|theory|method|keystone|pillar, icon, requires), change (a list: id and the fields to change), remove (a list of ids).',
+			'requires is a list of { node: [ids] } for the nodes it grows from, { needs: [ids] } for others it waits for, { manual: text } for its test. test: text changes only the test. source: text says where a test comes from, e.g. "Card College 3, p. 495"; one without is marked for the user as made up.',
+			'Ids are short and get the tree as a prefix. Put everything that belongs together in one call.',
+		].join(' '),
+		params: {
+			tree: { type: 'string', description: 'The tree, by name or id.', required: true, liveChoices: treeChoices },
+			changes: { type: 'string', description: 'The changes, as YAML.', required: true },
+		},
+		propose: (_ctx, args) => {
+			const def = findTree(args.tree)
+			if (!def) return { refuse: noTree(args.tree) }
+			const plan = planTreeChange(def, args.changes)
+			return 'errors' in plan ? { refuse: plan.errors.join('\n') } : { title: `Change ${def.name || def.treeId}`, changes: plan.lines }
+		},
+		run: async (_ctx, args) => {
+			const def = findTree(args.tree)
+			if (!def) return fail(noTree(args.tree))
+			// Read again: the tree may have changed while this waited.
+			const plan = planTreeChange(def, args.changes)
+			if ('errors' in plan) return fail(plan.errors.join('\n'))
+			applyTreePlan(def, plan)
+			return ok({ tree: def.treeId, changes: plan.lines })
+		},
+	}),
 	defineOperation({
 		id: 'skill.tree.layout',
 		title: 'Lay out a skill tree',
@@ -100,6 +169,15 @@ export const treeOperations: readonly RegisteredOperation[] = [
 			tree: { type: 'string', description: 'The tree to hang, by name or id.', required: true, liveChoices: treeChoices },
 			on: { type: 'string', description: 'The node ids to hang it from, comma-separated, e.g. "mastery/mental, mastery/practical". Empty to take it down.' },
 		},
+		propose: (_ctx, args) => {
+			const def = findTree(args.tree)
+			if (!def) return { refuse: noTree(args.tree) }
+			const { nodes } = treeGraph(getTreeDefs())
+			const on = (args.on ?? '').split(',').map((id) => id.trim()).filter(Boolean)
+			const missing = on.find((id) => !nodes.has(id))
+			if (missing) return { refuse: `No node "${missing}" in the vault.` }
+			return { title: `Move ${def.name || def.treeId}`, changes: [on.length ? `Hang it from ${on.map((id) => nodes.get(id)!.def.name).join(' and ')}` : 'Take it down from where it hangs'] }
+		},
 		run: async (_ctx, args) => {
 			const def = findTree(args.tree)
 			if (!def) return fail(noTree(args.tree))
@@ -131,6 +209,7 @@ export const treeOperations: readonly RegisteredOperation[] = [
 			name: { type: 'string', description: 'For an empty tree, its name. Optional otherwise.' },
 			root: { type: 'string', description: 'With several, the name of a shared root to hang them all from. Optional.' },
 		},
+		propose: (_ctx, args) => ({ title: 'Make a skill tree', changes: [`From ${args.from}${args.root ? `, under one root called ${args.root}` : args.name ? `, called ${args.name}` : ''}`] }),
 		run: async (_ctx, args) => {
 			const asked = args.from.split(';').map((f) => f.trim()).filter(Boolean)
 			const empty = asked.length === 1 && asked[0] === EMPTY_TREE
@@ -174,6 +253,10 @@ export const treeOperations: readonly RegisteredOperation[] = [
 			'Deletes a skill tree from the vault and from every board that shows it, Mastery included, with the branches made together with it (a shared root\'s). Trees hung from it stay, unhung. Ticks on syllabus items stay; hand ticks on its nodes go. To take it off only the open board, use skill.tree.remove. Only when the user asked for it.',
 		params: {
 			tree: { type: 'string', description: 'The tree, by name or id.', required: true, liveChoices: treeChoices },
+		},
+		propose: (_ctx, args) => {
+			const def = findTree(args.tree)
+			return def ? { title: `Delete ${def.name || def.treeId}`, changes: [`The tree and its ${def.nodes.length} nodes go from every board, with their ticks`] } : { refuse: noTree(args.tree) }
 		},
 		run: async (_ctx, args) => {
 			const def = findTree(args.tree)

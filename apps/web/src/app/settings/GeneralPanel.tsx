@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { desktop } from '../../desktop/desktop'
 import { isAutoFetchEnabled, setAutoFetchEnabled } from '../../persistence/rateStore'
 import { DesktopCard } from './DesktopCard'
+import { DesktopUpdate } from './DesktopUpdate'
 import { Toggle } from './controls'
 
 const APP_VERSION = __APP_VERSION__
@@ -35,11 +36,12 @@ export function GeneralPanel() {
 						<div className="lb-appearance__value">Lifeboard {APP_VERSION}</div>
 						{desktop && <div className="lb-appearance__value">Desktop app {desktop.version}</div>}
 					</div>
+					<DesktopUpdate />
 					<p className="lb-appearance__hint">
 						Your boards go to your own server if you have one (Help → Server), and otherwise stay on this
 						device. Only three other things go out: exchange rates (above), the page behind a link you drop in, for its
 						preview, and what you ask the agent, to the company whose model
-						answers.
+						answers.{desktop?.updates && ' The Mac app also asks GitHub whether there is a newer one.'}
 					</p>
 				</div>
 			</section>

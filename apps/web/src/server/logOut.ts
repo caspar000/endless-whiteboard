@@ -1,5 +1,6 @@
 import { clearSyncCache, listSyncCacheRooms, listUnsentSyncCacheRooms } from '@lifeboard/canvas-sync'
 import { forgetCollections } from '../app/collections'
+import { forgetExtensionStores } from '../app/extensionStores'
 import { forgetFeeds } from '../app/feeds'
 import { forgetJournal } from '../app/journal'
 import { forgetUnsentSettings } from '../app/unsentSetting'
@@ -46,13 +47,14 @@ async function boardsLeft(): Promise<number> {
 /**
  * Logs out, and leaves nothing of the account's boards on this device: the copies kept for offline
  * use, the remembered board list and changes to it, the feeds' sources and categories, the rankings and
- * backlogs, and the daily pages. The next person to use this browser starts clean.
+ * backlogs, the daily pages, and what the extensions keep. The next person to use this browser starts clean.
  */
 export async function logOut(kv: KvStore): Promise<void> {
 	try {
 		forgetFeeds()
 		forgetCollections()
 		forgetJournal()
+		forgetExtensionStores()
 		forgetUnsentSettings()
 		await forgetDownloads(kv)
 		const others = new Set(othersWaitingBoards())

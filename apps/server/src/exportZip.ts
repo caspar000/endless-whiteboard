@@ -61,6 +61,10 @@ export function exportVault(
 				add(`boards/${board.id}.json`, encoder.encode(JSON.stringify(snapshot)), true)
 				for (const hash of collectAssetRefs(snapshot).hashes) referenced.add(hash)
 			}
+			// What the vault keeps outside boards: skill trees, syllabi, the journal, practice. An import
+			// leaves it; Settings → Storage puts back what is missing from it.
+			add('settings.json', encoder.encode(JSON.stringify(vault.settings(vaultId))), true)
+			for (const hash of vault.filesInSettings(vaultId)) referenced.add(hash)
 			for (const hash of referenced) {
 				if (out.destroyed) return
 				if (!assets.has(hash)) continue

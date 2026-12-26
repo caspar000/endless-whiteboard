@@ -105,7 +105,7 @@ board runs under all of it, so zoom to fit, quick look and panning a shape into 
 what the chrome leaves (`Editor.setSafeInsets`).
 
 On a board, the round button in the top right corner opens **the agent panel** (<kbd>⌘⇧A</kbd>), which
-takes its place down the right-hand side. Both stay with the boards: the other screens don't show them. It runs an agent against the board you are looking at — ask it to research
+takes its place down the right-hand side. Both also show beside an extension's page (Practice, the Library), and a window of an extension that tells the agent what it shows (`agentContext`) has a ✦ button that opens the panel beside it. It runs an agent against the board you are looking at — ask it to research
 something and add what it finds, and you watch the nodes appear. It gets the board operations and the
 web and nothing else: no shell, no filesystem. Every change is a normal undo step. The desktop
 app runs the **Claude Code**, **Codex** or **OpenCode** installed on your Mac with your own subscription, picked in the
@@ -164,6 +164,49 @@ drawing) and the camera zooms onto it while the rest of the board blurs. It is t
 neighbours in reading order. A frame counts as one slide. <kbd>Esc</kbd> or a click on the blur puts
 the camera back. Holding Space still pans. A node type sets how far it zooms with
 `NodeDefinition.quickLook` (see `apps/web/src/canvas/quickLook.ts`).
+
+**Practice** (`packages/practice`) — the skill trees as things to practise, planned in
+`docs/learning-plan.md`. It is a page (`#/practice`, `log`, `log/add`, `skills`, `skill/<id>`), three
+windows (a session, free practice, a skill) and no node types. A skill is any node of a chosen tree that
+asks for a tick by hand, and the text of the tick is its test. The log is the only record of what was done.
+`readLog` in `rules.ts` works out each skill's passes, state and next day from it, so an edited entry or a
+changed rule corrects everything, and nothing is ticked in the tree. The tree hears how a skill stands
+through `TreeSource.standing`, and draws it on every board. A pass is nine clean of the day's first ten
+tries, once a day; three unlock a skill, five make it solid and ten mastered, with longer waits between
+them. All of these are settings. A keystone node
+that needs other skills is a tier test: three of them at random, each cold (`planTierTest` in `plan.ts`).
+Reviews are put together only when someone opens the Review window, the most faded skills first. A running session is kept in the browser's local storage, so a reload finds
+it paused. The rest is in the stores named `ext.practice.*`, which the server syncs without knowing them.
+
+**Library** (`packages/library`) — what you learn from, as a page (`#/library`, `source/<id>`), a window a
+source opens in, and a part of every skill's window (`registerSkillPart` in `@lifeboard/skill-tree`). A
+place is a stored link or a citation. `places.ts` reads citations from the titles and addresses of syllabus
+items each time and stores none of them, so a renamed item follows. `citations.ts` has what counts as one.
+Printed pages become file pages through the source's `offset`. PDFs open in `BookPane`, the book reader
+without its board, held to the cited pages. Articles are saved as a list of text blocks, never as HTML.
+"Show its skills on the tree" sets `lightNodes` in `@lifeboard/skill-tree`.
+
+**Flashcards** (`packages/recall`, Recall in the code) — cards and quizzes for the skills Practice knows. A
+page (`#/flashcards`, `skill/<id>`, `all/<id>`), a quiz window, and two parts of Practice's: the steps of a
+theory skill with the cards a review asks (`registerTheory`), and the list of cards in a skill's window. A card
+is a question and the ideas a good answer covers, each checked by itself. `check.ts` makes the first guess from
+the words, and the person or the agent (`recall.answers`, `recall.check`) changes it. The answers on screen are in
+`sheet.ts`, unsaved. A theory skill is known by its log like every other: a `quiz` item counts unless the skill
+was first read that same day (`readLog`). Cards are in `ext.recall.cards`.
+
+**New Field** (`packages/fields`) — a skill tree for a whole field, drafted from sources in three stops, as a
+page (`#/new-field/<draft>`) and no node types. A draft is areas, tiers and skills, each with where it is from
+and who wrote it (`draft.ts`). `field.write` refuses whatever belongs to a later stop, so only the person moves
+on. Approving the first area makes the tree (`plant.ts`); later areas are added to it one at a time and never
+overwrite a skill changed since. Drafts are in `ext.fields.drafts`.
+
+**Slides and Mind Maps** (`packages/study-boards`) — boards of ordinary shapes, made by `slides.make`,
+`mindmap.make` or by hand. A slide is a frame whose `meta` says where it is from. Presenting is the app's, not
+the extension's (`PresentOverlay.tsx`), because it shares Quick look's camera, and it works on any board with
+frames. A mind map is `node.topic` shapes joined by elbow arrows, and an arrow is what says a topic grows from
+another. `topics/layout.ts` places them. What a folded topic puts away names that topic in its `meta`, so hiding
+is one lookup (`Extension.shapeVisibility`, which arrows go through too). The node type is part of the board
+schema, so this one is in `SHIPPED_EXTENSIONS`.
 
 **Journal** (`packages/journal`) — an extension with a page of its own (`Extension.pages`: a route, a
 sidebar row and a tab), switched off in Settings → Extensions like the others, which hides its sidebar
@@ -248,7 +291,13 @@ and the user can toggle in **Settings → Extensions**:
 | **Randomizer** (`@lifeboard/randomizer`) | `node.randomizer` | A card that picks at random from whatever it is given, and waits for that until it has it: a list typed into it (double-click, one per line, anything at all) or another extension's source, such as a feed's videos or a syllabus's works (/mu/core's albums). Sources are the kit's (`registerItemSource`, `node-kit/src/itemSources.ts`), so the card never imports one and no source needs the randomizer: any extension offers lists there and any card reads them, and turning one off leaves the rest working. A source's entries can carry weights (a weighted ranking's), and then the draw goes by them. Shuffle flips the cover like a departure board, a clack per flap, longer the longer the list but never past five seconds, and the title rattles through letter tiles to the pick. Stamp what you have heard, seen or read: Liked and Disliked leave the shuffle, Unsure stays, each a dated postmark on the cover. Where a shuffle lands costs no undo entry; a stamp is an ordinary edit. A source's items are stored on the card only once stamped or given a cover. Everything stamped is also kept in the vault (`stamped.ts`, kept up from each board a randomizer is open on), each stamp on the board it was given on (DARK-14), and offered as a source on that board, a list per source and stamp: Liked on /mu/core, Unsure on /mu/core. The global lists from before (Everything I liked) are gone: a randomizer, ranking or backlog set to one is moved onto its board's list of everything stamped there, as the board opens (`scopeToBoard`). An item ranked on a Ranking Tiers card that nobody stamped is stamped Liked, under the ranking's own card key and its board, and every randomizer card on that board counts that stamp among its own (`withRankings`): out of the shuffle, on the cover, never stored on the card. An item already stamped keeps its stamp. A card drawing from a ranking leaves those stamps out (`ItemSource.ranked`): its items are ranked on purpose. Stamps are postmarks 80% of the cover. The window is square unless the card is set to another shape (`aspect`, DARK-13), and a cover still loading shows a placeholder, never the last picture. | — |
 | **Ranking Tiers** (`@lifeboard/ranking-tiers`) | `node.ranking` | The items of any source sorted into tiers you name ("Heavy rotation" to "Rarely" by default, each with a colour and an icon; Settings changes what new cards start with). What you stamped on a randomizer (Liked, Unsure, Disliked) and haven't put in a tier waits in a rank queue, newest first, with a switch per stamp for what it shows (`splitUnranked`); the never stamped wait in a rail on the left, searchable. A cover keeps its stamp wherever it moves; one nobody stamped is stamped Liked when first ranked, which the other extensions hear (`itemRanked`). Each tier takes a background, a border and an icon from its ⋯ menu (`tierLook.tsx`). The card draws as banded rows of same-size covers that wrap, or as a bookcase (`ShelfView.tsx`, DARK-14 design 1A): a shelf a tier with a brass nameplate, the queue as a record crate on top, a full shelf folding into a "+N" stack. Covers dragged or moved with the arrow keys. Any one tier is offered to the board's randomizers; with weighted shuffle on, each tier has a weight (a die, 1 to 5), its odds and a bar of its share, and the whole ranking is offered too, its entries carrying those weights. Rankings are vault data (`rankings`), each a board's (`boardId`, claimed by the board showing it when it opens); the card holds only its ranking's id. Each ranking chooses its covers' shape and stamp badges. | — |
 | **Journal** (`packages/journal`) | — | A notebook beside the boards (sidebar → Journal): quests and errands, two pages a day, weekly and monthly reviews, and your life in weeks, with paper to write on, draw on and tape pictures to. Its Settings page holds the areas you rotate through, the week cycles made of them, the numbers you track and the review day. | — |
+| **Practice** (`@lifeboard/practice`) | — | The skills on your trees as things to do (sidebar → Practice): cold tests, passes, timed sessions and routines, free practice, one log you can correct, and a window per skill with its test, drill, notes and recordings. It never reminds you and never says something is due. Its Settings page holds the trees you practise and how passes count. | — |
+| **Library** (`@lifeboard/library`) | — | Books, videos, saved articles and paper books (sidebar → Library). Each opens at the pages or seconds that teach a skill, by your links and by what your syllabi already cite. | — |
+| **Flashcards** (`@lifeboard/recall`) | — | Questions for the skills you practise (sidebar → Flashcards). You write the answer, it is checked idea by idea, and you grade it. A quiz of a theory skill's cards makes the skill known. Nothing is ever due. | — |
+| **New Field** (`@lifeboard/fields`) | — | A skill tree for a new field, drafted by the agent from your sources or written by you (sidebar → New Field). You approve it in three stops: areas and tiers, tests, and the skills of one area. What no source backs is marked. | — |
+| **Slides and Mind Maps** (`@lifeboard/study-boards`) | Topic | Slides are frames, and Present shows them one at a time. A mind map grows both ways from its middle, folds, and links its topics to pages and skills. Made by the agent, or by hand from ⌘K or a skill's window. | — |
 | **Backlog** (`@lifeboard/backlog`) | `node.backlog` | Media you mean to get to, from anywhere: typed, a cover dragged from another card (the kit's `setDraggedItem`), or a whole source kept as one collection, a square stack the size of an album, listing what the source holds now. A syllabus track's card dropped on it adds its track (`ItemSource.fromShape`, the node's `drop` spec) and goes back where it was. A backlog set to Music or Film (`media`) searches online from its + (`lookup.ts`, through `NetworkBridge`, no API keys): albums in iTunes and MusicBrainz, which answer a browser themselves, and Deezer through the server's text proxy; films in Wikidata (its search matches a title in any language) with the poster from the film's Wikipedia article. MusicBrainz turns away about half its callers when busy, so it is tried up to four times, a second apart, and results show as each service answers. Each backlog is a source itself, collections opened out. Vault data (`backlogs`), each a board's (DARK-14): only cards on its board are offered it. | — |
+| **Lists** (`@lifeboard/lists`) | `node.list` | What there is to choose from, where a backlog is what you chose. A list is a line in the vault (`savedLists`: a name, a filter and where its items are, `model.ts`), never the items, so its length doesn't matter. The items are either a list the server keeps or a file in the asset store made from a paste or a CSV (`parse.ts`, `own.ts`), which the server's `gc.ts` knows to keep. Both come as the same index and rows (`format.ts`: fields, their options, pictures), so filtering, searching and drawing have one implementation and no code about any one list. A filtered version is a second record over the same items. The server's side is `apps/server/src/lists.ts`, which fetches a list on the first request for it, keeps a gzipped file per option of its first field under `<data dir>/lists`, and renews it after a month. A new one is one more `ListMaker`; the one there is now is `launchbox.ts`, every game in LaunchBox's database, whose zip a browser can't read itself. Lists belong to the vault, not a board, and each is a source for backlogs, randomizers and rankings; a List card dropped on a backlog adds its list. | — |
 
 Turning an extension off removes its tools, menu entries and shortcuts; **its shapes stay on your
 boards and keep rendering**, because enablement hides types from creation UI without ever touching
@@ -317,9 +366,15 @@ packages/zettelkasten/    @lifeboard/zettelkasten — a Zettelkasten box: Luhman
 packages/feeds/           @lifeboard/feeds — YouTube and RSS feeds in a card, your own categories, a provider per platform
   src/three/               the roll: solids, physics, keyframes, the scene. Loaded on first throw only
 packages/journal/         @lifeboard/journal — the notebook: quests.ts and model.ts are the data and its rules, the rest the screens
+packages/practice/        @lifeboard/practice — rules.ts works out every skill from the log, plan.ts plans a session, session.ts runs one, the rest the screens
+packages/library/         @lifeboard/library — places.ts finds where each skill is taught, add.ts takes in files, videos and articles, the rest the screens
+packages/recall/          @lifeboard/recall — flashcards: check.ts reads an answer, run.ts goes through cards, quiz.ts makes theory known, the rest the screens
+packages/fields/          @lifeboard/fields — new fields: draft.ts is the draft, operations.ts what the agent may write in it, plant.ts makes the tree, the rest the screens
+packages/study-boards/    @lifeboard/study-boards — slides.ts draws a deck, topics/ is the mind map: map.ts on the board, layout.ts where each topic stands
 packages/randomizer/      @lifeboard/randomizer — the randomizer card: lists, the split-flap shuffle and its sounds, stamps
 packages/ranking-tiers/   @lifeboard/ranking-tiers — tiers for any source's items, weighted for a randomizer if you want
 packages/backlog/         @lifeboard/backlog — one card gathering media from any source, and a source itself
+packages/lists/           @lifeboard/lists — long lists to choose from, the server's or your own, and the format they share with the server
 packages/mcp-server/      @lifeboard/mcp-server — the MCP server agents connect to (Node, not bundled)
 packages/agent-host/      @lifeboard/agent-host — runs Claude Code, Codex or OpenCode behind the in-app agent panel
 apps/server/              @lifeboard/server — the self-hosted server: login, board index, live sync rooms
@@ -384,6 +439,16 @@ an id, a display name, an icon and a version for the Settings card:
   as an ordinary board and hands the kind its editor on the first open (`boards/pendingKind.ts`), and
   `holdBoardToKind` puts a drawing tool back to Select and takes a disallowed shape off as this device
   makes it, whichever door it came through. Switching the extension off makes its boards ordinary.
+- **Records of its own.** `Extension.stores` names stores of records an extension keeps outside any board
+  (`extensionStore('ext.<extension>.<store>', read)`, node-kit's `stores.ts`). The app does the rest
+  (`app/extensionStores.ts`): a copy in IndexedDB, each change sent to the vault by the records it
+  touched, unsent changes kept and sent again, other tabs kept in step, and the files a record names as
+  `asset:<hash>` kept from the clean-up. The server takes any key of that form, so a new store needs no
+  change there. Two devices that both wrote offline keep both.
+- **Windows over the app.** `Extension.windows` are panels that stay while you move between boards and
+  pages (`openWindow(id, params)`, node-kit's `windows.ts`): `side` stands at the right, `wide` covers
+  most of the app, and either can be minimised to a bar. The app draws the frame
+  (`app/ExtensionWindows.tsx`), and closes it when the extension is switched off.
 - **Additions to the text editors.** `Extension.textExtensions` hands TipTap extensions to every text
   editor the board draws (stickies, text, labels), collected once when a board opens, since swapping a
   text editor's extensions tears it down under the caret. That is how a box's cards get their `[[`
@@ -502,6 +567,16 @@ A coding agent can drive a board — create boards, add nodes, set properties, d
   (`agentPresence.ts`); the board draws a cursor there with the verb on it and rings the shapes
   involved (`canvas/AgentPresence.tsx`). node-kit owns the channel and the app owns the drawing, so
   the SDK stays free of the DOM.
+- **Some changes ask first.** An operation with a `propose` (`skill.tree.change`, `practice.teach`,
+  `library.link`…) says in words what it would do. Called by an agent it does nothing yet: the call is
+  kept in the store `ext.lifeboard.proposals` (`node-kit/src/proposals.ts`) and runs when the person
+  accepts it in *Changes from the agent* (`app/Proposals.tsx`). Node types whose shapes stand for vault data
+  set `agentEdits`, so `node.update` and `node.delete` are not a way round it.
+- **It knows what else is open.** `agent/lookingAt.ts` adds a line for the extension page and each
+  open window to every message, from their `agentContext`. An extension's `openLink` opens its own `#/`
+  links from an answer over what is on screen, and its `answers` are buttons under each answer.
+  A button of an extension's own can put a message in the chat (`agentAsker` in node-kit, null while no
+  agent is ready).
 - **Two connections.** The panel's agent and an agent of your own are separate WebSockets
   (`agent/bridge.ts`), so both can be on the board at once. Read-only holds for both.
 - **Consent and reach.** Loopback only, token *and* `Origin` checked, off by default, with a

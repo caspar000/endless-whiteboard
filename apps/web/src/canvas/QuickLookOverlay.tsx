@@ -28,6 +28,7 @@ export function QuickLookOverlay() {
 	const hole = useValue(
 		'lifeboard:quick-look-hole',
 		() => {
+			if (getQuickLook(editor)?.presenting) return null
 			const id = getQuickLookShapeId(editor)
 			const bounds = id && editor.getShapePageBounds(id)
 			if (!bounds) return null
@@ -75,7 +76,7 @@ export function QuickLookOverlay() {
 
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
-			if (!getQuickLook(editor)) return
+			if (!getQuickLook(editor) || getQuickLook(editor)?.presenting) return
 			// Another tab's board, or the palette talking over this one.
 			if (!editor.getInstanceState().isFocused) return
 			// While editing, keys belong to the editor: Esc stops editing first, arrows move the caret.

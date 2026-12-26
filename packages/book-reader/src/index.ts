@@ -42,4 +42,10 @@ export {
 	workUrl,
 	type BookMatch,
 } from './enrich/openLibrary'
+/** For an extension that keeps books of its own (the Library): a reader in its window, and what a file says of itself. */
+export { BookPane } from './reader/BookPane'
+export type { ReaderApi, TocItem } from './reader/types'
+/** ...and its words, for an agent that has been let read it. */
+export { findChapter, readChapter, readPages, type ChapterText, type PageText } from './text'
+export { extractBookInfo, type BookInfo } from './extract'
 export { applyMatch } from './enrich/applyMatch'

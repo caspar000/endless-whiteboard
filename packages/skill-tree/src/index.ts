@@ -29,7 +29,9 @@ export {
 	type TreeShape,
 } from './board'
 export {
+	openNode,
 	registerTreeSource,
+	standingOf,
 	type TreeMaker,
 	type ConditionStatus,
 	type Evidence,
@@ -38,8 +40,11 @@ export {
 	type TreeItem,
 	type TreeItemLook,
 	type TreeSource,
+	type NodeStanding,
 } from './sources'
-export { evaluateTree, masteryOf, parseRequirements, type Condition, type NodeStatus, type TreeNode } from './requirements'
+export { registerSkillPart, skillParts, type SkillPart } from './skillParts'
+export { getLit, lightNodes, putOut, type Lit } from './lit'
+export { asksForTick, evaluateTree, masteryOf, opensNext, parseRequirements, testIn, type Condition, type NodeStatus, type TreeNode } from './requirements'
 export { prerequisitesOf } from './tree/prerequisites'
 export { parentsOf, reachFrom, treeGraph, type TreeGraph } from './views'
 export { treeStatus } from './tree/status'
@@ -48,15 +53,18 @@ export {
 	getTreeDef,
 	getTreeDefs,
 	liveTreeDefs,
+	NODE_FIELDS,
 	replaceTreeDefs,
+	setTicked,
 	setTreeDefsPersistence,
 	updateTreeMeta,
+	upsertNodeDefs,
 	type NodeDef,
 	type TreeDef,
 	type TreeDefs,
 } from './treeDefs'
-export { deleteTree, EMPTY_TREE, makeTrees, type MadeTrees } from './treeMaking'
-export { firstTreeId, isMap, list, parseTrees, qualify, slug, text, type DocNode, type DocTree } from './treeYaml'
+export { deleteTree, EMPTY_TREE, freeTreeId, makeTrees, type MadeTrees } from './treeMaking'
+export { asWritten, firstTreeId, isMap, list, parseTrees, qualify, slug, text, type DocNode, type DocTree } from './treeYaml'
 export { boardHasTreeDraft, confirmTrees, discardTrees, importTrees, treeDoc, treeGoals, treePrefix } from './treeIO'
 export { syncBoard } from './treeSync'
 export { holdImport, isImporting, onImportEnd, whileImporting } from './importing'

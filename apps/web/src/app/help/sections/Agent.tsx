@@ -306,7 +306,7 @@ export function Agent({ go }: SectionProps) {
 				<p>
 					Replies are rendered markdown — headings, lists, tables, and code blocks with a copy
 					button — so a structured answer reads as one. Hovering a reply offers to copy the whole
-					thing.
+					thing, or to keep it as a note on a skill.
 				</p>
 				<p>
 					The box you type in grows as you write, up to about a dozen lines, then scrolls — so a
@@ -335,6 +335,43 @@ export function Agent({ go }: SectionProps) {
 					This is the difference between “shapes changed by themselves” and watching someone work —
 					and it is how you catch a turn heading somewhere you did not intend, early enough to stop
 					it. Turn it off in <strong>Settings → Agents</strong> if you are recording the screen.
+				</p>
+			</Section>
+
+			<Section title="Asking about a page or a skill">
+				<p>
+					The panel opens beside the pages in the sidebar too, such as{' '}
+					<Jump to="practice" go={go}>
+						Practice
+					</Jump>{' '}
+					and the{' '}
+					<Jump to="library" go={go}>
+						Library
+					</Jump>
+					. The agent is told which page, skill or book you have open, and the line above the box shows what it
+					is told. A skill or a book open in a window has a ✦ button that opens the panel beside it.
+				</p>
+				<p>
+					When the agent answers from your own books it links the page. The link opens that page over whatever
+					you are looking at. The buttons beside <em>Copy reply</em> keep the answer as a note on a skill, or start a{' '}
+					<Jump to="flashcards" go={go}>
+						flashcard
+					</Jump>{' '}
+					from it.
+				</p>
+			</Section>
+
+			<Section title="Changes that wait for you">
+				<p>
+					The agent cannot change a skill tree that is already there, or a skill’s test or drill, write
+					flashcards, or say which page teaches a skill. It can propose it. <strong>The agent proposes 2 changes</strong> then appears in
+					the panel, or over the board when the panel is closed. Press it to read each change in words, and
+					accept or reject it. Until then nothing has changed. You can also open the list with ⌘K →{' '}
+					<em>Changes from the agent</em>.
+				</p>
+				<p>
+					Importing a changed syllabus is one proposal, however many trees it touches. A test or drill that
+					the agent wrote without a source says <em>Not from a source</em>.
 				</p>
 			</Section>
 

@@ -30,6 +30,11 @@ export interface NodeDef {
 	 * than the item beside it. Vault only, like `draft`.
 	 */
 	item?: string
+	/**
+	 * Set when an agent wrote its test: the words it wrote, so an edited test loses the mark, and the source
+	 * they are from, '' for made up. Vault only, like `draft`.
+	 */
+	wrote?: { test: string; from: string }
 }
 
 export interface TreeDef {
@@ -111,6 +116,7 @@ function parseNode(raw: unknown): NodeDef | null {
 		...(str(r.draft) ? { draft: str(r.draft) } : {}),
 		...(str(r.after) ? { after: str(r.after) } : {}),
 		...(str(r.item) ? { item: str(r.item) } : {}),
+		...(r.wrote && typeof r.wrote === 'object' ? { wrote: { test: str((r.wrote as Record<string, unknown>).test), from: str((r.wrote as Record<string, unknown>).from) } } : {}),
 	}
 }
 
@@ -199,6 +205,7 @@ const keepDraft = (node: NodeDef, had: NodeDef | undefined): NodeDef => ({
 	...(node.draft === undefined && had?.draft ? { draft: had.draft } : {}),
 	...(node.after === undefined && had?.after ? { after: had.after } : {}),
 	...(node.item === undefined && had?.item ? { item: had.item } : {}),
+	...(node.wrote === undefined && had?.wrote ? { wrote: had.wrote } : {}),
 })
 
 /** Adds or updates one node; un-deletes it if it had been deleted (an undo, say). */

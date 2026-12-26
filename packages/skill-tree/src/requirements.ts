@@ -1,5 +1,5 @@
 import { parse as parseYaml } from 'yaml'
-import { getTreeSources, requirementKind, type ConditionStatus, type Evidence } from './sources'
+import { getTreeSources, requirementKind, type ConditionStatus, type Evidence, type NodeStanding } from './sources'
 
 export type { ConditionStatus } from './sources'
 
@@ -96,6 +96,13 @@ export const nodesOf = (c: Condition): string[] => (c.key === 'node' ? (c.value 
 /** The node ids a condition waits for to be unlocked, drawn (`node`) or not (`needs`). */
 const locksOf = (c: Condition): string[] => (c.key === 'node' || c.key === 'needs' ? (c.value as string[]) : [])
 
+/** The words of the hand tick these requirements ask for, or ''. */
+export const testIn = (requires: string): string => {
+	const parsed = parseRequirements(requires)
+	const manual = parsed.ok ? parsed.conditions.find((c) => c.key === 'manual') : undefined
+	return typeof manual?.value === 'string' ? manual.value : ''
+}
+
 /** Whether a node's requirements ask for a hand tick. */
 export function asksForTick(requires: string): boolean {
 	const parsed = parseRequirements(requires)
@@ -144,6 +151,8 @@ export interface NodeStatus {
 	/** Evidence tagged to this node. */
 	evidence: Evidence[]
 	mastery: Mastery
+	/** How it stands with a source that keeps score of it (Practice), or null. */
+	standing: NodeStanding | null
 }
 
 export interface TreeNode {
@@ -164,7 +173,9 @@ export function evaluateTree(
 	nodes: readonly TreeNode[],
 	evidenceIn: readonly Evidence[],
 	/** The state of a node of another tree, for a node here that requires it. */
-	outside?: (nodeId: string) => NodeStatus | undefined
+	outside?: (nodeId: string) => NodeStatus | undefined,
+	/** How a node stands with whatever keeps score of it: enough of that answers its hand tick. */
+	standings?: (nodeId: string) => NodeStanding | null
 ): Map<string, NodeStatus> {
 	const byId = new Map(nodes.map((n) => [n.nodeId, n]))
 	const evidenceByTag = new Map<string, Evidence[]>()
@@ -200,18 +211,20 @@ export function evaluateTree(
 		const parsed = parseRequirements(node.requires)
 		const conditions = parsed.ok ? parsed.conditions : []
 		const statuses: ConditionStatus[] = []
+		const standing = standings?.(nodeId) ?? null
 		let prerequisitesMet = true
 		let consumed = 0
 		for (const condition of conditions) {
 			if (condition.key === 'node' || condition.key === 'needs') {
 				const ids = locksOf(condition)
-				const have = ids.filter((id) => evaluate(id).state === 'unlocked').length
+				const have = ids.filter((id) => opensNext(evaluate(id))).length
 				const met = have === ids.length
 				if (!met) prerequisitesMet = false
 				statuses.push({ label: `Unlock ${ids.map((id) => byId.get(id)?.name ?? id).join(', ')}`, have, need: ids.length, met, prerequisite: true })
 			} else if (condition.key === 'manual') {
-				const met = !!node.tickedAt
-				statuses.push({ label: (condition.value as string) || 'Ticked by hand', have: met ? 1 : 0, need: 1, met })
+				const met = !!node.tickedAt || !!standing?.met
+				const need = standing?.need ?? 1
+				statuses.push({ label: (condition.value as string) || 'Ticked by hand', have: met ? need : (standing?.have ?? 0), need, met })
 			} else {
 				const kind = requirementKind(condition.key)
 				if (!kind) {
@@ -225,13 +238,16 @@ export function evaluateTree(
 		}
 		if (!parsed.ok) statuses.push({ label: `Requirements don't parse: ${parsed.error}`, have: 0, need: 1, met: false })
 		visiting.delete(nodeId)
-		const allMet = statuses.every((s) => s.met)
-		const state: NodeState = !prerequisitesMet ? 'locked' : allMet ? 'unlocked' : 'available'
+		// Tested out of, a node is in reach whatever it waits for: it was shown it needs none of it.
+		const reached = prerequisitesMet || !!standing?.through
+		const allMet = statuses.every((s) => s.met || (s.prerequisite && reached))
+		const state: NodeState = !reached ? 'locked' : allMet ? 'unlocked' : 'available'
 		const status: NodeStatus = {
 			state,
 			conditions: statuses,
 			evidence,
 			mastery: state === 'unlocked' ? masteryOf(evidence.slice(consumed)) : masteryOf([]),
+			standing,
 		}
 		out.set(nodeId, status)
 		return status
@@ -242,8 +258,11 @@ export function evaluateTree(
 }
 
 function lockedStatus(evidence: Evidence[]): NodeStatus {
-	return { state: 'locked', conditions: [], evidence, mastery: masteryOf([]) }
+	return { state: 'locked', conditions: [], evidence, mastery: masteryOf([]), standing: null }
 }
+
+/** Whether what waits for a node may start: it is unlocked, or was tested out of. */
+export const opensNext = (status: NodeStatus): boolean => status.state === 'unlocked' || !!status.standing?.through
 
 /**
  * Bronze, Silver and Gold at 3, 10 and 25 pieces of evidence beyond unlocking, each tier needing one

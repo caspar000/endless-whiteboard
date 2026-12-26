@@ -19,8 +19,14 @@ import {
 	Shuffle,
 	ListOrdered,
 	Inbox,
+	ListFilter,
 	CalendarDays,
 	LayoutDashboard,
+	Dumbbell,
+	Library as LibraryIcon,
+	GalleryHorizontalEnd,
+	Hexagon,
+	Presentation,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { SectionProps } from './kit'
@@ -32,17 +38,23 @@ import { Desktop } from './sections/Desktop'
 import { Dice } from './sections/Dice'
 import { Embeds } from './sections/Embeds'
 import { Feeds } from './sections/Feeds'
+import { Flashcards } from './sections/Flashcards'
+import { NewField } from './sections/NewField'
 import { Notes } from './sections/Notes'
+import { Library } from './sections/Library'
 import { Overview } from './sections/Overview'
 import { Phone } from './sections/Phone'
+import { Practice } from './sections/Practice'
 import { Properties } from './sections/Properties'
 import { Randomizer } from './sections/Randomizer'
 import { RankingTiers } from './sections/RankingTiers'
 import { Backlog } from './sections/Backlog'
+import { Lists } from './sections/Lists'
 import { Relations } from './sections/Relations'
 import { Server as ServerSection } from './sections/Server'
 import { Shortcuts } from './sections/Shortcuts'
 import { SkillTrees } from './sections/SkillTrees'
+import { StudyBoards } from './sections/StudyBoards'
 import { Syllabus } from './sections/Syllabus'
 import { Views } from './sections/Views'
 import { Zettelkasten } from './sections/Zettelkasten'
@@ -221,6 +233,51 @@ export const HELP_SECTIONS: HelpSection[] = [
 		Component: SkillTrees,
 	},
 	{
+		id: 'practice',
+		label: 'Practice',
+		title: 'Practise the skills on your trees',
+		lede: 'Cold tests, timed sessions and one log for the skills on a skill tree, with your notes and recordings beside each one.',
+		group: 'Extensions',
+		icon: <Dumbbell size={15} />,
+		Component: Practice,
+	},
+	{
+		id: 'library',
+		label: 'Library',
+		title: 'Books, videos and articles, open where a skill is taught',
+		lede: 'Keep what you learn from in one place, and open each source at the pages or seconds that teach a skill.',
+		group: 'Extensions',
+		icon: <LibraryIcon size={15} />,
+		Component: Library,
+	},
+	{
+		id: 'flashcards',
+		label: 'Flashcards',
+		title: 'Flashcards and quizzes',
+		lede: 'Questions about the skills you practise. You write the answer, and it is checked against the source idea by idea.',
+		group: 'Extensions',
+		icon: <GalleryHorizontalEnd size={15} />,
+		Component: Flashcards,
+	},
+	{
+		id: 'new-field',
+		label: 'New Field',
+		title: 'A skill tree for a new field',
+		lede: 'Choose the books, videos and articles you will learn from. The agent drafts a tree from them, and you approve it in three stops.',
+		group: 'Extensions',
+		icon: <Hexagon size={15} />,
+		Component: NewField,
+	},
+	{
+		id: 'study-boards',
+		label: 'Slides and Mind Maps',
+		title: 'Slides and mind maps',
+		lede: 'Boards that show what your sources say: frames you can present as slides, and topics that branch from the middle and fold.',
+		group: 'Extensions',
+		icon: <Presentation size={15} />,
+		Component: StudyBoards,
+	},
+	{
 		id: 'zettelkasten',
 		label: 'Zettelkasten',
 		title: 'A Zettelkasten box',
@@ -264,6 +321,15 @@ export const HELP_SECTIONS: HelpSection[] = [
 		group: 'Extensions',
 		icon: <Inbox size={15} />,
 		Component: Backlog,
+	},
+	{
+		id: 'lists',
+		label: 'Lists',
+		title: 'Lists',
+		lede: 'What there is to choose from: every console, computer and arcade game, or a list of your own. Filter it, then send it to a backlog or a randomizer.',
+		group: 'Extensions',
+		icon: <ListFilter size={15} />,
+		Component: Lists,
 	},
 	{
 		id: 'shortcuts',

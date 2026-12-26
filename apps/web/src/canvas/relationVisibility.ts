@@ -37,7 +37,9 @@ import { getTrace } from './tracing'
  * pending write along with the camera, the selection and the undo history (see Board.tsx).
  */
 export const getShapeVisibility = (shape: TLShape, editor: Editor): 'hidden' | 'inherit' => {
-	if (shape.type !== 'arrow') return isShapeHiddenByExtension(shape, editor) ? 'hidden' : 'inherit'
+	// An extension's own: a folded topic's branch, with its arrows. One look at the record's meta.
+	if (isShapeHiddenByExtension(shape, editor)) return 'hidden'
+	if (shape.type !== 'arrow') return 'inherit'
 
 	/*
 	 * Decide it from the arrow's own record first, and only ask what it is *bound to* if the answer

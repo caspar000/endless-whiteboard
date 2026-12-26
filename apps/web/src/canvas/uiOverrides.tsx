@@ -33,6 +33,7 @@ import { insertNode } from './insertNode'
 import { toolIdForNodeType } from './nodeTools'
 import { nativeToolKbds, nodeToolKbds } from './toolKeys'
 import { openProperties } from './propertiesTarget'
+import { runShapeAction } from './runShapeAction'
 import { usePhone } from '../app/usePhone'
 import { toggleTracing } from './tracing'
 
@@ -277,14 +278,7 @@ function ExtensionActionItems() {
 					id={action.id}
 					label={action.label}
 					{...(action.icon ? { icon: glyphIcon('✦') } : {})}
-					onSelect={() => {
-						try {
-							action.run({ editor, shape })
-						} catch (error) {
-							// One extension's bad action must not take the menu — or the board — down.
-							console.error(`Extension action "${action.id}" failed`, error)
-						}
-					}}
+					onSelect={() => runShapeAction(action, editor, shape)}
 				/>
 			))}
 		</TldrawUiMenuGroup>

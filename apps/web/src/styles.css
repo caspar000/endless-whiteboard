@@ -669,7 +669,7 @@ button {
 	--fl-left: 0px;
 	--fl-right: 0px;
 	/* Where the page views (home, settings, help) start: clear of the sidebar, or of the round button
-	   that reopens it. The agent shows on boards only, so pages have the right-hand side to themselves. */
+	   that reopens it. On the right, clear of the agent where it shows. */
 	--fl-page-left: calc(var(--fl-edge) * 2 + 44px);
 	--fl-page-right: 0px;
 	/* The tab strip starts past the button that reopens the sidebar, or past the sidebar itself. */
@@ -690,6 +690,7 @@ button {
 	}
 	.lb-shell--agent-open {
 		--fl-right: calc(var(--fl-edge) + var(--lb-agent-width, var(--fl-agent-w)));
+		--fl-page-right: var(--fl-right);
 	}
 }
 /*
@@ -1725,6 +1726,9 @@ div.lb-sidebar__moves {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+.lb-sidebar__moves-detail--whole {
+	white-space: normal;
+}
 @keyframes lb-spin {
 	to {
 		transform: rotate(360deg);
@@ -1822,6 +1826,196 @@ div.lb-sidebar__moves {
 	transition:
 		opacity var(--mo-out),
 		transform var(--mo-out);
+}
+
+/* --------------------------------------------------------- extension windows */
+/*
+ * Windows extensions open over the app (app/ExtensionWindows.tsx): a practice session, a book. Above the
+ * sidebar and the agent, below ⌘K. `side` stands at the right, beside the agent panel when that is open;
+ * `wide` covers most of the app. On a phone either is the whole screen.
+ */
+.lb-window {
+	position: fixed;
+	top: 54px;
+	bottom: var(--fl-edge);
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	outline: none;
+	color: var(--lb-text);
+	animation: lb-window-in var(--mo-in);
+}
+.lb-window[hidden] {
+	display: none;
+}
+@keyframes lb-window-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+.lb-window--side {
+	right: calc(var(--fl-right) + var(--fl-edge));
+	width: min(440px, calc(100vw - 2 * var(--fl-edge)));
+}
+.lb-window--wide {
+	left: calc(var(--fl-left) + var(--fl-edge));
+	right: calc(var(--fl-right) + var(--fl-edge));
+}
+.lb-window__head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 2px;
+	padding: 8px 8px 8px 20px;
+	border-bottom: 1px solid var(--lb-border);
+}
+.lb-window__head h2 {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	overflow: hidden;
+	font-size: 15px;
+	font-weight: 650;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.lb-window__body {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+}
+.lb-window__loading {
+	padding: 24px;
+	color: var(--lb-text-dim);
+}
+/* Clear of the dock, which is in the middle of the bottom edge. */
+.lb-window-bars {
+	position: fixed;
+	right: calc(var(--fl-right) + var(--fl-edge));
+	bottom: calc(var(--fl-edge) + 72px);
+	z-index: 190;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 8px;
+}
+.lb-window-bar {
+	display: flex;
+	align-items: center;
+	max-width: min(340px, calc(100vw - 2 * var(--fl-edge)));
+	padding: 4px;
+	border-radius: var(--fl-radius-btn);
+}
+.lb-window-bar__open {
+	display: flex;
+	flex: 1;
+	min-width: 0;
+	align-items: center;
+	gap: 8px;
+	height: 36px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: var(--fl-radius-ctl);
+	background: none;
+	color: var(--lb-text);
+	font: inherit;
+	font-size: 13px;
+	cursor: pointer;
+}
+.lb-window-bar__open:hover {
+	background: var(--lb-surface-hover);
+}
+.lb-window-bar__title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.lb-window :focus-visible,
+.lb-window-bar :focus-visible {
+	outline: 2px solid var(--lb-accent);
+	outline-offset: 2px;
+}
+@media (max-width: 767px) {
+	.lb-window {
+		inset: 0;
+		width: auto;
+		padding-top: env(safe-area-inset-top);
+		padding-bottom: env(safe-area-inset-bottom);
+		border-radius: 0;
+	}
+}
+
+/* Where the agent has no room beside a window it covers it, so a window can be asked about there too. */
+@media (max-width: 1023px) {
+	.lb-shell--agent-open .lb-agent-panel {
+		z-index: 230;
+	}
+}
+/* What Claude proposes (app/Proposals.tsx). With the panel open it says so there. */
+.lb-shell--agent-open .lb-window-bars .lb-proposals-open {
+	display: none;
+}
+.lb-agent-panel .lb-proposals-open {
+	margin: 0 12px 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: var(--fl-radius-ctl);
+}
+.lb-proposals {
+	display: grid;
+	gap: 20px;
+	padding: 16px 20px 24px;
+	font-size: 14px;
+	line-height: 1.5;
+}
+.lb-proposals__none {
+	margin: 0;
+	padding: 20px;
+	color: var(--lb-text-dim);
+	font-size: 14px;
+	line-height: 1.5;
+}
+.lb-proposals section {
+	padding-top: 16px;
+	border-top: 1px solid var(--lb-border);
+}
+.lb-proposals section:first-child {
+	padding-top: 0;
+	border-top: 0;
+}
+.lb-proposals h3 {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 650;
+}
+.lb-proposals ul {
+	margin: 8px 0 0;
+	padding-left: 18px;
+}
+.lb-proposals li {
+	margin: 3px 0;
+	overflow-wrap: anywhere;
+}
+.lb-proposals__more {
+	padding: 6px 0;
+	border: 0;
+	background: none;
+	color: var(--lb-accent);
+	font: inherit;
+	font-size: 13px;
+	cursor: pointer;
+}
+.lb-proposals__problem {
+	margin: 10px 0 0;
+	color: var(--lb-danger);
+}
+.lb-proposals__actions {
+	display: flex;
+	gap: 8px;
+	margin-top: 12px;
+}
+.lb-proposals > .lb-proposals__actions {
+	margin-top: 0;
 }
 
 /* --------------------------------------------------------------- main panel */
@@ -6141,7 +6335,7 @@ button.lb-props__eye:hover {
 	}
 }
 /* Handles and the selection outline would read as an invitation to resize what you are looking at. */
-.lb-board--quick-look .tl-canvas-overlays {
+.lb-board--quick-look :is(.tl-overlays__item, .tl-overlays__canvas) {
 	display: none;
 }
 /* The dock stays in view but out of reach, like the rest of the board. */
@@ -6160,6 +6354,142 @@ button.lb-props__eye:hover {
 	.lb-quick-look {
 		animation: none;
 	}
+}
+
+/* ------------------------------------------------------------- presenting */
+/*
+ * The board's frames as slides (canvas/PresentOverlay.tsx): one page over the board with a hole where the
+ * slide is, and a bar under it. The app's own bars step aside, but not a window opened from the slide.
+ */
+body[data-presenting] .lb-shell > :not(.lb-shell__content, .lb-window),
+body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
+	visibility: hidden;
+}
+.lb-present {
+	position: absolute;
+	inset: 0;
+	z-index: 400;
+	pointer-events: all;
+	color: var(--lb-text);
+	font: 14px var(--lb-font);
+}
+.lb-present__page,
+.lb-present__click {
+	position: absolute;
+	inset: 0;
+}
+.lb-present__page {
+	background: var(--lb-surface-2);
+}
+.lb-present__click {
+	cursor: pointer;
+}
+.lb-present__foot {
+	position: absolute;
+	inset: auto 0 0;
+	padding-bottom: var(--fl-safe-bottom, 0px);
+}
+.lb-present__bar {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	height: 56px;
+	padding: 0 14px;
+}
+.lb-present__bar > span[role='status'] {
+	min-width: 62px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+.lb-present button {
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.lb-present__bar > button {
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 10px;
+}
+.lb-present__bar > button:hover:not(:disabled),
+.lb-present__bar > button[aria-pressed='true'] {
+	background: var(--lb-surface-hover);
+}
+.lb-present__bar > button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+.lb-present button:focus-visible {
+	outline: 2px solid var(--lb-accent);
+	outline-offset: -2px;
+}
+.lb-present__from {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	padding: 0 10px;
+	color: var(--lb-text-dim);
+	text-align: right;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.lb-present__from button {
+	max-width: 100%;
+	min-height: 40px;
+	overflow: hidden;
+	color: var(--lb-text);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* A phone's bar has no room for it, and the slide above leaves plenty. */
+@media (max-width: 600px) {
+	.lb-present__from {
+		position: absolute;
+		inset: auto 0 calc(56px + var(--fl-safe-bottom, 0px));
+		text-align: center;
+	}
+	.lb-present__bar > span[role='status'] {
+		margin-right: auto;
+	}
+}
+.lb-present__strip {
+	display: flex;
+	gap: 8px;
+	height: 92px;
+	overflow-x: auto;
+	padding: 8px 18px;
+	scrollbar-width: thin;
+}
+.lb-present__strip > button {
+	display: grid;
+	flex: 0 0 128px;
+	place-items: center;
+	height: 72px;
+	overflow: hidden;
+	border-radius: 6px;
+	background: var(--lb-surface);
+	box-shadow: 0 0 0 1px var(--lb-border);
+	color: var(--lb-text-dim);
+}
+.lb-present__strip > button:first-child {
+	margin-left: auto;
+}
+.lb-present__strip > button:last-child {
+	margin-right: auto;
+}
+.lb-present__strip > button[aria-current] {
+	box-shadow: 0 0 0 2px var(--lb-accent);
+}
+.lb-present__strip img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
 }
 
 /* ------------------------------------------------------- the tracing lens */
@@ -10865,16 +11195,30 @@ button.lb-props__eye:hover {
 }
 /* Copy appears on hover, top-right, over the reply. Always-visible would put a button beside every
    one-line acknowledgement in the transcript. */
-.lb-agent-row__copy {
+.lb-agent-row__actions {
 	position: absolute;
 	top: -2px;
 	right: 0;
+	display: flex;
+	gap: 4px;
 	opacity: 0;
 	transition: opacity 120ms ease;
 }
-.lb-agent-row--agent:hover .lb-agent-row__copy,
-.lb-agent-row__copy:focus-visible {
+.lb-agent-row--agent:hover .lb-agent-row__actions,
+.lb-agent-row__actions:focus-within {
 	opacity: 1;
+}
+/* A finger can't hover, so there the buttons stand under the answer. */
+@media (hover: none) {
+	.lb-agent-row__actions {
+		position: static;
+		margin-top: 6px;
+		opacity: 1;
+	}
+	.lb-agent-row__actions .lb-agent-copy {
+		width: 36px;
+		height: 36px;
+	}
 }
 .lb-agent-copy {
 	display: inline-flex;
@@ -15879,10 +16223,14 @@ button.lb-props__eye:hover {
 }
 .lb-backlog__panel-head {
 	display: flex;
-	justify-content: space-between;
+	align-items: center;
+	gap: 10px;
 	font-weight: 600;
 }
-.lb-backlog__panel-head span:last-child {
+.lb-backlog__panel-head span:first-child {
+	flex: 1;
+}
+.lb-backlog__panel-head span + span {
 	font: 11px var(--lb-col-mono);
 	color: var(--lb-text-dim);
 }
@@ -15903,9 +16251,252 @@ button.lb-props__eye:hover {
 	color: var(--lb-text-dim);
 	font-size: 10px;
 }
+.lb-backlog__panel-head .lb-backlog__btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 8px;
+	border: 1px solid var(--lb-border);
+	font-size: 11px;
+}
+.lb-backlog__panel-head .lb-backlog__btn[aria-expanded='true'] {
+	border-color: var(--lb-accent);
+}
 .lb-backlog__panel-foot {
+	padding: 0;
+	border: 0;
+	background: none;
 	color: var(--lb-text-faint);
 	font-size: 11px;
+	text-align: left;
+}
+button.lb-backlog__panel-foot {
+	cursor: pointer;
+}
+button.lb-backlog__panel-foot:hover {
+	color: var(--lb-text);
+}
+.lb-backlog__search,
+.lb-list-filter input:not([type='checkbox']),
+.lb-list-filter select {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 6px 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 6px;
+	background: var(--lb-surface);
+	color: var(--lb-text);
+	font: 12px var(--lb-font);
+}
+
+/* A list's card (packages/lists): the backlog's look, with what it is chosen and made from. */
+.lb-backlog.lb-lists {
+	cursor: default;
+}
+.lb-lists__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+}
+.lb-lists--tall {
+	--lb-rank-aspect: 2 / 3;
+}
+.lb-lists__work {
+	position: relative;
+	cursor: grab;
+}
+.lb-lists__work:hover .lb-backlog__remove {
+	opacity: 1;
+}
+.lb-lists__choose,
+.lb-lists__choose section {
+	display: grid;
+	gap: 8px;
+}
+.lb-lists__choose {
+	gap: 16px;
+}
+.lb-lists h4 {
+	margin: 0;
+	font-size: 12px;
+	font-weight: 600;
+}
+.lb-lists__offer {
+	display: grid;
+	gap: 2px;
+	padding: 10px 12px;
+	border: 1px solid var(--lb-border);
+	border-radius: 10px;
+	background: var(--lb-bg-raised);
+	font-size: 12px;
+	line-height: 1.4;
+	text-align: left;
+	cursor: pointer;
+}
+.lb-lists__offer:hover {
+	border-color: var(--lb-border-strong);
+}
+.lb-lists__offer span {
+	color: var(--lb-text-dim);
+}
+.lb-lists__pair {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+.lb-lists label:not(.lb-list-filter label, .lb-lists__file, h4 label) {
+	display: grid;
+	gap: 4px;
+	color: var(--lb-text-dim);
+	font-size: 11px;
+}
+.lb-lists input[type='text'],
+.lb-lists__text {
+	box-sizing: border-box;
+	width: 100%;
+	height: 32px;
+	padding: 0 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 8px;
+	background: var(--lb-bg-raised);
+	color: var(--lb-text);
+	font: 12px var(--lb-font);
+}
+.lb-lists .lb-lists__text {
+	height: auto;
+	padding: 8px;
+	line-height: 1.5;
+	resize: vertical;
+	pointer-events: auto;
+}
+.lb-lists__row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.lb-lists__file {
+	pointer-events: auto;
+	color: var(--lb-text-dim);
+	text-decoration: underline;
+	cursor: pointer;
+}
+/* Hidden from sight, not from the keyboard. */
+.lb-lists__file input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+.lb-lists__file:focus-within {
+	outline: 2px solid var(--lb-accent);
+	outline-offset: 2px;
+}
+.lb-lists__save {
+	display: flex;
+	align-items: flex-end;
+	gap: 8px;
+	padding-top: 10px;
+	border-top: 1px solid var(--lb-border);
+}
+.lb-lists__save label {
+	flex: 1;
+}
+.lb-lists__row .lb-backlog__btn,
+.lb-lists__save .lb-backlog__btn {
+	height: 32px;
+}
+
+/* What a list is narrowed to (its ListFilters), in the panel it opens in. */
+.lb-list-filter {
+	display: grid;
+	gap: 12px;
+	font-size: 12px;
+}
+.lb-list-filter fieldset {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.lb-list-filter legend {
+	display: flex;
+	justify-content: space-between;
+	width: 100%;
+	margin-bottom: 6px;
+	padding: 0;
+	font-weight: 600;
+}
+.lb-list-filter h4 {
+	margin: 4px 0 0;
+	color: var(--lb-text-dim);
+	font-size: 11px;
+	font-weight: 600;
+}
+.lb-list-filter__hint {
+	margin: 0;
+	color: var(--lb-text-dim);
+}
+.lb-list-filter__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+.lb-list-filter .lb-list-filter__chip {
+	padding: 3px 8px;
+	border: 1px solid var(--lb-border);
+	border-radius: 999px;
+	background: none;
+	color: var(--lb-text-dim);
+	font-size: 11px;
+	cursor: pointer;
+}
+.lb-list-filter .lb-list-filter__chip--only {
+	border-color: var(--lb-accent);
+	background: var(--lb-accent);
+	color: var(--lb-on-accent);
+}
+.lb-list-filter .lb-list-filter__chip--without {
+	border-style: dashed;
+	text-decoration: line-through;
+}
+.lb-list-filter .lb-list-filter__link {
+	justify-self: start;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text-dim);
+	font-size: 11px;
+	font-weight: 400;
+	text-decoration: underline;
+	cursor: pointer;
+}
+.lb-list-filter fieldset.lb-list-filter__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 8px;
+}
+.lb-list-filter .lb-list-filter__row input {
+	width: 72px;
+}
+.lb-list-filter__pair {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+.lb-list-filter__pair label {
+	display: grid;
+	gap: 6px;
+	font-weight: 600;
+}
+.lb-list-filter__check {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	line-height: 1.4;
+	cursor: pointer;
 }
 .lb-backlog__more {
 	cursor: pointer;
@@ -16618,7 +17209,7 @@ button.lb-props__eye:hover {
 		display: block;
 		position: fixed;
 		inset: 0;
-		z-index: 55;
+		z-index: 229;
 		padding: 0;
 		border: 0;
 		background: var(--lb-backdrop);
@@ -17165,6 +17756,27 @@ button.lb-props__eye:hover {
 	font-family: var(--lb-font);
 	color: var(--lb-text);
 }
+/* Not one of the skills picked out (skill-tree/lit.ts). */
+.lb-skillnode--aside {
+	opacity: 0.18;
+}
+.lb-lit {
+	position: absolute;
+	top: calc(var(--fl-card-top, 56px) + 8px);
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 4px 4px 14px;
+	border-radius: 999px;
+	background: var(--lb-surface);
+	box-shadow: var(--fl-ring), var(--fl-shadow-sm);
+	font: 13px var(--lb-font);
+	color: var(--lb-text);
+	pointer-events: all;
+	z-index: 300;
+}
 .lb-skillnode__ring {
 	position: absolute;
 	inset: 0;
@@ -17326,6 +17938,130 @@ button.lb-props__eye:hover {
 .lb-skillnode--method .lb-skillnode__disc {
 	border-style: dashed;
 	border-width: 1.5px;
+}
+
+/* Theory: something to know rather than do. A rounded square inside the same round ring. */
+.lb-skillnode--theory .lb-skillnode__disc {
+	width: 68%;
+	height: 68%;
+	border-radius: 22%;
+}
+/* Hexagons (treePrefs.ts): the disc gives its fill and edge to the hexagon drawn in the svg, which can have
+   an edge where a clipped box can't. Theory keeps its square, inside the hexagon's ring. */
+.lb-skillnode__cell {
+	fill: var(--lb-surface);
+	stroke: var(--lb-border);
+	stroke-width: 0.7;
+}
+.lb-skillnode--theory .lb-skillnode__cell {
+	display: none;
+}
+.lb-skillnode--hexagon {
+	& .lb-skillnode__track,
+	& .lb-skillnode__fill {
+		stroke-linejoin: round;
+	}
+	/* Over the hexagon, which is drawn in the svg. */
+	& .lb-skillnode__disc {
+		position: relative;
+	}
+	/* The hexagon stays solid when locked, as the disc does: only what is drawn on it dims. */
+	&.lb-skillnode--locked .lb-skillnode__ring {
+		opacity: 1;
+	}
+	&.lb-skillnode--locked .lb-skillnode__track {
+		stroke: color-mix(in srgb, var(--lb-border) 45%, var(--lb-surface));
+	}
+	&:not(.lb-skillnode--theory) .lb-skillnode__disc {
+		background: none;
+		border-color: transparent;
+		box-shadow: none;
+	}
+	& .lb-skillnode__disc--picture {
+		width: 74%;
+		height: 64%;
+		border: 0;
+		border-radius: 0;
+		clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+	}
+	&.lb-skillnode--available .lb-skillnode__cell {
+		stroke: var(--lb-accent);
+		stroke-dasharray: 2.7 2;
+	}
+	&.lb-skillnode--unlocked .lb-skillnode__cell {
+		fill: color-mix(in srgb, var(--lb-accent) 12%, var(--lb-surface));
+		stroke: color-mix(in srgb, var(--lb-accent) var(--lb-skill-keep, 100%), var(--lb-border));
+	}
+	&.lb-skillnode--done .lb-skillnode__cell {
+		fill: color-mix(in srgb, var(--lb-star) 16%, var(--lb-surface));
+		stroke: color-mix(in srgb, var(--lb-star) var(--lb-skill-keep, 100%), var(--lb-border));
+	}
+	&.lb-skillnode--level2 .lb-skillnode__cell {
+		stroke: color-mix(in srgb, var(--lb-star) var(--lb-skill-keep, 100%), var(--lb-border));
+	}
+	&.lb-skillnode--root .lb-skillnode__cell,
+	&.lb-skillnode--keystone .lb-skillnode__cell,
+	&.lb-skillnode--mastery .lb-skillnode__cell,
+	&.lb-skillnode--pillar .lb-skillnode__cell,
+	&.lb-skillnode--level1 .lb-skillnode__cell,
+	&.lb-skillnode--level2 .lb-skillnode__cell {
+		stroke-width: 1.7;
+	}
+	&.lb-skillnode--method .lb-skillnode__cell,
+	&.lb-draft .lb-skillnode__cell {
+		stroke-dasharray: 2.7 2;
+	}
+}
+/* A skill being practised (`NodeStanding`): solid, then mastered. */
+.lb-skillnode--level1 .lb-skillnode__disc {
+	border-width: 2.5px;
+}
+.lb-skillnode--level2 .lb-skillnode__disc {
+	border-width: 2.5px;
+	border-color: var(--lb-star);
+}
+.lb-skillnode--level2 .lb-skillnode__fill {
+	stroke: var(--lb-star);
+}
+.lb-skillnode--level2 .lb-skillnode__caption {
+	color: var(--lb-star);
+}
+/* Not practised for a while: its colour goes, a quarter at a time. It stays unlocked. */
+.lb-skillnode--faded1 {
+	--lb-skill-keep: 78%;
+}
+.lb-skillnode--faded2 {
+	--lb-skill-keep: 56%;
+}
+.lb-skillnode--faded3 {
+	--lb-skill-keep: 38%;
+}
+.lb-skillnode--faded4 {
+	--lb-skill-keep: 24%;
+}
+.lb-skillnode--faded1,
+.lb-skillnode--faded2,
+.lb-skillnode--faded3,
+.lb-skillnode--faded4 {
+	& .lb-skillnode__disc {
+		border-color: color-mix(in srgb, var(--lb-accent) var(--lb-skill-keep), var(--lb-border));
+		box-shadow: none;
+	}
+	&.lb-skillnode--level2 .lb-skillnode__disc,
+	&.lb-skillnode--done .lb-skillnode__disc {
+		border-color: color-mix(in srgb, var(--lb-star) var(--lb-skill-keep), var(--lb-border));
+	}
+	& .lb-skillnode__fill {
+		stroke: color-mix(in srgb, var(--lb-accent) var(--lb-skill-keep), var(--lb-border));
+	}
+	&.lb-skillnode--level2 .lb-skillnode__fill,
+	&.lb-skillnode--done .lb-skillnode__fill {
+		stroke: color-mix(in srgb, var(--lb-star) var(--lb-skill-keep), var(--lb-border));
+	}
+	& .lb-skillnode__icon,
+	& .lb-skillnode__caption {
+		color: color-mix(in srgb, var(--lb-accent) var(--lb-skill-keep), var(--lb-text-faint));
+	}
 }
 
 .lb-skilltree {

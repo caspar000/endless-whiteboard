@@ -69,7 +69,6 @@ ${GENRES.map(([id, , unlockAt]) => `    - { id: western-classical-${id}, name: "
 `
 
 const ALBUM = 'mucore/ancient/1100-ancient'
-const RING = 2 * Math.PI * 44
 
 /** A /mu/core node on a board: the skill node's own component, with the little of an editor it reads. */
 function mountNode(id: string, kind = 'skill') {
@@ -98,7 +97,7 @@ const fill = (node: HTMLElement) => node.querySelector('.lb-skillnode__fill')
 /** How full the ring is drawn, 0 to 1. */
 const drawn = (node: HTMLElement) => {
 	const ring = fill(node)
-	return ring ? Number(ring.getAttribute('stroke-dasharray')!.split(' ')[0]) / RING : 0
+	return ring ? Number(ring.getAttribute('stroke-dasharray')!.split(' ')[0]) : 0
 }
 const caption = (node: HTMLElement) => node.querySelector('.lb-skillnode__caption')!.textContent
 

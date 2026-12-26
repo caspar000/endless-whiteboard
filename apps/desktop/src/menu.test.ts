@@ -9,7 +9,7 @@ const { contextMenuFor } = await import('./contextMenu.ts')
 const labels = (items: MenuItemConstructorOptions[]) => items.map((item) => item.label ?? item.role ?? item.type)
 
 it('gives no two menu items the same key', () => {
-	const template = menuTemplate({ command: () => {}, chooseServer: () => {}, quickCapture: () => {}, showWindow: () => {} })
+	const template = menuTemplate({ command: () => {}, chooseServer: () => {}, quickCapture: () => {}, showWindow: () => {}, checkForUpdates: () => {} })
 	const keys = template
 		.flatMap((top) => (Array.isArray(top.submenu) ? top.submenu : []))
 		.flatMap((item) => item.accelerator ?? [])

@@ -2,7 +2,7 @@ import {
 	createOperationContext,
 	getOperation,
 	operationManifest,
-	runOperation,
+	runForAgent,
 	subscribeToOperations,
 	type OperationResult,
 } from '@lifeboard/node-kit'
@@ -27,6 +27,7 @@ import {
 	type PromptImage,
 } from './protocol'
 import { getSendableContext, restoreSelection } from './boardContext'
+import { lookingAt } from './lookingAt'
 import { findAgentModel, getAgentModelSelection, setAgent, setAgentModel } from './models'
 import { agentUrl, getAgentPrefs, subscribeToAgentPrefs } from './prefs'
 
@@ -165,7 +166,7 @@ export async function handleServerMessage(raw: unknown, deps: BridgeDeps): Promi
 							`"${message.operation}" changes the board, and Lifeboard is set to read-only for agents. Ask the user to turn that off in Settings → Agents.`
 						)
 					: ctx
-						? await runOperation(message.operation, ctx, message.args)
+						? await runForAgent(message.operation, ctx, message.args)
 						: failure('Lifeboard is still starting up — try again in a moment.')
 
 			deps.onOperation(message.operation)
@@ -185,6 +186,9 @@ const RECONNECT_MAX_MS = 30_000
 
 /** Supplied by App, so the bridge can reach the board on screen without importing app state. */
 let activeEditor: () => Editor | null = () => null
+
+/** The board on screen, for what an agent proposed and the person now accepts. */
+export const agentEditor = (): Editor | null => activeEditor()
 
 export function setAgentEditorSource(source: () => Editor | null): void {
 	activeEditor = source
@@ -397,6 +401,7 @@ export function sendPrompt(text: string, images: readonly PromptImage[] = []): v
 	// thread through a form. Same for the board context — it is whatever was true when Send was hit.
 	const selection = getAgentModelSelection()
 	const context = getSendableContext()
+	const looking = lookingAt()
 	connection.send({
 		type: 'prompt',
 		text: trimmed,
@@ -410,13 +415,14 @@ export function sendPrompt(text: string, images: readonly PromptImage[] = []): v
 		// "a panel too old to have an opinion".
 		...(selection.effort ? { effort: selection.effort } : {}),
 		// The board and selection, so the agent's first move can be the work rather than two questions.
-		...(context
+		...(context || looking.length
 			? {
 					context: {
-						boardId: context.boardId,
-						boardName: context.boardName,
-						selection: context.selection.map(({ id, type, label }) => ({ id, type, label })),
-						...(context.selectionTotal > context.selection.length
+						boardId: context?.boardId ?? null,
+						boardName: context?.boardName ?? null,
+						...(looking.length ? { looking: [...looking] } : {}),
+						selection: (context?.selection ?? []).map(({ id, type, label }) => ({ id, type, label })),
+						...(context && context.selectionTotal > context.selection.length
 							? { selectionTotal: context.selectionTotal }
 							: {}),
 					},

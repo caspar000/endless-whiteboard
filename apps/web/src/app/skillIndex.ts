@@ -27,7 +27,7 @@ import { patchVaultSetting, pushVaultSetting, type VaultSettingKey } from '../se
  * The syllabus's items, tracks and evidence are sent as their changes, not whole: /mu/core with the
  * /mu/ Essential Charts is over 12,000 items, about 6 MB, and a tick changes one of them. Each store
  * replaces an entry's object when it changes it, so an entry that is not the object last sent is
- * one to send.
+ * one to send. Trees go the same way: a tick sends the tree it is on, not every tree there is.
  */
 const WAIT_MS = 1000
 
@@ -42,7 +42,7 @@ const STORES = [
 	{ key: 'syllabusEvidence', cacheKey: 'lifeboard:syllabusEvidence', get: getEvidence, replace: replaceEvidence, listen: setEvidencePersistence, byChange: true },
 	// The tree each syllabus file came with, kept unused until a tree is made from the syllabus.
 	{ key: 'syllabusTreePlans', cacheKey: 'lifeboard:syllabusTreePlans', get: getTreePlans, replace: replaceTreePlans, listen: setTreePlansPersistence, byChange: false },
-	{ key: 'skillTrees', cacheKey: 'lifeboard:skillTrees', get: getTreeDefs, replace: replaceTreeDefs, listen: setTreeDefsPersistence, byChange: false },
+	{ key: 'skillTrees', cacheKey: 'lifeboard:skillTrees', get: getTreeDefs, replace: replaceTreeDefs, listen: setTreeDefsPersistence, byChange: true },
 ] as const
 
 type Keyed = Readonly<Record<string, unknown>>

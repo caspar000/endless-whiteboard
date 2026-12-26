@@ -113,6 +113,11 @@ export function Server(_props: SectionProps) {
 					<strong>Download server backup</strong>, which saves every server board and its files as a
 					zip that imports like any backup. It reminds you after a week.
 				</p>
+				<p>
+					That zip also holds what lives outside boards: skill trees, syllabi, the journal, rankings and
+					practice. If some of it goes missing, <strong>Restore trees, lists and practice</strong> in the
+					same place puts back what isn’t there any more, and changes nothing you still have.
+				</p>
 			</Section>
 		</>
 	)

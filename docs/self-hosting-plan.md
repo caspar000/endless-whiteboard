@@ -180,6 +180,10 @@ Follows the box's convention (see `/opt/stacks/admin-configurator` for the patte
 
 ### Phase 4 — moving boards
 
+> **Replaced 2026-12-25** (docs/desktop-plan.md, phase 1). With a server every board is on it, so there
+> is nothing to choose: local boards upload by themselves, boards made offline wait and then upload, and
+> *Move to this device* is gone. What follows is how it was first built.
+
 - The first-login prompt, then **Move to server** / **Make local**.
 
 **As built:**
@@ -201,6 +205,7 @@ Follows the box's convention (see `/opt/stacks/admin-configurator` for the patte
 
 ## Deferred
 
-- Desktop app (Tauri), then mobile, with offline for server vaults.
-- The agent on the server.
+- The desktop app and offline for server vaults came later, as `docs/desktop-plan.md`: Electron rather than
+  the Tauri this plan had in mind. Its agent runs on the Mac.
+- Mobile apps, and an agent on the server.
 - Selling hosting: a commercial tldraw licence, off-site backups (restic), S3-backed assets.

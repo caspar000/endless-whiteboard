@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { getLastBackupAt, getLastServerBackupAt, setLastServerBackupAt } from '../../boards/boardIndex'
+import type { BoardMeta } from '../../boards/boardIndex'
 import { backupFileName, exportBackup, importBackup } from '../../persistence/backup'
 import { getImportProgress, importDetail, importShare, subscribeToImportProgress } from '../../persistence/importProgress'
 import { usePlatform } from '../../platform/PlatformContext'
 import type { StorageEstimate } from '../../platform/PlatformAdapter'
+import { getDownloadProgress, subscribeToDownloadProgress } from '../../server/boardDownloads'
 import { startServerBackupDownload } from '../../server/serverVault'
+import { desktop } from '../../desktop/desktop'
 import type { BoardsApi } from '../useBoards'
 
 const APP_VERSION = __APP_VERSION__
@@ -120,7 +123,7 @@ export function StoragePanel({
 		}
 	}
 
-	const localBoards = api.boards.filter((board) => !board.vault)
+	const { localBoards } = api
 	const serverBoards = api.boards.filter((board) => board.vault === 'server')
 	const staleBackup = lastBackup === null || daysSince(lastBackup) >= 7
 	const staleServerBackup = lastServerBackup === null || daysSince(lastServerBackup) >= 7
@@ -141,16 +144,18 @@ export function StoragePanel({
 					<dt>Durable storage</dt>
 					<dd>{estimate?.persisted ? 'granted' : 'not granted'}</dd>
 				</div>
-				<div>
-					<dt>Last backup</dt>
-					<dd>
-						{lastBackup === null
-							? 'never'
-							: daysSince(lastBackup) === 0
-								? 'today'
-								: `${daysSince(lastBackup)} days ago`}
-					</dd>
-				</div>
+				{!(api.hasServer && localBoards.length === 0) && (
+					<div>
+						<dt>Last backup</dt>
+						<dd>
+							{lastBackup === null
+								? 'never'
+								: daysSince(lastBackup) === 0
+									? 'today'
+									: `${daysSince(lastBackup)} days ago`}
+						</dd>
+					</div>
+				)}
 			</dl>
 
 			{!estimate?.persisted && (
@@ -169,13 +174,15 @@ export function StoragePanel({
 			)}
 
 			<div className="lb-settings__actions">
-				<button className="lb-btn" onClick={onExport} disabled={busy !== null}>
-					{busy === 'export'
-						? 'Exporting…'
-						: api.hasServer
-							? 'Export this device’s boards (.zip)'
-							: 'Export backup (.zip)'}
-				</button>
+				{!(api.hasServer && localBoards.length === 0) && (
+					<button className="lb-btn" onClick={onExport} disabled={busy !== null}>
+						{busy === 'export'
+							? 'Exporting…'
+							: api.hasServer
+								? 'Export boards not uploaded yet (.zip)'
+								: 'Export backup (.zip)'}
+					</button>
+				)}
 				<button className="lb-btn" onClick={onImport} disabled={busy !== null}>
 					{busy === 'import' ? 'Importing…' : 'Import backup'}
 				</button>
@@ -192,12 +199,14 @@ export function StoragePanel({
 				</div>
 			)}
 
+			{desktop && <KeptBoards boards={serverBoards} />}
+
 			{api.hasServer && (
 				<>
 					<h3>Server vault</h3>
 					<p>
 						The server keeps the only copy of its boards. Download one now and then, and keep it
-						somewhere that isn’t the server. It imports here like any backup, as local copies.
+						somewhere that isn’t the server. Importing it adds its boards as copies.
 					</p>
 					<dl className="lb-settings__stats">
 						<div>
@@ -228,5 +237,33 @@ export function StoragePanel({
 
 			{message && <p className="lb-settings__message">{message}</p>}
 		</section>
+	)
+}
+
+/** The desktop app's own copy of every board (server/boardDownloads.ts), and how far it has got. */
+function KeptBoards({ boards }: { boards: readonly BoardMeta[] }) {
+	const progress = useSyncExternalStore(subscribeToDownloadProgress, getDownloadProgress)
+	if (!progress.kept) return null
+	const { running, failed } = progress
+	const total = boards.length
+	// One still waiting to upload is only here.
+	const kept = boards.filter(({ id, waiting }) => waiting || progress.kept?.has(id)).length
+	const complete = kept === total
+	return (
+		<>
+			<h3>Boards on this Mac</h3>
+			<p role="status">
+				{complete
+					? 'Every board is on this Mac with its files, and opens without the internet.'
+					: `${kept} of ${total} boards are on this Mac with their files, and open without the internet.`}
+				{!complete && running && ' The rest are downloading.'}
+				{!running && failed && ' Something didn’t download. The app tries again every few minutes.'}
+			</p>
+			{!complete && (
+				<div className="lb-progress" aria-hidden="true">
+					<div className="lb-progress__bar" style={{ width: `${Math.round((kept / total) * 100)}%` }} />
+				</div>
+			)}
+		</>
 	)
 }

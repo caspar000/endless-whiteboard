@@ -2,7 +2,7 @@ import { Sparkles } from 'lucide-react'
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { getBoardKind, type CommandContext } from '@lifeboard/node-kit'
 import { configureGpuSnapshotCache, getGpuScene, getGpuSnapshots, getRendererMode, msSinceInput, setRendererMode, type Editor } from '@lifeboard/canvas'
-import { getBoard, listBoards, markDemoSeeded, wasDemoSeeded, type BoardMeta } from '../boards/boardIndex'
+import { getBoard, markDemoSeeded, wasDemoSeeded, type BoardMeta } from '../boards/boardIndex'
 import { markPendingBoardKind } from '../boards/pendingKind'
 import { deleteIfUntouched, hasContent, markUntouched, snapshotHasContent } from '../boards/untouchedBoards'
 import { Board, BoardCopy } from '../canvas/Board'
@@ -17,15 +17,19 @@ import {
 	onThumbnailDrawn,
 	saveBoardThumbnail,
 } from '../persistence/thumbnails'
-import { startMoves } from '../boards/moveQueue'
+import { isUnderWay, queueMoves, startMoves } from '../boards/moveQueue'
+import { readKeptBoard } from '../server/boardUploads'
 import { getServerBoard, uploadServerThumbnail } from '../server/serverVault'
 import { readBoardSnapshotResult, TLDRAW_PERSIST_THROTTLE_MS } from '../persistence/tldrawLocalDb'
 import { usePlatform } from '../platform/PlatformContext'
 import { setAgentBoardApi } from '../agent/boardBridge'
 import { watchBoard } from '../agent/boardContext'
-import { setAgentEditorSource, startAgentBridge, stopAgentBridge } from '../agent/bridge'
-import { discoverDevHost, getDevHost, setDevHost, subscribeToDevHost } from '../agent/devHost'
+import { setAgentEditorSource, startAgentBridge, startPanelBridge } from '../agent/bridge'
+import { followManagedHost, getManagedHost, subscribeToManagedHost } from '../agent/managedHost'
 import { getAgentPrefs, subscribeToAgentPrefs } from '../agent/prefs'
+import { desktop, useDesktopCommands } from '../desktop/desktop'
+import { useOpenedFiles } from '../desktop/openedFiles'
+import { useQuickCapture } from '../desktop/quickCapture'
 import { AgentPanel } from './AgentPanel'
 import { useAgentPanelWidth } from './agentPanelWidth'
 import { registerBoardKindCommands, setAppCommandApi } from './appCommands'
@@ -41,7 +45,7 @@ import { Sidebar, SidebarReopen } from './Sidebar'
 import { TabStrip } from './TabStrip'
 import { SplitDivider, paneStyle } from './SplitPanes'
 import { startDrain } from './drainSchedule'
-import { useBoards } from './useBoards'
+import { readBoards, useBoards, useMoves } from './useBoards'
 import { useHashRoute } from './useHashRoute'
 import { ExtensionPageView } from './ExtensionPage'
 import { startExtensionFileSync } from './extensionFiles'
@@ -119,6 +123,9 @@ const MAX_DRAIN_MS = 45_000
 
 /** How long without input before boards off screen get their changed previews redrawn. */
 const THUMBNAIL_IDLE_MS = 1_500
+
+/** How long without input before a board on screen may close for a moment to go up to the server. */
+const MOVE_IDLE_MS = 3_000
 
 const SIDEBAR_COLLAPSED_KEY = 'lifeboard:sidebar:collapsed'
 const AGENT_PANEL_KEY = 'lifeboard:agentPanel:open'
@@ -817,19 +824,25 @@ export function App() {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [visibleKey])
 	function leaveBoard(left: string) {
-		const onServer = boardsRef.current.find((board) => board.id === left)?.vault === 'server'
+		const listed = boardsRef.current.find((board) => board.id === left)
+		const onServer = listed?.vault === 'server'
 		void deleteIfUntouched(left, {
 			kv: platform.kv,
 			isEmpty: async () => {
 				const editor = editors.current.get(left)
 				if (editor) return !hasContent(editor)
+				// One the server doesn't have yet has its content here and nowhere else.
+				if (listed?.waiting) return !snapshotHasContent(await readKeptBoard(left))
 				// A server board's content is the server's to check, which it does as it deletes.
 				if (onServer) return true
 				const stored = await readBoardSnapshotResult(left)
 				if (stored.status === 'unreadable') throw new Error('The board could not be read.')
 				return stored.status === 'absent' || !snapshotHasContent(stored.snapshot.store)
 			},
-			current: () => (onServer ? getServerBoard(left) : getBoard(platform.kv, left)),
+			current: async () => {
+				if (!onServer) return getBoard(platform.kv, left)
+				return listed.waiting ? boardsRef.current.find((board) => board.id === left) : getServerBoard(left)
+			},
 			remove: async () => {
 				if (!onServer) {
 					await removeBoard(left)
@@ -875,7 +888,6 @@ export function App() {
 				setPalette((current) => (current && current.seed === seed ? null : { seed })),
 			activeBoard: () => api.boards.find((b) => b.id === activeBoardIdRef.current),
 			hasServer: () => api.hasServer,
-			moveBoard: (board) => api.move([board]),
 		})
 	})
 
@@ -887,59 +899,28 @@ export function App() {
 	 * sequence the UI does.
 	 */
 	/**
-	 * The agent bridge's connection, owned here rather than by the Settings panel that configures it:
+	 * The agent connections, owned here rather than by the Settings panel that configures one of them:
 	 * the panel unmounts the moment you navigate to a board, which is precisely when you want an agent
-	 * still connected. Restarts on any preference change, which is what makes editing the token or
-	 * port take effect.
+	 * still connected. Each restarts when a preference it depends on changes.
 	 */
-	const agentPrefs = useSyncExternalStore(subscribeToAgentPrefs, getAgentPrefs)
-	const devHost = useSyncExternalStore(subscribeToDevHost, getDevHost)
+	const { enabled, port, token } = useSyncExternalStore(subscribeToAgentPrefs, getAgentPrefs)
+	useEffect(() => (enabled ? startAgentBridge({ port, token }) : undefined), [enabled, port, token])
 
-	// Ask the dev server whether it started a host for us. In a built app this resolves `null`
-	// immediately and compiles away — see `devHost.ts`.
-	useEffect(() => {
-		const controller = new AbortController()
-		void discoverDevHost(controller.signal).then((found) => {
-			if (!controller.signal.aborted) setDevHost(found)
-		})
-		return () => controller.abort()
-	}, [])
-
-	/**
-	 * A managed host wins over the stored preferences, and is deliberately **not written to them**.
-	 *
-	 * Its port is ephemeral and its token is new on every dev-server restart, so persisting either
-	 * would leave stale credentials behind the moment you stop `pnpm dev` — exactly the manual
-	 * re-pasting this replaced. `readOnly` still comes from the user, because that is a choice about
-	 * what an agent may do rather than about where it lives.
-	 */
-	const effectiveAgentPrefs = devHost
-		? { ...agentPrefs, enabled: true, port: devHost.port, token: devHost.token }
-		: agentPrefs
-
-	useEffect(() => {
-		startAgentBridge(effectiveAgentPrefs)
-		return () => stopAgentBridge()
-		// Spread rather than the object: it is rebuilt every render, and depending on it would tear
-		// the connection down and back up on each one.
-	}, [
-		effectiveAgentPrefs.enabled,
-		effectiveAgentPrefs.port,
-		effectiveAgentPrefs.token,
-		effectiveAgentPrefs.readOnly,
-	])
+	const managedHost = useSyncExternalStore(subscribeToManagedHost, getManagedHost)
+	useEffect(followManagedHost, [])
+	useEffect(() => (managedHost?.state === 'ready' ? startPanelBridge(managedHost) : undefined), [managedHost])
 
 	useEffect(() => {
 		setAgentBoardApi({
 			// Read through to the store rather than handing over `api.boards`: that array is one render
 			// stale for the whole of any operation that just wrote to the index (see the interface's
 			// doc comment — a `board.create` could not find the board it had just made).
-			list: () => listBoards(platform.kv),
+			list: () => readBoards(platform.kv),
 			create: api.create,
 			rename: api.rename,
 			remove: removeBoard,
 			open: async (id) => {
-				const known = await listBoards(platform.kv)
+				const known = await readBoards(platform.kv)
 				if (!known.some((board) => board.id === id)) return false
 				await openBoardById(id)
 				return true
@@ -947,7 +928,7 @@ export function App() {
 			editorFor: (id) => editors.current.get(id) ?? null,
 			// A tab behind the one on screen, warmed so its editor mounts there, and no navigation.
 			mount: async (id) => {
-				const known = await listBoards(platform.kv)
+				const known = await readBoards(platform.kv)
 				if (!known.some((board) => board.id === id)) return false
 				setTabs((state) => openTab(state, { view: 'board', boardId: id }, { background: true }))
 				warm.current.add(id)
@@ -962,19 +943,30 @@ export function App() {
 	const listApi = { ...api, remove: removeBoard }
 
 	/*
-	 * Moves between this browser and the server run from a queue that outlives a reload
-	 * (boards/moveQueue.ts): it starts, or picks up where it was, once a server answers. Moving reads
-	 * an open board from its live editor, which is fresher than what is on disk.
+	 * With a server, every board belongs on it. One only this browser has, made before there was a server
+	 * or just imported, goes up by itself from a queue that outlives a reload (boards/moveQueue.ts). The
+	 * board closes while it does, so nothing is done to it between being read and arriving, and one on
+	 * screen waits until you have stopped working on it for a moment.
 	 */
-	const { hasServer, refresh: refreshBoards } = api
+	const { hasServer, refresh: refreshBoards, localBoards } = api
+	const [movesStarted, setMovesStarted] = useState(false)
 	useEffect(() => {
-		if (!hasServer) return
+		if (!hasServer) return setMovesStarted(false)
 		void startMoves({
 			platform,
-			editorFor: (id) => editors.current.get(id),
+			isBusy: (id) => {
+				// Worked on in its tab, or inside an embed of it on another board.
+				if (!visibleBoardsRef.current.includes(id) && !getEnteredEmbed()) return false
+				return msSinceInput() < MOVE_IDLE_MS || !!editors.current.get(id)?.getEditingShapeId()
+			},
 			onMoved: refreshBoards,
-		})
+		}).then(() => setMovesStarted(true))
 	}, [hasServer, platform, refreshBoards])
+	useEffect(() => {
+		if (movesStarted) void queueMoves(platform.kv, localBoards)
+	}, [movesStarted, localBoards, platform])
+	const moves = useMoves()
+	const goingUp = new Set(moves.filter(isUnderWay).map((job) => job.board.id))
 
 	// A server board's preview goes to the server as this browser draws it, so every device has it. Its
 	// card shows the new version once the server has it.
@@ -1136,6 +1128,18 @@ export function App() {
 	 * shortcuts on `getIsFocused()`, and `focusOnly` blurs every editor outside the board view.
 	 */
 	useKeymap({ getContext: getCommandContext })
+	useDesktopCommands(getCommandContext)
+	useQuickCapture({
+		boards: api.boards,
+		hasTab: (id) => tabs.tabs.some((tab) => boardIdOf(tab) === id),
+		closeTab: (id) => closeTabsById(tabs.tabs.filter((tab) => boardIdOf(tab) === id).map((tab) => tab.id)),
+	})
+	useOpenedFiles({
+		ready: !api.loading,
+		onBoard: route.view === 'board',
+		editor: activeEditorNow,
+		newBoard: createAndOpen,
+	})
 
 	const routedBoard = activeBoardId
 		? api.boards.find((b) => b.id === activeBoardId)
@@ -1266,6 +1270,8 @@ export function App() {
 				   dock, the dice, the sync pill — as one custom property. */
 				style={{ '--lb-agent-width': `${agentDivider.width}px` } as CSSProperties}
 			>
+				{/* First, so what floats over it can take its place back (styles.css). */}
+				{desktop && <div className="lb-window-drag" aria-hidden="true" />}
 				<div className="lb-shell__content" ref={contentRef}>
 					{mounted.map((board) => {
 						const pane = paneOfBoard.get(board.id)
@@ -1276,15 +1282,21 @@ export function App() {
 							{...(pane ? paneProps(pane) : {})}
 							{...(shownOwn.includes(board.id) ? {} : { 'data-hidden': 'true' })}
 						>
-							<BoardSlot
-								board={board}
-								seedDemo={
-									route.view === 'board' &&
-									route.boardId === board.id &&
-									route.seedDemo === true
-								}
-								onEditor={onBoardEditor}
-							/>
+							{goingUp.has(board.id) && board.vault !== 'server' ? (
+								<div className="lb-board__loading" role="status">
+									Uploading this board to your server…
+								</div>
+							) : (
+								<BoardSlot
+									board={board}
+									seedDemo={
+										route.view === 'board' &&
+										route.boardId === board.id &&
+										route.seedDemo === true
+									}
+									onEditor={onBoardEditor}
+								/>
+							)}
 						</div>
 						)
 					})}

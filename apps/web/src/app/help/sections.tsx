@@ -13,6 +13,7 @@ import {
 	Tags,
 	Server,
 	Smartphone,
+	Monitor,
 	Archive,
 	Rss,
 	Shuffle,
@@ -27,6 +28,7 @@ import { Agent } from './sections/Agent'
 import { Asking } from './sections/Asking'
 import { Books } from './sections/Books'
 import { Daily } from './sections/Daily'
+import { Desktop } from './sections/Desktop'
 import { Dice } from './sections/Dice'
 import { Embeds } from './sections/Embeds'
 import { Feeds } from './sections/Feeds'
@@ -82,6 +84,15 @@ export const HELP_SECTIONS: HelpSection[] = [
 		Component: Overview,
 	},
 	{
+		id: 'desktop',
+		label: 'On a Mac',
+		title: 'The Mac app',
+		lede: 'Lifeboard in a window of its own, with your own Claude Code, Codex or OpenCode in the agent panel.',
+		group: 'Start here',
+		icon: <Monitor size={15} />,
+		Component: Desktop,
+	},
+	{
 		id: 'phone',
 		label: 'On a phone',
 		title: 'On a phone',
@@ -130,7 +141,7 @@ export const HELP_SECTIONS: HelpSection[] = [
 		id: 'agent',
 		label: 'The agent panel',
 		title: 'Asking an agent',
-		lede: 'A panel down the right-hand side that talks to Claude and works on the board you are looking at. It can research something and put what it finds on the canvas — and everything it does is a normal undo step.',
+		lede: 'A panel down the right-hand side with an agent that works on the board you are looking at. It can research something and put what it finds on the canvas — and everything it does is a normal undo step.',
 		group: 'Core ideas',
 		icon: <Bot size={15} />,
 		Component: Agent,

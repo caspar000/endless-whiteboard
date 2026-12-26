@@ -17,6 +17,13 @@ run goes red in the Actions tab if it doesn't. Changes reach `main` through a pu
 While a new commit builds (a few minutes), the previous build keeps serving. If the build fails, the
 previous build stays up and the container logs say why. The server and the web app deploy together.
 
+The Mac app shows the same page, so a deploy updates it too. Its own part (`apps/desktop`,
+`packages/agent-host`, `packages/mcp-server`) is installed by hand on each Mac, and a deploy doesn't reach
+it. After changing one of those, raise the version in `apps/desktop/package.json`; the *Mac app* workflow
+goes red on the pull request otherwise. The merge then puts the new app on the repo's Releases page, for the
+user to download. When the page can't work with an older app any more, raise
+`MIN_DESKTOP_VERSION` in `apps/web/src/desktop/desktop.ts` too. The sidebar then says so.
+
 ## Before you start
 
 - **Merge into `main`, or push to it, only when the user asks.** That is a deploy, live for everyone

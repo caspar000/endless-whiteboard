@@ -23,7 +23,11 @@ import type { PlatformAdapter } from '../platform/PlatformAdapter'
 import { fetchServerAsset, readServerBoard, serverPreviewVersion } from '../server/serverVault'
 import { buildBoardShapeUtils, buildStoreShapeUtils } from './boardShapeUtils'
 import { canReadSnapshot } from './snapshotVersion'
+import { CanvasBackground } from './CanvasBackground'
 import { getShapeVisibility } from './relationVisibility'
+
+/** What a board draws under its shapes and is part of its picture (a skill tree's hexagons). Constant: the canvas takes it as a prop. */
+const UNDER = { Background: CanvasBackground }
 
 /**
  * Draws previews for boards that have none, or one older than the board's last edit, in either theme,
@@ -192,6 +196,7 @@ function OffscreenBoard({
 				store={store}
 				shapeUtils={shapeUtils}
 				getShapeVisibility={getShapeVisibility}
+				components={UNDER}
 				hideUi
 				autoFocus={false}
 				onMount={(editor) => {

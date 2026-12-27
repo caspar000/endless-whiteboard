@@ -202,6 +202,7 @@ export {
 	type TLEditorOptions,
 	type TLResizeShapeOptions,
 	type TLSafeInsets,
+	type TLPictureLayer,
 	type TLTextOptions,
 	type TldrawOptions,
 	defaultTldrawOptions,

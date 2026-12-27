@@ -6,6 +6,7 @@ import { entryNodeDefinition } from './entry/definition'
 import { todayIso } from './ids'
 import { asksForTick } from './requirements'
 import { skillNodeDefinition } from './skill/definition'
+import { HexGround, HexNames } from './hex/HexGround'
 import { MazeGuides } from './tree/MazeGuides'
 import { tunerNodeDefinition } from './tree/LayoutTuner'
 import { LitBar } from './tree/LitBar'
@@ -14,7 +15,8 @@ import { Working } from './tree/Working'
 import { treeNodeDefinition } from './tree/definition'
 import { treeOperations } from './treeOperations'
 import { getTreeDef, setTicked } from './treeDefs'
-import { getTreePrefs } from './treePrefs'
+import { SKILL_EDGE_META } from './tree/ops'
+import { getTreePrefs, hexagonsShown } from './treePrefs'
 import { TreeSettings } from './TreeSettings'
 import { watchTrees } from './treeSync'
 
@@ -76,15 +78,21 @@ export const skillTreeExtension: Extension = {
 		},
 	],
 	settings: { title: 'Skill trees', Component: TreeSettings },
+	underlays: [{ id: 'lifeboard.skill-tree.hexagons', Component: HexGround }],
 	overlays: [
+		{ id: 'lifeboard.skill-tree.territories', Component: HexNames },
 		{ id: 'lifeboard.skill-tree.stale-layout', Component: StaleLayout },
 		{ id: 'lifeboard.skill-tree.working', Component: Working },
 		{ id: 'lifeboard.skill-tree.lit', Component: LitBar },
 		{ id: 'lifeboard.skill-tree.maze-guides', Component: MazeGuides },
 	],
 	// A tree's header is its view, not something to look at (docs/skill-tree-layout-plan.md, "Views"):
-	// hidden unless Settings asks for headers.
-	shapeVisibility: { types: [TREE_TYPE], isHidden: () => !getTreePrefs().showHeaders },
+	// hidden unless Settings asks for headers. In hexagons the ground draws the paths (hex/paint.ts), so
+	// the tree's own lines are put away; they stay on the board, corridors and all.
+	shapeVisibility: {
+		types: [TREE_TYPE, 'arrow'],
+		isHidden: (shape) => (shape.type === TREE_TYPE ? !getTreePrefs().showHeaders : !!shape.meta[SKILL_EDGE_META] && hexagonsShown()),
+	},
 	commands: skillTreeCommands,
 	operations: treeOperations,
 	hooks: {

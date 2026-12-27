@@ -15,7 +15,7 @@ export interface TreePrefs {
 	 * the header is still the view, switched from ⌘K; drawn, it can be selected and edited.
 	 */
 	showHeaders: boolean
-	/** What a skill node looks like. Theory stays a rounded square in either. */
+	/** How trees are drawn: discs joined by lines, or a map of hexagons (hex/), a territory for each branch. */
 	nodeShape: 'round' | 'hexagon'
 }
 
@@ -55,3 +55,6 @@ export function subscribeToTreePrefs(listener: () => void): () => void {
 	listeners.add(listener)
 	return () => listeners.delete(listener)
 }
+
+/** Whether trees are drawn as a map of hexagons on this device. */
+export const hexagonsShown = (): boolean => current.get().nodeShape === 'hexagon'

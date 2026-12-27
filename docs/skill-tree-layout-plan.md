@@ -663,3 +663,28 @@ Restacked whenever a line is new or changes look.
 The order is checked on every sync and put right when it isn't so (a board styled before a change
 kept its old order). Lines kept behind the nodes draw no halo (canvas `ArrowShapeUtil`): a thin line
 over a thick one cut dark seams into it, and where lines meet nothing needs one.
+
+## The hexagon map (2026-12-27)
+
+A second look for the same tree, after the ArsPeritia prototype. Settings › Extensions › Skill trees ›
+How trees look, or ⌘K, switches between bubbles and hexagons, for every tree on that device
+(`treePrefs.ts`, `nodeShape`). It only draws: the maze already puts every node in a hexagon and saves
+each corridor on its arrow, so the map is read off the board and nothing on it changes.
+
+- `hex/hexMap.ts` (pure, tested) turns places and corridors into cells, territories and paths. A
+  territory is what grows from one child of the first node that branches. A tree hung in one gets a
+  shade of its colour. Cells more than two branches pass through belong to none.
+- Colours go by the tree's own order of branches, so an area keeps its colour in both views.
+- `hex/paint.ts` draws the ground, paths and faces on one canvas under the shapes
+  (`Extension.underlays`), and `hex/names.ts` places the territories' names, drawn on a second one over
+  them. A node's own element holds its label alone. The tree's arrows are hidden (`shapeVisibility`).
+- Three distances: names of territories far out, signs in the middle (`FAR`, 0.2), names of nodes
+  close up (`NEAR`, 0.5).
+- A line without a corridor (a second parent) shows only while one of its ends is selected. A node added
+  since the last layout keeps a dashed line to its parent.
+- Exports and board previews: a drawing that isn't a shape joins the picture through
+  `editor.pictureLayers`.
+
+Found on the way: coming back to a view put its nodes back but left its lines on the other view's
+corridors. The header now remembers the corridors with the places (`waysOf` in `viewSync.ts`). An
+arrangement saved before this has none, so its lines go straight and Re-calculate is offered.

@@ -212,6 +212,8 @@ export interface NodeDefinition<Props extends object = object> {
 	 * its box.
 	 */
 	outline?: (shape: NodeShape<Props>) => { cx: number; cy: number; r: number; rest?: { x: number; y: number; w: number; h: number } }
+	/** The outline drawn on hover and selection, as SVG path data in the box's own units, where it isn't `outline`. It can go past the box: it changes nothing a click or a layout reads. */
+	indicator?: (shape: NodeShape<Props>) => string | null
 	/**
 	 * Let the wheel scroll the node's own content instead of zooming the canvas.
 	 *
@@ -225,9 +227,10 @@ export interface NodeDefinition<Props extends object = object> {
 	 * `false` keeps this node in the page always. Otherwise the GPU layer draws it, zoomed out among
 	 * many (docs/gpu-renderer-plan.md, phases 4–5), from what its element shows, read back from the
 	 * page; the reader leaves to the page anything it can't copy exactly (a form control, a running
-	 * animation, an iframe), so a node that's wrongly left on costs speed, not looks.
+	 * animation, an iframe), so a node that's wrongly left on costs speed, not looks. A function is asked
+	 * whenever a signal it reads changes.
 	 */
-	gpu?: boolean
+	gpu?: boolean | (() => boolean)
 	/**
 	 * `true` lets this node leave the page on a big board: unmounted, not just hidden, while off
 	 * screen or drawn by the GPU layer (docs/gpu-renderer-plan.md, phase 8). Only for a component
@@ -504,11 +507,19 @@ export function createNodeShapeUtil<Props extends object>(
 
 		/** v5 replaced `indicator()` with `getIndicatorPath()`; see docs/tldraw-api-notes.md. */
 		override getIndicatorPath(shape: TLBaseBoxShape): Path2D {
+			const own = def.indicator?.(shape as unknown as Shape)
+			if (own) return new Path2D(own)
 			const path = new Path2D()
 			const round = def.outline?.(shape as unknown as Shape)
 			if (round) path.arc(round.cx, round.cy, round.r, 0, 2 * Math.PI)
 			else path.rect(0, 0, shape.props.w, shape.props.h)
 			return path
+		}
+
+		/** The hovered shape's outline, which is an SVG. */
+		override indicator(shape: TLBaseBoxShape) {
+			const own = def.indicator?.(shape as unknown as Shape)
+			return own ? <path d={own} /> : super.indicator(shape)
 		}
 
 		override component(rawShape: TLBaseBoxShape) {
@@ -590,6 +601,7 @@ export function createNodeShapeUtil<Props extends object>(
 		override toGpu(shape: TLBaseBoxShape): GpuPrimitive[] | null {
 			// The page draws a card with a menu open over it: the GPU would draw the card, not the menu.
 			if (hasCardPopup(shape.id)) return null
+			if (typeof def.gpu === 'function' && !def.gpu()) return null
 			return getGpuSnapshots(this.editor).get(shape as unknown as TLShape) ?? null
 		}
 	}

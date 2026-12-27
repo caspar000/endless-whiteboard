@@ -3,6 +3,7 @@ import { useValue } from '@lifeboard/canvas'
 import { memo } from 'react'
 import type { EntryProps } from '../board'
 import { lookOf } from '../sources'
+import { hexagonsShown } from '../treePrefs'
 
 const RING = 2 * Math.PI * 46
 
@@ -14,9 +15,21 @@ const RING = 2 * Math.PI * 46
  */
 function EntryComponentImpl({ shape }: NodeComponentProps<EntryProps>) {
 	const look = useValue('lifeboard:skill-entry', () => lookOf(shape.props.itemId), [shape.props.itemId])
+	const hexagons = useValue('lifeboard:skill-entry-hexagons', hexagonsShown, [])
 	if (!look) return <div className="lb-entry lb-entry--missing">{shape.props.itemId}</div>
 	const { title, done, progress, icon: Icon } = look
 	const draft = look.draft ? ' lb-draft' : ''
+
+	// On its hexagon, which the ground draws (hex/paint.ts).
+	if (hexagons) {
+		return (
+			<div className={`lb-hexnode lb-hexnode--item${done ? ' lb-hexnode--unlocked' : ''}`} title={title}>
+				<Icon size={15} strokeWidth={2} aria-hidden />
+				<span className="lb-hexnode__name">{title || 'Untitled'}</span>
+				{progress && <span className="lb-hexnode__caption">{progress.done}/{progress.total}</span>}
+			</div>
+		)
+	}
 
 	if (shape.props.variant === 'work') {
 		return (

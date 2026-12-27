@@ -1,4 +1,4 @@
-import { openAppLink, type NodeComponentProps } from '@lifeboard/node-kit'
+import { openAppLink, titleCase, type NodeComponentProps } from '@lifeboard/node-kit'
 import { openNode, standingOf, treeGraph, getTreeDefs } from '@lifeboard/skill-tree'
 import { stopEventPropagation, useValue } from '@lifeboard/canvas'
 import { Minus, Plus } from 'lucide-react'
@@ -59,7 +59,7 @@ export function TopicComponent({ shape, editor, isEditing }: NodeComponentProps<
 
 /** How the skill stands, on a small ring. Opens its window. */
 function SkillButton({ nodeId }: { nodeId: string }) {
-	const { name, standing } = useValue('lifeboard:topic-skill', () => ({ name: treeGraph(getTreeDefs()).nodes.get(nodeId)?.def.name ?? '', standing: standingOf(nodeId) }), [nodeId])
+	const { name, standing } = useValue('lifeboard:topic-skill', () => ({ name: titleCase(treeGraph(getTreeDefs()).nodes.get(nodeId)?.def.name ?? ''), standing: standingOf(nodeId) }), [nodeId])
 	if (!name) return null
 	const said = [name, standing?.caption].filter(Boolean).join(', ')
 	return (

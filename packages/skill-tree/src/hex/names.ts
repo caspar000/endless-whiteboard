@@ -11,18 +11,22 @@ const SIZES = [320, 280, 240, 205, 175, 150, 125]
 /** How much of a name may lie off its own land. */
 const SPILL = 0.12
 const LINE = 0.95
+/** What lying on a skill in use costs a name, where lying on open board costs 0.7. */
+const COVERS = 1.4
 
 /**
  * Each territory's name as large as fits on its own land, the smallest territories first; one with no
- * room for its name takes the place that covers least of anything else. `width` is a text's at size 1.
+ * room for its name takes the place that covers least of anything else. It keeps off the nodes in
+ * `inUse` where it can. `width` is a text's at size 1.
  */
-export function placeNames(map: HexMap, nameOf: (id: string) => string, width: (text: string) => number): PlacedName[] {
+export function placeNames(map: HexMap, nameOf: (id: string) => string, width: (text: string) => number, inUse: ReadonlySet<string> = new Set()): PlacedName[] {
 	const middle = map.nodes.get(map.start) ?? { x: 0, y: 0 }
 	const placed: (PlacedName & { w: number; h: number })[] = []
-	const owner = (x: number, y: number) => {
+	const keyAt = (x: number, y: number) => {
 		const h = hexAt({ x, y }, middle, map.cell)
-		return map.cells.get(cellKey(h.q, h.r))?.territory
+		return cellKey(h.q, h.r)
 	}
+	const taken = new Set([...inUse].map((id) => map.nodes.get(id)!).map((p) => keyAt(p.x, p.y)))
 	for (const territory of [...map.territories].sort((a, b) => a.cells.length - b.cells.length)) {
 		const name = nameOf(territory.id)
 		const { cells } = territory
@@ -41,8 +45,10 @@ export function placeNames(map: HexMap, nameOf: (id: string) => string, width: (
 				const half = (widths[i]! * size) / 2
 				for (let u = -3; u <= 3; u++) {
 					for (const v of [-0.33, 0.33]) {
-						const t = owner(at.x + (u / 3) * half, y + v * size)
+						const key = keyAt(at.x + (u / 3) * half, y + v * size)
+						const t = map.cells.get(key)?.territory
 						if (t !== territory) cost += t === undefined ? 0.7 : 1.4
+						if (taken.has(key)) cost += COVERS
 					}
 				}
 				if (cost / samples > limit) return Infinity

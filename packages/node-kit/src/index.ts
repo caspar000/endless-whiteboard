@@ -166,6 +166,7 @@ export {
 } from './itemSources'
 // A cover for any item, drawn from its title when it has no picture.
 export { generatedCover, hashText } from './generatedCover'
+export { titleCase } from './titleCase'
 export { useItemCover, useItemCoverState } from './itemCover'
 // What extensions say about each other's items (DARK-13): ranked, stamped, and the shape of a cover.
 export {

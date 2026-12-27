@@ -678,6 +678,13 @@ each corridor on its arrow, so the map is read off the board and nothing on it c
 - `hex/paint.ts` draws the ground, paths and faces on one canvas under the shapes
   (`Extension.underlays`), and `hex/names.ts` places the territories' names, drawn on a second one over
   them. A node's own element holds its label alone. The tree's arrows are hidden (`shapeVisibility`).
+- Only an unlocked node, area or middle is filled. One in reach is a white hexagon with a vivid edge,
+  thicker as far as it is done. A locked one is a faint edge. The ground is pale (`Palette.ground`) and
+  only the paths to unlocked skills are vivid. A test holds the contrast of every colour
+  (`Palette.vivid`).
+- Territories' names keep off skills that are unlocked or in reach where there is room.
+- Every node's name shows in title case (`titleCase` in node-kit), in both looks and in the panels. What
+  is saved stays as it was written.
 - Three distances: names of territories far out, signs in the middle (`FAR`, 0.2), names of nodes
   close up (`NEAR`, 0.5).
 - A line without a corridor (a second parent) shows only while one of its ends is selected. A node added

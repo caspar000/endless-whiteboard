@@ -5,7 +5,7 @@ import { useId, useState, type ReactNode } from 'react'
 import { nodeName, sayWhere, type Place } from './places'
 import { BLANK_LINK, libraryLinks, type Source, type SourceKind } from './store'
 import { readTime, sayTime } from './video'
-import { Select, newRecordId } from '@lifeboard/node-kit'
+import { Select, newRecordId, titleCase } from '@lifeboard/node-kit'
 
 export const KIND_ICONS: Record<SourceKind, LucideIcon> = { book: BookOpen, paper: BookText, video: PlaySquare, article: Newspaper }
 export const KIND_NAMES: Record<SourceKind, string> = { book: 'Book', paper: 'Paper book', video: 'Video', article: 'Article' }
@@ -32,7 +32,7 @@ export function NodePicker({ label, onPick }: { label: string; onPick: (nodeId: 
 				.filter(([, node]) => node.def.kind !== 'root' && at(node.def.name) >= 0)
 				.sort(([, a], [, b]) => at(a.def.name) - at(b.def.name))
 				.slice(0, 8)
-				.map(([nodeId, node]) => ({ nodeId, name: node.def.name }))
+				.map(([nodeId, node]) => ({ nodeId, name: titleCase(node.def.name) }))
 		},
 		[query]
 	)

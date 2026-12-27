@@ -1,4 +1,4 @@
-import { colourOf, DARK, LIGHT, mix, type Palette } from './colours'
+import { colourOf, DARK, faded, LIGHT, mix, vividOf, type Palette } from './colours'
 import { corners, neighbours, type HexMap, type Point, type Road, type Territory } from './hexMap'
 import type { PlacedName } from './names'
 import { FACE } from './outline'
@@ -9,8 +9,11 @@ import type { HexNode, HexTree } from './readBoard'
  * the face of every node. Everything alike in look goes into one path, so a tree of a thousand nodes
  * is a few hundred strokes to draw at each step of a zoom.
  *
- * Three distances, as on a map. Far off, a node is a dot of its territory's colour and territories
- * wear their names (HexNames.tsx). Nearer, a node shows a sign for how it stands. Close up, the ground
+ * Only an unlocked node is filled, so what you have shows at any distance: one in reach is an outline
+ * in its area's vivid colour, one in progress has part of that outline thick, and a locked one is faint.
+ *
+ * Three distances, as on a map. Far off, a node is a plain hexagon and territories wear their names
+ * (`drawNames`). Nearer, a node shows a sign for how it stands. Close up, the ground
  * pales, and nodes wear their own names (HexSkill.tsx).
  */
 
@@ -57,7 +60,6 @@ export function buildScene({ map, nodes }: HexTree, dark: boolean): HexScene {
 	const palette = dark ? DARK : LIGHT
 	const { paper, ink } = palette
 	const tint = (c: string, t: number) => mix(c, paper, t)
-	const deep = (c: string, t: number) => mix(c, ink, t)
 
 	const lands = new Map<Territory | null, { colour: string; land: Path2D; seams: Path2D }>()
 	const borders = { branch: new Path2D(), shade: new Path2D() }
@@ -80,7 +82,7 @@ export function buildScene({ map, nodes }: HexTree, dark: boolean): HexScene {
 	const roads = new Map<string, HexScene['roads'][number]>()
 	for (const road of map.roads) {
 		const size: RoadSize = road.weight >= 14 ? 'main' : road.weight >= 4 ? 'trunk' : 'twig'
-		const colour = colourOf(road.territory)
+		const colour = lit.has(road) ? vividOf(road.territory, palette) : tint(colourOf(road.territory), 0.55)
 		const key = `${colour}${size}${lit.has(road)}`
 		let line = roads.get(key)
 		if (!line) roads.set(key, (line = { colour, size, lit: lit.has(road), path: new Path2D() }))
@@ -95,8 +97,10 @@ export function buildScene({ map, nodes }: HexTree, dark: boolean): HexScene {
 	for (const node of nodes) {
 		const { x, y } = node.at
 		const { look, kind } = node
+		const own = map.territoryOf.get(node.id) ?? null
 		// Not one of the skills picked out: its colour all but goes.
-		const hue = mix(colourOf(map.territoryOf.get(node.id) ?? null), paper, look.aside ? 0.8 : 0)
+		const hue = mix(colourOf(own), paper, look.aside ? 0.8 : 0)
+		const edge = look.aside ? hue : vividOf(own, palette)
 		const middle = node.id === map.start
 		const taken = look.state === 'unlocked'
 		const open = look.state === 'available'
@@ -104,73 +108,62 @@ export function buildScene({ map, nodes }: HexTree, dark: boolean): HexScene {
 		const small = kind === 'entry' || kind === 'work'
 		const r = middle ? Math.max(node.size / 2, map.radius * 0.76) : Math.min(node.size * FACE, map.radius * 0.92) * (kind === 'work' ? 0.82 : 1)
 		const hex = (by: number) => corners(x, y, r + by, test)
-		const line = (c: string, t: number) => (look.aside ? tint(c, 0.3) : deep(c, t))
+		// Only what is unlocked is filled, in the most vivid colour on the map. What is in reach is an outline that shows, and what is locked one that hardly does.
+		const strong = middle && !look.aside ? ink : edge
+		const faint = tint(hue, 0.35)
+		const drawnBy = look.draft ? 9 : 0
 
-		if (middle) {
-			for (const set of [far, near]) {
-				set.fill(0, paper, hex(set === far ? 20 : 12))
-				set.fill(1, look.aside ? tint(ink, 0.7) : ink, hex(0))
-				if (look.fraction > 0) set.line(2, colourOf(null), 8, along(hex(-14), 0, look.fraction))
-			}
-			signs.line(3, paper, r * 0.1, [...corners(x, y, r * 0.42), corners(x, y, r * 0.42)[0]!])
-			continue
-		}
-
-		// Far off.
-		if (small) far.fill(1, taken ? deep(hue, 0.3) : tint(hue, 0.6), hex(-18))
-		else if (test) {
-			far.fill(0, line(hue, 0.6), corners(x, y, r + 20, true))
-			far.fill(1, taken ? hue : paper, corners(x, y, r - 8, true))
-		} else if (kind === 'pillar') far.fill(1, line(hue, palette.area), corners(x, y, map.radius * 0.92))
+		// Far off, where a node is a few pixels across.
+		if (taken) {
+			const face = corners(x, y, middle ? r : map.radius * (small ? 0.6 : 0.92), test)
+			far.line(0, paper, 24, ring(face))
+			far.fill(1, strong, face)
+		} else if (small) far.line(1, faint, 5, ring(hex(-14)))
 		else if (open) {
-			far.fill(0, line(hue, 0.66), corners(x, y, map.radius * 0.92))
-			far.fill(1, paper, corners(x, y, map.radius * 0.66))
-		} else far.fill(1, taken ? line(hue, 0.42 * (1 - look.faded / 5)) : tint(hue, 0.72), corners(x, y, r * 0.88))
+			const face = corners(x, y, middle ? r : map.radius * 0.8, test)
+			far.fill(1, paper, face)
+			far.line(1, edge, kind === 'pillar' ? 26 : 14, ring(face))
+			if (look.fraction > 0) far.line(2, strong, 34, along(face, 0, look.fraction))
+		} else far.line(1, faint, 6, ring(corners(x, y, map.radius * 0.6, test)))
 
 		// Nearer, and close up.
-		const drawnBy = look.draft ? 9 : 0
-		if (kind === 'pillar') {
-			near.fill(1, line(hue, palette.area), hex(0))
-			if (look.fraction > 0) near.line(2, tint(hue, 0.15), 7, along(hex(-11), 0, look.fraction))
-		} else if (test) {
-			near.fill(1, taken ? tint(hue, 0.3) : open ? paper : tint(hue, 0.8), hex(0))
-			near.line(2, line(hue, 0.62), 4, ring(hex(0)))
-			near.line(2, line(hue, 0.62), 2, ring(hex(-11)))
-		} else if (small) {
-			// What to study for a skill: there to find, but quieter than any skill.
-			near.fill(1, tint(hue, taken ? 0.36 : 0.76), hex(0))
-			if (look.fraction > 0 && !taken) near.line(2, line(hue, 0.4), 4, along(hex(-3), 0, look.fraction))
-			else near.line(2, taken ? line(hue, 0.4) : tint(hue, 0.35), 2, ring(hex(-1)), drawnBy)
-		} else if (look.state === 'locked') {
-			near.fill(1, tint(hue, palette.locked), hex(0))
-			if (look.draft) near.line(2, tint(hue, 0.2), 2.5, ring(hex(-3)), drawnBy)
-		} else if (open) {
-			// What can be worked on now carries the most colour.
-			near.fill(0, hue, hex(8))
-			near.fill(1, paper, hex(-7))
+		if (taken) {
+			const inner = middle ? -14 : -11
+			near.line(0, paper, 12, ring(hex(2)))
+			// As it fades, its colour drains from the top.
+			if (look.faded > 0) near.fill(1, faded(strong), hex(0))
+			near.fill(2, strong, look.faded > 0 ? level(hex(0), Math.max(0.12, 1 - look.faded / 4)) : hex(0))
+			if (look.level === 2 || look.done) near.line(3, GOLD, 7, ring(hex(0)))
+			if (look.level > 0 || test) near.line(3, paper, 2.5, ring(hex(inner)))
+			else if (look.tier > 0) near.line(3, TIER[look.tier - 1]!, 5, ring(hex(inner)))
+			else if (look.fraction > 0 && look.fraction < 1) {
+				near.line(3, mix(strong, paper, 0.35), 3, ring(hex(inner)))
+				near.line(4, paper, middle ? 8 : 6, along(hex(inner), 0, look.fraction))
+			}
+			if (drawnBy) near.line(3, paper, 2.5, ring(hex(-5)), drawnBy)
+		} else if (open && !small) {
+			near.fill(1, paper, hex(0))
+			near.line(2, edge, kind === 'pillar' || middle ? 6 : 3.5, ring(hex(0)), drawnBy)
+			if (test) near.line(2, edge, 2, ring(hex(-11)))
 			if (look.passes) {
 				const { have, need } = look.passes
-				if (have > 0) near.line(3, line(hue, 0.62), 9, along(hex(0), 0, Math.min(1, have / need)))
+				if (have > 0) near.line(3, strong, 11, along(hex(0), 0, Math.min(1, have / need)))
 				// Notched, so the passes left can be counted on the edge.
-				if (have > 0) for (let i = 0; i < need; i++) near.line(4, paper, 12, along(hex(0), Math.max(0, i / need - 0.006), i / need + 0.006))
-			} else if (look.fraction > 0) near.line(3, line(hue, 0.62), 8, along(hex(1), 0, look.fraction))
-			else near.line(2, line(hue, 0.3), 2, ring(hex(8)), drawnBy)
+				if (have > 0) for (let i = 0; i < need; i++) near.line(4, paper, 14, along(hex(0), Math.max(0, i / need - 0.006), i / need + 0.006))
+			} else if (look.fraction > 0) near.line(3, strong, 11, along(hex(0), 0, look.fraction))
 		} else {
-			// Unlocked: full of colour, which drains from the top as it fades.
-			const fresh = 1 - look.faded / 4
-			near.fill(1, tint(hue, 0.66), hex(0))
-			near.fill(2, tint(hue, 0.3), level(hex(0), Math.max(0.12, fresh)))
-			const gold = look.done ? GOLD : null
-			near.line(3, look.level === 2 ? line(ink, 0) : (gold ?? line(hue, 0.5)), look.level === 2 || gold ? 6 : 3, ring(hex(0)), drawnBy)
-			if (look.level > 0) near.line(3, line(hue, 0.62), 2.5, ring(hex(-11)))
-			else if (look.tier > 0) near.line(3, TIER[look.tier - 1]!, 5, ring(hex(-11)))
-			else if (look.fraction > 0 && look.fraction < 1) near.line(3, line(hue, 0.62), 4, along(hex(-10), 0, look.fraction))
+			// Locked, and what there is to study for a skill: there to find, but quieter than anything you can work on.
+			// Its own ground again, or the paths run through its name.
+			near.fill(1, tint(hue, 0.91), hex(0))
+			near.line(2, faint, 2, ring(hex(-1)), drawnBy)
+			if (test) near.line(2, faint, 1.5, ring(hex(-11)))
+			if (small && look.fraction > 0) near.line(3, edge, 5, along(hex(-1), 0, look.fraction))
 		}
 		if (node.picture || (small && !taken)) continue
 
 		// The sign in its middle, until its name comes in.
-		const sign: Sign = SIGNS[kind === 'pillar' ? 'dot' : test ? 'flag' : node.theory ? 'book' : look.level === 2 ? 'star' : taken ? 'check' : open ? 'ring' : 'lock']
-		const colour = kind === 'pillar' ? paper : look.state === 'locked' ? mix(ink, tint(hue, 0.8), 0.3) : line(ink, 0)
+		const sign: Sign = SIGNS[middle || kind === 'pillar' ? 'dot' : test ? 'flag' : node.theory ? 'book' : look.level === 2 ? 'star' : taken ? 'check' : open ? 'ring' : 'lock']
+		const colour = taken ? paper : open ? edge : faint
 		if (open && look.passes && !node.theory) {
 			const { have, need } = look.passes
 			const step = Math.min(26, 90 / need)
@@ -280,12 +273,12 @@ export function level(points: readonly Point[], share: number): Point[] {
 	})
 }
 
-/** The steps between the middle and every node that is open or unlocked. */
+/** The steps between the middle and every unlocked node. */
 function litRoads(map: HexMap, nodes: readonly HexNode[]): Set<Road> {
 	const out = new Set<Road>()
 	const walked = new Set<string>()
 	for (const node of nodes) {
-		if (node.look.state === 'locked' || node.look.aside || node.kind === 'pillar' || node.kind === 'entry' || node.kind === 'work') continue
+		if (node.look.state !== 'unlocked' || node.look.aside || node.kind === 'pillar' || node.kind === 'entry' || node.kind === 'work') continue
 		for (let id: string | undefined = node.id; id && !walked.has(id); id = map.parentOf.get(id)) {
 			walked.add(id)
 			for (const road of map.roadsTo.get(id) ?? []) out.add(road)
@@ -320,7 +313,7 @@ export function drawScene(g: CanvasRenderingContext2D, scene: HexScene, zoom: nu
 	g.lineCap = g.lineJoin = 'round'
 
 	for (const { colour, land, seams } of scene.grounds) {
-		g.fillStyle = mix(mix(colour, paper, scene.palette.ground), mix(colour, paper, 0.84), close)
+		g.fillStyle = mix(mix(colour, paper, scene.palette.ground), mix(colour, paper, 0.92), close)
 		g.fill(land)
 		if (!far && close < 1) {
 			g.globalAlpha = 0.4 * (1 - close)
@@ -350,10 +343,10 @@ export function drawScene(g: CanvasRenderingContext2D, scene: HexScene, zoom: nu
 	edge(scene.borders.shade, Math.max(8, 1.4 / zoom), 0.8)
 	edge(scene.borders.branch, Math.max(14, 2.6 / zoom), 1.4)
 
-	const widths: Record<RoadSize, number> = { twig: lerp(Math.max(20, 1.8 / zoom), 14, close), trunk: lerp(Math.max(28, 2.6 / zoom), 18, close), main: lerp(Math.max(38, 3.8 / zoom), 24, close) }
+	const widths: Record<RoadSize, number> = { twig: lerp(Math.max(10, 1 / zoom), 6, close), trunk: lerp(Math.max(16, 1.6 / zoom), 9, close), main: lerp(Math.max(24, 2.4 / zoom), 12, close) }
 	for (const { colour, size, lit, path } of scene.roads) {
-		g.strokeStyle = lit ? mix(mix(colour, ink, 0.46), mix(colour, ink, 0.12), close) : mix(mix(colour, ink, size === 'twig' ? 0.1 : 0.22), mix(colour, paper, 0.4), close)
-		g.lineWidth = widths[size]
+		g.strokeStyle = colour
+		g.lineWidth = lit ? Math.max(widths[size], lerp(Math.max(22, 2.4 / zoom), 12, close)) : widths[size]
 		g.stroke(path)
 	}
 	g.strokeStyle = mix(paper, ink, 0.45)
@@ -406,10 +399,10 @@ export function drawNames(g: CanvasRenderingContext2D, names: readonly PlacedNam
 	g.lineJoin = 'round'
 	for (const { territory, lines, size: fits, x, y } of names) {
 		// As large as its land takes, no larger than a heading, and never too small to read.
-		const size = Math.max(Math.min(fits, 27 / zoom), 11.5 / zoom)
+		const size = Math.max(Math.min(fits, 22 / zoom), 11.5 / zoom)
 		g.font = nameFont(size, font)
 		g.lineWidth = size * 0.2
-		g.strokeStyle = mix(colourOf(territory), palette.paper, 0.55)
+		g.strokeStyle = mix(colourOf(territory), palette.paper, palette.ground)
 		g.fillStyle = palette.ink
 		const at = (i: number) => y + (i - (lines.length - 1) / 2) * size * 0.95
 		lines.forEach((line, i) => g.strokeText(line, x, at(i)))

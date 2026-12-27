@@ -1,3 +1,4 @@
+import { titleCase } from '@lifeboard/node-kit'
 import { computed, getArrowWaypoints, type Computed, type Editor, type TLArrowBinding, type TLArrowShape, type TLShape } from '@lifeboard/canvas'
 import { ENTRY_TYPE, isDraft, isTree, MASTERY, SKILL_TYPE, TREE_TYPE, type EntryShape, type SkillShape } from '../board'
 import { skillLook, type SkillLook } from '../skill/look'
@@ -122,7 +123,7 @@ export function hexTrees(editor: Editor): HexTree[] {
 					nodes: [...shapes].map(([id, held]) => nodeOf(editor, id, held, map.nodes.get(id)!)),
 					nameOf: (id: string) => {
 						const held = shapes.get(id)
-						return !held ? '' : 'skill' in held ? held.skill.props.name : (lookOf(held.entry.props.itemId)?.title ?? '')
+						return !held ? '' : 'skill' in held ? titleCase(held.skill.props.name) : (lookOf(held.entry.props.itemId)?.title ?? '')
 					},
 				}))
 		)

@@ -1,4 +1,4 @@
-import { getIconBridge, NodeEditorPopover, useAssetUrl, type NodeComponentProps } from '@lifeboard/node-kit'
+import { getIconBridge, NodeEditorPopover, titleCase, useAssetUrl, type NodeComponentProps } from '@lifeboard/node-kit'
 import { stopEventPropagation, useValue } from '@lifeboard/canvas'
 import { memo } from 'react'
 import { draftClass, type SkillNodeProps, type SkillShape } from '../board'
@@ -46,7 +46,7 @@ function SkillComponentImpl({ shape, isEditing, editor }: NodeComponentProps<Ski
 					</span>
 				)}
 				<span className="lb-skillnode__label">
-					<span className="lb-skillnode__name">{shape.props.name || 'Unnamed Skill'}</span>
+					<span className="lb-skillnode__name">{titleCase(shape.props.name) || 'Unnamed Skill'}</span>
 					<span className="lb-skillnode__caption">{caption}</span>
 				</span>
 			</div>

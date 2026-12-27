@@ -1,3 +1,4 @@
+import { titleCase } from '@lifeboard/node-kit'
 import { parse as parseYaml } from 'yaml'
 import { getTreeSources, requirementKind, type ConditionStatus, type Evidence, type NodeStanding } from './sources'
 
@@ -220,7 +221,7 @@ export function evaluateTree(
 				const have = ids.filter((id) => opensNext(evaluate(id))).length
 				const met = have === ids.length
 				if (!met) prerequisitesMet = false
-				statuses.push({ label: `Unlock ${ids.map((id) => byId.get(id)?.name ?? id).join(', ')}`, have, need: ids.length, met, prerequisite: true })
+				statuses.push({ label: `Unlock ${ids.map((id) => titleCase(byId.get(id)?.name ?? id)).join(', ')}`, have, need: ids.length, met, prerequisite: true })
 			} else if (condition.key === 'manual') {
 				const met = !!node.tickedAt || !!standing?.met
 				const need = standing?.need ?? 1

@@ -1,4 +1,5 @@
 import { computed } from '@lifeboard/canvas'
+import { titleCase } from '@lifeboard/node-kit'
 import { getTreeDefs, grownFrom, treeGraph } from '@lifeboard/skill-tree'
 import { getItems, getSkillIndex } from '@lifeboard/syllabus'
 import { endOf, looksCited, parseCitation, sameName, sayPages } from './citations'
@@ -139,7 +140,7 @@ export function missingBooks(roots = ''): { name: string; count: number }[] {
 /** Citations nobody could read, for the person to put right. */
 export const unreadCitations = (): readonly { itemId: string; title: string }[] => cited.get().unread
 
-export const nodeName = (nodeId: string): string => treeGraph(getTreeDefs()).nodes.get(nodeId)?.def.name || nodeId
+export const nodeName = (nodeId: string): string => titleCase(treeGraph(getTreeDefs()).nodes.get(nodeId)?.def.name ?? '') || nodeId
 
 /** Where in its source a place is, in words: `ch. 1, p. 28–29`, `1:30–2:10`, or a heading. */
 export function sayWhere(place: Pick<Place, 'kind' | 'chapter' | 'from' | 'to' | 'heading'>): string {

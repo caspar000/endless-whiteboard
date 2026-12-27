@@ -1,4 +1,5 @@
 import { atom, computed } from '@lifeboard/canvas'
+import { titleCase } from '@lifeboard/node-kit'
 import { AGGREGATE_KINDS, asksForTick, getTreeDef, getTreeDefs, grownFrom, liveTreeDefs, parentsOf, parseRequirements, reachFrom, treeGraph, treeStatus, type NodeDef, type NodeStanding } from '@lifeboard/skill-tree'
 import { dayOf, type Day } from './days'
 import { freshnessOn, nextStop, readLog, sayState, sayStood, stateOf, waitFor, type Rules, type SkillRecord, type SkillState, type Stood } from './rules'
@@ -67,7 +68,7 @@ export function tierSkills(nodeId: string): string[] {
 const infoOf = (treeId: string, def: NodeDef): SkillInfo => ({
 	nodeId: def.nodeId,
 	treeId,
-	name: def.name,
+	name: titleCase(def.name),
 	icon: def.icon,
 	type: !asksForTick(def.requires) ? 'branch' : !skillNotes(def.nodeId).type && tierSkills(def.nodeId).length ? 'tier' : typeOf(def),
 })
@@ -226,7 +227,7 @@ export function missingFor(nodeId: string): string[] {
 		})
 }
 
-export const nodeName = (nodeId: string): string => treeGraph(getTreeDefs()).nodes.get(nodeId)?.def.name || nodeId
+export const nodeName = (nodeId: string): string => titleCase(treeGraph(getTreeDefs()).nodes.get(nodeId)?.def.name ?? '') || nodeId
 
 /** The nodes a skill grows from and those that grow from it, for walking the tree. */
 export function around(nodeId: string): { from: string[]; to: string[] } {

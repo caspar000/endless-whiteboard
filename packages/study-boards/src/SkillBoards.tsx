@@ -1,4 +1,4 @@
-import { agentAsker } from '@lifeboard/node-kit'
+import { agentAsker, titleCase } from '@lifeboard/node-kit'
 import { getTreeDefs, treeGraph } from '@lifeboard/skill-tree'
 import { useValue } from '@lifeboard/canvas'
 import { Network, Presentation, Sparkles } from 'lucide-react'
@@ -9,7 +9,7 @@ import './study.css'
 /** A skill's slides and mind maps, in its window, and the ways to make them. */
 export function SkillBoards({ nodeId }: { nodeId: string }) {
 	const boards = useValue('lifeboard:study-boards', () => studyBoards.all().filter((b) => b.nodeId === nodeId).sort((a, b) => b.at - a.at), [nodeId])
-	const name = useValue('lifeboard:study-skill', () => treeGraph(getTreeDefs()).nodes.get(nodeId)?.def.name ?? '', [nodeId])
+	const name = useValue('lifeboard:study-skill', () => titleCase(treeGraph(getTreeDefs()).nodes.get(nodeId)?.def.name ?? ''), [nodeId])
 	const ask = useValue('lifeboard:study-asker', agentAsker, [])
 	if (!name) return null
 	const make = (what: 'slides' | 'a mind map') => {

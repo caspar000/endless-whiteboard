@@ -181,7 +181,9 @@ asks for a tick by hand, and the text of the tick is its test. The log is the on
 changed rule corrects everything, and nothing is ticked in the tree. The tree hears how a skill stands
 through `TreeSource.standing`, and draws it on every board. A pass is nine clean of the day's first ten
 tries, once a day; three unlock a skill, five make it solid and ten mastered, with longer waits between
-them. All of these are settings. A keystone node
+them. All of these are settings. What someone could do before the log is a line in it as well (`before.ts`, kind
+`before`): a stage or a number of passes as of a day, set in the Skills list, a skill's window or by the agent
+(`practice.before`). A keystone node
 that needs other skills is a tier test: three of them at random, each cold (`planTierTest` in `plan.ts`).
 Reviews are put together only when someone opens the Review window, the most faded skills first. A running session is kept in the browser's local storage, so a reload finds
 it paused. The rest is in the stores named `ext.practice.*`, which the server syncs without knowing them.
@@ -580,7 +582,7 @@ A coding agent can drive a board — create boards, add nodes, set properties, d
   (`agentPresence.ts`); the board draws a cursor there with the verb on it and rings the shapes
   involved (`canvas/AgentPresence.tsx`). node-kit owns the channel and the app owns the drawing, so
   the SDK stays free of the DOM.
-- **Some changes ask first.** An operation with a `propose` (`skill.tree.change`, `practice.teach`,
+- **Some changes ask first.** An operation with a `propose` (`skill.tree.change`, `practice.teach`, `practice.before`,
   `library.link`, `library.edit`…) says in words what it would do. Called by an agent it does nothing yet: the call is
   kept in the store `ext.lifeboard.proposals` (`node-kit/src/proposals.ts`) and runs when the person
   accepts it in *Changes from the agent* (`app/Proposals.tsx`). Node types whose shapes stand for vault data

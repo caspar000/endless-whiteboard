@@ -1,11 +1,12 @@
 import { defineOperation, fail, newRecordId, ok, type JsonValue, type RegisteredOperation } from '@lifeboard/node-kit'
-import { getTreeDefs, treeGraph } from '@lifeboard/skill-tree'
+import { getTreeDef, getTreeDefs, treeGraph } from '@lifeboard/skill-tree'
+import { beforeItem, isThatFar, lockedBefore, setBefore } from './before'
 import { blankDraft, problemWith } from './entryDraft'
 import { isDay } from './days'
-import { sayQuiz, sayResult, type LogItem } from './rules'
+import { sayQuiz, sayResult, type LogItem, type Stood } from './rules'
 import { openSkill } from './session'
-import { branchOf, conditionsOf, drillOf, fields, freshOf, missingFor, nodeName, practisedSkills, recordOf, skillInfo, skillLabel, skillState, testOf, testWriter, today, waitOf } from './skills'
-import { editSkill, notesOf, practiceLog, practiceNotes, putInList, settings, skillNotes, skillsIn } from './store'
+import { branchOf, conditionsOf, drillOf, fields, freshOf, missingFor, nodeName, practisedSkills, recordOf, skillInfo, skillLabel, skillState, stoodLabel, testOf, testWriter, today, treesToPractise, waitOf } from './skills'
+import { editSkill, notesOf, practiceFields, practiceLog, practiceNotes, putInList, settings, skillNotes, skillsIn } from './store'
 
 /** Practice for the agent: it reads where you stand, writes down what you say you did, and proposes tests and drills. */
 
@@ -32,6 +33,70 @@ function noSkill(asked: string): string {
 	const words = asked.toLowerCase().split(/\W+/).filter((w) => w.length > 2)
 	const near = skillChoices().filter((s) => words.some((w) => s.label.toLowerCase().includes(w))).slice(0, 12)
 	return `No practised skill "${asked}".${near.length ? ` Close: ${near.map((s) => s.label).join(', ')}.` : ' practice.read with find searches them.'}`
+}
+
+/** Reads "Classic Pass: solid". `null` takes back what was said before. */
+function readStood(said: string): Stood | null | undefined {
+	const word = said.trim().toLowerCase()
+	if (['unlocked', 'known', 'passed', 'done'].includes(word)) return 'unlocked'
+	if (word === 'solid' || word === 'mastered') return word
+	if (word === 'none') return null
+	const passes = /^(\d+)(\s*pass(es)?)?$/.exec(word)
+	return passes && Number(passes[1]) > 0 ? Number(passes[1]) : undefined
+}
+
+/** A skill of any confirmed tree, practised or not. `undefined` when none or several go by the name. */
+function findInTrees(asked: string): string | undefined {
+	const want = asked.trim().toLowerCase()
+	const named = [...treeGraph(getTreeDefs()).nodes.values()].filter((n) => n.def.name.toLowerCase() === want)
+	return findNode(asked) ?? (named.length === 1 ? named[0]!.def.nodeId : undefined)
+}
+
+interface BeforePlan {
+	skills: Map<string, Stood | null>
+	/** Trees that have to be practised first: only those keep score. */
+	trees: { id: string; name: string }[]
+	day: string
+}
+
+/** What was asked of `practice.before`, skill by skill, or why it can't be. */
+function planBefore({ skills: lines, prerequisites, day = today() }: { skills: readonly string[]; prerequisites?: boolean; day?: string }): BeforePlan | string {
+	if (!isDay(day) || day > today()) return 'Write the day as YYYY-MM-DD, today or before.'
+	const whole = new Map<string, Stood | null>()
+	const own = new Map<string, Stood | null>()
+	for (const line of lines) {
+		// A name can hold a colon, and an id can.
+		const at = line.lastIndexOf(':')
+		const stood = at < 0 ? undefined : readStood(line.slice(at + 1))
+		if (stood === undefined) return `"${line}" isn't "skill: unlocked", "skill: solid", "skill: mastered", "skill: 2 passes" or "skill: none".`
+		const asked = line.slice(0, at)
+		const nodeId = findInTrees(asked)
+		if (!nodeId) return noSkill(asked)
+		if (skillInfo(nodeId)?.type !== 'branch') own.set(nodeId, stood)
+		else {
+			const on = branchOf(nodeId).skills.filter((id) => skillInfo(id)?.type !== 'branch')
+			if (!on.length) return `${nodeName(nodeId)} has nothing to set: its tree opens it by itself.`
+			for (const id of on) whole.set(id, stood)
+		}
+	}
+	const skills = new Map([...whole, ...own])
+	if (prerequisites) for (const id of lockedBefore([...skills].flatMap(([id, stood]) => (stood === null ? [] : [id])))) if (!skills.has(id)) skills.set(id, 'unlocked')
+	for (const [id, stood] of skills) {
+		const said = recordOf(id)?.before
+		const same = stood === null ? !said : said ? said.day === day && said.stood === beforeItem(id, stood).stood : isThatFar(id, stood)
+		if (same) skills.delete(id)
+	}
+	if (!skills.size) return lines.length ? 'They are that far already. Passes from the log can only be taken away by editing the log.' : 'Name at least one skill.'
+
+	const trees = new Map<string, string>()
+	for (const id of skills.keys()) {
+		if (practisedSkills().has(id)) continue
+		const own = skillInfo(id)!.treeId
+		const tree = treesToPractise().find((t) => t.id === own)
+		if (!tree) return `${nodeName(id)} is in a tree that can't be practised yet${getTreeDef(own)?.draft ? ': it is a draft, which the user confirms on its board first' : ''}.`
+		trees.set(own, tree.name)
+	}
+	return { skills, day, trees: [...trees].map(([id, name]) => ({ id, name })) }
 }
 
 const SKILL = { type: 'string', description: 'The skill, by name or node id.', required: true } as const
@@ -89,6 +154,7 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 				type: info.type,
 				standing: skillLabel(info.nodeId),
 				passes: record?.passes ?? 0,
+				...(record?.before ? { learntBefore: `${stoodLabel(info.nodeId, record.before.stood)} as of ${record.before.day}` } : {}),
 				...(record?.open ? { fresh: Math.round(freshOf(info.nodeId) * 100) / 100 } : {}),
 				...(info.type === 'theory' ? { read: record?.read || 'not yet' } : { nextPassCountsInDays: waitOf(info.nodeId) }),
 				comesFirst: missingFor(info.nodeId),
@@ -152,6 +218,43 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 			const id = newRecordId()
 			practiceLog.put({ id, kind: 'free', by: 'claude', at: Date.now(), day, minutes: Math.min(1440, Math.round(args.minutes)), items, note: draft.note.trim() })
 			return ok({ logged: id, day, skills: items.map((i) => brief(i.nodeId)), correct: 'The user can change or delete it in the practice log.' })
+		},
+	}),
+	defineOperation({
+		id: 'practice.before',
+		title: 'Set what was learnt before',
+		description:
+			'Sets skills the user already had before they logged anything: unlocked, solid, mastered, or part of the way with a number of passes. For theory unlocked means known, for a tier test passed, and for something performed done. Use it when a tree starts in the middle, for as many skills as they name in one call. Only what they said: never guess a stage, ask. For practice or a test they did on a day, use practice.log. The user accepts or rejects it, and can change it in the log later.',
+		params: {
+			skills: {
+				type: 'string[]',
+				description:
+					'Each as "skill: stage", by name or node id, where stage is unlocked, solid, mastered, passes such as "2 passes", or none to take back what was set. A pillar or another branch stands for every skill that grows from it, except those with a line of their own: "Grips: unlocked" with "Classic Pass: none" sets all but that one.',
+				required: true,
+			},
+			prerequisites: { type: 'boolean', description: 'Also unlock every skill these build on that is still locked. Off when left out. What builds on a skill set here can be started either way.' },
+			day: { type: 'string', description: 'The day they last had them this well, YYYY-MM-DD, since skills fade from then. Today when left out.' },
+			note: { type: 'string', description: 'What they said about it, in their own words.' },
+		},
+		propose: (_ctx, args) => {
+			const plan = planBefore(args)
+			if (typeof plan === 'string') return { refuse: plan }
+			const [first] = plan.skills.keys()
+			return {
+				title: plan.skills.size === 1 ? `Set how far ${nodeName(first!)} is` : `Set how far ${plan.skills.size} skills are`,
+				changes: [
+					...plan.trees.map((t) => `Start practising ${t.name}`),
+					...(plan.day === today() ? [] : [`As of ${plan.day}`]),
+					...[...plan.skills].map(([id, stood]) => `${nodeName(id)}: ${stood === null ? `no longer set as ${stoodLabel(id, recordOf(id)!.before!.stood)}` : `${stoodLabel(id, beforeItem(id, stood).stood!)} instead of ${skillLabel(id)}`}`),
+				],
+			}
+		},
+		run: async (_ctx, args) => {
+			const plan = planBefore(args)
+			if (typeof plan === 'string') return fail(plan)
+			practiceFields.put(...plan.trees.map(({ id }, i) => ({ id, at: Date.now() + i })))
+			setBefore(plan.skills, { day: plan.day, note: args.note?.trim(), by: 'claude' })
+			return ok({ day: plan.day, skills: [...plan.skills.keys()].map(brief), correct: 'The user can change or delete it in the practice log.' })
 		},
 	}),
 	defineOperation({

@@ -375,6 +375,9 @@
 	flex: 0 1 320px;
 	width: auto;
 }
+.lb-prac-skills > .lb-prac-dim {
+	margin: 10px 0 4px;
+}
 .lb-prac-area {
 	border-bottom: 1px solid var(--lb-border);
 }
@@ -707,6 +710,21 @@ label.lb-prac-form {
 }
 .lb-prac-options {
 	gap: 14px !important;
+}
+.lb-prac-before .lb-prac-kind {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 12px;
+}
+.lb-prac-before .lb-prac-label {
+	margin: 0;
+}
+.lb-prac-row > .lb-prac-field {
+	flex: none;
+	width: 128px !important;
+	margin-right: 6px;
 }
 .lb-prac-jot {
 	display: grid;

@@ -13,7 +13,7 @@ import './recall.css'
 
 /** How a theory skill becomes known: read it, take the quiz on a later day, then keep it with its cards. */
 export function TheorySteps({ nodeId }: { nodeId: string }) {
-	const { read, readEntry, known, waits, places, last } = useValue(
+	const { read, readEntry, known, waits, places, last, before } = useValue(
 		'lifeboard:recall-steps',
 		() => {
 			const record = recordOf(nodeId)
@@ -24,6 +24,7 @@ export function TheorySteps({ nodeId }: { nodeId: string }) {
 				waits: quizWaits(nodeId),
 				places: placesOf(nodeId).slice(0, 3),
 				last: record?.results[0],
+				before: record?.before,
 			}
 		},
 		[nodeId]
@@ -33,7 +34,7 @@ export function TheorySteps({ nodeId }: { nodeId: string }) {
 	return (
 		<ol className="lb-recall-steps">
 			<Step n={1} now={step} name="Read">
-				<p>{read ? `Read ${sayOn(read, today())}.` : places.length ? 'Read what teaches it, then say so here.' : 'Read about it, then say so here.'}</p>
+				<p>{read ? `Read ${sayOn(read, today())}.` : before ? 'You knew it before you logged it.' : places.length ? 'Read what teaches it, then say so here.' : 'Read about it, then say so here.'}</p>
 				{places.length > 0 && (
 					<p className="lb-prac-under">
 						{places.map((place) => (
@@ -70,10 +71,10 @@ export function TheorySteps({ nodeId }: { nodeId: string }) {
 					</>
 				) : (
 					<>
-						<p>{known && last ? `${sayOn(last.day, today()).replace(/^./, (c) => c.toUpperCase())}: ${sayQuiz(last)}.` : waits === 'tomorrow' ? 'It counts from tomorrow.' : read ? 'It can be taken today.' : 'If you know it already, a pass counts now.'}</p>
+						<p>{known && last ? `${sayOn(last.day, today()).replace(/^./, (c) => c.toUpperCase())}: ${sayQuiz(last)}.` : before ? 'You can still take it, to see what stayed.' : waits === 'tomorrow' ? 'It counts from tomorrow.' : read ? 'It can be taken today.' : 'If you know it already, a pass counts now.'}</p>
 						<div className="lb-prac-actions">
 							<button type="button" className={`lb-btn${step === 2 && !waits ? ' lb-btn--primary' : ''}`} onClick={() => openQuiz(nodeId)}>
-								{known ? 'Take it again' : waits ? 'Try it now' : 'Take the quiz'}
+								{known && last ? 'Take it again' : known ? 'Take the quiz' : waits ? 'Try it now' : 'Take the quiz'}
 							</button>
 						</div>
 					</>

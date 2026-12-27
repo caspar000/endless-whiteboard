@@ -6,12 +6,12 @@ import { useMemo, useState } from 'react'
 import { dayOf, daysBetween, sayDay, sayIn } from './days'
 import { EntryForm } from './EntryForm'
 import { startFree } from './free'
-import { FieldSelect, IconButton, Remove, SkillMark, SkillPicker, SkillRow } from './parts'
+import { FieldSelect, IconButton, Remove, SetBefore, SkillMark, SkillPicker, SkillRow } from './parts'
 import { cleanIn, sayQuiz, sayResult, sayTier, type LogEntry, type LogItem, type Result, type SkillState } from './rules'
 import { endPause, pauseNow } from './pauses'
 import { forBoard, getSession, REVIEW_WINDOW, SESSION_WINDOW, openSkill } from './session'
 import { SkillPanel } from './SkillPanel'
-import { areaOf, fields, nodeName, recordOf, skillLabel, skillsInView, skillState, today, treesToPractise, waitOf } from './skills'
+import { areaOf, fields, nodeName, recordOf, skillLabel, skillsInView, skillState, stoodLabel, today, treesToPractise, waitOf } from './skills'
 import { moveInList, practiceFields, practiceLog, putInList, skillsIn } from './store'
 import './practice.css'
 
@@ -64,7 +64,7 @@ function Practice({ path, onNavigate, board }: Pick<ExtensionPageProps, 'path' |
 				)}
 			</header>
 			<div className="lb-prac-page__body">
-				{first === 'log' ? <Log add={rest[0] === 'add'} roots={roots} /> : skill ? <SkillPanel key={skill} nodeId={skill} /> : none ? <ChooseTree roots={roots} /> : first === 'skills' ? <Skills roots={roots} /> : <Today roots={roots} onNavigate={onNavigate} />}
+				{first === 'log' ? <Log add={rest[0] === 'add'} roots={roots} /> : skill ? <SkillPanel key={skill} nodeId={skill} /> : none ? <ChooseTree roots={roots} /> : first === 'skills' ? <Skills roots={roots} setting={rest[0] === 'before'} onNavigate={onNavigate} /> : <Today roots={roots} onNavigate={onNavigate} />}
 			</div>
 		</div>
 	)
@@ -182,7 +182,7 @@ const FILTERS: readonly (readonly [string, string, readonly SkillState[]])[] = [
 	['locked', 'Locked', ['locked']],
 ]
 
-function Skills({ roots }: { roots: string }) {
+function Skills({ roots, setting, onNavigate }: { roots: string; setting: boolean; onNavigate: (path: string) => void }) {
 	const [query, setQuery] = useState('')
 	const [filter, setFilter] = useState('all')
 	const groups = useValue(
@@ -214,17 +214,22 @@ function Skills({ roots }: { roots: string }) {
 						</option>
 					))}
 				</Select>
+				<span className="lb-prac-grow" />
+				<button type="button" className={`lb-btn${setting ? ' lb-btn--primary' : ''}`} onClick={() => onNavigate(setting ? 'skills' : 'skills/before')}>
+					{setting ? 'Done' : 'Set what you know'}
+				</button>
 			</div>
+			{setting && <p className="lb-prac-dim">Set how far each skill already is. The log keeps it as learnt before today. Change the day there if you learnt them a while ago, and they fade from then.</p>}
 			{groups.map(({ area, name, skills }) => (
 				// Drawn once it is opened: a tree can hold a thousand skills.
-				<Area key={`${area}-${narrowed}`} name={name} open={narrowed || groups.length === 1} count={`${skills.filter((s) => s.open).length} of ${skills.length}`} ids={skills.map((s) => s.nodeId)} />
+				<Area key={`${area}-${narrowed}`} name={name} open={narrowed || groups.length === 1} count={`${skills.filter((s) => s.open).length} of ${skills.length}`} ids={skills.map((s) => s.nodeId)} setting={setting} />
 			))}
 			{!groups.length && <p className="lb-prac-empty">No skill fits that.</p>}
 		</div>
 	)
 }
 
-function Area({ name, open: start, count, ids }: { name: string; open: boolean; count: string; ids: readonly string[] }) {
+function Area({ name, open: start, count, ids, setting }: { name: string; open: boolean; count: string; ids: readonly string[]; setting: boolean }) {
 	const [open, setOpen] = useState(start)
 	return (
 		<section className="lb-prac-area">
@@ -236,7 +241,9 @@ function Area({ name, open: start, count, ids }: { name: string; open: boolean; 
 			{open && (
 				<div className="lb-prac-area__skills">
 					{ids.map((id) => (
-						<SkillRow key={id} nodeId={id} />
+						<SkillRow key={id} nodeId={id}>
+							{setting && <SetBefore nodeId={id} />}
+						</SkillRow>
 					))}
 				</div>
 			)}
@@ -389,7 +396,7 @@ function Entries({ entries, onDelete }: { entries: readonly LogEntry[]; onDelete
 /** What an entry was, by what is in it. */
 function entryName({ items }: LogEntry): string {
 	const only = (...kinds: LogItem['kind'][]) => items.length > 0 && items.every((i) => kinds.includes(i.kind))
-	return only('read') ? 'Reading' : only('quiz') ? 'Quiz' : only('cards', 'recall') ? 'Flashcards' : 'Free practice'
+	return only('read') ? 'Reading' : only('quiz') ? 'Quiz' : only('cards', 'recall') ? 'Flashcards' : only('before') ? 'Learnt before' : 'Free practice'
 }
 
 function EntryItem({ item, entry }: { item: LogItem; entry: LogEntry }) {
@@ -403,6 +410,7 @@ function EntryItem({ item, entry }: { item: LogItem; entry: LogEntry }) {
 				return test ? `tier test, ${sayTier(test)}` : 'tier test'
 			}
 			if (item.kind === 'read') return 'read'
+			if (item.kind === 'before') return stoodLabel(item.nodeId, item.stood ?? 'unlocked').toLowerCase()
 			if (item.kind === 'cards') return item.how === 'shaky' ? 'cards, not all of them' : 'cards'
 			if (item.kind === 'quiz') {
 				const quiz = recordOf(item.nodeId)?.results.find((r) => r.entryId === entry.id)

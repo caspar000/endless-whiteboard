@@ -100,6 +100,30 @@ describe('the practice log', () => {
 	})
 })
 
+describe('what was learnt before the log', () => {
+	const before = (day: string, stood: LogItem['stood'], more: Partial<LogItem> = {}) => entry(day, { kind: 'before', stood, ...more })
+
+	it('counts as the passes of its stage, whatever the rules make them', () => {
+		expect(of([before('2026-01-01', 'solid')])).toMatchObject({ passes: 5, open: true, through: true, lastDay: '', results: [] })
+		expect(readLog([before('2026-01-01', 'solid')], { rules: { ...rules, solid: 7 } }).get('a')!.passes).toBe(7)
+		expect(of([before('2026-01-01', 2)])).toMatchObject({ passes: 2, open: false, through: false })
+		expect(of([before('2026-01-01', 2, { out: true })]).through).toBe(true)
+	})
+
+	it('is gone on from: a pass counts at once, a lost one is lost, and it fades from its day', () => {
+		const solid = before('2026-01-01', 'solid')
+		expect(waitFor(of([solid]), '2026-01-01', rules)).toBe(0)
+		expect(of([solid, cold('2026-01-01', 9)])).toMatchObject({ passes: 6, lastPass: '2026-01-01' })
+		expect(of([solid, cold('2026-01-02', 2)])).toMatchObject({ passes: 4, open: true })
+		expect(freshnessOn(of([solid]), '2026-03-02', rules)).toBeCloseTo(0.5)
+	})
+
+	it('takes nothing from what the log already shows', () => {
+		const passes = ['2026-01-01', '2026-01-02', '2026-01-05', '2026-01-12'].map((d) => cold(d, 10))
+		expect(of([...passes, before('2026-01-13', 'unlocked')]).passes).toBe(4)
+	})
+})
+
 describe('theory', () => {
 	const read = (day: string) => entry(day, { kind: 'read' })
 	const quiz = (day: string, how: 'fine' | 'shaky' = 'fine') => entry(day, { kind: 'quiz', how, tries: how === 'fine' ? '111' : '100' })

@@ -1,7 +1,7 @@
 import { atom, computed } from '@lifeboard/canvas'
 import { AGGREGATE_KINDS, asksForTick, getTreeDef, getTreeDefs, grownFrom, liveTreeDefs, parentsOf, parseRequirements, reachFrom, treeGraph, treeStatus, type NodeDef, type NodeStanding } from '@lifeboard/skill-tree'
 import { dayOf, type Day } from './days'
-import { freshnessOn, nextStop, readLog, sayState, stateOf, waitFor, type Rules, type SkillRecord, type SkillState } from './rules'
+import { freshnessOn, nextStop, readLog, sayState, sayStood, stateOf, waitFor, type Rules, type SkillRecord, type SkillState, type Stood } from './rules'
 import { practiceFields, practiceLog, practicePauses, practiceSkills, settings, skillNotes, type Drill, type SkillType, type WrittenBy } from './store'
 
 /**
@@ -174,6 +174,9 @@ export function skillState(nodeId: string): SkillState {
 	return stateOf(record, !!status && status.state !== 'locked', settings().rules)
 }
 
+/** Unlocked, solid or mastered. */
+export const isOpen = (nodeId: string): boolean => ['unlocked', 'solid', 'mastered'].includes(skillState(nodeId))
+
 /** What grows from a node, in every tree hung there: its skills in the order they are reached, how many are unlocked, and those in reach. */
 export function branchOf(nodeId: string): { skills: string[]; unlocked: number; inReach: string[] } {
 	const graph = treeGraph(getTreeDefs())
@@ -200,6 +203,12 @@ export function skillLabel(nodeId: string): string {
 	const state = skillState(nodeId)
 	if (type === 'theory' && (state === 'unlocked' || record?.read)) return state === 'unlocked' ? 'Known' : 'Read'
 	return sayState(state, record?.passes ?? 0, settings().rules)
+}
+
+/** How far a skill was before the log, in the words of its type. */
+export function stoodLabel(nodeId: string, stood: Stood): string {
+	const type = skillInfo(nodeId)?.type
+	return type === 'theory' ? 'Known' : type === 'tier' ? 'Passed' : type === 'performance' ? 'Done' : sayStood(stood)
 }
 
 /** What a skill still waits for: the names of the nodes that must be unlocked first. */
@@ -282,6 +291,8 @@ export function standing(nodeId: string): NodeStanding | null {
 		const met = !!record?.open
 		return { met, have: met ? 1 : 0, need: 1, through: !!record?.through, level: 0, fresh: freshOf(nodeId), caption: met ? 'Known' : record?.read ? 'Read' : 'To read', fraction: met ? 1 : record?.read ? 0.5 : 0 }
 	}
+	// Shown to people, it is ticked by hand on its tree, unless the log has it from before.
+	if (skill?.type === 'performance' && record?.before) return { met: true, have: 1, need: 1, through: true, level: 0, fresh: 1, caption: 'Done', fraction: 1 }
 	if (skill?.type !== 'physical') return null
 	const { rules } = settings()
 	const passes = record?.passes ?? 0

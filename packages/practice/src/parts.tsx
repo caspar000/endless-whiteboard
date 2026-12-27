@@ -3,9 +3,10 @@ import { useValue } from '@lifeboard/canvas'
 import { grownFrom, type OnBoard } from '@lifeboard/skill-tree'
 import { Search, X } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
-import { nextStop } from './rules'
+import { readStoodValue, setBefore, stoodOptions } from './before'
+import { nextStop, type Stood } from './rules'
 import { openSkill } from './session'
-import { areaOf, branchOf, chooseField, currentField, fields, freshOf, nodeName, practisedSkills, recordOf, skillInfo, skillLabel, skillState } from './skills'
+import { areaOf, branchOf, chooseField, currentField, fields, freshOf, nodeName, practisedSkills, recordOf, skillInfo, skillLabel, skillState, stoodLabel } from './skills'
 import { settings } from './store'
 
 /** The small parts Practice's page and windows share. */
@@ -144,6 +145,27 @@ export function Choice<T extends string | number>({ label, value, options, onCha
 			))}
 		</div>
 	)
+}
+
+/** How far a skill was, to pick from. `none` is what no answer is called, where there may be none. */
+export function StoodSelect({ nodeId, label, value, none, onChange }: { nodeId: string; label: string; value: Stood | null; none?: string; onChange: (stood: Stood | null) => void }) {
+	const options = useValue('lifeboard:practice-stood-options', () => stoodOptions(nodeId, value ?? undefined).map((stood) => ({ stood, name: stoodLabel(nodeId, stood) })), [nodeId, value])
+	return (
+		<Select className="lb-prac-field" aria-label={label} value={value ?? ''} onChange={(next) => onChange(next ? readStoodValue(next) : null)}>
+			{none && <option value="">{none}</option>}
+			{options.map(({ stood, name }) => (
+				<option key={stood} value={stood}>
+					{name}
+				</option>
+			))}
+		</Select>
+	)
+}
+
+/** The same for one skill, kept in the log as it is picked. */
+export function SetBefore({ nodeId }: { nodeId: string }) {
+	const before = useValue('lifeboard:practice-before', () => recordOf(nodeId)?.before?.stood ?? null, [nodeId])
+	return <StoodSelect nodeId={nodeId} label={`${nodeName(nodeId)}, learnt before`} value={before} none="Not set" onChange={(stood) => setBefore(new Map([[nodeId, stood]]))} />
 }
 
 const BOARD = 'board:'

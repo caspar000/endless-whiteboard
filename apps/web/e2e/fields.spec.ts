@@ -95,7 +95,7 @@ test('a field is written in three stops, and grows an area at a time', async ({ 
 	// The same nodes as hexagons.
 	await page.evaluate(() => localStorage.setItem('lifeboard:skill-tree-prefs', JSON.stringify({ nodeShape: 'hexagon' })))
 	await page.reload()
-	await expect(page.locator('.lb-skillnode--hexagon')).toHaveCount(10)
+	await expect(page.locator('.lb-hexnode')).toHaveCount(10)
 	await page.waitForTimeout(600)
 	await shot(page, 'field-board-hexagons')
 	expect(errors).toEqual([])

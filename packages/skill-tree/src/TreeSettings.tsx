@@ -31,9 +31,12 @@ export function TreeSettings() {
 				<Row title="Show tree headers" hint="Draw each tree's header card, to select it and change where its view starts.">
 					<input type="checkbox" checked={prefs.showHeaders} onChange={(e) => setTreePrefs({ showHeaders: e.target.checked })} />
 				</Row>
-				<Row title="Skill nodes" hint="Discs, or hexagons like the grid the tree grows on. On this device.">
-					<Select aria-label="Shape of skill nodes" value={prefs.nodeShape} onChange={(value) => setTreePrefs({ nodeShape: value === 'hexagon' ? 'hexagon' : 'round' })}>
-						<option value="round">Round</option>
+				<Row
+					title="How trees look"
+					hint="Bubbles joined by lines, or a map of hexagons where each branch is a territory with its own colour and name. Nothing moves when you switch, and each device keeps its own choice."
+				>
+					<Select aria-label="How trees look" value={prefs.nodeShape} onChange={(value) => setTreePrefs({ nodeShape: value === 'hexagon' ? 'hexagon' : 'round' })}>
+						<option value="round">Bubbles</option>
 						<option value="hexagon">Hexagons</option>
 					</Select>
 				</Row>

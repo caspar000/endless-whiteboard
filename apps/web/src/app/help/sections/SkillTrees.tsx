@@ -95,8 +95,14 @@ export function SkillTrees({ go }: SectionProps) {
 					the rest of its parent's branch is unlocked too.
 				</p>
 				<p>
-					Nodes are round. <strong>Skill nodes</strong> in Settings › Extensions › Skill trees makes them
-					hexagons, on every tree.
+					Trees are drawn as bubbles joined by lines. <strong>How trees look</strong> in Settings ›
+					Extensions › Skill trees, or <code>Show skill trees as hexagons or bubbles</code>, turns every
+					tree on this device into a map of hexagons. Each branch from the middle is a territory in its own
+					colour, with its name on it when you zoom out. Closer up each node has a sign. A lock is out of
+					reach, a ring with dots counts your passes, a tick is unlocked, a double edge is solid, a star is
+					mastered and a flag is a test. Closer still they show their names. Select a node to see its way
+					back to the middle. Nothing moves when you switch, and exports and board previews show the look
+					you are in.
 				</p>
 				<p className="lb-help__aside">
 					A tree's header card, which holds its view, isn't drawn. Settings › Extensions › Skill trees can

@@ -7,6 +7,7 @@ import { contentsOf, toggleAllNodes } from './tree/view'
 import { recalculateAll } from './tree/StaleLayout'
 import { TUNER_TYPE } from './tree/LayoutTuner'
 import { isDevBuild } from './env'
+import { hexagonsShown, setTreePrefs } from './treePrefs'
 
 /** The skill tree's verbs for ⌘K. "Add skill node" is generated from the node type. */
 const GROUP = 'Skill trees'
@@ -96,6 +97,13 @@ export const skillTreeCommands: readonly Command[] = [
 		run: ({ editor }) => {
 			if (editor) recalculateAll(editor)
 		},
+	},
+	{
+		id: 'skill-tree.toggle-hexagons',
+		title: 'Show skill trees as hexagons or bubbles',
+		group: GROUP,
+		when: (ctx) => !!ctx.editor && ctx.editor.getCurrentPageShapes().some(isSkill),
+		run: () => setTreePrefs({ nodeShape: hexagonsShown() ? 'round' : 'hexagon' }),
 	},
 	{
 		id: 'skill-tree.toggle-all',

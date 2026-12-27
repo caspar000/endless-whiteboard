@@ -271,6 +271,7 @@ export {
 	getVisibleExtensionPages,
 	getTextExtensions,
 	getVisibleCanvasOverlays,
+	getVisibleCanvasUnderlays,
 	isShapeHiddenByExtension,
 	registerExtension,
 	subscribeToCanvasOverlays,

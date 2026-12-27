@@ -9,7 +9,9 @@ import { SKILL_TYPE, type SkillNodeProps, type SkillShape } from '../board'
 import { makeItemId } from '../ids'
 import { openNode } from '../sources'
 import { SkillComponent } from './SkillComponent'
+import { hexOutline } from '../hex/outline'
 import { getLayoutConfig } from '../tree/layoutConfig'
+import { hexagonsShown } from '../treePrefs'
 
 export const SKILL_SIZE = 150
 /**
@@ -74,6 +76,9 @@ export const skillNodeDefinition: NodeDefinition<SkillNodeProps> = {
 	aspectRatioLocked: true,
 	// A disc: arrows end on its circle, the same distance from its middle whichever way they come in.
 	outline: (shape) => ({ cx: shape.props.w / 2, cy: shape.props.h / 2, r: Math.min(shape.props.w, shape.props.h) / 2 }),
+	indicator: (shape) => (hexagonsShown() ? hexOutline(shape.props, shape.props.kind === 'keystone') : null),
+	// In hexagons a node is only its label, hidden from afar: the page draws that faster than it can be read back.
+	gpu: () => !hexagonsShown(),
 	// The maze is a locked structure: dragging a skill node leaves it where the layout put it.
 	pinned: true,
 	component: SkillComponent,

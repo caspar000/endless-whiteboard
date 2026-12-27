@@ -1,4 +1,4 @@
-import { drillOf, freshOf, recordOf, skillInfo, skillState, tierSkills, today, waitOf, type PractisedSkill } from './skills'
+import { drillOf, freshOf, isOpen, recordOf, skillInfo, skillState, tierSkills, today, waitOf, type PractisedSkill } from './skills'
 import { skillNotes, skillsIn, type SkillType, type Step } from './store'
 
 /** What the planner knows of a skill. Pure below this, so the plan can be tested without a tree. */
@@ -52,8 +52,6 @@ export function planSession(minutes: number, { working, open, next }: PlanInput)
 	if (steps.length) steps.push({ kind: 'note', nodeId: '', minutes: 1, text: '' })
 	return steps
 }
-
-const isOpen = (nodeId: string): boolean => ['unlocked', 'solid', 'mastered'].includes(skillState(nodeId))
 
 const planSkill = (nodeId: string): PlanSkill => ({
 	nodeId,

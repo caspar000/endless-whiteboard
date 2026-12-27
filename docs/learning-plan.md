@@ -67,6 +67,8 @@ It holds the practice log, passes, routines, notes, your photos and videos, the 
 
 Your trees already mark a skill as done with a tick, and most tests are written as `manual:` lines. Practice uses that text as the test, so the existing trees work without being rewritten. It works out each skill from its log and sets no ticks. If you turn Practice off, a skill shows only the ticks you made by hand. Tests such as "Perform it for 3 people" are still ticked by hand.
 
+Since 2026-12-27 a tree can start in the middle. The log has a line for what you could do before it began: a skill unlocked, solid, mastered or some passes in, theory known, a tier test passed, a performance done. It has a day, which the skill fades from. You set it in the Skills list or a skill's window, and Claude proposes it for many skills at once (`practice.before`). It is a line in the log and not a state of its own, so deleting it takes it back, and tests taken since go on counting from it.
+
 ### Library, new
 
 A page at `#/library` for books, videos, saved articles and paper books. It also stores which pages or seconds of a source teach which skill.

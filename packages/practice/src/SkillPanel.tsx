@@ -9,7 +9,8 @@ import { coldStep, planSkillSession, planTierTest, TIER_PICKS } from './plan'
 import { sayResult, sayTier } from './rules'
 import { startSession } from './session'
 import { theoryPart } from './theory'
-import { Choice, IconButton, SkillMark, SkillRow } from './parts'
+import { lockedBefore, setBefore } from './before'
+import { Choice, IconButton, SetBefore, SkillMark, SkillRow } from './parts'
 import { areaOf, around, branchOf, conditionsOf, drillOf, missingFor, nodeName, PLAIN_DRILL, practisedSkills, recordOf, skillInfo, skillLabel, skillState, testOf, testWriter, tierSkills, today, treesToPractise, waitOf, type SkillInfo } from './skills'
 import { editSkill, newRecordId, notesOf, practiceFields, practiceNotes, putInList, settings, skillNotes, type NoteFile, type PracticeNote, type SkillType, type WrittenBy } from './store'
 import './practice.css'
@@ -33,6 +34,7 @@ export function SkillPanel({ nodeId }: { nodeId: string }) {
 			{practised && skill.type === 'tier' && <TierTest nodeId={nodeId} />}
 			{practised && skill.type === 'theory' && <Theory nodeId={nodeId} />}
 			{practised && (skill.type === 'performance' || skill.type === 'tier') && <ByHand nodeId={nodeId} type={skill.type} />}
+			{practised && <Before nodeId={nodeId} />}
 			{skill.type !== 'branch' && <Test nodeId={nodeId} type={skill.type} />}
 			<Parts nodeId={nodeId} />
 			{skill.type === 'physical' && <DrillPart nodeId={nodeId} practised={practised} />}
@@ -308,7 +310,7 @@ function TierTest({ nodeId }: { nodeId: string }) {
 		() => ({
 			skills: tierSkills(nodeId),
 			locked: missingFor(nodeId),
-			passed: recordOf(nodeId)?.results.some((r) => r.result === 'pass') ?? false,
+			passed: !!recordOf(nodeId)?.before || (recordOf(nodeId)?.results.some((r) => r.result === 'pass') ?? false),
 			results: recordOf(nodeId)?.results ?? [],
 			rules: settings().rules,
 			tomorrow: !planTierTest(nodeId),
@@ -359,6 +361,29 @@ function TierTest({ nodeId }: { nodeId: string }) {
 	)
 }
 
+/** How far it was before the log, for a skill learnt somewhere else. */
+function Before({ nodeId }: { nodeId: string }) {
+	const { day, others } = useValue('lifeboard:practice-learnt', () => ({ day: recordOf(nodeId)?.before?.day, others: lockedBefore([nodeId]) }), [nodeId])
+	return (
+		<section className="lb-prac-before">
+			<div className="lb-prac-kind">
+				<span className="lb-prac-label">Learnt before you logged it</span>
+				<SetBefore nodeId={nodeId} />
+			</div>
+			{day && (
+				<p className="lb-prac-under">
+					<span className="lb-prac-dim">Set as of {sayDay(day, today()).replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase())}. The log can change the day.</span>
+					{others.length > 0 && (
+						<button type="button" className="lb-prac-link" onClick={() => setBefore(new Map(others.map((id) => [id, 'unlocked'])), { day })}>
+							{others.length === 1 ? 'Unlock the skill it builds on' : `Unlock the ${others.length} skills it builds on`}
+						</button>
+					)}
+				</p>
+			)}
+		</section>
+	)
+}
+
 /* --------------------------------------------------------------- theory and performance, ticked by hand */
 
 /** Something to know: read it, then answer questions on it, if there is anything to ask them. */
@@ -383,14 +408,16 @@ function Theory({ nodeId }: { nodeId: string }) {
 }
 
 function ByHand({ nodeId, type }: { nodeId: string; type: SkillInfo['type'] }) {
-	const { state, ticked, missing, treeId } = useValue(
+	const { state, ticked, before, missing, treeId } = useValue(
 		'lifeboard:practice-by-hand',
 		() => {
 			const id = skillInfo(nodeId)?.treeId ?? ''
-			return { state: skillState(nodeId), treeId: id, ticked: getTreeDef(id)?.ticked[nodeId] ?? '', missing: missingFor(nodeId) }
+			return { state: skillState(nodeId), treeId: id, ticked: getTreeDef(id)?.ticked[nodeId] ?? '', before: recordOf(nodeId)?.before, missing: missingFor(nodeId) }
 		},
 		[nodeId]
 	)
+	// Said below to be done before the log, there is nothing left to tick.
+	if (before && !ticked) return null
 	return (
 		<section className="lb-prac-now">
 			<div className="lb-prac-now__line">

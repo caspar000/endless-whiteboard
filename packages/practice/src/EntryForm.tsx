@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { dayOf } from './days'
 import { blankDraft, draftOf, keepDraft, problemWith, type EntryDraft } from './entryDraft'
 import { cleanIn, type LogEntry, type LogItem } from './rules'
-import { SkillMark, SkillPicker, Choice, Remove } from './parts'
+import { SkillMark, SkillPicker, StoodSelect, Choice, Remove } from './parts'
 import { nodeName, skillInfo } from './skills'
 import { settings } from './store'
 
@@ -51,6 +51,7 @@ export function EntryFields({ draft, onChange, withTime = true }: { draft: Entry
 function HowItWent({ item, onChange }: { item: LogItem; onChange: (item: LogItem) => void }) {
 	const plain = { work: 'Drill', tier: 'Tier test', cards: 'Flashcards' }[item.kind as string]
 	if (plain) return <small className="lb-prac-dim">{plain}</small>
+	if (item.kind === 'before') return <StoodSelect nodeId={item.nodeId} label="How far it was" value={item.stood ?? 'unlocked'} onChange={(stood) => stood && onChange({ ...item, stood })} />
 	// Theory still to be known was read, or gone over.
 	if (item.kind === 'read' || (item.kind === 'free' && skillInfo(item.nodeId)?.type === 'theory')) {
 		return (

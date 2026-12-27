@@ -44,6 +44,21 @@ export function Practice({ go }: SectionProps) {
 				</p>
 			</Section>
 
+			<Section title="What you already know">
+				<p>
+					A tree you are in the middle of doesn’t have to start from nothing. Press{' '}
+					<strong>Set what you know</strong> in the Skills list (⌘K → <em>Set what you already know</em>) and
+					pick how far each skill is: a pass or two, unlocked, solid or mastered. Theory can be known, a tier
+					test passed and a performance done. The same list is in a skill’s window under{' '}
+					<em>Learnt before you logged it</em>, where one more click unlocks the skills it builds on.
+				</p>
+				<p>
+					The log keeps this as <strong>Learnt before</strong>. A skill fades from the day it was set, so
+					change the day there if you haven’t touched it in a while. Later tests count on from it. To take one
+					back, pick <em>Not set</em>, or delete it from the log.
+				</p>
+			</Section>
+
 			<Section title="A session">
 				<p>
 					<strong>Practise</strong> (⌘K → <em>Practise</em>) plans 10, 20 or 40 minutes from what you are
@@ -112,7 +127,8 @@ export function Practice({ go }: SectionProps) {
 						the agent
 					</Jump>{' '}
 					what you did, for example “20 minutes on the pass, nine clean of my first ten”, and it writes that
-					in the log. Ask where a skill stands, or to put one in your queue. Press ✦ in a skill’s window to
+					in the log. Tell it what you could already do, for example “I have everything in Grips solid, and I know the
+					theory”, and it sets those skills in one go once you accept. Ask where a skill stands, or to put one in your queue. Press ✦ in a skill’s window to
 					ask about that skill. A description, a test or a drill it writes is a proposal that waits for you to accept it.
 				</p>
 			</Section>

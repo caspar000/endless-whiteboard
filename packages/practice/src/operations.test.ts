@@ -2,7 +2,8 @@ import { acceptProposal, getOperation, openProposals, registerOperation, runForA
 import { registerTreeSource, replaceTreeDefs } from '@lifeboard/skill-tree'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { practiceOperations } from './operations'
-import { standing, testOf, testWriter } from './skills'
+import { setBefore } from './before'
+import { skillState, standing, testOf, testWriter } from './skills'
 import { practiceFields, practiceLog, practiceSkills, skillNotes } from './store'
 
 const node = (nodeId: string, name: string, requires: string, kind = 'skill') => ({ nodeId, name, kind, icon: '', sector: '', ring: '', requires })
@@ -74,5 +75,60 @@ describe('Practice for the agent', () => {
 		expect(await data('practice.read', { skill: 'Classic Pass' })).toMatchObject({ id: 'pass', passes: 0, test: 'Ten clean' })
 		expect(await data('practice.read', { find: 'grip' })).toMatchObject({ skills: [{ id: 'grip' }] })
 		expect(await data('practice.read')).toMatchObject({ trees: ['Cards'], latest: [] })
+	})
+
+	it('proposes what was learnt before, and accepted it is in the log', async () => {
+		const accept = async () => expect((await acceptProposal(openProposals()[0]!.id, null)).ok).toBe(true)
+		expect(await data('practice.before', { skills: ['Classic Pass: solid'], prerequisites: true, day: '2026-01-02' })).toMatchObject({
+			proposed: 'Set how far 2 skills are',
+			changes: ['As of 2026-01-02', 'Classic Pass: Solid instead of Locked', 'Mechanic’s Grip: Unlocked instead of Available'],
+		})
+		expect(practiceLog.all()).toEqual([])
+		await accept()
+		expect(['pass', 'grip'].map(skillState)).toEqual(['solid', 'unlocked'])
+		expect(practiceLog.all()).toMatchObject([{ by: 'claude', day: '2026-01-02', minutes: 0 }])
+
+		// Said again, it replaces what was said, down as well as up.
+		await data('practice.before', { skills: ['Classic Pass: 2 passes', 'grip: none'] })
+		expect(openProposals()[0]!.changes).toEqual(['Classic Pass: 2 passes instead of Solid', 'Mechanic’s Grip: no longer set as Unlocked'])
+		await accept()
+		expect(practiceLog.all()).toHaveLength(1)
+		expect(await data('practice.read', { skill: 'pass' })).toMatchObject({ passes: 2, standing: '2 of 3', learntBefore: expect.stringContaining('2 passes') })
+		expect(skillState('grip')).toBe('available')
+	})
+
+	it('sets a whole branch but for the skills named, and practises its tree first', async () => {
+		practiceFields.replace({})
+		await data('practice.before', { skills: ['root: mastered', 'Classic Pass: none'] })
+		expect(openProposals()[0]!.changes).toEqual(['Start practising Cards', 'Mechanic’s Grip: Mastered instead of Available'])
+		expect((await acceptProposal(openProposals()[0]!.id, null)).ok).toBe(true)
+		expect(practiceFields.all()).toHaveLength(1)
+		expect(['grip', 'pass'].map(skillState)).toEqual(['mastered', 'available'])
+	})
+
+	it('refuses a stage it doesn’t know, a day to come and what is so already', async () => {
+		expect(await error('practice.before', { skills: ['Classic Pass: good'] })).toContain('skill: solid')
+		expect(await error('practice.before', { skills: ['Classic Pass'] })).toContain('skill: solid')
+		expect(await error('practice.before', { skills: ['Nothing: solid'] })).toContain('No practised skill')
+		expect(await error('practice.before', { skills: ['Classic Pass: solid'], day: '2999-01-01' })).toContain('YYYY-MM-DD')
+		setBefore(new Map([['pass', 'solid']]))
+		expect(await error('practice.before', { skills: ['Classic Pass: solid'] })).toContain('that far already')
+	})
+
+	it('keeps what is set by hand on a day in one entry, and drops it when all is taken back', () => {
+		setBefore(new Map([['grip', 'unlocked']]))
+		setBefore(new Map([['pass', 10]]))
+		expect(practiceLog.all()).toHaveLength(1)
+		expect(skillState('pass')).toBe('mastered')
+		setBefore(new Map([['pass', null], ['grip', null]]))
+		expect(practiceLog.all()).toEqual([])
+	})
+
+	it('counts something shown to people as done, and theory as known', () => {
+		replaceTreeDefs({ cards: { treeId: 'cards', name: 'Cards', nodes: [node('root', 'Cards', '', 'root'), node('show', 'First Show', '- node: [root]\n- manual: Perform it for 3 people'), node('facts', 'History', '- node: [root]\n- manual: Know it', 'theory')] } })
+		expect(standing('show')).toBeNull()
+		setBefore(new Map([['show', 'mastered'], ['facts', 'solid']]))
+		expect(standing('show')).toMatchObject({ met: true, caption: 'Done' })
+		expect(standing('facts')).toMatchObject({ met: true, caption: 'Known' })
 	})
 })

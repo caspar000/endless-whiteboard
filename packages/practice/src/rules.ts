@@ -6,6 +6,7 @@ import { daysBetween, type Day } from './days'
  *
  * A pass is nine clean of the first ten tries of the day, cold. Three passes unlock a skill, five make it
  * solid and ten mastered, and each waits longer after the last one. A skill never locks again: it fades.
+ * What was learnt before the log began is a line in it too (`before`), so it is corrected the same way.
  */
 export interface Rules {
 	/** Tries in a cold test. */
@@ -43,6 +44,11 @@ export type ItemKind =
 	| 'cards'
 	/** Played or done without a plan. */
 	| 'free'
+	/** Nothing done that day: it was already this far (`stood`). */
+	| 'before'
+
+/** How far a skill was before the log: a stage, or a number of passes on the way to the first. */
+export type Stood = 'unlocked' | 'solid' | 'mastered' | number
 
 export interface LogItem {
 	nodeId: string
@@ -55,6 +61,10 @@ export interface LogItem {
 	how?: 'fine' | 'shaky'
 	/** The skills a tier test picked. */
 	skills?: string[]
+	/** For `before`. Something known, performed or a tier test is `unlocked`, which reads as known or passed. */
+	stood?: Stood
+	/** For `before` with passes, on a skill that was locked: what builds on it may start, as after testing out. */
+	out?: boolean
 }
 
 export interface LogEntry {
@@ -110,9 +120,14 @@ export interface SkillRecord {
 	read: Day | ''
 	/** Newest first. A tier test's tries are its skills, one each. */
 	results: Result[]
+	/** What was said of it from before the log. */
+	before: { stood: Stood; day: Day } | null
 }
 
-const NEW: SkillRecord = { passes: 0, open: false, through: false, freshness: 0, freshOn: '', lastDay: '', lastPass: '', lastCold: '', recalled: 0, read: '', results: [] }
+const NEW: SkillRecord = { passes: 0, open: false, through: false, freshness: 0, freshOn: '', lastDay: '', lastPass: '', lastCold: '', recalled: 0, read: '', results: [], before: null }
+
+/** The passes a stage takes. */
+export const passesOf = (stood: Stood, rules: Rules): number => (typeof stood === 'number' ? stood : { unlocked: rules.unlock, solid: rules.solid, mastered: rules.master }[stood])
 
 /** The days a pass waits, after this many passes. */
 export const gapAfter = (passes: number, rules: Rules): number => (passes < 1 ? 0 : (rules.gaps[Math.min(passes, rules.gaps.length) - 1] ?? 0))
@@ -197,6 +212,16 @@ export function readLog(entries: readonly LogEntry[], { rules, pauses = [], pare
 			// Cards about a skill are not the skill, so they freshen nothing.
 			if (item.kind === 'tier' || item.kind === 'cards') continue
 			const record = of(item.nodeId)
+			if (item.kind === 'before') {
+				const { stood = 'unlocked' } = item
+				record.before = { stood, day: entry.day }
+				record.passes = Math.max(record.passes, passesOf(stood, rules))
+				if (record.passes >= rules.unlock) record.open = record.through = true
+				if (item.out) record.through = true
+				freshen(record, entry.day, () => 1)
+				// It says where the skill was. It isn't practice, a test, or a pass the next one waits for.
+				continue
+			}
 			if (item.kind === 'cold' || item.kind === 'testout') {
 				const tries = item.tries ?? ''
 				const clean = cleanIn(tries)
@@ -284,6 +309,9 @@ export function sayState(state: SkillState, passes: number, rules: Rules): strin
 	if (state === 'learning') return `${passes} of ${rules.unlock}`
 	return { locked: 'Locked', available: 'Available', unlocked: 'Unlocked', solid: 'Solid', mastered: 'Mastered' }[state]
 }
+
+/** How far a skill was before the log, in words. */
+export const sayStood = (stood: Stood): string => (typeof stood === 'number' ? (stood === 1 ? '1 pass' : `${stood} passes`) : { unlocked: 'Unlocked', solid: 'Solid', mastered: 'Mastered' }[stood])
 
 /** The next thing to reach and how far it is, 0 to 1, from the last. */
 export function nextStop(passes: number, rules: Rules): { at: number; name: string; fraction: number } | null {

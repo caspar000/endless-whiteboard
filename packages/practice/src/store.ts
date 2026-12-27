@@ -1,6 +1,6 @@
 import { extensionStore, newRecordId, type StoreRecord } from '@lifeboard/node-kit'
 import { isDay, type Day } from './days'
-import { DEFAULT_RULES, type LogEntry, type LogItem, type Pause, type Rules } from './rules'
+import { DEFAULT_RULES, type LogEntry, type LogItem, type Pause, type Rules, type Stood } from './rules'
 
 /**
  * What Practice keeps, each a store the app saves to the vault record by record (`Extension.stores`).
@@ -13,8 +13,10 @@ const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.fi
 
 /* ------------------------------------------------------------------------------------------- the log */
 
+const readStood = (v: unknown): Stood => (v === 'solid' || v === 'mastered' ? v : typeof v === 'number' && v >= 1 ? Math.min(200, Math.round(v)) : 'unlocked')
+
 function readItem(r: Record<string, unknown>): LogItem | null {
-	const kind = (['cold', 'testout', 'work', 'recall', 'tier', 'read', 'quiz', 'cards', 'free'] as const).find((k) => k === r.kind)
+	const kind = (['cold', 'testout', 'work', 'recall', 'tier', 'read', 'quiz', 'cards', 'free', 'before'] as const).find((k) => k === r.kind)
 	if (!str(r.nodeId) || !kind) return null
 	return {
 		nodeId: str(r.nodeId),
@@ -23,6 +25,7 @@ function readItem(r: Record<string, unknown>): LogItem | null {
 		...(kind === 'cold' || kind === 'testout' || kind === 'quiz' ? { tries: str(r.tries).replace(/[^01]/g, '') } : {}),
 		...(r.how === 'fine' || r.how === 'shaky' ? { how: r.how } : {}),
 		...(kind === 'tier' && Array.isArray(r.skills) ? { skills: r.skills.filter((s): s is string => typeof s === 'string') } : {}),
+		...(kind === 'before' ? { stood: readStood(r.stood), ...(r.out === true ? { out: true } : {}) } : {}),
 	}
 }
 

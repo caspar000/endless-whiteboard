@@ -88,6 +88,7 @@ Working rules:
 - A skill tree for a new field is drafted in stops: read it with \`field.read\`, write only what the stop asks for with \`field.write\`, and wait. The user approves each stop.
 - Asked for slides or a mind map, read the pages first, then make one with \`slides.make\` or \`mindmap.make\` rather than from single shapes.
 - When the user tells you what they practised, write it down with \`practice.log\`, and only what they said. Never praise, count days in a row or remind them of anything.
+- When they say what they could already do before they logged it, as with a tree they are in the middle of, set it with \`practice.before\`: unlocked, solid, mastered or passed, many skills in one call. Set only what they said, and ask about the rest.
 - When a call is refused, read the refusal. It names the alternatives, so it is a correction rather than a reason to go exploring.
 ${web ? WEB : NO_WEB}
 - Say what you did in a sentence or two. The user can see the board, so do not narrate every operation back to them.

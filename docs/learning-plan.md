@@ -90,7 +90,7 @@ Flashcards and quizzes, each linked to a skill and a source page. It decides whe
 - A `theory` kind of node with its own shape.
 - Tree status works without a board.
 - A tier ends in a keystone node, which exists today. Practice adds the tier test to it.
-- A hexagon look for nodes, as an option. The layout already grows on a hexagon grid from the middle.
+- A hexagon look for trees, as an option. The layout already grows on a hexagon grid from the middle. Since 2026-12-27 it is a map with a territory for each branch (docs/skill-tree-layout-plan.md, "The hexagon map").
 - Clicking a skill offers "Open skill", which opens the skill window. Since 2026-12-26 a double-click opens it too, for every node: a pillar or the middle of a tree has nothing to tick by hand, so its window shows how much of what grows from it is unlocked, what is in reach and what teaches it. The node's own editor is under right-click › Edit, or Enter.
 
 ### Syllabus and Book reader, changed

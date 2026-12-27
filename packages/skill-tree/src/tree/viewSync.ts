@@ -24,7 +24,7 @@ import { lastMazeGrid } from './MazeGuides'
  * user did, and their ⌘Z must not undo it.
  *
  * Each arrangement of a view (the overview, everything) remembers where its
- * nodes were, on the header (`places`). Switching arrangement saves the one you leave and puts the
+ * nodes were and the corridors its lines ran along, on the header (`places`). Switching arrangement saves the one you leave and puts the
  * one you enter back; what has never been placed is laid out, the whole view the first time, beside
  * its nearest neighbour after that.
  */
@@ -34,7 +34,12 @@ const CONTEXT_META = 'lifeboard:viewContext'
 /** Meta on the light lines from a skill node to an entry and from an entry to its works. */
 export const LINE = 'line'
 
-type Places = Record<string, Record<string, [number, number]>>
+/**
+ * By arrangement, where each node was; and under `waysOf` the arrangement, by the keys of a line's two
+ * ends, its corridor as x, y, x, y… from the start's centre.
+ */
+type Places = Record<string, Record<string, number[]>>
+const waysOf = (context: string) => `ways:${context}`
 
 /**
  * A shape moved so its top-left is at this point on the page. A shape's own x and y are in its
@@ -166,6 +171,7 @@ export function applyViews(editor: Editor, plan: ViewPlan): ViewContents[] {
 		if (from === null) continue
 		const places = readPlaces(header)
 		places[from] = snapshot(editor, header, graph)
+		places[waysOf(from)] = waysNow(editor, header, graph)
 		headerUpdates.set(header.id, places)
 	}
 	if (plan.remove.length) editor.deleteShapes(plan.remove.map((s) => s.id))
@@ -209,10 +215,11 @@ export function applyViews(editor: Editor, plan: ViewPlan): ViewContents[] {
 		const unplaced: string[] = []
 		for (const [key, shape] of shapes) {
 			const at = remembered[key]
-			if (at && (from !== null || created.has(key))) moves.push(moveOnPage(editor, shape, at[0], at[1]))
+			if (at && (from !== null || created.has(key))) moves.push(moveOnPage(editor, shape, at[0]!, at[1]!))
 			else if (!at && created.has(key)) unplaced.push(key)
 		}
 		if (moves.length) editor.updateShapes(moves as never)
+		if (from !== null) recallWays(editor, header, view, places[waysOf(view.context)])
 		// An arrangement never seen before, or one that is mostly new, is laid out whole.
 		const fresh = from !== null && !Object.keys(remembered).length
 		if (fresh || (unplaced.length && unplaced.length > shapes.size / 2)) {
@@ -249,6 +256,41 @@ function snapshot(editor: Editor, header: TreeShape, graph: TreeGraph): Record<s
 		else if (isEntry(s) && s.props.treeId === header.props.treeId) out[itemKey(s.props.itemId)] = pagePoint(editor, s)
 	}
 	return out
+}
+
+/** The corridors this header's lines run along now. */
+function waysNow(editor: Editor, header: TreeShape, graph: TreeGraph): Record<string, number[]> {
+	const start = nodeShapes(editor).get(viewStart(graph, header.props))
+	const centre = start && editor.getShapePageBounds(start.id)?.center
+	const out: Record<string, number[]> = {}
+	if (!centre) return out
+	for (const arrow of editor.getCurrentPageShapes()) {
+		if (arrow.type !== 'arrow' || !arrow.meta[SKILL_EDGE_META]) continue
+		const points = getArrowWaypoints(arrow as TLArrowShape)
+		if (!points.length) continue
+		const ends = editor.getBindingsFromShape<TLArrowBinding>(arrow, 'arrow')
+		const page = editor.getShapePageTransform(arrow.id)
+		out[`${keyOfShape(endShape(editor, ends, 'start'))} ${keyOfShape(endShape(editor, ends, 'end'))}`] = points.map((p) => page.applyToPoint(p)).flatMap((p) => [Math.round(p.x - centre.x), Math.round(p.y - centre.y)])
+	}
+	return out
+}
+
+/**
+ * An arrangement put back gets its corridors back with it (`routeLaidOut` puts them on the lines), or its lines
+ * would run along those of the one just left. One saved before corridors were has none: its lines go
+ * straight, and Re-calculate is offered.
+ */
+function recallWays(editor: Editor, header: TreeShape, view: ViewContents, ways: Record<string, number[]> | undefined): void {
+	const start = viewShapes(editor, view).get(view.items.has(view.start) ? itemKey(view.start) : view.start)
+	if (!start) return
+	const end = { x: 0, y: 0 }
+	const routes = Object.entries(ways ?? {}).map(([key, flat]) => {
+		const points = Array.from({ length: flat.length / 2 }, (_, i) => ({ x: flat[2 * i]!, y: flat[2 * i + 1]! }))
+		// A route has its two ends as well, which `routeArrows` leaves off.
+		return [key, [end, ...points, end]] as const
+	})
+	laidOut.set(header.id, { routes: new Map(routes), start: start.id })
+	if (!ways) editor.updateShape({ id: header.id, type: TREE_TYPE, meta: { [LAYOUT_STALE]: true } } as never)
 }
 
 /** The shapes a view shows, by layout key. */

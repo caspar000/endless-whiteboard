@@ -305,6 +305,11 @@ export interface Extension {
 	 */
 	overlays?: readonly CanvasOverlay[]
 	/**
+	 * What this extension draws *under* the board's shapes, over the paper: the ground of a skill tree's
+	 * hexagon view. Screen space and the same rules as {@link CanvasOverlay}, and never a pointer event.
+	 */
+	underlays?: readonly CanvasOverlay[]
+	/**
 	 * Kinds of board this extension defines: a board that is a Zettelkasten box rather than a drawing
 	 * surface, with a dock of its own and only its own shapes on it. See {@link BoardKind}.
 	 */
@@ -337,8 +342,8 @@ export interface Extension {
 	 * contribution list is something you came to read.
 	 */
 	/**
-	 * Shapes of this extension's own types that should not be drawn right now, such as the children of
-	 * a collapsed skill item.
+	 * Shapes of this extension's own that should not be drawn right now, such as the children of a
+	 * collapsed skill item. Several extensions may ask about one type (arrows, which each draws some of).
 	 *
 	 * A *view*, like hiding a relation: nothing in the store changes, so hiding makes no undo entry and
 	 * syncs nowhere. It is consulted from tldraw's visibility cache for every shape of the listed
@@ -381,9 +386,11 @@ const extensions = new Map<string, Extension>()
  */
 const overlayListeners = new Set<() => void>()
 let overlayCache: CanvasOverlay[] | null = null
+let underlayCache: CanvasOverlay[] | null = null
 
 function invalidateOverlays(): void {
 	overlayCache = null
+	underlayCache = null
 	for (const listener of overlayListeners) listener()
 }
 
@@ -412,6 +419,12 @@ export function getVisibleCanvasOverlays(): CanvasOverlay[] {
 		.filter((ext) => ext.overlays?.length && isExtensionEnabled(ext.id))
 		.flatMap((ext) => [...(ext.overlays ?? [])])
 	return overlayCache
+}
+
+/** What the board should draw under its shapes, in registration order. Subscribe as for the overlays. */
+export function getVisibleCanvasUnderlays(): CanvasOverlay[] {
+	underlayCache ??= [...extensions.values()].filter((ext) => ext.underlays?.length && isExtensionEnabled(ext.id)).flatMap((ext) => [...(ext.underlays ?? [])])
+	return underlayCache
 }
 
 /**
@@ -447,7 +460,7 @@ export function registerExtension(ext: Extension): void {
 }
 
 /** Built on first use and dropped on every registration, so a reloaded extension's predicate wins. */
-let visibilityByType: Map<string, (shape: TLShape, editor: Editor) => boolean> | null = null
+let visibilityByType: Map<string, ((shape: TLShape, editor: Editor) => boolean)[]> | null = null
 
 /**
  * Whether an extension hides this shape (see `Extension.shapeVisibility`). One map lookup for every
@@ -458,11 +471,10 @@ export function isShapeHiddenByExtension(shape: TLShape, editor: Editor): boolea
 		visibilityByType = new Map()
 		for (const ext of extensions.values()) {
 			if (!ext.shapeVisibility) continue
-			for (const type of ext.shapeVisibility.types) visibilityByType.set(type, ext.shapeVisibility.isHidden)
+			for (const type of ext.shapeVisibility.types) visibilityByType.set(type, [...(visibilityByType.get(type) ?? []), ext.shapeVisibility.isHidden])
 		}
 	}
-	const isHidden = visibilityByType.get(shape.type)
-	return isHidden ? isHidden(shape, editor) : false
+	return visibilityByType.get(shape.type)?.some((isHidden) => isHidden(shape, editor)) ?? false
 }
 
 /** What an extension's `textExtensions` is handed. */

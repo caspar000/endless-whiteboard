@@ -301,6 +301,18 @@ export interface TLEditorOptions {
 }
 
 /**
+ * Something drawn on the board that is not a shape, for the pictures made of it: exports and board
+ * previews. Whoever draws it on screen adds it to `editor.pictureLayers` and takes it away again.
+ *
+ * @public
+ */
+export interface TLPictureLayer {
+	place: 'under' | 'over'
+	/** Draws in page coordinates; `ids` are the shapes in the picture. False when none of it belongs in there. */
+	draw(g: CanvasRenderingContext2D, ids: ReadonlySet<TLShapeId>): boolean
+}
+
+/**
  * Options for rich text.
  *
  * @public
@@ -1203,6 +1215,29 @@ export class Editor extends EventEmitter<TLEventMap> {
 	/** Which palette of the theme is in use: light or dark, from the user's colour scheme. @public */
 	getColorMode(): TLColorMode {
 		return this.user.getIsDarkMode() ? 'dark' : 'light'
+	}
+
+	/* -------------------- Pictures -------------------- */
+
+	/** What is drawn on the board without being a shape and belongs in a picture of it; see `TLPictureLayer`. @public */
+	readonly pictureLayers = new Set<TLPictureLayer>()
+
+	/** One of those as an image over the whole picture, or nothing when it has nothing there. */
+	private _drawPictureLayer(layer: TLPictureLayer, ids: ReadonlySet<TLShapeId>, bounds: Box2d, pixels: number): SVGImageElement | null {
+		// As sharp as the picture, within what a browser lets a canvas hold.
+		const scale = Math.min(pixels, 8192 / Math.max(bounds.w, bounds.h), Math.sqrt(16_000_000 / (bounds.w * bounds.h)))
+		const canvas = document.createElement('canvas')
+		canvas.width = Math.max(1, Math.round(bounds.w * scale))
+		canvas.height = Math.max(1, Math.round(bounds.h * scale))
+		// Read straight back, so drawn by the processor, as the finished picture is (`getSvgAsImage`).
+		const g = canvas.getContext('2d', { willReadFrequently: true })
+		if (!g) return null
+		g.setTransform(scale, 0, 0, scale, -bounds.x * scale, -bounds.y * scale)
+		if (!layer.draw(g, ids)) return null
+		const image = document.createElementNS('http://www.w3.org/2000/svg', 'image')
+		for (const [name, value] of Object.entries({ x: bounds.x, y: bounds.y, width: bounds.w, height: bounds.h })) image.setAttribute(name, value + '')
+		image.setAttribute('href', canvas.toDataURL())
+		return image
 	}
 
 	/* -------------------- Visibility -------------------- */
@@ -9779,9 +9814,17 @@ export class Editor extends EventEmitter<TLEventMap> {
 
 		await Promise.all(exportDefPromisesById.values())
 
+		const layers = (place: TLPictureLayer['place']) => {
+			for (const layer of this.pictureLayers) {
+				const image = layer.place === place && this._drawPictureLayer(layer, shapeIdsToInclude, bbox, opts.pictureScale ?? scale * 2)
+				if (image) svg.appendChild(image)
+			}
+		}
+		layers('under')
 		for (const { element } of unorderedShapeElements.sort((a, b) => a.zIndex - b.zIndex)) {
 			svg.appendChild(element)
 		}
+		layers('over')
 
 		if (padding === 'auto' && !singleFrameShapeId && !opts.bounds) {
 			const drawn = measureDrawnBounds(svg)

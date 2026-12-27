@@ -388,7 +388,7 @@ export function syncBoard(editor: Editor): void {
 				if (mounts) drawMounts(editor)
 				// The tree's arrows are drawn after the views laid out and tidied their lines: along their
 				// corridors now, and the rest bent.
-				if (redraw.size || mounts || laidOutNew.length) {
+				if (redraw.size || mounts || laidOutNew.length || view.views.some((v) => v.from !== null)) {
 					routeLaidOut(editor)
 					curveSkillArrows(editor)
 				}

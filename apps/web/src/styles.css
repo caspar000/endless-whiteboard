@@ -18292,70 +18292,105 @@ button.lb-backlog__panel-foot:hover {
 	height: 68%;
 	border-radius: 22%;
 }
-/* Hexagons (treePrefs.ts): the disc gives its fill and edge to the hexagon drawn in the svg, which can have
-   an edge where a clipped box can't. Theory keeps its square, inside the hexagon's ring. */
-.lb-skillnode__cell {
-	fill: var(--lb-surface);
-	stroke: var(--lb-border);
-	stroke-width: 0.7;
+/* Hexagons (treePrefs.ts, skill-tree/hex): the ground, the paths and every face are on one canvas under the
+   shapes, and a node is what it says on its hexagon. How much of that shows goes by the zoom, set on the
+   canvas's container for all of them at once (HexGround.tsx). */
+.lb-hexmap {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	font-family: var(--lb-font);
 }
-.lb-skillnode--theory .lb-skillnode__cell {
-	display: none;
+.lb-hexnode {
+	width: 100%;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	padding: 0 4px;
+	text-align: center;
+	font-family: var(--lb-font);
+	color: var(--lb-text);
 }
-.lb-skillnode--hexagon {
-	& .lb-skillnode__track,
-	& .lb-skillnode__fill {
-		stroke-linejoin: round;
+.lb-hexnode__sign {
+	display: grid;
+	place-items: center;
+}
+.lb-hexnode__name {
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.16;
+	overflow-wrap: anywhere;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 4;
+	overflow: hidden;
+}
+.lb-hexnode__caption {
+	font-size: 12px;
+	color: var(--lb-text-dim);
+	font-variant-numeric: tabular-nums;
+}
+.lb-hexnode--locked {
+	color: var(--lb-text-dim);
+}
+.lb-hexnode--unlocked .lb-hexnode__caption {
+	color: inherit;
+}
+.lb-hexnode--aside {
+	opacity: 0.3;
+}
+/* An area, and the middle: dark, so what is on them is light. */
+.lb-hexnode--dark {
+	color: var(--lb-surface);
+	& .lb-hexnode__caption {
+		color: inherit;
+		opacity: 0.8;
 	}
-	/* Over the hexagon, which is drawn in the svg. */
-	& .lb-skillnode__disc {
-		position: relative;
+}
+.lb-hexnode--middle {
+	gap: 10px;
+	padding: 0 18%;
+	& .lb-hexnode__name {
+		font-size: 32px;
 	}
-	/* The hexagon stays solid when locked, as the disc does: only what is drawn on it dims. */
-	&.lb-skillnode--locked .lb-skillnode__ring {
-		opacity: 1;
+	& .lb-hexnode__caption {
+		font-size: 17px;
 	}
-	&.lb-skillnode--locked .lb-skillnode__track {
-		stroke: color-mix(in srgb, var(--lb-border) 45%, var(--lb-surface));
+	& .lb-hexnode__sign svg {
+		width: 52px;
+		height: 52px;
 	}
-	&:not(.lb-skillnode--theory) .lb-skillnode__disc {
-		background: none;
-		border-color: transparent;
-		box-shadow: none;
+}
+.lb-hexnode--item {
+	gap: 3px;
+	padding: 0 7px;
+	& .lb-hexnode__name {
+		font-size: 10.5px;
+		font-weight: 550;
 	}
-	& .lb-skillnode__disc--picture {
-		width: 74%;
-		height: 64%;
-		border: 0;
-		border-radius: 0;
-		clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+	& .lb-hexnode__caption {
+		font-size: 10px;
 	}
-	&.lb-skillnode--available .lb-skillnode__cell {
-		stroke: var(--lb-accent);
-		stroke-dasharray: 2.7 2;
+}
+.lb-hexnode__picture {
+	width: 62%;
+	aspect-ratio: 1.155;
+	object-fit: cover;
+	clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+	pointer-events: none;
+}
+[data-lb-hex='far'] .lb-hexnode,
+[data-lb-hex='middle'] .lb-hexnode {
+	& > :not(.lb-hexnode__picture) {
+		display: none;
 	}
-	&.lb-skillnode--unlocked .lb-skillnode__cell {
-		fill: color-mix(in srgb, var(--lb-accent) 12%, var(--lb-surface));
-		stroke: color-mix(in srgb, var(--lb-accent) var(--lb-skill-keep, 100%), var(--lb-border));
-	}
-	&.lb-skillnode--done .lb-skillnode__cell {
-		fill: color-mix(in srgb, var(--lb-star) 16%, var(--lb-surface));
-		stroke: color-mix(in srgb, var(--lb-star) var(--lb-skill-keep, 100%), var(--lb-border));
-	}
-	&.lb-skillnode--level2 .lb-skillnode__cell {
-		stroke: color-mix(in srgb, var(--lb-star) var(--lb-skill-keep, 100%), var(--lb-border));
-	}
-	&.lb-skillnode--root .lb-skillnode__cell,
-	&.lb-skillnode--keystone .lb-skillnode__cell,
-	&.lb-skillnode--mastery .lb-skillnode__cell,
-	&.lb-skillnode--pillar .lb-skillnode__cell,
-	&.lb-skillnode--level1 .lb-skillnode__cell,
-	&.lb-skillnode--level2 .lb-skillnode__cell {
-		stroke-width: 1.7;
-	}
-	&.lb-skillnode--method .lb-skillnode__cell,
-	&.lb-draft .lb-skillnode__cell {
-		stroke-dasharray: 2.7 2;
+	& .lb-hexnode__picture {
+		width: 100%;
 	}
 }
 /* A skill being practised (`NodeStanding`): solid, then mastered. */
@@ -18683,6 +18718,9 @@ button.lb-backlog__panel-foot:hover {
 .lb-tree-setting__hint {
 	font-size: 12px;
 	color: var(--lb-text-faint);
+}
+.lb-tree-setting > .lb-select {
+	flex: none;
 }
 .lb-tree-setting__value {
 	font-size: 13px;

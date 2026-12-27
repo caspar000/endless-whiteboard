@@ -1,4 +1,4 @@
-import type { NodeComponentProps } from '@lifeboard/node-kit'
+import { titleCase, type NodeComponentProps } from '@lifeboard/node-kit'
 import { useValue } from '@lifeboard/canvas'
 import { memo } from 'react'
 import type { EntryProps } from '../board'
@@ -17,7 +17,8 @@ function EntryComponentImpl({ shape }: NodeComponentProps<EntryProps>) {
 	const look = useValue('lifeboard:skill-entry', () => lookOf(shape.props.itemId), [shape.props.itemId])
 	const hexagons = useValue('lifeboard:skill-entry-hexagons', hexagonsShown, [])
 	if (!look) return <div className="lb-entry lb-entry--missing">{shape.props.itemId}</div>
-	const { title, done, progress, icon: Icon } = look
+	const { done, progress, icon: Icon } = look
+	const title = titleCase(look.title)
 	const draft = look.draft ? ' lb-draft' : ''
 
 	// On its hexagon, which the ground draws (hex/paint.ts).

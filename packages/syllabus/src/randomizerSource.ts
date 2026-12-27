@@ -1,4 +1,4 @@
-import type { ItemSource, SourceChoice, SourceEntry, SourceKind } from '@lifeboard/node-kit'
+import { titleCase, type ItemSource, type SourceChoice, type SourceEntry, type SourceKind } from '@lifeboard/node-kit'
 import { getTreeDefs, liveTreeDefs, parentsOf, reachFrom, treeGraph, type TreeDefs, type TreeGraph } from '@lifeboard/skill-tree'
 import { GraduationCap } from 'lucide-react'
 import { isTrack, TRACK_TYPE } from './board'
@@ -77,7 +77,7 @@ function pathLabel(graph: TreeGraph, nodeId: string): string {
 		const node = graph.nodes.get(id)
 		if (!node) break
 		const parent = parentsOf(node.def).find((p) => graph.nodes.get(p)?.treeId === node.treeId)
-		if (parent || id === nodeId) names.unshift(node.def.name || id)
+		if (parent || id === nodeId) names.unshift(titleCase(node.def.name) || id)
 		id = parent
 	}
 	return names.join(' › ')

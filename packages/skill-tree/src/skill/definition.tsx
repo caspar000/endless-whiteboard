@@ -2,6 +2,7 @@ import {
 	createShapePropsMigrationIds,
 	createShapePropsMigrationSequence,
 	type NodeDefinition,
+	titleCase,
 } from '@lifeboard/node-kit'
 import { T } from '@lifeboard/canvas'
 import { Sparkle } from 'lucide-react'
@@ -86,5 +87,5 @@ export const skillNodeDefinition: NodeDefinition<SkillNodeProps> = {
 	canEdit: true,
 	onDoubleClick: ({ shape }) => openNode((shape as unknown as SkillShape).props.nodeId),
 	agentEdits: 'A skill node is a view of its tree, and the user approves changes to a tree. Propose them with skill.tree.change.',
-	getLabel: (shape) => shape.props.name || undefined,
+	getLabel: (shape) => titleCase(shape.props.name) || undefined,
 }

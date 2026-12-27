@@ -68,7 +68,10 @@ function Names() {
 function placed(editor: Editor, font: string) {
 	const measure = document.createElement('canvas').getContext('2d')!
 	measure.font = nameFont(100, font)
-	return computed<PlacedName[][]>('lifeboard:hex-names', () => hexTrees(editor).map(({ map, nameOf }) => placeNames(map, nameOf, (text) => measure.measureText(text).width / 100)))
+	return computed<PlacedName[][]>('lifeboard:hex-names', () => hexTrees(editor).map(({ map, nodes, nameOf }) => {
+			const inUse = new Set(nodes.filter((n) => n.look.state !== 'locked' && n.kind !== 'entry' && n.kind !== 'work').map((n) => n.id))
+			return placeNames(map, nameOf, (text) => measure.measureText(text).width / 100, inUse)
+		}))
 }
 
 /** The same for an export or the board's preview: the trees with a node in it, at the distance they are seen from now, as their labels are. */

@@ -98,8 +98,9 @@ export function SkillTrees({ go }: SectionProps) {
 					Trees are drawn as bubbles joined by lines. <strong>How trees look</strong> in Settings ›
 					Extensions › Skill trees, or <code>Show skill trees as hexagons or bubbles</code>, turns every
 					tree on this device into a map of hexagons. Each branch from the middle is a territory in its own
-					colour, with its name on it when you zoom out. Closer up each node has a sign. A lock is out of
-					reach, a ring with dots counts your passes, a tick is unlocked, a double edge is solid, a star is
+					pale colour, with its name on it when you zoom out. Only what you have unlocked is filled in. What you
+					can work on is a clear outline, thicker as far as you have got, and what is locked is a faint one.
+					Closer up each node has a sign. A lock is out of reach, a ring with dots counts your passes, a tick is unlocked, a double edge is solid, a star is
 					mastered and a flag is a test. Closer still they show their names. Select a node to see its way
 					back to the middle. Nothing moves when you switch, and exports and board previews show the look
 					you are in.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_LAYOUT } from '../tree/layoutDefaults'
 import { mazeLayout, takeMazeRoutes } from '../tree/maze'
-import { colourOf } from './colours'
+import { colourOf, contrast, DARK, LIGHT, mix, vividOf } from './colours'
 import { hexAt, hexMap, type HexInput, type Point } from './hexMap'
 import { placeNames } from './names'
 import { along, level } from './paint'
@@ -130,5 +130,22 @@ describe('a face', () => {
 		expect(Math.min(...half.map((p) => p.y))).toBeCloseTo(0)
 		expect(Math.max(...half.map((p) => p.y))).toBeCloseTo(86.6, 1)
 		expect(level(hex, 1)).toHaveLength(6)
+	})
+})
+
+describe('colours', () => {
+	const territories = Array.from({ length: 52 }, (_, i) => ({ id: `${i}`, branch: i % 26, shade: Math.floor(i / 26), cells: [] }))
+
+	it.each([
+		['light', LIGHT, 1.25],
+		['dark', DARK, 1.5],
+	])('what is unlocked stands out from its ground, and its text from it, on a %s board', (_, palette, most) => {
+		for (const territory of territories) {
+			const colour = vividOf(territory, palette)
+			expect(contrast(colour, mix(colourOf(territory), palette.paper, palette.ground))).toBeGreaterThanOrEqual(palette.vivid)
+			expect(contrast(colour, palette.paper)).toBeGreaterThan(3)
+			// The ground itself hardly leaves the paper.
+			expect(contrast(mix(colourOf(territory), palette.paper, palette.ground), palette.paper)).toBeLessThan(most)
+		}
 	})
 })

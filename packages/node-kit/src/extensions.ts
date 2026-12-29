@@ -28,6 +28,7 @@ import {
 	type NodeDefinition,
 	type NodeToolbarIcon,
 } from './registry'
+import { agentSkillStores, registerAgentSkill, type BuiltInAgentSkill } from './agentSkills'
 import { proposals } from './proposals'
 import { filesIn, type ExtensionStore } from './stores'
 import type { BoardPanel, ExtensionGroup } from './panels'
@@ -239,6 +240,11 @@ export interface Extension {
 	 */
 	operations?: readonly RegisteredOperation[]
 	/**
+	 * Instructions for the agent, for a kind of task this extension knows about: see `agentSkills.ts`. The
+	 * person can change them or switch them off in Settings → Agents.
+	 */
+	agentSkills?: readonly BuiltInAgentSkill[]
+	/**
 	 * Named questions this extension teaches the board — `{runway}` for `sum cash page`.
 	 *
 	 * Vocabulary rather than capability, which is why it is a separate field from `commands`: these
@@ -448,6 +454,7 @@ export function registerExtension(ext: Extension): void {
 	for (const cmd of ext.commands ?? []) registerCommand(cmd, ext.id)
 	for (const source of ext.commandSources ?? []) registerCommandSource(source, ext.id)
 	for (const op of ext.operations ?? []) registerOperation(op, ext.id)
+	for (const skill of ext.agentSkills ?? []) registerAgentSkill(skill, ext.id)
 	for (const query of ext.queries ?? []) registerQuery(query, ext.id)
 	if (ext.hooks) registerHooks({ id: ext.id, ...ext.hooks }, ext.id)
 	// Part of the board schema, as node types are: registered wherever boards are read, and kept when
@@ -514,9 +521,9 @@ export function getExtensionFiles(): Set<string> {
 	return files
 }
 
-/** The app's own store of proposals and every extension's, switched-off ones' included: what they hold is kept and synced all the same. */
+/** The app's own stores (proposals, agent skills) and every extension's, switched-off ones' included: what they hold is kept and synced all the same. */
 export function getExtensionStores(): ExtensionStore[] {
-	return [proposals, ...[...extensions.values()].flatMap((ext) => [...(ext.stores ?? [])])]
+	return [proposals, ...agentSkillStores, ...[...extensions.values()].flatMap((ext) => [...(ext.stores ?? [])])]
 }
 
 /** Opens one of the app's own links through the extension it belongs to; `false` when none takes it. */

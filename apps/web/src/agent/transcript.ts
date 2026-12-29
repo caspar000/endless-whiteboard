@@ -1,4 +1,5 @@
 import type { TranscriptRow, Turn, TurnId } from './chat'
+import { prettyToolName } from './toolRow'
 
 /**
  * The transcript as it is *shown*, derived from the flat rows the store keeps.
@@ -87,6 +88,8 @@ export type DisplayItem =
 	| { kind: 'row'; row: TranscriptRow }
 	/** A run of consecutive tool calls from one turn. */
 	| { kind: 'work'; turn: TurnId; id: string; tools: readonly Extract<TranscriptRow, { kind: 'tool' }>[] }
+	/** An agent skill was opened. Said on its own, and left out of the fold: it is what the answer went by. */
+	| { kind: 'skill'; turn: TurnId; id: string; name: string }
 	/** The live indicator, at the end of a running turn. Carries the latest status text, if any. */
 	| { kind: 'working'; turn: TurnId; startedAt: number; step: string | null }
 	/** A finished turn's `Worked for …` disclosure. Everything it hides is in `hidden`. */
@@ -123,6 +126,12 @@ export function toDisplayItems(input: {
 		if (row.kind === 'status' && isNoiseStatus(row.text)) continue
 
 		if (row.kind === 'tool') {
+			const skill = agentSkillOpened(row)
+			if (skill !== null) {
+				const again = items.some((item) => item.kind === 'skill' && item.turn === row.turn && item.name === skill)
+				if (!again) items.push({ kind: 'skill', turn: row.turn, id: row.id, name: skill })
+				continue
+			}
 			const last = items[items.length - 1]
 			if (last?.kind === 'work' && last.turn === row.turn) {
 				items[items.length - 1] = { ...last, tools: [...last.tools, row] }
@@ -144,6 +153,13 @@ export function toDisplayItems(input: {
 
 	// Pass three: fold the settled turns.
 	return foldSettledTurns(items, turnById, input.expanded)
+}
+
+/** The agent skill a tool call opens, or `null` for any other call and for one that was refused. */
+function agentSkillOpened(row: Extract<TranscriptRow, { kind: 'tool' }>): string | null {
+	if (row.state === 'failed' || prettyToolName(row.name) !== 'agent.skill.open') return null
+	const { skill } = (row.input ?? {}) as { skill?: unknown }
+	return typeof skill === 'string' ? skill : null
 }
 
 /** The most recent status text in a turn, noise included — it is what the live row narrates. */

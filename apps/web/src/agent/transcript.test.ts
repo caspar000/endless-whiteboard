@@ -56,6 +56,19 @@ describe('collapsing a long message', () => {
 	})
 })
 
+describe('an agent skill', () => {
+	const opened = (id: string, state: 'ok' | 'failed' = 'ok'): TranscriptRow => ({ kind: 'tool', id, turn: 1, name: 'mcp__lifeboard__agent_skill_open', input: { skill: 'Skill trees' }, state, summary: '' })
+	const kinds = (rows: TranscriptRow[]) => toDisplayItems({ rows, turns: [{ ...TURN, endedAt: 9_000 }], expanded: new Set() }).map((item) => item.kind)
+
+	it('is said once, and stays when the turn folds', () => {
+		expect(kinds([user(), opened('a'), opened('b'), tool('c'), tool('d'), agent('e')])).toEqual(['row', 'skill', 'fold', 'row'])
+	})
+
+	it('is not said when it was refused', () => {
+		expect(kinds([user(), opened('a', 'failed'), agent('b')])).toEqual(['row', 'work', 'row'])
+	})
+})
+
 describe('elapsed time', () => {
 	it('reads as a person would say it', () => {
 		expect(formatElapsed(0)).toBe('0s')

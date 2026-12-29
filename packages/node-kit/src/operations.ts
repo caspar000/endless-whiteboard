@@ -167,6 +167,8 @@ export interface OperationContext {
 	agent?: boolean
 	/** An agent proposed it and the person has said yes (`acceptProposal`). */
 	accepted?: boolean
+	/** The message an agent in the app's own panel is answering, when it was sent, and its conversation once that has an id. */
+	asked?: { text: string; at: number; chat: string | null }
 }
 
 /** What an operation would do, for the person to say yes or no to. */
@@ -201,6 +203,8 @@ export interface Operation<P extends Params = Params> {
 	 * (absent) description: an agent chooses a tool by reading this and nothing else.
 	 */
 	description: string
+	/** Goes after `description` and is read fresh for every manifest, as `ParamSpec.liveChoices` is, for what depends on the person's own data. */
+	liveDescription?: () => string
 	params: P
 	/**
 	 * Whether this only reads. Defaults to mutating, because assuming a new operation is safe is the
@@ -366,7 +370,7 @@ export function operationManifest(): OperationManifestEntry[] {
 	return getVisibleOperations().map((op) => ({
 		id: op.id,
 		title: op.title,
-		description: op.description,
+		description: op.liveDescription ? `${op.description}\n${op.liveDescription()}` : op.description,
 		readOnly: op.readOnly === true,
 		inputSchema: toJsonSchema(op.params),
 	}))

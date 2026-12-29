@@ -27,6 +27,9 @@ export const SETTINGS_GROUPS = ['Options', 'Add-ons'] as const
 
 /** The extensions tab, named because the route nests extension pages under it. */
 export const EXTENSIONS_TAB = 'extensions'
+export const AGENTS_TAB = 'agents'
+/** The page beneath it for writing a new agent skill, where a skill's id would be. */
+export const NEW_AGENT_SKILL = 'new'
 
 export const SETTINGS_TABS: SettingsTab[] = [
 	{
@@ -79,7 +82,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
 		icon: <Blocks size={15} />,
 	},
 	{
-		id: 'agents',
+		id: AGENTS_TAB,
 		label: 'Agents',
 		group: 'Add-ons',
 		icon: <Bot size={15} />,

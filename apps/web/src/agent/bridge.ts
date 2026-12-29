@@ -1,12 +1,15 @@
 import {
 	createOperationContext,
+	agentSkills,
 	getOperation,
 	operationManifest,
 	runForAgent,
+	setAgentSkillChat,
 	subscribeToOperations,
+	type OperationContext,
 	type OperationResult,
 } from '@lifeboard/node-kit'
-import type { Editor } from '@lifeboard/canvas'
+import { react, type Editor } from '@lifeboard/canvas'
 import { announceTurn } from '../desktop/announceTurn'
 import { setAgents } from './agents'
 import {
@@ -84,6 +87,8 @@ export interface BridgeDeps {
 	readOnly: boolean
 	/** Learned from the welcome: whether this process has an agent for the panel. */
 	onWelcome(chat: boolean): void
+	/** The message being answered, for a process whose agent answers in the panel. */
+	asked?(): OperationContext['asked']
 	/** An operation has run. */
 	onOperation(id: string): void
 }
@@ -103,6 +108,9 @@ export function offeredOperations(readOnly: boolean) {
 function failure(error: string): OperationResult {
 	return { ok: false, error }
 }
+
+/** The last message sent from the panel, for the record of which agent skill was opened for what. */
+let lastAsked: { text: string; at: number } | null = null
 
 /** The conversation that was on screen when the host went away, until it is open in the next one. */
 let resuming: string | null = null
@@ -141,6 +149,7 @@ export async function handleServerMessage(raw: unknown, deps: BridgeDeps): Promi
 			}
 			resuming = null
 			setChats(message.chats, message.activeId)
+			if (message.activeId && lastAsked) setAgentSkillChat(lastAsked.at, message.activeId)
 			return
 		case 'chat.history':
 			// The conversation already on screen, reopened in a host that had to be started again. The
@@ -166,7 +175,7 @@ export async function handleServerMessage(raw: unknown, deps: BridgeDeps): Promi
 							`"${message.operation}" changes the board, and Lifeboard is set to read-only for agents. Ask the user to turn that off in Settings → Agents.`
 						)
 					: ctx
-						? await runForAgent(message.operation, ctx, message.args)
+						? await runForAgent(message.operation, { ...ctx, asked: deps.asked?.() }, message.args)
 						: failure('Lifeboard is still starting up — try again in a moment.')
 
 			deps.onOperation(message.operation)
@@ -307,6 +316,7 @@ class Connection {
 				return getAgentPrefs().readOnly
 			},
 			onWelcome: (chat) => this.setStatus({ chat }),
+			asked: () => (this.status.chat && lastAsked ? { ...lastAsked, chat: getChatState().activeId } : undefined),
 			onOperation: (id) => this.setStatus({ handled: this.status.handled + 1, lastOperation: id }),
 			onRejected: (reason) => {
 				// Terminal: a wrong token or an unspeakable version will be just as wrong in a second.
@@ -329,7 +339,16 @@ class Connection {
 			// Re-announce when the offered set changes. Toggling an extension or read-only adds or removes
 			// operations, and the server's tool list has to follow or an agent calls something gone.
 			const announce = () => this.send({ type: 'manifest', operations: offeredOperations(deps.readOnly) })
-			const stops = [subscribeToOperations(announce), subscribeToAgentPrefs(announce)]
+			const stops = [
+				subscribeToOperations(announce),
+				subscribeToAgentPrefs(announce),
+				// `agent.skill.open` names the agent skills that are on.
+				react('lifeboard:agent-skills-offered', () => {
+					agentSkills()
+					// After this, so that what the manifest reads isn’t followed too.
+					queueMicrotask(announce)
+				}),
+			]
 			this.unsubscribe = () => stops.forEach((stop) => stop())
 		}
 
@@ -384,12 +403,14 @@ export function startPanelBridge(host: HostAddress): () => void {
  * place: if the socket is gone, what the user typed still appears above the reason it did not go
  * anywhere, instead of vanishing from the box with nothing to show for it.
  */
-export function sendPrompt(text: string, images: readonly PromptImage[] = []): void {
-	const trimmed = text.trim()
+/** @param skill An agent skill picked for this message, by name. */
+export function sendPrompt(text: string, images: readonly PromptImage[] = [], skill?: string): void {
+	const trimmed = text.trim() || (skill ? `Use the agent skill ${skill}.` : '')
 	// Images alone are a turn — "what is this?" with a screenshot and no words is a real question.
 	if (!trimmed && images.length === 0) return
 
 	recordPrompt(trimmed, images)
+	lastAsked = { text: trimmed || 'An image', at: Date.now() }
 
 	const connection = chatConnection()
 	if (!connection.open || !connection.status.chat) {
@@ -401,7 +422,7 @@ export function sendPrompt(text: string, images: readonly PromptImage[] = []): v
 	// thread through a form. Same for the board context — it is whatever was true when Send was hit.
 	const selection = getAgentModelSelection()
 	const context = getSendableContext()
-	const looking = lookingAt()
+	const looking = [...(skill ? [`The user picked the agent skill "${skill}" for this message. Open it with agent.skill.open and follow it.`] : []), ...lookingAt()]
 	connection.send({
 		type: 'prompt',
 		text: trimmed,

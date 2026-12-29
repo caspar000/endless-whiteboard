@@ -375,6 +375,30 @@ export function Agent({ go }: SectionProps) {
 				</p>
 			</Section>
 
+			<Section title="Agent skills">
+				<p>
+					An agent skill is a set of instructions for one kind of task: how you want your week summed up, how your
+					flashcards should be worded. The agent sees the name of each one and when to use it, and opens the whole
+					text when your request fits. The chat then says <em>Using</em> and the skill’s name.
+				</p>
+				<p>
+					They are in <strong>Settings → Agents</strong>. Press <strong>New skill</strong> to write one, or open one
+					to change it. You can also ask the agent to write it for you; what it writes waits for you to accept it.
+					To choose one yourself, type <Keys keys={['/']} /> at the start of a message.
+				</p>
+				<p>
+					Under <strong>Last used</strong> is each time an agent opened one, with the message it was for and, on the Mac
+					you had it on, a way back to that chat. It means the agent read the skill, not that it did everything the
+					skill says.
+				</p>
+				<p>
+					<em>Skill trees</em> comes with Lifeboard and tells the agent how a skill tree is made. You can change that
+					one too. Your version stays when Lifeboard brings a newer one, and the skill’s page says so, so you can read
+					the new one and choose. <strong>Restore the original</strong> puts it back.
+				</p>
+				<Hint>A skill can’t give the agent anything it doesn’t have. It still can’t reach your files, and changes that wait for you still wait.</Hint>
+			</Section>
+
 			<Section title="What it cannot do">
 				<p>
 					It has no shell and no access to your files. The only tools it is given are the board

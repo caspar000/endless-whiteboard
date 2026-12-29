@@ -96,6 +96,10 @@ export function ExtensionDetail({ id, onBack }: { id: string; onBack: () => void
 			items: (ext.operations ?? []).map((operation) => ({ label: operation.title })),
 		},
 		{
+			title: 'Agent skills',
+			items: (ext.agentSkills ?? []).map((skill) => ({ label: skill.name, icon: skill.icon })),
+		},
+		{
 			// Vocabulary rather than capability, and worth naming for exactly that reason: turning the
 			// extension off takes these words out of every note's `{…}` menu, which is a change to what
 			// the boards you already wrote can say. Nothing else on this page has that reach.

@@ -82,6 +82,13 @@ function outline(id: string, depth = 0): ItemDef[] {
 	return item && depth <= 16 ? [item, ...item.children.flatMap((c) => outline(c, depth + 1))] : []
 }
 
+/** The skills it teaches: its own, or else those of the entry it is a work of. */
+function taught(item: ItemDef): readonly string[] {
+	let at: ItemDef | undefined = item
+	for (let up = 0; at && !at.tags.length && up <= 16; up++) at = getItems()[at.parent]
+	return at?.tags ?? []
+}
+
 /** One syllabus by name or id, or everything under a goal's id: entries with their works, exercises and modules, a part at a time. */
 export function readSyllabus(syllabus: string, find = '', from = 0): JsonValue | null {
 	const all = asked(syllabus)
@@ -125,7 +132,7 @@ export function readVideos(syllabus: string, find = '', from = 0): JsonValue | n
 		video.skills = [...new Set([...video.skills, ...skills])]
 		videos.set(key, video)
 	}
-	for (const item of all.tracks.flatMap((t) => t.order.flatMap((id) => outline(id)))) if (item.url) add(item.url, item.title, 'entries', item.itemId, item.tags)
+	for (const item of all.tracks.flatMap((t) => t.order.flatMap((id) => outline(id)))) if (item.url) add(item.url, item.title, 'entries', item.itemId, taught(item))
 	for (const e of all.exercises) if (e.show?.url) add(e.show.url, e.show.title || e.name, 'exercises', e.id, [e.skill])
 	const found = [...videos.values()].filter((v) => match(v.url, v.title, ...v.entries, ...v.skills))
 	const { shown, next } = pageOf(found.map(({ entries, exercises, ...v }) => ({ ...v, ...(entries.length ? { entries } : {}), ...(exercises.length ? { exercises } : {}), ...(videoNotes.one(videoKey(v.url)) ? { noted: true } : {}) })), from)

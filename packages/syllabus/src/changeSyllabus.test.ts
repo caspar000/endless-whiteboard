@@ -134,6 +134,12 @@ add: { exercises: [{ id: cards/watch, skill: cards/pass, do: Watch, show: { url:
 		expect(readVideos('nothing')).toBeNull()
 	})
 
+	it('teach what the entry they are a work of teaches, when they name no skill themselves', () => {
+		plan('change: { entries: [{ id: cards/royal/two, url: "https://youtu.be/ccccccccccc" }] }').apply()
+		expect(getItem('cards/royal/two')!.tags).toEqual([])
+		expect(readVideos('cards', 'ccccccccccc')).toMatchObject({ videos: [{ entries: ['cards/royal/two'], skills: ['cards/pass'] }] })
+	})
+
 	it('are noted skill by skill, and the notes of all come back in lines', () => {
 		videoNotes.put(...notes(`- video: https://youtu.be/aaaaaaaaaaa
   title: A clip

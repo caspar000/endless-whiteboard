@@ -4,7 +4,7 @@ import { beforeItem, isThatFar, lockedBefore, setBefore } from './before'
 import { blankDraft, problemWith } from './entryDraft'
 import { isDay } from './days'
 import { exercisesOf } from './exercises'
-import { AREA_RANKS, GRADE_NAMES, GRADES, rankOf, sayQuiz, saySet, STOOD_RANKS, towardsNext, type LogItem, type Stood } from './rules'
+import { AREA_RANKS, GRADE_NAMES, GRADES, rankOf, sayQuiz, saySet, STOOD_RANKS, towardsNext, type LogEntry, type LogItem, type Stood } from './rules'
 import { keptPractice, lostPractice, movePractice, type Kept } from './move'
 import { openSkill } from './session'
 import { aboutOf, areaOf, branchOf, conditionsOf, fields, freshOf, missingFor, nodeName, practisedSkills, rankedIn, recordOf, skillInfo, skillLabel, standingOfSkills, stoodLabel, testOf, testWriter, today, treesToPractise, xpOf } from './skills'
@@ -110,6 +110,13 @@ const sayKept = ({ sets, other, notes }: Kept): string => {
 	return parts.join(', ') || 'its place on a list, test or drill'
 }
 
+/** What is kept of a skill, in a tree or not, by its id or its name. Or why it can't be told. */
+function keptOf(asked: string, kept: ReadonlyMap<string, Kept>): Kept | string {
+	const named = [...kept.values()].filter((k) => k.name.toLowerCase() === asked.toLowerCase())
+	const one = kept.get(asked) ?? (named.length === 1 ? named[0] : undefined)
+	return one ?? (named.length ? `Several skills called "${asked}" have practice: ${named.map((k) => k.id).join(', ')}. Give the id.` : `Nothing is kept of "${asked}".`)
+}
+
 /** Reads "old-id > Classic Pass" lines, or says what is wrong with one. */
 function planMove(lines: readonly string[]): { moves: Map<string, string>; said: string[] } | string {
 	const kept = keptPractice()
@@ -118,9 +125,8 @@ function planMove(lines: readonly string[]): { moves: Map<string, string>; said:
 	for (const line of lines) {
 		const [asked, into, ...rest] = line.split('>').map((s) => s.trim())
 		if (!asked || !into || rest.length) return `"${line}" isn't "old skill > new skill".`
-		const named = [...kept.values()].filter((k) => k.name.toLowerCase() === asked.toLowerCase())
-		const from = kept.get(asked) ?? (named.length === 1 ? named[0] : undefined)
-		if (!from) return named.length ? `Several skills called "${asked}" have practice: ${named.map((k) => k.id).join(', ')}. Give the id.` : `Nothing is kept of "${asked}".`
+		const from = keptOf(asked, kept)
+		if (typeof from === 'string') return from
 		const to = findInTrees(into)
 		if (!to) return noSkill(into)
 		if (skillInfo(to)?.type === 'branch') return `${nodeName(to)} is not something to practise, so nothing can be kept under it.`
@@ -132,6 +138,47 @@ function planMove(lines: readonly string[]): { moves: Map<string, string>; said:
 	const onwards = [...moves.values()].find((to) => moves.has(to))
 	if (onwards) return `${nodeName(onwards)} is moved and moved to in one call. Make two calls.`
 	return moves.size ? { moves, said } : 'Name at least one skill.'
+}
+
+/** What a call asks to take out of the log, entry by entry, or why it can't be. */
+function planUnlog({ days, skills, entries }: { days?: readonly string[]; skills?: readonly string[]; entries?: readonly string[] }): { cuts: { entry: LogEntry; left: LogItem[] }[]; said: string[] } | string {
+	if (!days?.length && !skills?.length && !entries?.length) return 'Give days, skills or entries.'
+	if (days?.some((d) => !isDay(d))) return 'Write each day as YYYY-MM-DD.'
+	const missing = entries?.find((id) => !practiceLog.one(id))
+	if (missing) return `No entry "${missing}" in the log.`
+	const kept = keptPractice()
+	const ids = new Set<string>()
+	for (const asked of (skills ?? []).map((s) => s.trim())) {
+		const branch = findInTrees(asked)
+		if (branch && skillInfo(branch)?.type === 'branch') {
+			for (const id of branchOf(branch).skills) ids.add(id)
+			continue
+		}
+		const one = keptOf(asked, kept)
+		if (typeof one === 'string') return one
+		ids.add(one.id)
+	}
+	const cuts = practiceLog
+		.all()
+		.filter((e) => (!days?.length || days.includes(e.day)) && (!entries?.length || entries.includes(e.id)))
+		.map((entry) => ({ entry, left: skills?.length ? entry.items.filter((i) => !ids.has(i.nodeId)) : [] }))
+		.filter(({ entry, left }) => !skills?.length || left.length < entry.items.length)
+		.sort((a, b) => a.entry.day.localeCompare(b.entry.day) || a.entry.at - b.entry.at)
+	if (!cuts.length) return 'Nothing in the log matches.'
+	return { cuts, said: cuts.map(({ entry, left }) => sayCut(entry, left)) }
+}
+
+/** "2026-12-27, 20 min: Classic Pass (3 sets), Shuffle", and what stays of the entry. */
+function sayCut(entry: LogEntry, left: readonly LogItem[]): string {
+	const gone = new Map<string, { name: string; sets: number }>()
+	for (const item of entry.items) {
+		if (left.includes(item)) continue
+		const had = gone.get(item.nodeId) ?? { name: skillInfo(item.nodeId)?.name || item.name || item.nodeId, sets: 0 }
+		gone.set(item.nodeId, { ...had, sets: had.sets + (item.kind === 'set' ? 1 : 0) })
+	}
+	const names = [...gone.values()].map(({ name, sets }) => (sets ? `${name} (${sets} ${sets === 1 ? 'set' : 'sets'})` : name)).join(', ')
+	const rest = left.length ? `. ${[...new Set(left.map((i) => i.name))].join(', ')} and its ${Math.round(entry.minutes)} minutes stay` : entry.note ? `. Its note goes too: ${entry.note}` : ''
+	return `${entry.day}, ${Math.round(entry.minutes)} min: ${names || 'no skills'}${rest}`
 }
 
 const SKILL = { type: 'string', description: 'The skill, by name or node id.', required: true } as const
@@ -174,7 +221,7 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 					trees: fields().map((f) => f.name),
 					workingOn: skillsIn('working').map(brief),
 					queue: skillsIn('queue').map(brief),
-					latest: log.slice(0, 8).map((e) => ({ day: e.day, minutes: e.minutes, skills: e.items.map((i) => i.name), note: e.note })),
+					latest: log.slice(0, 8).map((e) => ({ id: e.id, day: e.day, minutes: e.minutes, skills: e.items.map((i) => i.name), note: e.note })),
 					...(lost.length ? { inNoTree: lost.map((k) => ({ id: k.id, name: k.name, kept: sayKept(k) })), next: 'practice.move puts it under the skill that took its place.' } : {}),
 				})
 			}
@@ -313,6 +360,29 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 			if (typeof plan === 'string') return fail(plan)
 			movePractice(plan.moves)
 			return ok({ moved: [...new Set(plan.moves.values())].map(brief) })
+		},
+	}),
+	defineOperation({
+		id: 'practice.unlog',
+		title: 'Take practice out of the log',
+		description:
+			'Deletes lines of the practice log for good, and the XP and ranks they gave. Say which by days, skills or entries; with more than one of them, only what matches all. With skills, other skills in the same entry stay. Only what the user asked to delete: for a skill that got a new id use practice.move, and to take back what was learnt before use practice.before with none. The user sees every line and accepts or rejects it.',
+		params: {
+			days: { type: 'string[]', description: 'Days, each YYYY-MM-DD.' },
+			skills: { type: 'string[]', description: 'Skills by name or id, in a tree or not. A pillar or another branch stands for every skill that grows from it.' },
+			entries: { type: 'string[]', description: 'Entries by id, from practice.log or the latest of practice.read.' },
+		},
+		propose: (_ctx, args) => {
+			const plan = planUnlog(args)
+			return typeof plan === 'string' ? { refuse: plan } : { title: 'Delete practice from the log', changes: plan.said }
+		},
+		run: async (_ctx, args) => {
+			const plan = planUnlog(args)
+			if (typeof plan === 'string') return fail(plan)
+			practiceLog.put(...plan.cuts.filter((c) => c.left.length).map(({ entry, left }) => ({ ...entry, items: left })))
+			practiceLog.remove(...plan.cuts.filter((c) => !c.left.length).map((c) => c.entry.id))
+			const touched = new Set(plan.cuts.flatMap(({ entry, left }) => entry.items.filter((i) => !left.includes(i)).map((i) => i.nodeId)))
+			return ok({ deleted: plan.said, skills: [...touched].filter((id) => skillInfo(id)).map(brief) })
 		},
 	}),
 	defineOperation({

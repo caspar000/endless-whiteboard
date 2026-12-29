@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { IconButton } from '@lifeboard/practice'
 import { isMade, type AnyPart, type Said } from './draft'
 
-/** The parts the three stops share. */
+/** The parts the stops share. */
 
 export const useAsker = () => useValue('lifeboard:field-asker', agentAsker, [])
 
@@ -33,8 +33,8 @@ export interface Edits {
 	remove: (id: string) => void
 }
 
-/** The name of an area, tier or skill, to write over, with what can be done to it and the comments on it. */
-export function PartLine({ part, what, edits, fresh, number, from = part }: { part: AnyPart; what: string; edits: Edits; /** Just added: its name is there to be typed over. */ fresh?: boolean; number?: number; /** What its source is shown of, when not its name's. */ from?: { by: Said['by']; from: string; link?: string } }) {
+/** The name of an area or skill, to write over, with what can be done to it and the comments on it. */
+export function PartLine({ part, what, edits, fresh }: { part: AnyPart; what: string; edits: Edits; /** Just added: its name is there to be typed over. */ fresh?: boolean }) {
 	const [talking, setTalking] = useState(false)
 	const [note, setNote] = useState('')
 	const name = part.name || `this ${what.toLowerCase()}`
@@ -42,9 +42,8 @@ export function PartLine({ part, what, edits, fresh, number, from = part }: { pa
 	return (
 		<>
 			<div className="lb-field-line">
-				{number !== undefined && <b className="lb-field-line__n">{number}</b>}
 				<input aria-label={what} value={part.name} autoFocus={fresh} onFocus={(e) => fresh && e.target.select()} onChange={(e) => edits.change(part.id, { name: e.target.value, by: 'you' })} />
-				<From {...from} />
+				<From {...part} />
 				<span className="lb-field-line__tools">
 					{asker && (
 						<IconButton label={`Comment on ${name}`} onClick={() => setTalking(!talking)}>
@@ -90,7 +89,7 @@ export function PartLine({ part, what, edits, fresh, number, from = part }: { pa
 	)
 }
 
-/** A test or a drill, to write over. */
+/** A description, a test or a drill, to write over. */
 export function Words({ label, value, placeholder, rows = 2, onChange }: { label: string; value: Said; placeholder: string; rows?: number; onChange: (next: Said) => void }) {
 	return (
 		<label className="lb-field-words">

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { parse } from 'yaml'
+import { parse, stringify } from 'yaml'
+import guide from '../../skill-tree/guide/SKILL.md?raw'
 import { parseSyllabus, type SyllabusDoc } from './syllabusYaml'
 import { confirmTeaching, discardTeaching, dropTeaching, getExercises, getModules, keepTeaching, seconds, syllabusExercises, syllabusModules, teachingDoc } from './teaching'
 
@@ -84,5 +85,23 @@ describe('exercises and modules in a syllabus', () => {
 		const out = teachingDoc('guitar')
 		const again = read(JSON.stringify({ ...(parse(FILE) as object), ...out }))
 		expect(again).toEqual(doc)
+	})
+})
+
+describe('the guide to making a skill tree', () => {
+	const [skill, exercise, file] = [...guide.matchAll(/```yaml\n([\s\S]*?)```/g)].map((m) => parse(m[1]!) as unknown)
+
+	it('has examples that import, each skill with what it is', () => {
+		const nodes = [{ id: 'root', kind: 'root' }, { id: 'balance-line', requires: [{ node: ['root'] }] }, ...(skill as object[])]
+		const doc = read(stringify({ goal: 'drawing', tree: { id: 'drawing', nodes }, exercises: exercise }))
+		expect(doc.trees[0]!.nodes[2]).toMatchObject({ name: 'Contrapposto', about: expect.stringContaining('weight on one leg') as string, source: expect.stringContaining('Vilppu') as string })
+		expect(doc.exercises[0]!.results.effortless).not.toBe('')
+		expect(read(stringify(file)).trees[0]!.nodes.map((n) => n.kind)).toEqual(['root', 'pillar', 'skill'])
+	})
+
+	it('is right that exercises may come after their tree, in a file without one', () => {
+		const doc = read(stringify({ goal: 'drawing', exercises: exercise, modules: [{ id: 'first', skills: ['contrapposto'], routine: [{ exercise: 'contrapposto-five', sets: 1, minutes: 10 }] }] }))
+		expect(doc.exercises[0]).toMatchObject({ skill: 'drawing/contrapposto', uses: ['drawing/balance-line'] })
+		expect(doc.modules[0]!.skills).toEqual(['drawing/contrapposto'])
 	})
 })

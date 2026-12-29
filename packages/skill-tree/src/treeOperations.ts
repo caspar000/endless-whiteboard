@@ -95,7 +95,7 @@ export const treeOperations: readonly RegisteredOperation[] = [
 		description: [
 			'Proposes changes to a skill tree as one list the user accepts or rejects: nodes to add, change and take out, and its name. Read the tree first with skill.tree.read.',
 			'YAML with any of: add (a list of nodes: id, name, kind skill|theory|pillar, icon, about, requires), change (a list: id and the fields to change), remove (a list of ids), tree (name, goal, sectors, rings: the tree itself).',
-			'requires is a list of { node: [ids] } for the nodes it grows from, { needs: [ids] } for others it waits for, { manual: text } for its test. test: text changes only the test. about: text says what a node is. source: text says where a test comes from, e.g. "Card College 3, p. 495"; one without is marked for the user as made up.',
+			'requires is a list of { node: [ids] } for the nodes it grows from, { needs: [ids] } for others it waits for, { manual: text } for its test. test: text changes only the test. about: text says what a node is. source: text says where a test comes from, e.g. "Card College 3, p. 495"; one without is marked for the user as made up. Under change, source alone corrects the source and leaves the test.',
 			'Ids are short and get the tree as a prefix. Put everything that belongs together in one call.',
 			'What pointed at a node taken out stays: skill.syllabus.read lists the entries, exercises and modules left over, and practice.read the practice. skill.syllabus.change and practice.move put them right.',
 		].join(' '),

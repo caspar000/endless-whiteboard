@@ -724,6 +724,7 @@ tree:
 		await page.getByLabel('Name', { exact: true }).fill('Drawing')
 		await expect(page).toHaveURL(/new-field\/.+/)
 		// The guide it works by comes without the lines that are for the repository's own skills.
+		expect(((await server.run('agent.skill.open', { skill: 'YouTube videos' })) as { instructions: string }).instructions).toContain('## When to use the VPN')
 		expect(((await server.run('agent.skill.open', { skill: 'Skill trees' })) as { instructions: string }).instructions).toMatch(/^# Making a skill tree/)
 		// Before it is asked, there is nothing for it to write.
 		expect(await server.invoke('field.write', { areas: '[{"name":"Line"}]' })).toMatchObject({ ok: false })

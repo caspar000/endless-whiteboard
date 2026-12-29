@@ -186,12 +186,20 @@ async function main(): Promise<void> {
 		})()
 	})
 
+	const sendVpn = () => bridge.send({ type: 'vpn', server: vpn.server })
+	vpn.onChange = sendVpn
+	bridge.onVpnStop(() => {
+		say('The user turned the VPN off.')
+		vpn.turnOff()
+	})
+
 	bridge.onLogin((id) => agents.find((agent) => agent.status.id === id)?.signIn())
 
 	// A tab that just connected has an empty panel and no way to know what exists. Push rather than
 	// wait to be asked, including across a reload mid-conversation.
 	bridge.onAttach(() => {
 		sendAgents()
+		sendVpn()
 		for (const agent of agents) void agent.check()
 		void sendChats()
 	})

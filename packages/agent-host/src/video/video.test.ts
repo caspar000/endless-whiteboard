@@ -1,11 +1,11 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { OperationResult } from '@lifeboard/mcp-server/protocol'
 import { findCommand } from '../findCommand.js'
 import { VideoFetcher, type FetcherOptions } from './fetcher.js'
-import { accountIn, configOf, newKey, type Vpn } from './mullvad.js'
+import { accountIn, configOf, Mullvad, newKey, type Vpn } from './mullvad.js'
 import { Routes } from './routes.js'
 import { command, FFMPEG, run } from './run.js'
 import { labels, movingBox, sheet } from './stills.js'
@@ -89,6 +89,7 @@ describe('a video as text', () => {
 
 const vpnWith = (count: number, state = { up: true }): Vpn => ({
 	ready: () => state.up,
+	turnedOff: () => false,
 	servers: async () => Array.from({ length: count }, (_, i) => ({ name: `s${i}`, address: '192.0.2.1', key: '' })),
 	open: async (server) => `socks5h://${server.name}`,
 	close: () => {},
@@ -129,6 +130,22 @@ describe('the way out', () => {
 		expect(accountIn('Mullvad account:    1234567890123456\nExpires at:         2030-01-01')).toBe('1234567890123456')
 		expect(accountIn('Mullvad account: 1234 5678 9012 3456')).toBe('1234567890123456')
 		expect(accountIn('Not logged in on any account')).toBeNull()
+	})
+
+	it('stays off once it is turned off, and keeps its device', () => {
+		const folder = mkdtempSync(join(tmpdir(), 'mullvad-'))
+		try {
+			const file = join(folder, 'mullvad.json')
+			writeFileSync(file, JSON.stringify({ id: 'x', name: 'Exact Toad', address: '10.70.0.2/32', privateKey: 'k' }), { mode: 0o600 })
+			const vpn = new Mullvad(file)
+			expect([vpn.ready(), vpn.turnedOff()]).toEqual([true, false])
+			vpn.turnOff()
+			const later = new Mullvad(file)
+			expect([later.ready(), later.turnedOff()]).toEqual([false, true])
+			expect(statSync(file).mode & 0o777).toBe(0o600)
+		} finally {
+			rmSync(folder, { recursive: true, force: true })
+		}
 	})
 
 	it('leads nothing but its own proxy into the tunnel', () => {

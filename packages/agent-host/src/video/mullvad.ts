@@ -22,8 +22,10 @@ export interface Server {
 }
 
 export interface Vpn {
-	/** Whether the user agreed to it. */
+	/** Whether the user agreed to it and hasn't turned it off. */
 	ready(): boolean
+	/** They turned it off, so they shouldn't be asked about it again. */
+	turnedOff(): boolean
 	servers(): Promise<Server[]>
 	/** A proxy that leaves from this server. */
 	open(server: Server): Promise<string>
@@ -35,6 +37,7 @@ interface Device {
 	name: string
 	address: string
 	privateKey: string
+	off?: boolean
 }
 
 const API = 'https://api.mullvad.net'
@@ -109,6 +112,8 @@ export class Mullvad implements Vpn {
 	private open_: { server: string; proxy: string; child: ChildProcess } | null = null
 	private idle: ReturnType<typeof setTimeout> | undefined
 	private known: Server[] = []
+	/** Told which server is in use, and null when none is. */
+	onChange: (server: string | null) => void = () => {}
 
 	constructor(private readonly file = join(SESSION_DIR, 'mullvad.json')) {
 		this.device = this.read()
@@ -118,14 +123,35 @@ export class Mullvad implements Vpn {
 	private read(): Device | null {
 		try {
 			const kept: unknown = JSON.parse(readFileSync(this.file, 'utf8'))
-			return isRecord(kept) && text(kept.privateKey) && text(kept.address) ? { id: text(kept.id), name: text(kept.name), address: text(kept.address), privateKey: text(kept.privateKey) } : null
+			return isRecord(kept) && text(kept.privateKey) && text(kept.address) ? { id: text(kept.id), name: text(kept.name), address: text(kept.address), privateKey: text(kept.privateKey), ...(kept.off === true ? { off: true } : {}) } : null
 		} catch {
 			return null
 		}
 	}
 
 	ready(): boolean {
-		return this.device !== null
+		return this.device !== null && !this.device.off
+	}
+
+	turnedOff(): boolean {
+		return this.device?.off === true
+	}
+
+	/** The server in use now. */
+	get server(): string | null {
+		return this.open_?.server ?? null
+	}
+
+	private keep(device: Device): void {
+		mkdirSync(dirname(this.file), { recursive: true })
+		writeFileSync(this.file, JSON.stringify(device), { mode: 0o600 })
+		this.device = device
+	}
+
+	/** Stops using it at once. The device stays on the account, so turning it on again takes no time. */
+	turnOff(): void {
+		if (this.device) this.keep({ ...this.device, off: true })
+		this.close()
 	}
 
 	/** Makes a device for it on the account the Mullvad app is logged in to. Answers with the device's name. */
@@ -136,15 +162,17 @@ export class Mullvad implements Vpn {
 			const installed = await run(brew, ['install', CLIENT], { timeout: 10 * 60_000 })
 			if (installed.code !== 0) throw new Error(`sing-box could not be installed: ${installed.said.trim().split('\n').pop() ?? ''}`)
 		}
-		if (this.device) return this.device.name
+		if (this.device) {
+			const { off, ...device } = this.device
+			if (off) this.keep(device)
+			return device.name
+		}
 		const token = await this.logIn()
 		const { privateKey, publicKey } = newKey()
 		const made = await api('/accounts/v1/devices', { method: 'POST', body: JSON.stringify({ pubkey: publicKey, hijack_dns: false }) }, token)
 		if (!isRecord(made) || !text(made.ipv4_address)) throw new Error('Mullvad answered with something else than a device.')
 		const device = { id: text(made.id), name: text(made.name), address: text(made.ipv4_address), privateKey }
-		mkdirSync(dirname(this.file), { recursive: true })
-		writeFileSync(this.file, JSON.stringify(device), { mode: 0o600 })
-		this.device = device
+		this.keep(device)
 		return device.name
 	}
 
@@ -185,24 +213,36 @@ export class Mullvad implements Vpn {
 		if (this.open_?.server === server.name && this.open_.child.exitCode === null) return this.open_.proxy
 		this.stop()
 		const client = findCommand(CLIENT)
-		if (!client || !this.device) throw new Error('The VPN is not set up.')
+		if (!client || !this.device || this.device.off) throw new Error('The VPN is not set up.')
 		const port = await freePort()
 		const child = spawn(client, ['run', '-c', 'stdin'], { env: environmentFor(client), stdio: ['pipe', 'ignore', 'ignore'] })
 		child.on('error', () => {})
+		// It can stop by itself too.
+		child.on('exit', () => {
+			if (this.open_?.child === child) this.stop()
+		})
 		child.stdin.on('error', () => {})
 		child.stdin.end(JSON.stringify(configOf(this.device, server, port)))
 		this.open_ = { server: server.name, proxy: `socks5h://127.0.0.1:${port}`, child }
 		for (let tries = 0; tries < 50 && child.exitCode === null; tries++) {
-			if (await answers(port)) return this.open_.proxy
+			if (await answers(port)) {
+				// Turned off while it was starting.
+				if (this.open_?.child !== child) break
+				this.onChange(server.name)
+				return this.open_.proxy
+			}
 			await new Promise((resolve) => setTimeout(resolve, 100))
 		}
-		this.stop()
+		if (this.open_?.child === child) this.stop()
 		throw new Error('sing-box did not start.')
 	}
 
 	private stop(): void {
-		this.open_?.child.kill()
+		if (!this.open_) return
+		const { child } = this.open_
 		this.open_ = null
+		child.kill()
+		this.onChange(null)
 	}
 
 	close(): void {

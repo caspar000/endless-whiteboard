@@ -90,6 +90,10 @@ export class Routes {
 		return this.vpn?.ready() ?? false
 	}
 
+	get vpnTurnedOff(): boolean {
+		return this.vpn?.turnedOff() ?? false
+	}
+
 	/** The VPN was set up again, so whatever it was resting for is over. */
 	renew(): void {
 		this.tunnel = { until: 0, wait: 0 }

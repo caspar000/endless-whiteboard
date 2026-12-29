@@ -380,6 +380,7 @@ describe('parseClientMessage', () => {
 			text: 'add a note',
 		})
 		expect(parseClientMessage(JSON.stringify({ type: 'interrupt' }))).toEqual({ type: 'interrupt' })
+		expect(parseClientMessage(JSON.stringify({ type: 'vpn.stop' }))).toEqual({ type: 'vpn.stop' })
 	})
 
 	it('carries the model and reasoning level the composer picked', () => {

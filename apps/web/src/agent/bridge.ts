@@ -33,6 +33,7 @@ import { getSendableContext, restoreSelection } from './boardContext'
 import { lookingAt } from './lookingAt'
 import { findAgentModel, getAgentModelSelection, setAgent, setAgentModel } from './models'
 import { agentUrl, getAgentPrefs, subscribeToAgentPrefs } from './prefs'
+import { agentVpn } from './vpn'
 
 /**
  * The app's end of the agent bridge: WebSockets to processes on this machine, carrying operation calls
@@ -163,6 +164,9 @@ export async function handleServerMessage(raw: unknown, deps: BridgeDeps): Promi
 		case 'agents':
 			setAgents(message.agents)
 			return
+		case 'vpn':
+			agentVpn.set(message.server)
+			return
 		case 'rejected':
 			deps.onRejected(message.reason)
 			return
@@ -276,6 +280,7 @@ class Connection {
 	/** The process with the agent is gone. Whatever it was doing is not going to finish. */
 	private leftChat(): void {
 		if (!this.status.chat) return
+		agentVpn.set(null)
 		const { busy, activeId } = getChatState()
 		resuming = activeId
 		if (busy) applyChatEvent({ kind: 'done', error: 'The agent stopped before it finished. Send a message to carry on.' })
@@ -495,4 +500,9 @@ export function pickModel(slug: string): void {
 /** Opens that agent's own login page in the browser. */
 export function signInToAgent(agent: string): void {
 	chatConnection().send({ type: 'agent.login', agent })
+}
+
+/** Stops fetching videos through the VPN, until the user asks the agent for it again. */
+export function stopVpn(): void {
+	chatConnection().send({ type: 'vpn.stop' })
 }

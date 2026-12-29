@@ -97,6 +97,7 @@ export class AgentBridge {
 	private readonly interruptListeners = new Set<() => void>()
 	private readonly chatsListeners = new Set<(message: ChatsMessage) => void>()
 	private readonly loginListeners = new Set<(agent: string) => void>()
+	private readonly vpnStopListeners = new Set<() => void>()
 	/** Called when a tab connects, so the host can send it the current chat list and auth state. */
 	private readonly attachListeners = new Set<() => void>()
 	private readonly chat: boolean
@@ -207,6 +208,14 @@ export class AgentBridge {
 		this.loginListeners.add(listener)
 		return () => {
 			this.loginListeners.delete(listener)
+		}
+	}
+
+	/** The close button on the panel's VPN badge. */
+	onVpnStop(listener: () => void): () => void {
+		this.vpnStopListeners.add(listener)
+		return () => {
+			this.vpnStopListeners.delete(listener)
 		}
 	}
 
@@ -323,6 +332,11 @@ export class AgentBridge {
 				case 'chats': {
 					if (!this.chat) return
 					for (const listener of this.chatsListeners) listener(message)
+					return
+				}
+				case 'vpn.stop': {
+					if (!this.chat) return
+					for (const listener of this.vpnStopListeners) listener()
 					return
 				}
 				case 'agent.login': {

@@ -41,6 +41,7 @@ import { AgentResizeDivider, type AgentDivider } from './agentPanelWidth'
 import { AgentSetup, useAgentProblem } from './AgentSetup'
 import { AgentSkillChip, AgentSkillMenu, skillPickerAria, useAgentSkillPicker } from './AgentSkillPicker'
 import { AgentUserMessage } from './AgentUserMessage'
+import { AgentVpnChip } from './AgentVpnChip'
 import { AgentFoldRow, AgentWorkingRow } from './AgentWorking'
 import { AgentWorkGroup, WorkRow } from './AgentWorkGroup'
 import { AGENTS_TAB } from './settings/sections'
@@ -411,6 +412,7 @@ export function AgentPanel({
 				{/* Above the box rather than inside it: this is a statement about what will be sent, not a
 				    control that shapes the message, and it comes and goes as the user clicks around the
 				    board — inside the composer it would make the whole thing jump. */}
+				<AgentVpnChip />
 				<AgentSkillChip {...skills} />
 				<AgentContextChip />
 

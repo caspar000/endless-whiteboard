@@ -427,7 +427,9 @@ export function Agent({ go }: SectionProps) {
 				<p>
 					Only the videos go through Mullvad. Everything else on your Mac keeps its own connection, and the Mullvad app
 					doesn’t have to be connected, only logged in. It adds one device to your Mullvad account, which can have five,
-					and installs a free program called sing-box. Tell the agent to stop using Mullvad and the device is removed.
+					and installs a free program called sing-box. While it is in use, a badge above the message box says so, with the
+					city. Press × on it and the VPN stops at once and stays off until you ask the agent for it again. Tell the agent
+					to stop using Mullvad for good and the device is removed too.
 					When it asks for the VPN is written in the agent skill <em>YouTube videos</em>, which you can change in{' '}
 					<strong>Settings → Agents</strong>.
 				</p>

@@ -178,7 +178,7 @@ export function videoTools(fetcher: VideoFetcher, page: Invoke): HostTool[] {
 			entry: entry(
 				'video.fetch',
 				'Fetch YouTube videos',
-				'Gets YouTube videos ready to read, in the background: what is said with the times, the chapters and the description. Each is kept on this Mac, so it is asked of YouTube once. Give a syllabus for all its videos, or videos. Returns at once with how many are ready and how long the rest takes, about four a minute. For a few videos skip this and call video.read, which waits for them. Don't call it again to wait: read what is ready meanwhile. With nothing it says how it stands.',
+				'Gets YouTube videos ready to read, in the background: what is said with the times, the chapters and the description. Each is kept on this Mac, so it is asked of YouTube once. Give a syllabus for all its videos, or videos. Returns at once with how many are ready and how long the rest takes, about four a minute. For a few videos skip this and call video.read, which waits for them. Do not call it again to wait: read what is ready meanwhile. With nothing it says how it stands.',
 				{
 					syllabus: { type: 'string', description: 'A syllabus by name or id, or a goal id such as "balisong".' },
 					videos: { type: 'array', items: { type: 'string' }, description: 'Addresses of YouTube videos.' },

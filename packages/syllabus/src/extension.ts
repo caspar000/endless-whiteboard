@@ -8,6 +8,7 @@ import { SyllabusSettings } from './SyllabusSettings'
 import { watchBoard } from './skillIndex'
 import { getItem, isItemDone } from './syllabus'
 import { syllabusCommands, syllabusFileImport, syllabusOperations } from './syllabusCommands'
+import { syllabusExercises, syllabusModules } from './teaching'
 import { trackNodeDefinition } from './track/definition'
 import { upNextNodeDefinition } from './upnext/definition'
 import { exposeWholeLifeTest } from './wholeLifeTest'
@@ -44,6 +45,7 @@ export const syllabusExtension: Extension = {
 		'Up next is the card to work from: the next step of every active track and twelve weeks of the days you did something.',
 		'With the Randomizer on, a randomizer card can shuffle any track of a syllabus: pick /mu/core and it lands on one of its 1111 albums, with its cover.',
 		"With Skill trees on, you can make a skill tree from a syllabus (Settings › Skill trees, or ⌘K › Make a skill tree): the tree its file came with, or else a path of its entries, each lit once it is done, in any order. Entries and works are drawn around the nodes they are tagged to, and the works you tick fill and light those nodes (a node can ask for an item done, or a number of works done).",
+		'A syllabus file can also hold exercises for its skills, each with a clip or a page to look at and what counts as done well, and modules that group a few skills with a routine. With Practice on, those are what you practise.',
 		'Below, every syllabus in your vault: rename it, pause it, remove it (with the skill trees made from it), or unfold it to rename, reorder, add and remove its entries. Add syllabus starts an empty one.',
 		'Turning this off hides its tools and commands. Its shapes on your boards keep rendering, and the syllabus stays in your vault.',
 	],
@@ -80,6 +82,7 @@ export const syllabusExtension: Extension = {
 			},
 		},
 	],
+	stores: [syllabusExercises, syllabusModules],
 	settings: { title: 'Syllabi', Component: SyllabusSettings },
 	overlays: [{ id: 'lifeboard.syllabus.draft-bar', Component: DraftBar }],
 	commands: syllabusCommands,

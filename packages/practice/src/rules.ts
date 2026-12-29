@@ -1,70 +1,148 @@
+import { RANKS } from '@lifeboard/skill-tree'
 import { daysBetween, type Day } from './days'
 
 /**
- * How practice counts. Pure: the log in, where every skill stands out. Nothing here is saved, so
- * correcting or deleting an entry in the log corrects every skill it touched.
+ * How practice counts (docs/practice-xp-plan.md). Pure: the log in, where every skill stands out. Nothing
+ * here is saved, so correcting or deleting an entry corrects every skill it touched, and a changed number
+ * scores the whole log again.
  *
- * A pass is nine clean of the first ten tries of the day, cold. Three passes unlock a skill, five make it
- * solid and ten mastered, and each waits longer after the last one. A skill never locks again: it fades.
- * What was learnt before the log began is a line in it too (`before`), so it is corrected the same way.
+ * Each set of a skill is graded with one of four answers and earns XP, which carries the skill from Iron to
+ * Diamond. A skill left for a month begins to lose XP, down to the start of Bronze and never below it, so
+ * what it opened stays open.
  */
+
+/** How a set went, worst first. */
+export const GRADES = ['missed', 'got', 'clean', 'effortless'] as const
+export type Grade = (typeof GRADES)[number]
+export const GRADE_NAMES: Record<Grade, string> = { missed: 'Missed', got: 'Got it', clean: 'Clean', effortless: 'Effortless' }
+
+/** A place in `RANKS`: 0 is Iron and 5 Diamond. */
+export type Rank = 0 | 1 | 2 | 3 | 4 | 5
+export const BRONZE = 1
+export const DIAMOND = 5
+
+export const AREA_RANKS = ['Novice', 'Apprentice', 'Journeyman', 'Adept', 'Expert', 'Master'] as const
+
 export interface Rules {
-	/** Tries in a cold test. */
-	tries: number
-	/** Clean tries that make a pass. */
-	clean: number
-	/** Fewer clean than this takes a pass away. */
-	lost: number
-	unlock: number
-	solid: number
-	master: number
-	/** Days a pass waits after the pass before it: the first after pass one, and the last for all that follow. */
-	gaps: readonly number[]
+	/** The XP each rank starts at, Iron's first. */
+	floors: readonly number[]
+	/** The most XP a skill can have. What is above Diamond's start is a reserve against fading. */
+	full: number
+	/** XP for a set, by rank and then by grade. */
+	xp: readonly (readonly number[])[]
+	/** What the first, second and later sets of a skill on one day count for. The last holds for the rest. */
+	repeats: readonly number[]
+	/** How much each doubling of the days since a skill was practised adds, and the most a rested set counts for. */
+	rest: number
+	restMost: number
+	/** What one step of momentum adds, how many steps there are, and the minutes a day needs to add one. */
+	step: number
+	steps: number
+	stepMinutes: number
+	/** The minutes of a set the XP table is for. A longer set pays by the square root of its length. */
+	setMinutes: number
+	/** What sets count for while a skill is below the XP it once had. */
+	recovery: number
+	/** Days without fading, then the days until the XP is down to the start of its rank. */
+	freeDays: number
+	fadeDays: number
+	/** What a check-up does to the days a skill takes to fade, and how far they can move. */
+	held: number
+	slipped: number
+	fadeLeast: number
+	fadeMost: number
+	/** The score each rank of an area starts at, below Master. */
+	areas: readonly number[]
+	/** The shares of an area's skills at Platinum or above, and at Diamond, that make it Master. */
+	masterHigh: number
+	masterTop: number
 }
 
-export const DEFAULT_RULES: Rules = { tries: 10, clean: 9, lost: 5, unlock: 3, solid: 5, master: 10, gaps: [1, 3, 7, 14, 30, 60, 90] }
+export const DEFAULT_RULES: Rules = {
+	floors: [0, 50, 150, 400, 900, 1800],
+	full: 3000,
+	xp: [
+		[2, 6, 10, 14],
+		[1, 6, 10, 14],
+		[0, 6, 10, 14],
+		[0, 0, 10, 14],
+		[0, 0, 0, 14],
+		[0, 0, 0, 14],
+	],
+	repeats: [1, 0.75, 0.5, 0.25, 0.1],
+	rest: 0.25,
+	restMost: 2,
+	step: 0.05,
+	steps: 5,
+	stepMinutes: 5,
+	setMinutes: 1.5,
+	recovery: 3,
+	freeDays: 30,
+	fadeDays: 198,
+	held: 1.25,
+	slipped: 0.8,
+	fadeLeast: 91,
+	fadeMost: 548,
+	areas: [0, 20, 40, 60, 70],
+	masterHigh: 0.8,
+	masterTop: 0.3,
+}
+
+/* ------------------------------------------------------------------------------------------- the log */
 
 /** What was done with one skill in an entry of the log. */
 export type ItemKind =
-	/** The first tries of the day, counted. */
-	| 'cold'
-	/** The same, to open a skill whose own prerequisites are not met. */
-	| 'testout'
-	/** Its drill, on a timer. */
-	| 'work'
+	/** One set, graded. */
+	| 'set'
+	/** Moved down to a rank after an assessment. */
+	| 'moved'
+	/** Played or used without being graded. */
+	| 'free'
 	/** Something known rather than done, said from memory. */
 	| 'recall'
-	/** The test that ends a tier: the cold tests beside it in the entry, on the skills it names. */
-	| 'tier'
 	/** Its pages, read. */
 	| 'read'
 	/** The questions that show it is known, on a later day than the reading. */
 	| 'quiz'
 	/** Flashcards of a skill that isn't known by them: a physical one, or theory still to pass. */
 	| 'cards'
-	/** Played or done without a plan. */
-	| 'free'
 	/** Nothing done that day: it was already this far (`stood`). */
 	| 'before'
+	/** From before XP: ten first tries of a day, the same on a locked skill, a drill, and the test of a tier. */
+	| 'cold'
+	| 'testout'
+	| 'work'
+	| 'tier'
 
-/** How far a skill was before the log: a stage, or a number of passes on the way to the first. */
-export type Stood = 'unlocked' | 'solid' | 'mastered' | number
+/** How far a skill was before the log: a rank, or a stage or number of passes from before there were ranks. */
+export type Stood = 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond' | 'unlocked' | 'solid' | 'mastered' | number
+export const STOOD_RANKS = ['bronze', 'silver', 'gold', 'platinum', 'diamond'] as const
 
 export interface LogItem {
 	nodeId: string
 	/** The skill's name then, for an entry whose tree has gone since. */
 	name: string
 	kind: ItemKind
-	/** Each try of a cold test in order, `1` clean and `0` not. Each question of a quiz, `1` answered. */
+	/** For a set. */
+	grade?: Grade
+	/** The exercise a set was of, when it was one a syllabus has. */
+	exercise?: string
+	/** How long a set of it takes. */
+	minutes?: number
+	/** Other skills the exercise uses: practised with it, without XP of their own. */
+	uses?: string[]
+	/** A set of an assessment or a check-up: it says whether a rank held. */
+	check?: boolean
+	/** For `moved`. */
+	to?: Rank
+	/** Each question of a quiz, `1` answered. Each try of an old cold test in order, `1` clean. */
 	tries?: string
 	/** How free practice or a recall went, and whether a quiz was passed. */
 	how?: 'fine' | 'shaky'
-	/** The skills a tier test picked. */
+	/** The skills an old tier test picked. */
 	skills?: string[]
-	/** For `before`. Something known, performed or a tier test is `unlocked`, which reads as known or passed. */
+	/** For `before`. Something known or performed is `unlocked`, which reads as known or done. */
 	stood?: Stood
-	/** For `before` with passes, on a skill that was locked: what builds on it may start, as after testing out. */
-	out?: boolean
 }
 
 export interface LogEntry {
@@ -82,63 +160,77 @@ export interface LogEntry {
 
 export const cleanIn = (tries: string): number => [...tries].filter((t) => t === '1').length
 
-export type ResultKind =
-	| 'pass'
-	/** Clean enough, but before the gap was over: it freshens the skill and counts for nothing more. */
-	| 'early'
-	| 'shaky'
-	| 'lost'
-	/** Not the first test of the day, so not cold. */
-	| 'again'
+/** What a set earned, and what that was made of. */
+export interface SetResult {
+	entryId: string
+	day: Day
+	grade: Grade
+	exercise: string
+	/** XP before it and after it. */
+	from: number
+	to: number
+	/** What the table gives for the grade at that rank, and what it was multiplied by. */
+	base: number
+	repeat: number
+	rest: number
+	momentum: number
+	length: number
+	/** More than 1 while the skill was below XP it once had. */
+	recovery: number
+	/** Whether the rank held, for a set of a check-up on a skill left long enough to tell. */
+	held: boolean | null
+}
 
-export interface Result {
+export interface QuizResult {
 	entryId: string
 	day: Day
 	tries: string
 	clean: number
-	result: ResultKind
-	testOut: boolean
+	/** `early`: right, on the day it was read, which shows nothing about what stayed. */
+	result: 'pass' | 'early' | 'shaky'
 }
 
 export interface SkillRecord {
-	passes: number
-	/** Unlocked once, by passes or by hand. It stays so whatever is lost after. */
+	/** XP on the day of `from`. Read it through `xpOn`. */
+	xp: number
+	/** The day its fading starts from, or '' for never practised. */
+	from: Day | ''
+	/** The most XP it has had. */
+	best: number
+	/** What the days it takes to fade are multiplied by, from its check-ups. */
+	ease: number
+	/** Bronze or above, or known, or ticked by hand. */
 	open: boolean
-	/** Tested out of: what builds on it may start. */
-	through: boolean
-	/** How fresh it was when last practised, 0 to 1. Read it through `freshnessOn`. */
-	freshness: number
-	/** The day `freshness` is of, or '' for never practised. */
-	freshOn: Day | ''
 	lastDay: Day | ''
-	lastPass: Day | ''
-	/** The last day a cold test was taken. */
-	lastCold: Day | ''
-	/** Days it was recalled on, for something known rather than done. */
+	/** Newest first. */
+	sets: SetResult[]
+	/** For theory: the days it was recalled on, the last of them, the first reading and its quizzes, newest first. */
 	recalled: number
-	/** The first day its pages were read. */
+	known: Day | ''
 	read: Day | ''
-	/** Newest first. A tier test's tries are its skills, one each. */
-	results: Result[]
+	quizzes: QuizResult[]
 	/** What was said of it from before the log. */
 	before: { stood: Stood; day: Day } | null
 }
 
-const NEW: SkillRecord = { passes: 0, open: false, through: false, freshness: 0, freshOn: '', lastDay: '', lastPass: '', lastCold: '', recalled: 0, read: '', results: [], before: null }
+const NEW: SkillRecord = { xp: 0, from: '', best: 0, ease: 1, open: false, lastDay: '', sets: [], recalled: 0, known: '', read: '', quizzes: [], before: null }
 
-/** The passes a stage takes. */
-export const passesOf = (stood: Stood, rules: Rules): number => (typeof stood === 'number' ? stood : { unlocked: rules.unlock, solid: rules.solid, mastered: rules.master }[stood])
+/* --------------------------------------------------------------------------------------------- ranks */
 
-/** The days a pass waits, after this many passes. */
-export const gapAfter = (passes: number, rules: Rules): number => (passes < 1 ? 0 : (rules.gaps[Math.min(passes, rules.gaps.length) - 1] ?? 0))
+export const rankOf = (xp: number, { floors }: Rules): Rank => Math.max(0, floors.filter((floor) => xp >= floor).length - 1) as Rank
 
-/** Days until a pass can count again; 0 is today. */
-export function waitFor(record: SkillRecord | undefined, today: Day, rules: Rules): number {
-	if (!record) return 0
-	const tested = record.lastCold === today ? 1 : 0
-	if (!record.passes || !record.lastPass) return tested
-	return Math.max(tested, gapAfter(record.passes, rules) - daysBetween(record.lastPass, today))
+/** How far through its rank a skill is, 0 to 1, and the XP the next one starts at. */
+export function towardsNext(xp: number, rules: Rules): { fraction: number; next: number } {
+	const rank = rankOf(xp, rules)
+	const from = rules.floors[rank]!
+	const next = rules.floors[rank + 1] ?? rules.full
+	return { fraction: Math.min(1, Math.max(0, (xp - from) / Math.max(1, next - from))), next }
 }
+
+/** Any stage or number of passes from before there were ranks is Bronze. */
+export const rankOfStood = (stood: Stood): Rank => (1 + Math.max(0, STOOD_RANKS.findIndex((r) => r === stood))) as Rank
+
+/* -------------------------------------------------------------------------------------------- fading */
 
 /** Stretches in which nothing fades: holidays. `to` is '' while one is going on. */
 export interface Pause {
@@ -160,186 +252,253 @@ function pausedDays(from: Day, to: Day, pauses: readonly Pause[]): number {
 	return days
 }
 
-/** Slower to fade the more it has been passed: half is gone after twice the gap its next pass waits, two weeks at least. */
-const halfLife = (passes: number, rules: Rules): number => Math.max(14, 2 * gapAfter(passes, rules))
+const daysAway = (from: Day, to: Day, pauses: readonly Pause[]) => Math.max(0, daysBetween(from, to) - pausedDays(from, to, pauses))
 
-export function freshnessOn(record: SkillRecord, day: Day, rules: Rules, pauses: readonly Pause[] = []): number {
-	if (!record.freshOn) return 0
-	const days = Math.max(0, daysBetween(record.freshOn, day) - pausedDays(record.freshOn, day, pauses))
-	return record.freshness * 0.5 ** (days / halfLife(Math.max(record.passes, record.recalled), rules))
+const within = (value: number, least: number, most: number) => Math.min(most, Math.max(least, value))
+
+/** A skill's XP on a day: what it had, less what has faded since. */
+export function xpOn(record: SkillRecord, day: Day, rules: Rules, pauses: readonly Pause[] = []): number {
+	const rank = rankOf(record.xp, rules)
+	if (rank < BRONZE || !record.from) return record.xp
+	const away = daysAway(record.from, day, pauses)
+	const whole = within(rules.fadeDays * record.ease, rules.fadeLeast, rules.fadeMost)
+	const free = Math.min(rules.freeDays, whole / 2)
+	if (away <= free) return record.xp
+	const { floors } = rules
+	if (away < whole) return record.xp - ((record.xp - floors[rank]!) * (away - free)) / (whole - free)
+	// Then a rank for each stretch as long again, down to the start of Bronze.
+	const ranks = (away - whole) / whole
+	const at = rank - Math.floor(ranks)
+	return at <= BRONZE ? floors[BRONZE]! : floors[at]! - (floors[at]! - floors[at - 1]!) * (ranks % 1)
 }
 
-/** How much practising a mastered skill freshens what it builds on. */
-const PARENT_SHARE = 0.2
+/** How well something known is still known, 0 to 1: half is gone after two weeks, and twice that for each day it was recalled on. */
+export function knownOn(record: SkillRecord, day: Day, pauses: readonly Pause[] = []): number {
+	return record.known ? 0.5 ** (daysAway(record.known, day, pauses) / Math.min(180, 14 * 2 ** Math.max(0, record.recalled - 1))) : 0
+}
+
+/* ------------------------------------------------------------------------------------------ momentum */
+
+/** The steps of momentum each of these days begins with: a day of practice adds one, and each day missed after the first takes one off. */
+function stepsByDay(entries: readonly LogEntry[], also: readonly Day[], rules: Rules, pauses: readonly Pause[]): Map<Day, number> {
+	const minutes = new Map<Day, number>(also.map((day) => [day, 0]))
+	for (const e of entries) minutes.set(e.day, (minutes.get(e.day) ?? 0) + e.minutes)
+	const out = new Map<Day, number>()
+	let steps = 0
+	let last: Day | '' = ''
+	for (const day of [...minutes.keys()].sort()) {
+		const missed = last ? daysAway(last, day, pauses) - 1 : 0
+		const now = Math.max(0, steps - Math.max(0, missed - 1))
+		out.set(day, now)
+		if (minutes.get(day)! < rules.stepMinutes) continue
+		steps = Math.min(rules.steps, now + 1)
+		last = day
+	}
+	return out
+}
+
+export const stepsOn = (entries: readonly LogEntry[], day: Day, rules: Rules, pauses: readonly Pause[] = []): number => stepsByDay(entries, [day], rules, pauses).get(day) ?? 0
+
+/* --------------------------------------------------------------------------------------- reading it */
 
 /** What the log is read against. */
 export interface FoldContext {
 	rules: Rules
 	pauses?: readonly Pause[]
-	/** The skills one grows from. */
-	parentsOf?: (nodeId: string) => readonly string[]
-	/** Skills ticked by hand and the day: unlocked without a pass. */
+	/** Skills ticked by hand and the day. */
 	ticked?: Readonly<Record<string, Day>>
 }
 
 const inOrder = (a: LogEntry, b: LogEntry) => (a.day === b.day ? a.at - b.at : a.day < b.day ? -1 : 1)
 
+/** Nine of ten clean was a pass. */
+const wasPass = (item: LogItem) => !!item.tries && cleanIn(item.tries) / item.tries.length >= 0.9
+
 /** Where every skill in the log stands. */
-export function readLog(entries: readonly LogEntry[], { rules, pauses = [], parentsOf, ticked = {} }: FoldContext): Map<string, SkillRecord> {
+export function readLog(entries: readonly LogEntry[], { rules, pauses = [], ticked = {} }: FoldContext): Map<string, SkillRecord> {
 	const out = new Map<string, SkillRecord>()
 	const of = (nodeId: string): SkillRecord => {
 		let record = out.get(nodeId)
-		if (!record) out.set(nodeId, (record = { ...NEW, results: [] }))
+		if (!record) out.set(nodeId, (record = { ...NEW, sets: [], quizzes: [] }))
 		return record
 	}
-	const freshen = (record: SkillRecord, day: Day, to: (now: number) => number) => {
-		// Ticks and holidays are read first, so something can already be fresh on a later day than this.
-		if (record.freshOn && record.freshOn > day) return
-		record.freshness = Math.min(1, to(freshnessOn(record, day, rules, pauses)))
-		record.freshOn = day
-	}
+	const steps = stepsByDay(entries, [], rules, pauses)
+	/** The sets of each skill so far on the day being read, and when it was practised before that day. */
+	let today: Day | '' = ''
+	let done = new Map<string, { sets: number; before: Day | '' }>()
 
-	for (const [nodeId, day] of Object.entries(ticked)) {
-		const record = of(nodeId)
+	/** What is left of its XP becomes its XP, and its fading starts over. */
+	const visit = (record: SkillRecord, day: Day) => {
+		record.xp = xpOn(record, day, rules, pauses)
+		record.from = day
+		record.lastDay = day
+	}
+	const raiseTo = (record: SkillRecord, day: Day, rank: Rank) => {
+		record.xp = Math.max(xpOn(record, day, rules, pauses), rules.floors[rank]!)
+		record.best = Math.max(record.best, record.xp)
+		record.from = day
 		record.open = true
-		freshen(record, day, () => 1)
 	}
 
-	for (const entry of [...entries].sort(inOrder)) {
-		/** The skills with a clean cold test in this entry, for a tier test beside them. */
-		const clear = new Set<string>()
-		for (const item of entry.items) {
-			// Cards about a skill are not the skill, so they freshen nothing.
-			if (item.kind === 'tier' || item.kind === 'cards') continue
-			const record = of(item.nodeId)
-			if (item.kind === 'before') {
-				const { stood = 'unlocked' } = item
-				record.before = { stood, day: entry.day }
-				record.passes = Math.max(record.passes, passesOf(stood, rules))
-				if (record.passes >= rules.unlock) record.open = record.through = true
-				if (item.out) record.through = true
-				freshen(record, entry.day, () => 1)
-				// It says where the skill was. It isn't practice, a test, or a pass the next one waits for.
-				continue
-			}
-			if (item.kind === 'cold' || item.kind === 'testout') {
-				const tries = item.tries ?? ''
-				const clean = cleanIn(tries)
-				const testOut = item.kind === 'testout'
-				let result: ResultKind
-				if (record.lastCold === entry.day) {
-					result = 'again'
-					freshen(record, entry.day, (now) => now + 0.15)
-				} else if (clean >= rules.clean) {
-					result = waitFor(record, entry.day, rules) > 0 && !testOut ? 'early' : 'pass'
-					if (result === 'pass') {
-						record.passes++
-						record.lastPass = entry.day
-						if (testOut) record.through = true
-						if (record.passes >= rules.unlock) record.open = true
-					}
-					freshen(record, entry.day, () => 1)
-				} else {
-					result = clean < rules.lost ? 'lost' : 'shaky'
-					// Failing to test out of something costs nothing: it wasn't yours yet.
-					if (result === 'lost' && !testOut && record.passes) record.passes--
-					freshen(record, entry.day, (now) => Math.max(now, 0.75))
-				}
-				if (result !== 'again' && clean >= rules.clean) clear.add(item.nodeId)
-				record.lastCold = entry.day
-				record.results.unshift({ entryId: entry.id, day: entry.day, tries, clean, result, testOut })
-			} else if (item.kind === 'recall') {
-				if (item.how !== 'shaky' && record.lastDay !== entry.day) record.recalled++
-				freshen(record, entry.day, (now) => (item.how === 'shaky' ? now + 0.15 : 1))
-			} else if (item.kind === 'quiz') {
-				const tries = item.tries ?? ''
-				const right = item.how !== 'shaky'
-				// The day it was read, it shows what was just seen and not what stayed. Never read, it tests out.
-				const early = record.read === entry.day
-				if (right && !early) {
-					record.open = true
-					record.through = true
-					if (record.lastDay !== entry.day) record.recalled++
-				}
-				freshen(record, entry.day, (now) => (right && !early ? 1 : now + 0.15))
-				record.results.unshift({ entryId: entry.id, day: entry.day, tries, clean: cleanIn(tries), result: !right ? 'shaky' : early ? 'early' : 'pass', testOut: false })
-			} else {
-				if (item.kind === 'read') record.read ||= entry.day
-				const by = item.kind === 'work' ? 0.25 : item.how === 'shaky' ? 0.15 : 0.35
-				freshen(record, entry.day, (now) => now + by)
-			}
-			record.lastDay = entry.day
-			if (record.passes >= rules.master) {
-				for (const parent of parentsOf?.(item.nodeId) ?? []) {
-					const above = out.get(parent)
-					if (above?.open) freshen(above, entry.day, (now) => now + PARENT_SHARE)
-				}
-			}
+	const readSet = (record: SkillRecord, item: LogItem, entry: LogEntry) => {
+		const grade = item.grade ?? 'got'
+		const so = done.get(item.nodeId) ?? { sets: 0, before: record.lastDay }
+		done.set(item.nodeId, { ...so, sets: so.sets + 1 })
+		let held: boolean | null = null
+		if (item.check && record.from && record.open && daysAway(record.from, entry.day, pauses) >= rules.freeDays) {
+			held = grade === 'clean' || grade === 'effortless'
+			record.ease = within(record.ease * (held ? rules.held : rules.slipped), rules.fadeLeast / rules.fadeDays, rules.fadeMost / rules.fadeDays)
+			// It held, so nothing was lost after all.
+			if (held) record.from = entry.day
+		}
+		visit(record, entry.day)
+		const from = record.xp
+		const rank = rankOf(from, rules)
+		const base = rules.xp[rank]?.[GRADES.indexOf(grade)] ?? 0
+		const repeat = rank < BRONZE ? 1 : (rules.repeats[Math.min(so.sets, rules.repeats.length - 1)] ?? 1)
+		const rest = so.before ? within(1 + rules.rest * Math.log2(Math.max(1, daysBetween(so.before, entry.day))), 1, Math.max(1, rules.restMost)) : 1
+		const momentum = 1 + rules.step * (steps.get(entry.day) ?? 0)
+		const length = Math.sqrt((item.minutes || rules.setMinutes) / rules.setMinutes)
+		const earned = base * repeat * rest * momentum * length
+		// Faster only up to where it was: what is left of the set after that counts once.
+		const lost = Math.max(0, record.best - from)
+		const gained = lost ? (earned * rules.recovery <= lost ? earned * rules.recovery : lost + earned - lost / rules.recovery) : earned
+		record.xp = Math.min(rules.full, from + gained)
+		record.best = Math.max(record.best, record.xp)
+		record.sets.unshift({ entryId: entry.id, day: entry.day, grade, exercise: item.exercise ?? '', from, to: record.xp, base, repeat, rest, momentum, length, recovery: lost ? rules.recovery : 1, held })
+	}
+
+	/** A tick by hand is read among the entries, at the start of its day. */
+	const ticks = Object.entries(ticked).map(([nodeId, day]) => ({ nodeId, day }))
+	const lines = [...ticks.map((tick) => ({ day: tick.day, at: -1, tick, entry: null })), ...entries.map((entry) => ({ day: entry.day, at: entry.at, tick: null, entry }))]
+	lines.sort((a, b) => (a.entry && b.entry ? inOrder(a.entry, b.entry) : a.day === b.day ? a.at - b.at : a.day < b.day ? -1 : 1))
+
+	for (const { day, tick, entry } of lines) {
+		if (tick) {
+			const record = of(tick.nodeId)
+			raiseTo(record, day, BRONZE)
+			record.known = day
+			continue
+		}
+		if (day !== today) {
+			today = day
+			done = new Map()
 		}
 		for (const item of entry.items) {
-			if (item.kind !== 'tier' || !item.skills?.length) continue
+			// Cards about a skill are not the skill.
+			if (item.kind === 'cards') continue
 			const record = of(item.nodeId)
-			const tries = item.skills.map((id) => (clear.has(id) ? '1' : '0')).join('')
-			const passed = !tries.includes('0')
-			if (passed) {
-				record.open = true
-				record.through = true
-				freshen(record, entry.day, () => 1)
+			switch (item.kind) {
+				case 'set':
+					readSet(record, item, entry)
+					for (const used of item.uses ?? []) if (used !== item.nodeId) visit(of(used), day)
+					break
+				case 'moved':
+					record.xp = Math.min(xpOn(record, day, rules, pauses), rules.floors[Math.max(BRONZE, item.to ?? BRONZE)]!)
+					record.from = day
+					break
+				case 'before':
+					// It says where the skill was. It isn't practice, so nothing rests or repeats from it.
+					record.before = { stood: item.stood ?? 'unlocked', day }
+					raiseTo(record, day, rankOfStood(item.stood ?? 'unlocked'))
+					record.known = day
+					break
+				case 'cold':
+				case 'testout':
+					visit(record, day)
+					if (wasPass(item)) raiseTo(record, day, BRONZE)
+					break
+				case 'tier':
+					visit(record, day)
+					if (item.skills?.length && item.skills.every((id) => entry.items.some((i) => i.nodeId === id && (i.kind === 'cold' || i.kind === 'testout') && wasPass(i)))) raiseTo(record, day, BRONZE)
+					break
+				case 'recall':
+					if (item.how !== 'shaky') {
+						if (record.lastDay !== day) record.recalled++
+						record.known = day
+					}
+					visit(record, day)
+					break
+				case 'quiz': {
+					const tries = item.tries ?? ''
+					const right = item.how !== 'shaky'
+					// The day it was read, it shows what was just seen and not what stayed.
+					const early = record.read === day
+					if (right && !early) {
+						record.open = true
+						if (record.lastDay !== day) record.recalled++
+						record.known = day
+					}
+					record.quizzes.unshift({ entryId: entry.id, day, tries, clean: cleanIn(tries), result: !right ? 'shaky' : early ? 'early' : 'pass' })
+					record.lastDay = day
+					break
+				}
+				default:
+					if (item.kind === 'read') record.read ||= day
+					visit(record, day)
 			}
-			record.lastDay = entry.day
-			record.results.unshift({ entryId: entry.id, day: entry.day, tries, clean: cleanIn(tries), result: passed ? 'pass' : 'shaky', testOut: false })
+			if (record.xp >= rules.floors[BRONZE]!) record.open = true
 		}
 	}
 	return out
 }
 
-export type SkillState = 'locked' | 'available' | 'learning' | 'unlocked' | 'solid' | 'mastered'
+/* --------------------------------------------------------------------------------------------- areas */
 
-/** Where a skill is. `reachable`: whether the tree has it in reach. */
-export function stateOf(record: SkillRecord | undefined, reachable: boolean, rules: Rules): SkillState {
-	const passes = record?.passes ?? 0
-	if (passes >= rules.master) return 'mastered'
-	if (passes >= rules.solid) return 'solid'
+export interface AreaStanding {
+	/** 0 to 100. */
+	score: number
+	/** A place in `AREA_RANKS`. */
+	rank: number
+	/** Skills at each rank, Iron first. */
+	counts: number[]
+}
+
+/** How an area stands: the average of its skills, each rank worth the same step from 0 to 100. */
+export function areaStanding(ranks: readonly Rank[], rules: Rules): AreaStanding {
+	const counts = RANKS.map((_, rank) => ranks.filter((r) => r === rank).length)
+	if (!ranks.length) return { score: 0, rank: 0, counts }
+	const score = ranks.reduce<number>((n, rank) => n + (rank * 100) / DIAMOND, 0) / ranks.length
+	const master = (counts[4]! + counts[5]!) / ranks.length >= rules.masterHigh && counts[5]! / ranks.length >= rules.masterTop
+	return { score, rank: master ? AREA_RANKS.length - 1 : Math.max(0, rules.areas.filter((from) => score >= from).length - 1), counts }
+}
+
+/* --------------------------------------------------------------------------------------------- words */
+
+/** `locked` until its tree has it in reach, `learning` while it is Iron and begun, `unlocked` from Bronze or once known. */
+export type SkillState = 'locked' | 'available' | 'learning' | 'unlocked'
+
+export function stateOf(record: SkillRecord | undefined, reachable: boolean): SkillState {
 	if (record?.open) return 'unlocked'
-	if (passes || record?.through) return 'learning'
+	if (record?.xp) return 'learning'
 	return reachable ? 'available' : 'locked'
 }
 
-export function sayState(state: SkillState, passes: number, rules: Rules): string {
-	if (state === 'learning') return `${passes} of ${rules.unlock}`
-	return { locked: 'Locked', available: 'Available', unlocked: 'Unlocked', solid: 'Solid', mastered: 'Mastered' }[state]
-}
-
 /** How far a skill was before the log, in words. */
-export const sayStood = (stood: Stood): string => (typeof stood === 'number' ? (stood === 1 ? '1 pass' : `${stood} passes`) : { unlocked: 'Unlocked', solid: 'Solid', mastered: 'Mastered' }[stood])
+export const sayStood = (stood: Stood): string => (typeof stood === 'number' ? (stood === 1 ? '1 pass' : `${stood} passes`) : stood[0]!.toUpperCase() + stood.slice(1))
 
-/** The next thing to reach and how far it is, 0 to 1, from the last. */
-export function nextStop(passes: number, rules: Rules): { at: number; name: string; fraction: number } | null {
-	const stops = [
-		{ from: 0, at: rules.unlock, name: 'unlocks it' },
-		{ from: rules.unlock, at: rules.solid, name: 'makes it solid' },
-		{ from: rules.solid, at: rules.master, name: 'masters it' },
-	]
-	const stop = stops.find((s) => passes < s.at)
-	return stop ? { at: stop.at, name: stop.name, fraction: (passes - stop.from) / Math.max(1, stop.at - stop.from) } : null
-}
+export const sayXp = (xp: number): string => `${Math.round(xp).toLocaleString()} XP`
 
-/** What a result says of itself, in the session and in the log. */
-export function sayResult(result: Pick<Result, 'result' | 'clean' | 'tries' | 'testOut'>): string {
-	const score = `${result.clean} of ${result.tries.length}`
-	const what = {
-		pass: result.testOut ? 'tested out' : 'a pass',
-		early: 'clean, too early to count',
-		shaky: 'shaky',
-		lost: 'lost a pass',
-		again: 'not the first test that day',
-	}[result.result]
-	return `${score}, ${what}`
+const times = (n: number) => `× ${Math.round(n * 100) / 100}`
+
+/** What a set's XP was made of: `Clean 10 × 1.66 rested × 1.15 momentum`. */
+export function saySet(set: SetResult, rules: Rules): string {
+	const rank = rankOf(set.from, rules)
+	const name = GRADE_NAMES[set.grade]
+	if (!set.base) return `${name} earns nothing at ${RANKS[rank]}`
+	return [
+		`${name} ${set.base}`,
+		...(set.repeat !== 1 ? [`${times(set.repeat)} for a repeat`] : []),
+		...(set.rest > 1.005 ? [`${times(set.rest)} rested`] : []),
+		...(set.momentum > 1 ? [`${times(set.momentum)} momentum`] : []),
+		...(Math.abs(set.length - 1) > 0.005 ? [`${times(set.length)} for its length`] : []),
+		...(set.recovery > 1 ? [`${times(set.recovery)} coming back`] : []),
+	].join(' ')
 }
 
 /** A quiz's result: how many of its questions were answered. */
-export const sayQuiz = ({ clean, tries, result }: Pick<Result, 'result' | 'clean' | 'tries'>): string =>
-	`${tries ? `${clean} of ${tries.length}, ` : ''}${{ pass: 'passed', early: 'right, on the day it was read' }[result as string] ?? 'not passed'}`
+export const sayQuiz = ({ clean, tries, result }: Pick<QuizResult, 'result' | 'clean' | 'tries'>): string =>
+	`${tries ? `${clean} of ${tries.length}, ` : ''}${{ pass: 'passed', early: 'right, on the day it was read', shaky: 'not passed' }[result]}`
 
-/** A tier test's result: how many of its skills held. */
-export const sayTier = ({ clean, tries, result }: Pick<Result, 'result' | 'clean' | 'tries'>): string => `${clean} of ${tries.length} skills held${result === 'pass' ? ', passed' : ''}`
+/** An old cold test: how many tries were clean. */
+export const sayTries = (tries = ''): string => `${cleanIn(tries)} of ${tries.length} clean`

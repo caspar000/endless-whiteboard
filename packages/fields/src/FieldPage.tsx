@@ -255,7 +255,7 @@ function Drafting({ draft, edit, ask, onApprove }: { draft: FieldDraft; edit: (c
 				)}
 				{draft.stop === 2 && (
 					<>
-						<p className="lb-prac-dim">A tier ends with three of its skills, picked at random and done cold. Its test says what clean means here.</p>
+						<p className="lb-prac-dim">Each tier ends with a skill of its own that asks for this test. It is practised in sets like any other.</p>
 						{draft.areas.map((area, i) => (
 							<section key={area.id} className="lb-field-tests" style={{ '--area': areaColor(i) } as React.CSSProperties}>
 								<h2>{area.name}</h2>

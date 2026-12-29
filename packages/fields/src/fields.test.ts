@@ -118,7 +118,7 @@ describe('approving an area', () => {
 		const status = treeStatus(null, treeId)
 		const states = Object.fromEntries(getTreeDef(treeId)!.nodes.map((n) => [n.name, status.get(n.nodeId)!.state]))
 		expect(states).toEqual({ Drawing: 'unlocked', Line: 'unlocked', Dots: 'available', Arcs: 'locked', 'Straight Lines': 'locked', Pressure: 'locked', 'Line Weight': 'locked', Form: 'unlocked', Boxes: 'available' })
-		expect(practisedSkills().get('drawing/straight-lines')?.type).toBe('tier')
+		expect(practisedSkills().get('drawing/straight-lines')?.type).toBe('physical')
 		expect(getTreeDef(treeId)!.nodes.find((n) => n.name === 'Dots')!.wrote).toEqual({ test: 'Ten dots', from: '' })
 		expect(placesOf('drawing/dots').map((p) => [p.name, p.from])).toEqual([['Fun with a Pencil', 14]])
 	})

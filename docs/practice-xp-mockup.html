@@ -1,0 +1,102 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Practice mock-up</title>
+<style>@layer fallback{:root{--background:#0c0c0e;--foreground:#ececed;--muted:#24242a;--muted-foreground:#9a9aa4;--card:#17171a;--secondary:#1f1f24;--border:#33333c;--ring:#6c8cff;--primary:#6c8cff;--primary-foreground:#0b0b10;--radius:10px;--font-mono:monospace}html{padding:8px;background:var(--background);color:var(--foreground);font-family:-apple-system,system-ui,sans-serif}}</style>
+<style>
+:root{--iron:#8a8f99;--bronze:#c27f4a;--silver:#a9b6c4;--gold:#dba526;--platinum:#45b8a8;--diamond:#6c8cff;--line:color-mix(in srgb,var(--foreground) 22%,transparent);--track:color-mix(in srgb,var(--foreground) 14%,transparent)}
+*{box-sizing:border-box}
+html,body{margin:0}body{font-size:14px;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.dim{color:var(--muted-foreground)}
+.tabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--border)}
+.tabs button{background:none;border:0;padding:8px 12px;border-bottom:2px solid transparent;color:var(--muted-foreground)}
+.tabs button[aria-selected=true]{color:var(--foreground);border-color:var(--primary);font-weight:600}
+.tabs .mute{margin-left:auto}
+section[hidden]{display:none}
+.stage{position:relative;overflow:hidden;border-radius:var(--radius);background:var(--card);border:1px solid var(--border)}
+.steps{display:flex;gap:6px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.steps li{list-style:none;flex:1;min-width:0;font-size:12px;color:var(--muted-foreground);border-top:3px solid var(--track);padding-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps{margin:0}.steps li.on{border-color:var(--rank);color:var(--foreground);font-weight:600}.steps li.done{border-color:var(--muted-foreground)}
+.body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;padding:18px 16px}
+.video{aspect-ratio:16/9;border-radius:8px;background:var(--code-background,var(--muted));border:1px solid var(--border);display:grid;place-items:center;text-align:center;font-size:13px;padding:10px}
+.play{width:44px;height:44px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;margin:0 auto 8px}
+h2{font-size:22px;line-height:1.2;margin:0 0 4px}h3{font-size:15px;margin:0 0 6px}p{margin:0 0 10px}
+.sets{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:26px}
+.sets i{width:24px;height:24px;border-radius:50%;border:1.5px dashed var(--line);display:grid;place-items:center;font-style:normal;font-size:12px}
+.sets i.got{border-style:solid;border-color:var(--rank);background:color-mix(in srgb,var(--rank) 25%,transparent)}
+.ans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 16px 16px}
+.ans button{text-align:left;border:1px solid var(--line);background:var(--secondary);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;transition:transform .12s,border-color .12s}
+.ans button:hover{border-color:var(--ring)}.ans button:active{transform:scale(.97)}
+.ans b{font-size:15px;display:flex;justify-content:space-between;gap:4px}.ans kbd{font:12px var(--font-mono);color:var(--muted-foreground)}
+.ans small{color:var(--muted-foreground);font-size:12px;line-height:1.35}
+.dock{padding:14px 16px 16px;border-top:1px solid var(--border);position:relative}
+.dock__top{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.xp{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.why{font-size:13px;color:var(--muted-foreground);flex:1;min-width:180px}
+.mom{font-size:13px;white-space:nowrap}
+.barrow{display:flex;align-items:center;gap:10px}
+.bar{flex:1;height:16px;border-radius:8px;background:var(--track);overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--rank);border-radius:8px;transition:width .55s cubic-bezier(.2,.8,.2,1)}
+.bar.hit i{animation:hit .4s}@keyframes hit{40%{filter:brightness(1.5)}}
+.gem{flex:none}
+.next{border:0;background:var(--primary);color:var(--primary-foreground);border-radius:10px;padding:10px 18px;font-weight:600}
+.ghost{border:1px solid var(--line);background:none;border-radius:10px;padding:9px 14px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.orb{position:absolute;z-index:5;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:var(--rank);color:#101014;font-weight:800;display:grid;place-items:center;pointer-events:none;font-size:17px}
+.bit{position:absolute;z-index:4;width:8px;height:8px;border-radius:50%;background:var(--rank);pointer-events:none}
+.ring{position:absolute;z-index:3;border-radius:50%;background:var(--rank);pointer-events:none;width:40px;height:40px;margin:-20px 0 0 -20px}
+.up{position:absolute;inset:0;z-index:10;display:grid;place-content:center;text-align:center;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(5px);padding:20px}
+.up[hidden],.steps[hidden]{display:none}.up svg{margin:0 auto 10px}.up h2{font-size:28px}
+.up p{max-width:38ch;margin:0 auto 14px}
+table{width:100%;border-collapse:collapse}th{font-weight:500;color:var(--muted-foreground);font-size:12px;text-align:left}
+th,td{padding:9px 8px 9px 0;border-bottom:1px solid var(--border);vertical-align:middle}
+.rk{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pick{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.pick button{border:0;background:none;padding:6px 10px;font-size:13px}.pick button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground)}
+.ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px}.ctl label{display:block;font-size:13px}.ctl output{font-weight:700;float:right}.ctl input{width:100%;accent-color:var(--primary);margin-top:6px}
+.pace{display:grid;grid-template-columns:96px minmax(0,1fr) 128px;gap:10px 12px;align-items:center}
+.pace .bar{height:20px}.pace span:last-child{font-variant-numeric:tabular-nums}
+@media(max-width:560px){.body{grid-template-columns:1fr}.ans{grid-template-columns:1fr 1fr}.ctl{grid-template-columns:1fr}.steps li:not(.on){flex:0 0 16px;color:transparent}.pace{grid-template-columns:82px minmax(0,1fr) 92px}.tabs button{padding:8px 7px}.tb-last{display:none}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}.bar.hit i{animation:none}}
+</style></head><body>
+<div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="run">Practice</button><button role="tab" aria-selected="false" data-t="ass">Assessment</button><button role="tab" aria-selected="false" data-t="pace">Pace</button><button class="mute" id="mute" aria-pressed="false">Sound on</button></div>
+<section id="run"><div class="stage" id="stage"><ol class="steps" id="steps"></ol><div id="main"></div>
+<div class="dock" id="dock"><div class="dock__top"><span id="gemNow"></span><span class="xp" id="xp"></span><span class="why" id="why" aria-live="polite"></span><span class="mom" title="Three practice days built up">Momentum +15%</span></div><div class="barrow"><div class="bar" id="bar"><i></i></div><span id="gemNext"></span></div><div class="foot"><span class="dim" id="to"></span><button class="next" id="next">Next exercise</button></div></div>
+<div class="up" id="up" hidden></div></div></section>
+<section id="ass" hidden><h2>After five months away</h2><p class="dim">One set of each skill, no warm-up. Nothing changes unless you accept it.</p><table><thead><tr><th>Skill</th><th>Rank</th><th>Today</th><th>Suggestion</th></tr></thead><tbody id="rows"></tbody></table><p style="margin-top:14px" id="asum"></p></section>
+<section id="pace" hidden><p class="dim">One skill, for someone whose sets go from Missed to Effortless over about 60 sets. Drag to see how long each rank takes.</p><div class="ctl"><label>Days between visits <output id="o1"></output><input type="range" id="r1" min="1" max="14" value="2"></label><label>Sets each visit <output id="o2"></output><input type="range" id="r2" min="1" max="6" value="3"></label><label>XP needed <output id="o3"></output><input type="range" id="r3" min="50" max="200" step="10" value="100"></label></div><div class="pace" id="pl"></div></section>
+<script>
+const N=['Iron','Bronze','Silver','Gold','Platinum','Diamond'],TH=[0,50,150,400,900,1800],T=[[2,6,10,14],[1,6,10,14],[0,6,10,14],[0,0,10,14],[0,0,0,14],[0,0,0,0]],R=['Missed','Got it','Clean','Effortless'],same=[1,.75,.5,.25]
+const $=s=>document.getElementById(s),col=i=>`var(--${N[i].toLowerCase()})`,tier=(x,th=TH)=>th.findLastIndex(q=>x>=q),calm=matchMedia('(prefers-reduced-motion: reduce)').matches
+const marks=['<path d="M9 16h14"/>','<path d="M9 19l7-6 7 6"/>','<path d="M9 16l7-6 7 6M9 23l7-6 7 6"/>','<path d="M16 8l2.4 5 5.4.7-4 3.8 1 5.5-4.8-2.7-4.8 2.7 1-5.5-4-3.8 5.4-.7z" fill="#101014"/>','<path d="M16 7l7 9-7 9-7-9z"/><path d="M16 7v18"/>','<path d="M10 10h12l4 5-10 11L6 15z"/><path d="M6 15h20M13 10l-1 5 4 11 4-11-1-5"/>']
+const gem=(i,s=30)=>`<svg class="gem" width="${s}" height="${s}" viewBox="0 0 32 32" role="img" aria-label="${N[i]}"><path d="M16 1.5l12.6 7.25v14.5L16 30.5 3.4 23.25V8.75z" fill="${col(i)}"/><g fill="none" stroke="#101014" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${marks[i]}</g></svg>`
+const ex=[{n:'Basic aerial',x:362,away:6,txt:'Ten in a row. Throw from the safe handle, one full turn, and catch the same handle.',v:'Big Flips, 0:42 to 1:15',c:['Dropped more than five, or caught the bite handle','Caught most, with some grabs','Nine or ten, no grabbing','Ten, and you could talk while doing it']},
+{n:'Icepick aerial',x:37,away:2,txt:'Ten in a row, starting from an icepick grip. Watch the pivots and keep the throw low.',v:'Squid Industries, 2:10 to 2:58',c:['Dropped more than five','Caught most, some of them late','Nine or ten, same height each time','Ten, without watching the knife']},
+{n:'First combos',x:120,away:4,txt:'The three beginner combos back to back, twice through. Slow is fine, stopping is not.',v:'Squid Industries, 1:05 to 3:20',c:['Lost the order, or dropped twice','Got through, with a drop or a stop','No drops, a few pauses','No drops, and you never thought about what came next']}]
+ex.forEach(e=>e.from=e.x);let at=0,got=ex.map(()=>[]),busy=false,muted=false,ac
+const tone=(f,t=0,d=.18,g=.12,type='sine')=>{if(muted)return;ac??=new AudioContext();const o=ac.createOscillator(),v=ac.createGain(),s=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);v.gain.setValueAtTime(0,s);v.gain.linearRampToValueAtTime(g,s+.01);v.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(v).connect(ac.destination);o.start(s);o.stop(s+d+.02)}
+function bar(){const e=ex[at],t=tier(e.x),nx=Math.min(5,t+1);$('stage').style.setProperty('--rank',col(t));$('xp').textContent=e.x+' XP';$('gemNow').innerHTML=gem(t);$('gemNext').innerHTML=gem(nx);$('bar').firstChild.style.width=100*(e.x-TH[t])/(TH[nx]-TH[t]||1)+'%';$('to').textContent=t<5?`${N[t]}. ${TH[nx]-e.x} XP to ${N[nx]}`:'Diamond'}
+function draw(){const e=ex[at];$('steps').innerHTML=ex.map((q,i)=>`<li class="${i==at?'on':i<at?'done':''}">${q.n}</li>`).join('');$('main').innerHTML=`<div class="body"><div class="video"><div><span class="play" aria-hidden="true">▶</span>${e.v}<br><span class="dim">Sample clip times</span></div></div><div><h2>${e.n}</h2><p>${e.txt}</p><div class="sets" id="sets"></div></div></div><div class="ans">${R.map((r,i)=>`<button data-r="${i}"><b>${r}<kbd>${i+1}</kbd></b><small>${e.c[i]}</small></button>`).join('')}</div>`;$('main').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>press(+b.dataset.r,b));$('why').textContent=e.away>1?`Rested ${e.away} days, so it pays more`:'Practised yesterday';$('next').textContent=at==ex.length-1?'Finish':'Next exercise';sets();bar()}
+const sets=()=>{const g=got[at];$('sets').innerHTML=Array.from({length:Math.max(3,g.length)},(_,i)=>`<i class="${i<g.length?'got':''}" title="${i<g.length?R[g[i]]:'To do'}">${i<g.length?['·','✓','✓','★'][g[i]]:i+1}</i>`).join('')+`<span class="dim">${g.length} of 3 sets</span>`}
+function press(r,b){if(busy)return;const e=ex[at],t=tier(e.x),n=got[at].length,rest=Math.min(2,1+.25*Math.log2(Math.max(1,e.away))),k=t==0?1:(same[n]??.1),xp=Math.round(T[t][r]*k*rest*1.15);got[at].push(r);sets()
+const why=xp?`${R[r]} ${T[t][r]}${k<1?` × ${k} for set ${n+1}`:''}${rest>1?` × ${rest.toFixed(2)} rested`:''} × 1.15 momentum`:T[t][r]?'Hardly anything left today. Come back after a rest':`${R[r]} earns nothing at ${N[t]}`
+$('why').textContent=why;if(!xp){tone(180,0,.15,.06);return}
+const S=$('stage').getBoundingClientRect(),B=b.getBoundingClientRect(),F=$('bar').getBoundingClientRect(),x0=B.left-S.left+B.width/2,y0=B.top-S.top+B.height/2,w=$('bar').firstChild.getBoundingClientRect().width,x1=F.left-S.left+w,y1=F.top-S.top+F.height/2
+const land=()=>{e.x+=xp;const now=tier(e.x);$('bar').classList.remove('hit');void $('bar').offsetWidth;$('bar').classList.add('hit');tone(520+r*90,0,.22);tone(780+r*135,.05,.3,.08);if(now>t){$('bar').firstChild.style.width='100%';$('xp').textContent=e.x+' XP';setTimeout(()=>rankUp(now),calm?0:520)}else{bar();busy=false}}
+if(calm)return land();busy=true;tone(300+r*60,0,.12,.07,'triangle')
+const o=document.createElement('div');o.className='orb';o.textContent='+'+xp;$('stage').append(o);o.animate([{left:x0+'px',top:y0+'px',transform:'scale(.2)',offset:0},{left:x0+'px',top:y0-34+'px',transform:'scale(1.15)',offset:.35},{left:x1+'px',top:y1+'px',transform:'scale(.55)',offset:1}],{duration:620,easing:'cubic-bezier(.5,0,.6,1)'}).onfinish=()=>{o.remove();burst(x1,y1,10+r*4,60);land()}}
+function burst(x,y,n,d){const g=document.createElement('div');g.className='ring';g.style.cssText=`left:${x}px;top:${y}px`;$('stage').append(g);g.animate([{transform:'scale(.4)',opacity:.55},{transform:`scale(${d/14})`,opacity:0}],{duration:460,easing:'ease-out'}).onfinish=()=>g.remove()
+for(let i=0;i<n;i++){const p=document.createElement('div'),a=Math.random()*6.28,l=d*(.5+Math.random());p.className='bit';p.style.cssText=`left:${x}px;top:${y}px`;$('stage').append(p);p.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${Math.cos(a)*l}px,${Math.sin(a)*l}px) scale(.2)`,opacity:0}],{duration:420+Math.random()*320,easing:'cubic-bezier(.1,.7,.3,1)'}).onfinish=()=>p.remove()}}
+function rankUp(t){const u=$('up');$('stage').style.setProperty('--rank',col(t));u.innerHTML=`<div>${gem(t,96)}<h2>${ex[at].n} is ${N[t]}</h2><p>${t==1?'It opens the skills that grow from it.':t==3?'From here only Clean and Effortless earn XP.':t==4?'From here only Effortless earns XP.':'Keep going.'}</p><button class="next">Go on</button></div>`;u.hidden=false;[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.5,.1));const S=$('stage');if(!calm){u.querySelector('svg').animate([{transform:'scale(.2) rotate(-20deg)'},{transform:'scale(1.15)'},{transform:'none'}],{duration:520,easing:'cubic-bezier(.3,1.4,.6,1)'});burst(S.clientWidth/2,S.clientHeight/2-40,40,190)}
+u.querySelector('button').onclick=()=>{u.hidden=true;busy=false;bar()};u.querySelector('button').focus({preventScroll:true})}
+$('next').onclick=()=>{if(busy)return;if(at<ex.length-1){at++;draw()}else end()}
+function end(){$('steps').hidden=true;$('dock').hidden=true;$('main').innerHTML=`<div style="padding:18px 16px"><h2>Session done</h2><table>${ex.map(e=>`<tr><td>${e.n}</td><td><span class="rk">${gem(tier(e.x),22)} ${N[tier(e.x)]}</span></td><td style="text-align:right">+${e.x-e.from} XP</td></tr>`).join('')}</table><div style="margin-top:18px"><h3>Aerials: Apprentice</h3><div class="bar" style="--rank:var(--primary)"><i id="area" style="width:22%"></i></div><p class="dim" style="margin-top:6px">27 of 100. Journeyman starts at 40.</p></div><button class="ghost" id="again">Start over</button></div>`;requestAnimationFrame(()=>setTimeout(()=>$('area').style.width='27%',250));$('again').onclick=()=>{ex.forEach(e=>e.x=e.from);got=ex.map(()=>[]);at=0;$('steps').hidden=$('dock').hidden=false;draw()}}
+addEventListener('keydown',e=>{if($('run').hidden||!$('up').hidden)return;const b=$('main').querySelector(`[data-r="${+e.key-1}"]`);if(b)press(+e.key-1,b)})
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',muted)}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-t]').forEach(q=>q.setAttribute('aria-selected',q==b));['run','ass','pace'].forEach(s=>$(s).hidden=s!=b.dataset.t)})
+const as=[['Basic opening',3,3],['Quickdraw',2,2],['Thumb rollover',4,2],['Wrist pass',3,0],['Chaplin',4,1]].map(a=>({n:a[0],k:a[1],r:a[2],to:a[2]==0?a[1]-1:a[2]==1?Math.min(3,a[1]):a[1],yes:false}))
+function rows(){$('rows').innerHTML=as.map((a,i)=>`<tr><td>${a.n}</td><td><span class="rk">${gem(a.yes?a.to:a.k,22)} ${N[a.yes?a.to:a.k]}</span></td><td>${R[a.r]}</td><td>${a.to<a.k?`<span class="pick"><button data-a="${i}" data-y="0" aria-pressed="${!a.yes}">Keep ${N[a.k]}</button><button data-a="${i}" data-y="1" aria-pressed="${a.yes}">Go to ${N[a.to]}</button></span>`:'<span class="dim">Still holds</span>'}</td></tr>`).join('');$('rows').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{as[b.dataset.a].yes=b.dataset.y=='1';rows()});const d=as.filter(a=>a.yes).map(a=>a.n);$('asum').textContent=d.length?`${d.join(' and ')} will earn triple XP until back at the old rank.`:'Skills you move down earn triple XP until they are back.'}
+rows()
+const grow=n=>n<6?0:n<20?1:n<60?2:3
+function pace(){const g=+$('r1').value,s=+$('r2').value,m=+$('r3').value/100,th=TH.map(x=>x*m);$('o1').textContent=g;$('o2').textContent=s;$('o3').textContent=$('r3').value+'%';let xp=0,d=0,n=0,l=null,o=[0],mom=g<=2?5:0;while(o.length<6&&d<3000){const r=l==null?1:Math.min(2,1+.25*Math.log2(Math.max(1,d-l)));let k=0;for(let i=0;i<s;i++){const t=Math.min(4,tier(xp,th));xp+=T[t][grow(n)]*(t==0?1:(same[k++]??.1))*r*(1+.05*mom);n++;while(o.length<6&&xp>=th[o.length])o.push(d+1)}l=d;d+=g}
+const max=o[5]||3000,say=x=>x==null?'over 8 years':x<14?`${x} day${x>1?'s':''}`:x<70?`${Math.round(x/7)} weeks`:x<700?`${Math.round(x/30.4)} months`:`${(x/365).toFixed(1)} years`;$('pl').innerHTML=[1,2,3,4,5].map(i=>`<span class="rk">${gem(i,22)} ${N[i]}</span><div class="bar" style="--rank:${col(i)}"><i style="width:${100*(o[i]??max)/max}%"></i></div><span>${say(o[i])}</span>`).join('')}
+['r1','r2','r3'].forEach(r=>$(r).oninput=pace);pace();draw()
+</script></body></html>

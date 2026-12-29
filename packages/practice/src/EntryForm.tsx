@@ -1,7 +1,10 @@
+import { Select } from '@lifeboard/node-kit'
+import { RANKS } from '@lifeboard/skill-tree'
 import { useState } from 'react'
 import { dayOf } from './days'
 import { blankDraft, draftOf, keepDraft, problemWith, type EntryDraft } from './entryDraft'
-import { cleanIn, type LogEntry, type LogItem } from './rules'
+import { exercisesOf } from './exercises'
+import { GRADE_NAMES, GRADES, sayTries, type LogEntry, type LogItem } from './rules'
 import { SkillMark, SkillPicker, StoodSelect, Choice, Remove } from './parts'
 import { nodeName, skillInfo } from './skills'
 import { settings } from './store'
@@ -38,7 +41,7 @@ export function EntryFields({ draft, onChange, withTime = true }: { draft: Entry
 						))}
 					</ul>
 				)}
-				<SkillPicker label="Add a skill" skip={draft.items.map((i) => i.nodeId)} onPick={(nodeId) => set({ items: [...draft.items, { nodeId, name: nodeName(nodeId), ...(skillInfo(nodeId)?.type === 'theory' ? { kind: 'read' } : { kind: 'free', how: 'fine' }) }] })} />
+				<SkillPicker label="Add a skill" skip={draft.items.map((i) => i.nodeId)} onPick={(nodeId) => set({ items: [...draft.items, { nodeId, name: nodeName(nodeId), kind: skillInfo(nodeId)?.type === 'theory' ? 'read' : 'free' }] })} />
 			</div>
 			<label>
 				Note
@@ -48,10 +51,14 @@ export function EntryFields({ draft, onChange, withTime = true }: { draft: Entry
 	)
 }
 
+/** How a skill was used: graded, which earns XP, or only used. */
+const WENT = [['free', 'Used it'], ...GRADES.map((g) => [g, GRADE_NAMES[g]] as const)] as const
+
 function HowItWent({ item, onChange }: { item: LogItem; onChange: (item: LogItem) => void }) {
-	const plain = { work: 'Drill', tier: 'Tier test', cards: 'Flashcards' }[item.kind as string]
+	const plain = { work: 'Drill', tier: 'Tier test', cards: 'Flashcards', cold: sayTries(item.tries), testout: sayTries(item.tries), moved: `Moved to ${RANKS[item.to ?? 1]}` }[item.kind as string]
 	if (plain) return <small className="lb-prac-dim">{plain}</small>
 	if (item.kind === 'before') return <StoodSelect nodeId={item.nodeId} label="How far it was" value={item.stood ?? 'unlocked'} onChange={(stood) => stood && onChange({ ...item, stood })} />
+	const base = { nodeId: item.nodeId, name: item.name }
 	// Theory still to be known was read, or gone over.
 	if (item.kind === 'read' || (item.kind === 'free' && skillInfo(item.nodeId)?.type === 'theory')) {
 		return (
@@ -62,12 +69,12 @@ function HowItWent({ item, onChange }: { item: LogItem; onChange: (item: LogItem
 					['read', 'Read it'],
 					['free', 'Went over it'],
 				]}
-				onChange={(kind) => onChange({ nodeId: item.nodeId, name: item.name, kind, ...(kind === 'free' ? { how: 'fine' } : {}) })}
+				onChange={(kind) => onChange({ ...base, kind })}
 			/>
 		)
 	}
-	if (item.kind === 'free' || item.kind === 'recall' || item.kind === 'quiz') {
-		const [fine, shaky] = item.kind === 'quiz' ? ['Passed', 'Not passed'] : item.kind === 'recall' ? ['Knew it', 'Not quite'] : ['Fine', 'Shaky']
+	if (item.kind === 'recall' || item.kind === 'quiz') {
+		const [fine, shaky] = item.kind === 'quiz' ? ['Passed', 'Not passed'] : ['Knew it', 'Not quite']
 		return (
 			<Choice
 				label="How it went"
@@ -80,22 +87,23 @@ function HowItWent({ item, onChange }: { item: LogItem; onChange: (item: LogItem
 			/>
 		)
 	}
-	const total = item.tries?.length || settings().rules.tries
+	if (skillInfo(item.nodeId)?.type === 'performance') return <small className="lb-prac-dim">Used it</small>
 	return (
-		<label className="lb-prac-form__clean">
-			<input
-				type="number"
-				min={0}
-				max={total}
-				aria-label="Clean tries"
-				value={cleanIn(item.tries ?? '')}
-				onChange={(e) => {
-					const clean = Math.min(total, Math.max(0, Math.round(Number(e.target.value) || 0)))
-					onChange({ ...item, tries: '1'.repeat(clean) + '0'.repeat(total - clean) })
-				}}
-			/>
-			of {total}
-		</label>
+		<Select
+			className="lb-prac-field"
+			aria-label="How it went"
+			value={item.kind === 'set' ? (item.grade ?? 'got') : 'free'}
+			onChange={(value) => {
+				const grade = GRADES.find((g) => g === value)
+				onChange(grade ? { minutes: exercisesOf(item.nodeId)[0]?.minutes ?? settings().rules.setMinutes, ...(item.kind === 'set' ? item : base), kind: 'set', grade } : { ...base, kind: 'free' })
+			}}
+		>
+			{WENT.map(([value, name]) => (
+				<option key={value} value={value}>
+					{name}
+				</option>
+			))}
+		</Select>
 	)
 }
 

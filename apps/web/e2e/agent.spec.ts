@@ -809,14 +809,14 @@ tree:
 		await expect(skill).toContainText('Card College 3, p. 495')
 
 		// What was already known before the log, for more than one skill at once.
-		await server.run('practice.before', { skills: ['Riffle Pass: mastered'], prerequisites: true, day: '2026-01-02' })
+		await server.run('practice.before', { skills: ['Riffle Pass: gold'], prerequisites: true, day: '2026-01-02' })
 		await panel.getByRole('button', { name: 'The agent proposes a change' }).click()
-		await expect(changes).toContainText('Riffle Pass: Mastered instead of Locked')
-		await expect(changes).toContainText('Classic Pass: Unlocked instead of Available')
+		await expect(changes).toContainText('Riffle Pass: Gold instead of Locked')
+		await expect(changes).toContainText('Classic Pass: Bronze instead of Available')
 		await shot('claude-before')
 		await changes.getByRole('button', { name: 'Accept', exact: true }).click()
 		await expect(changes).toBeHidden()
-		await expect(skill.locator('.lb-prac-head')).toContainText('Unlocked')
+		await expect(skill.locator('.lb-prac-head')).toContainText('Bronze')
 
 		// Its answer cites a place, which opens; and is kept as a note on the skill.
 		const added = (await server.run('library.add-link', { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' })) as { id: string }

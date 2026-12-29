@@ -1,6 +1,7 @@
 import { firstTreeId, isMap, list, parseTrees, qualify, slug, text, type DocTree } from '@lifeboard/skill-tree'
 import { parse as parseYaml, YAMLParseError } from 'yaml'
 import { formatChildRule, ITEM_KINDS } from './model'
+import { parseTeaching, type Teaching } from './teaching'
 
 export type { DocNode, DocTree } from '@lifeboard/skill-tree'
 
@@ -44,7 +45,7 @@ export interface DocTrack {
 	order: string[]
 }
 
-export interface SyllabusDoc {
+export interface SyllabusDoc extends Teaching {
 	goal: string
 	name: string
 	tracks: DocTrack[]
@@ -150,9 +151,10 @@ export function parseSyllabus(source: string): SyllabusResult {
 	}
 
 	const trees = parseTrees(raw, goal, errors)
+	const teaching = parseTeaching(raw, goal, treeId, trees, errors)
 
 	if (errors.length) return { ok: false, errors }
-	return { ok: true, doc: { goal, name: text(raw.name) || goal, tracks, trees } }
+	return { ok: true, doc: { goal, name: text(raw.name) || goal, tracks, trees, ...teaching } }
 }
 
 /** Everything a document will create, counted, for a confirmation message. */
@@ -164,6 +166,8 @@ export function describeDoc(doc: SyllabusDoc): string {
 		`${doc.tracks.length} track${doc.tracks.length === 1 ? '' : 's'}`,
 		`${items} item${items === 1 ? '' : 's'}`,
 		nodes ? `${nodes} skill node${nodes === 1 ? '' : 's'}${doc.trees.length > 1 ? ` in ${doc.trees.length} trees` : ''}` : '',
+		doc.exercises.length ? `${doc.exercises.length} exercise${doc.exercises.length === 1 ? '' : 's'}` : '',
+		doc.modules.length ? `${doc.modules.length} module${doc.modules.length === 1 ? '' : 's'}` : '',
 	]
 	return parts.filter(Boolean).join(', ')
 }

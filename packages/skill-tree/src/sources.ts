@@ -96,31 +96,77 @@ export interface TreeMaker {
 }
 
 /**
- * How a node someone works at stands, from a source that keeps score of it (Practice: passes on a cold
- * test, on separate days). It answers the node's hand tick, and the node shows it instead of its share
- * of the tree and of Bronze, Silver and Gold.
+ * How a node someone works at stands, from a source that keeps score of it (Practice: XP and a rank from the
+ * sets logged). It answers the node's hand tick, and the node shows it instead of its share of the tree and
+ * of Bronze, Silver and Gold.
  */
 export interface NodeStanding {
 	/** Enough is done: the same as having ticked it by hand. */
 	met: boolean
 	have: number
 	need: number
-	/** Tested out of: what waits for this node may start, whatever this one still waits for. */
+	/** What waits for this node may start, whatever this one still waits for. */
 	through: boolean
-	/** How far past `met` it is: 0 not at all, 1 solid, 2 mastered. */
-	level: 0 | 1 | 2
-	/** How fresh it is, 0 to 1. A node fades as this falls; it never locks again. */
+	/** Its rank, a place in `RANKS` (ranks.ts), or null for one that has none: something known, or shown to people. */
+	rank: number | null
+	/** How much of what it had is left, 0 to 1. A node pales as this falls; it never locks again. */
 	fresh: number
-	/** What the node says under its name: `2 of 3`, `Solid`. */
+	/** What the node says under its name: `Silver`, `Known`. */
 	caption: string
 	/** The ring, 0 to 1: how far to the next thing. */
 	fraction: number
+}
+
+/** What to look at while doing an exercise: part of a video or another page on the web, a page of a book, a picture. */
+export interface ExerciseShow {
+	url: string
+	/** Seconds into a video, 0 for its start and its end. */
+	from: number
+	to: number
+	/** Where it is in a book, in words: `Card College 1, p. 28`. */
+	page: string
+	/** An `https:` link, or a path the app serves. */
+	picture: string
+	/** What it is called, for the link. */
+	title: string
+}
+
+/** Something to do to get better at a skill, as a syllabus writes it. */
+export interface Exercise {
+	id: string
+	name: string
+	/** The node it trains, which gets its XP. */
+	skill: string
+	/** Other nodes it uses: they count as practised with it. */
+	uses: readonly string[]
+	do: string
+	/** How long one set takes. */
+	minutes: number
+	show: ExerciseShow | null
+	/** What each answer means for it. '' where it says nothing. */
+	results: { missed: string; got: string; clean: string; effortless: string }
+}
+
+export type RoutineStep =
+	| { exercise: string; sets: number; minutes: number }
+	/** So many skills left longest, picked when the routine starts. */
+	| { revise: number; minutes: number }
+
+/** Skills learnt together, with a routine to learn them by. */
+export interface Module {
+	id: string
+	title: string
+	about: string
+	skills: readonly string[]
+	routine: readonly RoutineStep[]
 }
 
 export interface TreeSource {
 	id: string
 	/** How a node stands, or null for one the source keeps no score of. */
 	standing?(nodeId: string): NodeStanding | null
+	/** How everything that grows from a pillar stands, where it is practised: its ring and what it says. */
+	area?(nodeId: string): { fraction: number; caption: string } | null
 	/** Opens a node's own window. `false` for a node it has none for. */
 	open?(nodeId: string): boolean
 	requirements?: readonly RequirementKind[]
@@ -132,6 +178,9 @@ export interface TreeSource {
 	look?(itemId: string): TreeItemLook | null
 	/** What a tree can be made from. */
 	makers?(): readonly TreeMaker[]
+	/** Exercises for nodes, and the modules that group them, in the order they are learnt. */
+	exercises?(): readonly Exercise[]
+	modules?(): readonly Module[]
 }
 
 const sources = atom<readonly TreeSource[]>('lifeboard:tree-sources', [])
@@ -161,6 +210,15 @@ export function getTreeItem(itemId: string): TreeItem | undefined {
 		if (item) return item
 	}
 	return undefined
+}
+
+/** A pillar's ring as the first source that has one says, or null. */
+export function areaStandingOf(nodeId: string): { fraction: number; caption: string } | null {
+	for (const source of sources.get()) {
+		const area = source.area?.(nodeId)
+		if (area) return area
+	}
+	return null
 }
 
 export function standingOf(nodeId: string): NodeStanding | null {
@@ -194,3 +252,7 @@ export function requirementKind(key: string): RequirementKind | undefined {
 	}
 	return undefined
 }
+
+/** Every source's exercises and modules, together. */
+export const allExercises = (): Exercise[] => getTreeSources().flatMap((s) => s.exercises?.() ?? [])
+export const allModules = (): Module[] => getTreeSources().flatMap((s) => s.modules?.() ?? [])

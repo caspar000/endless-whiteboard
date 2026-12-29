@@ -3,13 +3,14 @@
 The plan for bringing the 40 features of ArsPeritia, a separate learning app that was designed and then
 parked, into Lifeboard as extensions. Approved on 2026-12-25.
 
+**Since 2026-12-29 passes, cold tests and tier tests are gone.** `docs/practice-xp-plan.md` replaced them with XP, ranks and written routines. It overrides features 2, 4, 6 to 8, 11, 12 and 39 below, and the parts of this plan that mention passes, solid, mastered or testing out.
+
 ## Decisions
 
 - Lifeboard replaces the separate app.
-- 3, 5 and 10 passes replace Bronze, Silver and Gold on the skills you practise. Skills fed by syllabus items keep the medals.
+- XP and ranks from Iron to Diamond replace Bronze, Silver and Gold on the skills you practise. Skills fed by syllabus items keep the medals.
 - Claude's changes to a tree always wait for approval. One click accepts a whole import.
-- A tier test is three random skills of the tier, nine of ten on each, cold.
-- Nothing reminds, counts what is due, keeps a streak, gives a score or praises.
+- Nothing reminds or counts what is due. Skills have XP, and momentum pays a little more for regular practice, with no streak to break.
 - Practice, the Library and Flashcards open beside a board, for the trees on it (2026-12-26). They began as pages for everything at once, which had nothing to do with the board you were on. The records still belong to skills and not to boards: a tree on two boards has one history, and deleting a board deletes none of it. A source also keeps which boards it was put on.
 
 ## Status
@@ -168,4 +169,4 @@ Every phase also updates the command menu, the Help page and the README, and add
 
 - The reader downloads a whole book before it shows a page, which is slow for a large scan on a phone.
 - Claude runs through a local Claude Code with a Lifeboard tab open, so asking it from a phone needs that computer on.
-- The unified cardistry tree has 810 tests written as "10 times in a row". Practice shows its nine of ten rule beside them until they are reworded.
+- The unified cardistry tree has 810 tests written as "10 times in a row". Practice shows them as what to do until the tree has exercises of its own.

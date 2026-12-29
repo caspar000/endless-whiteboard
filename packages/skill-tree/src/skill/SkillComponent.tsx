@@ -1,9 +1,10 @@
 import { getIconBridge, NodeEditorPopover, titleCase, useAssetUrl, type NodeComponentProps } from '@lifeboard/node-kit'
 import { stopEventPropagation, useValue } from '@lifeboard/canvas'
-import { memo } from 'react'
+import { memo, type CSSProperties } from 'react'
 import { draftClass, type SkillNodeProps, type SkillShape } from '../board'
 import { HexSkill } from '../hex/HexSkill'
 import { treeStatus } from '../tree/status'
+import { GEM, GEM_MARKS, RANK_COLOURS } from '../ranks'
 import { hexagonsShown } from '../treePrefs'
 import { skillLook } from './look'
 import { SkillEditor } from './SkillEditor'
@@ -22,7 +23,7 @@ function SkillComponentImpl({ shape, isEditing, editor }: NodeComponentProps<Ski
 	const skill = shape as unknown as SkillShape
 	const { nodeId, treeId, kind } = shape.props
 	const look = useValue('lifeboard:skill-look', () => skillLook(editor, { nodeId, treeId, kind }), [editor, nodeId, treeId, kind])
-	const { state, done, fraction, caption, tier, level, faded, aside, draft } = look
+	const { state, done, fraction, caption, tier, rank, faded, aside, draft } = look
 	const { Icon } = getIconBridge()
 	const picture = useAssetUrl(shape.props.picture ?? '')
 	const hexagons = useValue('lifeboard:skill-hexagons', hexagonsShown, [])
@@ -32,10 +33,11 @@ function SkillComponentImpl({ shape, isEditing, editor }: NodeComponentProps<Ski
 	const body = hexagons ? (
 		<HexSkill shape={skill} look={look} picture={picture} />
 	) : (
-		<div className={`lb-skillnode lb-skillnode--${state}${done ? ' lb-skillnode--done' : ''} lb-skillnode--${kind}${tier ? ` lb-skillnode--tier${tier}` : ''}${level ? ` lb-skillnode--level${level}` : ''}${faded ? ` lb-skillnode--faded${faded}` : ''}${aside ? ' lb-skillnode--aside' : ''}${drafted}`}>
+		<div className={`lb-skillnode lb-skillnode--${state}${done ? ` lb-skillnode--done lb-skillnode--${done}` : ''} lb-skillnode--${kind}${tier ? ` lb-skillnode--tier${tier}` : ''}${rank === null ? '' : ' lb-skillnode--ranked'}${faded ? ` lb-skillnode--faded${faded}` : ''}${aside ? ' lb-skillnode--aside' : ''}${drafted}`} style={rank === null ? undefined : ({ '--lb-skill-ink': RANK_COLOURS[rank] } as CSSProperties)}>
 			<svg className="lb-skillnode__ring" viewBox="0 0 100 100" aria-hidden>
 				<path className="lb-skillnode__track" d={RING} />
 				{/* Not drawn at nothing: its round cap would still leave a dot at the top. */}
+				{done === 'ink' && <circle className="lb-skillnode__finished" cx="50" cy="50" r="49" />}
 				{fraction > 0 && <path className="lb-skillnode__fill" d={RING} pathLength={1} strokeDasharray={`${fraction} 1`} />}
 			</svg>
 			<div className={`lb-skillnode__disc${picture ? ' lb-skillnode__disc--picture' : ''}`}>
@@ -50,6 +52,7 @@ function SkillComponentImpl({ shape, isEditing, editor }: NodeComponentProps<Ski
 					<span className="lb-skillnode__caption">{caption}</span>
 				</span>
 			</div>
+			{rank !== null && <Badge rank={rank} />}
 		</div>
 	)
 
@@ -65,6 +68,14 @@ function SkillComponentImpl({ shape, isEditing, editor }: NodeComponentProps<Ski
 		</div>
 	)
 }
+
+/** The rank of a practised skill, at the foot of its ring. */
+const Badge = ({ rank }: { rank: number }) => (
+	<svg className="lb-skillnode__badge" viewBox="0 0 32 32" aria-hidden>
+		<path className="lb-skillnode__gem" d={GEM} />
+		<path className="lb-skillnode__mark" d={GEM_MARKS[rank]} />
+	</svg>
+)
 
 export const SkillComponent = memo(
 	SkillComponentImpl,

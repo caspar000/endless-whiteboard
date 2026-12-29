@@ -23,7 +23,7 @@ export function TheorySteps({ nodeId }: { nodeId: string }) {
 				known: !!record?.open,
 				waits: quizWaits(nodeId),
 				places: placesOf(nodeId).slice(0, 3),
-				last: record?.results[0],
+				last: record?.quizzes[0],
 				before: record?.before,
 			}
 		},

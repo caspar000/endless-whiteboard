@@ -11,7 +11,7 @@ import { areaInWork, fieldDrafts, type AnyPart, type DraftArea, type DraftTier, 
  * approved after adds its skills. It touches only what it adds, so changes made to the tree since stay.
  */
 
-const NO_TEST = 'Three skills of this tier, picked at random, nine clean of the first ten on each'
+const NO_TEST = 'Three skills of this tier, one after the other, without stopping'
 
 const requires = (after: readonly string[], test?: string): string =>
 	stringify([...(after.length ? [{ node: [...after] }] : []), ...(test === undefined ? [] : [{ manual: test }])], { flowCollectionPadding: true, lineWidth: 0 }).trim()

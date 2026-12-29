@@ -1,6 +1,6 @@
 import { extensionStore, newRecordId, type StoreRecord } from '@lifeboard/node-kit'
 import { isDay, type Day } from './days'
-import { DEFAULT_RULES, type LogEntry, type LogItem, type Pause, type Rules, type Stood } from './rules'
+import { BRONZE, DEFAULT_RULES, DIAMOND, GRADES, STOOD_RANKS, type LogEntry, type LogItem, type Pause, type Rank, type Rules, type Stood } from './rules'
 
 /**
  * What Practice keeps, each a store the app saves to the vault record by record (`Extension.stores`).
@@ -13,19 +13,35 @@ const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.fi
 
 /* ------------------------------------------------------------------------------------------- the log */
 
-const readStood = (v: unknown): Stood => (v === 'solid' || v === 'mastered' ? v : typeof v === 'number' && v >= 1 ? Math.min(200, Math.round(v)) : 'unlocked')
+const KINDS = ['set', 'moved', 'free', 'recall', 'read', 'quiz', 'cards', 'before', 'cold', 'testout', 'work', 'tier'] as const
+const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && !!s) : [])
 
+const readStood = (v: unknown): Stood =>
+	STOOD_RANKS.find((r) => r === v) ?? (v === 'solid' || v === 'mastered' ? v : typeof v === 'number' && v >= 1 ? Math.min(200, Math.round(v)) : 'unlocked')
+
+/** Entries from before there were ranks are read as they were written: what they come to is `readLog`'s to say. */
 function readItem(r: Record<string, unknown>): LogItem | null {
-	const kind = (['cold', 'testout', 'work', 'recall', 'tier', 'read', 'quiz', 'cards', 'free', 'before'] as const).find((k) => k === r.kind)
+	const kind = KINDS.find((k) => k === r.kind)
 	if (!str(r.nodeId) || !kind) return null
+	const uses = ids(r.uses)
 	return {
 		nodeId: str(r.nodeId),
 		name: str(r.name),
 		kind,
+		...(kind === 'set'
+			? {
+					grade: GRADES.find((g) => g === r.grade) ?? 'got',
+					minutes: Math.min(600, Math.max(0.1, num(r.minutes, 1.5))),
+					...(str(r.exercise) ? { exercise: str(r.exercise) } : {}),
+					...(uses.length ? { uses } : {}),
+					...(r.check === true ? { check: true } : {}),
+				}
+			: {}),
+		...(kind === 'moved' ? { to: Math.min(DIAMOND, Math.max(BRONZE, Math.round(num(r.to, BRONZE)))) as Rank } : {}),
 		...(kind === 'cold' || kind === 'testout' || kind === 'quiz' ? { tries: str(r.tries).replace(/[^01]/g, '') } : {}),
 		...(r.how === 'fine' || r.how === 'shaky' ? { how: r.how } : {}),
-		...(kind === 'tier' && Array.isArray(r.skills) ? { skills: r.skills.filter((s): s is string => typeof s === 'string') } : {}),
-		...(kind === 'before' ? { stood: readStood(r.stood), ...(r.out === true ? { out: true } : {}) } : {}),
+		...(kind === 'tier' ? { skills: ids(r.skills) } : {}),
+		...(kind === 'before' ? { stood: readStood(r.stood) } : {}),
 	}
 }
 
@@ -78,7 +94,7 @@ export interface SkillNotes extends StoreRecord {
 	/** The source it is from. */
 	testFrom: string
 	drill: Drill | null
-	/** For once it is solid, and for when it is too easy. */
+	/** For once it has a rank to keep, and for when it is too easy. */
 	shorter: string
 	harder: string
 }
@@ -184,13 +200,17 @@ export const notesOf = (nodeId: string): PracticeNote[] =>
 
 /* -------------------------------------------------------------------------------------------- routines */
 
+/** One part of a routine: sets of a skill, something known said from memory, or skills left longest, picked as it starts. */
 export interface Step {
-	kind: 'cold' | 'testout' | 'work' | 'refresh' | 'recall' | 'note'
-	/** '' for the note at the end. */
+	kind: 'sets' | 'recall' | 'revise'
+	/** '' for `revise`. */
 	nodeId: string
+	/** The exercise its sets are of, or '' to go by the skill's own test. */
+	exercise: string
+	/** How many sets, or for `revise` how many skills. */
+	sets: number
+	/** For the whole of it. */
 	minutes: number
-	/** What to do, for work: one step of its drill. */
-	text: string
 }
 
 export interface Routine extends StoreRecord {
@@ -200,15 +220,17 @@ export interface Routine extends StoreRecord {
 	steps: Step[]
 }
 
-const STEP_KINDS = ['cold', 'testout', 'work', 'refresh', 'recall', 'note'] as const
+/** The kinds a routine saved before there were exercises can hold, all of them now sets of the skill. */
+const OLD_STEPS = ['cold', 'testout', 'work', 'refresh']
 
 export const practiceRoutines = extensionStore<Routine>('ext.practice.routines', (r) => ({
 	id: str(r.id),
 	name: str(r.name),
 	field: str(r.field),
-	steps: list(r.steps).flatMap((s) => {
-		const kind = STEP_KINDS.find((k) => k === s.kind)
-		return kind && (kind === 'note' || str(s.nodeId)) ? [{ kind, nodeId: str(s.nodeId), minutes: Math.max(1, num(s.minutes, 2)), text: str(s.text) }] : []
+	steps: list(r.steps).flatMap((s): Step[] => {
+		const kind = OLD_STEPS.includes(str(s.kind)) ? 'sets' : (['sets', 'recall', 'revise'] as const).find((k) => k === s.kind)
+		if (!kind || (kind !== 'revise' && !str(s.nodeId))) return []
+		return [{ kind, nodeId: str(s.nodeId), exercise: str(s.exercise), sets: Math.min(20, Math.max(1, Math.round(num(s.sets, s.kind === 'cold' || s.kind === 'testout' ? 1 : 3)))), minutes: Math.max(1, num(s.minutes, 2)) }]
 	}),
 }))
 
@@ -227,29 +249,58 @@ export interface PracticePause extends Pause, StoreRecord {}
 
 export const practicePauses = extensionStore<PracticePause>('ext.practice.pauses', (r) => (isDay(r.from) ? { id: str(r.id), from: r.from, to: isDay(r.to) ? r.to : '' } : null))
 
-interface Settings extends StoreRecord {
+export interface Settings extends StoreRecord {
 	rules: Rules
-	/** The next step starts by itself when a timer ends. */
+	/** The next exercise starts by itself after the last set of one. */
 	moveOn: boolean
+	/** The day the monthly check-up was last done or put off, or ''. */
+	checked: Day | ''
 }
 
-const whole = (v: unknown, otherwise: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(num(v, otherwise))))
+/** So many numbers, each within bounds, from what was stored or the usual ones. */
+const row = (v: unknown, usual: readonly number[], least: number, most: number): number[] => usual.map((n, i) => clamp(Array.isArray(v) ? v[i] : undefined, n, least, most))
+const clamp = (v: unknown, otherwise: number, least: number, most: number): number => Math.min(most, Math.max(least, num(v, otherwise)))
+/** Each at least one more than the one before it. */
+const rising = (numbers: number[]): number[] => numbers.reduce<number[]>((out, n) => [...out, out.length ? Math.max(n, out.at(-1)! + 1) : n], [])
 
-/** Rules that hold together: passes to be solid come after those to unlock, and a pass can be reached. */
+/** Rules that hold together: each rank starts after the one below it, and nothing fades before it may. */
 export function readRules(raw: unknown): Rules {
 	const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
 	const d = DEFAULT_RULES
-	const tries = whole(r.tries, d.tries, 1, 50)
-	const clean = whole(r.clean, d.clean, 1, tries)
-	const unlock = whole(r.unlock, d.unlock, 1, 50)
-	const solid = whole(r.solid, d.solid, unlock + 1, 100)
-	const gaps = (Array.isArray(r.gaps) ? r.gaps : []).filter((g): g is number => typeof g === 'number' && g >= 0).map((g) => Math.min(3650, Math.round(g)))
-	return { tries, clean, lost: whole(r.lost, d.lost, 0, clean), unlock, solid, master: whole(r.master, d.master, solid + 1, 200), gaps: gaps.length ? gaps : d.gaps }
+	const floors = rising([0, ...row(r.floors, d.floors, 0, 1e6).slice(1)])
+	const table = Array.isArray(r.xp) ? r.xp : []
+	const freeDays = clamp(r.freeDays, d.freeDays, 0, 3650)
+	const fadeLeast = clamp(r.fadeLeast, d.fadeLeast, 1, 36500)
+	const masterTop = clamp(r.masterTop, d.masterTop, 0, 1)
+	return {
+		floors,
+		full: Math.max(floors.at(-1)! + 1, clamp(r.full, d.full, 1, 1e7)),
+		xp: d.xp.map((usual, i) => row(table[i], usual, 0, 1e4)),
+		repeats: row(r.repeats, d.repeats, 0, 10),
+		rest: clamp(r.rest, d.rest, 0, 10),
+		restMost: clamp(r.restMost, d.restMost, 1, 100),
+		step: clamp(r.step, d.step, 0, 1),
+		steps: Math.round(clamp(r.steps, d.steps, 0, 100)),
+		stepMinutes: clamp(r.stepMinutes, d.stepMinutes, 0, 1440),
+		setMinutes: clamp(r.setMinutes, d.setMinutes, 0.1, 600),
+		recovery: clamp(r.recovery, d.recovery, 1, 100),
+		freeDays,
+		fadeDays: Math.max(freeDays + 1, clamp(r.fadeDays, d.fadeDays, 1, 36500)),
+		held: clamp(r.held, d.held, 1, 10),
+		slipped: clamp(r.slipped, d.slipped, 0.1, 1),
+		fadeLeast,
+		fadeMost: Math.max(fadeLeast, clamp(r.fadeMost, d.fadeMost, 1, 36500)),
+		areas: rising([0, ...row(r.areas, d.areas, 0, 100).slice(1)]),
+		masterHigh: Math.max(masterTop, clamp(r.masterHigh, d.masterHigh, 0, 1)),
+		masterTop,
+	}
 }
 
-export const practiceSettings = extensionStore<Settings>('ext.practice.settings', (r) => ({ id: 'settings', rules: readRules(r.rules), moveOn: r.moveOn === true }))
+const NEW_SETTINGS: Settings = { id: 'settings', rules: DEFAULT_RULES, moveOn: false, checked: '' }
 
-export const settings = (): Settings => practiceSettings.one('settings') ?? { id: 'settings', rules: DEFAULT_RULES, moveOn: false }
+export const practiceSettings = extensionStore<Settings>('ext.practice.settings', (r) => ({ id: 'settings', rules: readRules(r.rules), moveOn: r.moveOn === true, checked: isDay(r.checked) ? r.checked : '' }))
+
+export const settings = (): Settings => practiceSettings.one('settings') ?? NEW_SETTINGS
 export const editSettings = (patch: Partial<Omit<Settings, 'id'>>): void => practiceSettings.put({ ...settings(), ...patch })
 
 export { newRecordId }

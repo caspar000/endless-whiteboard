@@ -106,7 +106,7 @@ test('theory is read, quizzed a day later, known on its tree and kept with its c
 
 	await page.goto(board)
 	await expect(caption('Card Size')).toHaveText('Known')
-	await expect(caption('Swing Cut')).toHaveText('0 of 3')
+	await expect(caption('Swing Cut')).not.toHaveText('Locked')
 
 	// On the page: written, checked, and graded with the keys.
 	await command(page, 'Open Flashcards')
@@ -128,7 +128,7 @@ test('theory is read, quizzed a day later, known on its tree and kept with its c
 	await expect(page.locator('.lb-recall__cards > li')).toHaveCount(2)
 
 	// A review of it asks its cards.
-	await command(page, 'Review what has faded')
+	await command(page, 'Review what you left longest')
 	await page.getByRole('dialog', { name: 'Review' }).getByRole('button', { name: 'Start', exact: true }).click()
 	const session = page.getByRole('dialog', { name: 'Practising' })
 	await session.getByRole('button', { name: 'Check' }).click()

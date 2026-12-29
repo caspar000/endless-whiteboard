@@ -159,4 +159,33 @@ describe('Practice for the agent', () => {
 		expect(practiceSkills.one('pass')).toBeUndefined()
 		expect(await data('practice.read')).not.toHaveProperty('inNoTree')
 	})
+	it('takes days and skills out of the log once accepted, with their XP', async () => {
+		await data('practice.log', { minutes: 20, sets: ['Classic Pass: clean x2', 'Mechanic’s Grip: got'], day: '2026-01-02' })
+		await data('practice.log', { minutes: 5, skills: ['Classic Pass'], day: '2026-01-03', note: 'Cold hands' })
+		await data('practice.log', { minutes: 10, sets: ['Classic Pass: got'], day: '2026-01-04' })
+		expect(await error('practice.unlog')).toBe('Give days, skills or entries.')
+		expect(await error('practice.unlog', { days: ['2 January'] })).toContain('YYYY-MM-DD')
+		expect(await error('practice.unlog', { days: ['2026-01-05'] })).toBe('Nothing in the log matches.')
+		expect(await error('practice.unlog', { skills: ['Shuffle'] })).toBe('Nothing is kept of "Shuffle".')
+		expect(await error('practice.unlog', { entries: ['nope'] })).toContain('No entry')
+
+		// The pass is in no tree any more, and still found by its name.
+		replaceTreeDefs({ cards: { treeId: 'cards', name: 'Cards', nodes: [node('root', 'Cards', '', 'root'), node('grip', 'Mechanic’s Grip', '- node: [root]\n- manual: Ten clean')], removed: ['pass'] } })
+		await data('practice.unlog', { days: ['2026-01-02', '2026-01-03'], skills: ['Classic Pass'] })
+		const first = openProposals().at(-1)!
+		expect(first.changes).toEqual(['2026-01-02, 20 min: Classic Pass (2 sets). Mechanic’s Grip and its 20 minutes stay', '2026-01-03, 5 min: Classic Pass. Its note goes too: Cold hands'])
+		expect(practiceLog.all()).toHaveLength(3)
+		expect((await acceptProposal(first.id, null)).ok).toBe(true)
+		expect(practiceLog.all().map((e) => [e.day, e.items.map((i) => i.nodeId)])).toEqual([['2026-01-02', ['grip']], ['2026-01-04', ['pass']]])
+
+		// A branch stands for its skills, and a skill with nothing left is where it began.
+		await data('practice.unlog', { skills: ['root'] })
+		expect((await acceptProposal(openProposals().at(-1)!.id, null)).ok).toBe(true)
+		expect(practiceLog.all().map((e) => e.day)).toEqual(['2026-01-04'])
+		expect(await data('practice.read', { skill: 'grip' })).toMatchObject({ xp: 0, rank: 'Iron' })
+
+		await data('practice.unlog', { entries: [practiceLog.all()[0]!.id] })
+		expect((await acceptProposal(openProposals().at(-1)!.id, null)).ok).toBe(true)
+		expect(practiceLog.all()).toEqual([])
+	})
 })

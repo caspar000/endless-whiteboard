@@ -207,7 +207,7 @@ You have no files there. The user approves each stop.
 - **After a rebuild, clear up.** Wait until the user has accepted the new tree, then:
   1. `skill.syllabus.read` with nothing. Its `leftovers` are entries no syllabus lists, and entries, exercises and modules for skills that are gone. Read a syllabus by name to see the entries of the old one.
   2. `skill.syllabus.change` in one call: tag what still teaches something with the new skills, and delete the rest. Deleting a whole syllabus also deletes the tree made from it, its exercises and its modules, unless you add `keep: true`. Entries can hold ticks, and the user sees how many would go, so say which books you mean to delete and why.
-  3. `practice.read` with nothing. `inNoTree` is practice of skills that are gone. `practice.move` puts it under the new skill where that is the same ability. Leave the rest: it stays in the log and does no harm.
+  3. `practice.read` with nothing. `inNoTree` is practice of skills that are gone. `practice.move` puts it under the new skill where that is the same ability. Leave the rest: it stays in the log and does no harm. `practice.unlog` deletes it, by day or skill, and only when the user asks for that.
   4. Read the leftovers again, and tell the user what is left and why.
 - If a book has no file in the Library, ask for it. Don't write skills from what you remember of a book and put its name on them.
 

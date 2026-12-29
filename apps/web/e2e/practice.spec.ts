@@ -187,6 +187,11 @@ test('a locked skill can be practised open, and its window keeps its notes', asy
 	await skill.getByRole('button', { name: 'Start practice' }).click()
 	const session = page.locator('.lb-window--wide')
 	await expect(session).toContainText('0 of 3 sets')
+	// The keys are the window's and not the board's behind it, where Backspace would delete the skill.
+	await page.keyboard.press('4')
+	await expect(session).toContainText('1 of 3 sets')
+	await page.keyboard.press('Backspace')
+	await expect(session).toContainText('0 of 3 sets')
 	for (let i = 0; i < 4; i++) await page.keyboard.press('4')
 	await session.getByRole('button', { name: 'Go on' }).click()
 	await session.getByRole('button', { name: 'Finish' }).click()

@@ -1,6 +1,6 @@
 # Practice with XP and ranks
 
-Replaces passes (9 of 10 clean, then 3, 5 and 10 passes) with XP, ranks and written routines. Agreed with the user on 2026-12-29, in three rounds of questions. Tested first on five balisong modules.
+Replaces passes (9 of 10 clean, then 3, 5 and 10 passes) with XP, ranks and written routines. Agreed with the user on 2026-12-29, in three rounds of questions. Tested first on five balisong modules. All seven phases were built on the same day.
 
 The look is `docs/practice-xp-mockup.html`, which the user approved. The earlier points build on `t3/learning-points` was rejected. Nothing is taken from it.
 

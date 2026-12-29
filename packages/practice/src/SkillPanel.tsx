@@ -13,7 +13,7 @@ import { startAssessment, startSession } from './session'
 import { Show } from './Show'
 import { theoryPart } from './theory'
 import { lockedBefore, setBefore } from './before'
-import { AreaBar, Choice, IconButton, SetBefore, SkillMark, SkillRow } from './parts'
+import { AreaBar, Choice, IconButton, SetBefore, SkillMark, SkillRow, Some } from './parts'
 import { areaOf, around, awayFrom, branchOf, conditionsOf, freshOf, missingFor, nodeName, practisedSkills, rankedIn, recordOf, skillInfo, skillLabel, skillState, testOf, testWriter, today, treesToPractise, xpOf, type SkillInfo } from './skills'
 import { editSkill, newRecordId, notesOf, practiceFields, practiceNotes, putInList, settings, skillNotes, type NoteFile, type PracticeNote, type SkillType, type WrittenBy } from './store'
 import './practice.css'
@@ -336,23 +336,6 @@ function ExerciseCard({ exercise, practised }: { exercise: Exercise; practised: 
 				</button>
 			)}
 		</details>
-	)
-}
-
-/** A list of skills, short until you ask for the rest. */
-function Some({ ids }: { ids: readonly string[] }) {
-	const [all, setAll] = useState(false)
-	return (
-		<>
-			{(all ? ids : ids.slice(0, 5)).map((id) => (
-				<SkillRow key={id} nodeId={id} />
-			))}
-			{ids.length > 5 && (
-				<button type="button" className="lb-prac-link" onClick={() => setAll(!all)}>
-					{all ? 'Show fewer' : `All ${ids.length}`}
-				</button>
-			)}
-		</>
 	)
 }
 

@@ -257,7 +257,7 @@ export function Runner({ session }: { session: Session }) {
 					)}
 					<span className="lb-prac-grow" />
 					{!last && (
-						<button type="button" className="lb-btn lb-btn--ghost" onClick={() => !busy.current && finish()}>
+						<button type="button" className="lb-btn lb-btn--ghost lb-prac-dock__end" onClick={() => !busy.current && finish()}>
 							End session
 						</button>
 					)}
@@ -298,7 +298,7 @@ function Task({ step, grades, test }: { step: Step; grades: readonly Grade[]; te
 							{grades[i] === 'effortless' ? <Star size={12} fill="currentcolor" aria-hidden="true" /> : i + 1}
 						</i>
 					))}
-					<span className="lb-prac-dim">{test ? (grades.length ? 'Tested' : 'One set, no warm-up') : `${grades.length} of ${sets} ${sets === 1 ? 'set' : 'sets'}`}</span>
+					<span className="lb-prac-dim">{test ? (grades.length ? 'Tested' : 'One set, no warm-up') : grades.length > sets ? `${grades.length} sets` : `${grades.length} of ${sets} ${sets === 1 ? 'set' : 'sets'}`}</span>
 				</div>
 				<button type="button" className="lb-prac-link" onClick={() => openSkill(step.nodeId)}>
 					Open skill

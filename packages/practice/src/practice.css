@@ -1449,8 +1449,33 @@ label.lb-prac-form {
 	.lb-prac-run__steps li:not([aria-current]) button {
 		color: transparent;
 	}
+	.lb-prac-run__scroll {
+		gap: 12px;
+		padding-block: 12px 0;
+	}
+	/* Always in reach: they are pressed after every set, and what to do is read once. */
 	.lb-prac-answers {
+		position: sticky;
+		bottom: 0;
 		grid-template-columns: 1fr 1fr;
+		gap: 6px;
+		margin-top: auto;
+		padding-block: 8px;
+		background: var(--lb-surface);
+	}
+	.lb-prac-answers button {
+		padding: 8px 10px;
+	}
+	.lb-prac-show > :is(iframe, button) {
+		max-height: 18dvh;
+	}
+	.lb-prac-dock {
+		gap: 4px;
+		padding-block: 8px;
+	}
+	/* The window's own cross does the same. */
+	.lb-prac-dock__end {
+		display: none;
 	}
 	.lb-prac-answers kbd {
 		display: none;

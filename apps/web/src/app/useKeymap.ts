@@ -124,6 +124,8 @@ function mayFireNow(
 	if (isAppChromeGroup(group)) return true
 
 	if (isTypingTarget(event.target)) return false
+	// A window over the board has keys of its own: there Backspace must not delete the shape behind it.
+	if (!event.metaKey && !event.ctrlKey && event.target instanceof Element && event.target.closest('.lb-window')) return false
 
 	const editor = ctx.editor
 	if (!editor) return true

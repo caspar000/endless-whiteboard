@@ -254,3 +254,20 @@ export function FieldSelect({ board, roots = '', onChange }: { board?: OnBoard; 
 		</Select>
 	)
 }
+
+/** A list of skills, short until you ask for the rest. */
+export function Some({ ids }: { ids: readonly string[] }) {
+	const [all, setAll] = useState(false)
+	return (
+		<>
+			{(all ? ids : ids.slice(0, 5)).map((id) => (
+				<SkillRow key={id} nodeId={id} />
+			))}
+			{ids.length > 5 && (
+				<button type="button" className="lb-prac-link" onClick={() => setAll(!all)}>
+					{all ? 'Show fewer' : `All ${ids.length}`}
+				</button>
+			)}
+		</>
+	)
+}

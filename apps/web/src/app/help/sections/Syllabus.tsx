@@ -204,6 +204,15 @@ export function Syllabus({ go }: SectionProps) {
 					keeps its ticks and notes, so you can edit a file and import it again. If something in the file is
 					wrong, nothing is imported and a note lists every problem with its place.
 				</p>
+				<p>
+					A file can also hold <code>exercises</code> and <code>modules</code> for{' '}
+					<Jump to="practice" go={go}>
+						Practice
+					</Jump>
+					. An exercise names its skill, what to do, what to show (a clip with a start and an end, a page or a
+					picture) and what each of the four answers means. A module is a few skills with a routine of those
+					exercises.
+				</p>
 				<p className="lb-help__aside">
 					<code>Copy a syllabus as YAML</code> writes one goal (the selected list's, or the first)
 					with ids in full, which is the easiest way to see the format.

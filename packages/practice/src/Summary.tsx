@@ -2,7 +2,7 @@ import { useValue } from '@lifeboard/canvas'
 import { RANKS } from '@lifeboard/skill-tree'
 import { suggest, type Suggestion } from './assess'
 import { Gem } from './Gem'
-import { AreaBar, Choice, SkillRow } from './parts'
+import { AreaBar, Choice, SkillRow, Some } from './parts'
 import { GRADE_NAMES, rankOf } from './rules'
 import { areasIn, gains, gradesOf, leaveSession, moveDown, opened, setNote, setsOf, type Session } from './session'
 import { nodeName, rankedIn } from './skills'
@@ -39,9 +39,7 @@ export function Summary({ session }: { session: Session }) {
 			))}
 			{used.length > 0 && <p className="lb-prac-dim">Also practised: {used.map(nodeName).join(', ')}</p>}
 			{now.length > 0 && <h4>Now in reach</h4>}
-			{now.map((id) => (
-				<SkillRow key={id} nodeId={id} />
-			))}
+			<Some ids={now} />
 			{!session.check && areas.map(({ area, before }) => <AreaBar key={area} name={nodeName(area)} nodeIds={rankedIn(area)} before={before} />)}
 			<label className="lb-prac-form">
 				Note

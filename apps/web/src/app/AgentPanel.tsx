@@ -6,6 +6,7 @@ import {
 	History,
 	ImageOff,
 	Plus,
+	ScrollText,
 	Sparkles,
 	X,
 } from 'lucide-react'
@@ -38,10 +39,13 @@ import { AgentMinimap, type MinimapMark } from './AgentMinimap'
 import { AgentModelControls } from './AgentModelControls'
 import { AgentResizeDivider, type AgentDivider } from './agentPanelWidth'
 import { AgentSetup, useAgentProblem } from './AgentSetup'
+import { AgentSkillChip, AgentSkillMenu, skillPickerAria, useAgentSkillPicker } from './AgentSkillPicker'
 import { AgentUserMessage } from './AgentUserMessage'
 import { AgentFoldRow, AgentWorkingRow } from './AgentWorking'
 import { AgentWorkGroup, WorkRow } from './AgentWorkGroup'
-import { getAnswerActions, ImageLightbox } from '@lifeboard/node-kit'
+import { AGENTS_TAB } from './settings/sections'
+import { toHash } from './useHashRoute'
+import { findAgentSkill, getAnswerActions, ImageLightbox } from '@lifeboard/node-kit'
 
 /**
  * The agent panel: a conversation with an agent on the user's own machine, floating at the right of the board.
@@ -64,18 +68,33 @@ export function AgentPanel({
 	open,
 	onClose,
 	subject,
+	draft: given,
 	divider,
 }: {
 	open: boolean
 	onClose: () => void
 	/** What is in front of the user: a board or a page, by name. */
 	subject?: string
+	/** Something for the person to finish and send, from a button elsewhere. A new object each time. */
+	draft: { text: string } | null
 	divider: AgentDivider
 }) {
 	const status = useSyncExternalStore(subscribeToAgentStatus, getAgentStatus)
 	const chat = useSyncExternalStore(subscribeToChat, getChatState)
 	const [draft, setDraft] = useState('')
 	const [showChats, setShowChats] = useState(false)
+	const skills = useAgentSkillPicker(draft, setDraft)
+	const input = useRef<HTMLTextAreaElement>(null)
+	useEffect(() => {
+		if (!given) return
+		setShowChats(false)
+		// In front of what was there already, with the caret at the end of it.
+		setDraft((now) => (now.trim() ? `${given.text}\n\n${now}` : given.text))
+		requestAnimationFrame(() => {
+			input.current?.focus()
+			input.current?.setSelectionRange(given.text.length, given.text.length)
+		})
+	}, [given])
 	const [images, setImages] = useState<PendingImage[]>([])
 	const [imageNote, setImageNote] = useState('')
 	/**
@@ -229,11 +248,12 @@ export function AgentPanel({
 		//
 		// Deliberately *not* blocked while busy — sending mid-turn is how you steer work already in
 		// flight ("actually, group those by shop"). The message queues and the agent picks it up.
-		if (!draft.trim() && images.length === 0) return
+		if (!draft.trim() && images.length === 0 && !skills.picked) return
 		// Sending re-pins: you always want to watch your own turn, even if you had scrolled up to
 		// read the last one.
 		pinned.current = true
-		sendPrompt(draft, images)
+		sendPrompt(draft, images, skills.picked ?? undefined)
+		skills.clear()
 		setDraft('')
 		// The previews belong to the composer, and the sent row renders from the base64 it was given —
 		// so the object URLs are released here rather than handed on.
@@ -340,7 +360,7 @@ export function AgentPanel({
 						? ready && <Examples />
 						: items.map((item) => (
 							<Item
-								key={item.kind === 'row' ? item.row.id : `${item.kind}-${item.turn}`}
+								key={item.kind === 'row' ? item.row.id : 'id' in item ? item.id : `${item.kind}-${item.turn}`}
 								item={item}
 								rowId={item.kind === 'row' ? item.row.id : null}
 								expanded={expandedFolds}
@@ -391,6 +411,7 @@ export function AgentPanel({
 				{/* Above the box rather than inside it: this is a statement about what will be sent, not a
 				    control that shapes the message, and it comes and goes as the user clicks around the
 				    board — inside the composer it would make the whole thing jump. */}
+				<AgentSkillChip {...skills} />
 				<AgentContextChip />
 
 				{/* One bordered box holding the box you type in and the dials that decide what typing in
@@ -398,6 +419,7 @@ export function AgentPanel({
 				    legible at all: sitting inside the composer they read as part of the request rather
 				    than as app chrome that happens to be nearby. */}
 				<div className="lb-agent-composer" data-disabled={!ready || undefined}>
+					<AgentSkillMenu {...skills} />
 					<label className="lb-agent-composer__label" htmlFor="lb-agent-input">
 						Ask about what is open
 					</label>
@@ -406,6 +428,8 @@ export function AgentPanel({
 					    blank line under a one-line draft. */}
 					<textarea
 						id="lb-agent-input"
+						ref={input}
+						{...skillPickerAria(skills)}
 						className="lb-agent-panel__input"
 						value={draft}
 						rows={1}
@@ -415,11 +439,12 @@ export function AgentPanel({
 								? 'The agent isn’t ready yet'
 								: chat.busy
 									? 'Send another message to steer it…'
-									: 'Ask the agent, or paste an image…'
+									: 'Ask the agent, or type / for a skill…'
 						}
 						onPaste={onPaste}
 						onChange={(event) => setDraft(event.target.value)}
 						onKeyDown={(event) => {
+							if (skills.onKeyDown(event)) return
 							// Enter sends, Shift+Enter breaks the line: the convention every chat box in the
 							// user's day already follows.
 							if (event.key === 'Enter' && !event.shiftKey) {
@@ -449,7 +474,7 @@ export function AgentPanel({
 						<button
 							type="submit"
 							className="lb-agent-panel__send"
-							disabled={!ready || (!draft.trim() && images.length === 0)}
+							disabled={!ready || (!draft.trim() && images.length === 0 && !skills.picked)}
 							title={chat.busy ? 'Send — queued for the running turn' : 'Send'}
 							aria-label="Send"
 						>
@@ -460,6 +485,17 @@ export function AgentPanel({
 			</form>
 			{lightbox && <ImageLightbox image={lightbox} onClose={() => setLightbox(null)} />}
 		</aside>
+	)
+}
+
+/** The agent opened one of its skills, and here it is. */
+function UsedSkill({ name }: { name: string }) {
+	const skill = findAgentSkill(name)
+	return (
+		<a className="lb-agent-skill" href={toHash({ view: 'settings', tab: AGENTS_TAB, ...(skill ? { itemId: skill.id } : {}) })}>
+			<ScrollText size={13} aria-hidden="true" />
+			Using {skill?.name ?? name}
+		</a>
 	)
 }
 
@@ -504,6 +540,8 @@ function Item({
 	switch (item.kind) {
 		case 'work':
 			return <AgentWorkGroup tools={item.tools} />
+		case 'skill':
+			return <UsedSkill name={item.name} />
 		case 'working':
 			return <AgentWorkingRow startedAt={item.startedAt} step={item.step} />
 		case 'fold':

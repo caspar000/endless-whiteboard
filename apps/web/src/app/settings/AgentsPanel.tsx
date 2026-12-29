@@ -20,6 +20,7 @@ import {
 import type { AgentInfo } from '../../agent/protocol'
 import { desktop } from '../../desktop/desktop'
 import { brandOf } from '../agentBrands'
+import { AgentSkills } from './AgentSkills'
 import { Toggle } from './controls'
 
 const STATUS_LABEL: Record<AgentStatus['connection'], string> = {
@@ -38,14 +39,14 @@ const STATE_LABEL: Record<AgentInfo['state'], string> = {
 }
 
 /**
- * Settings → Agents: what an agent may do, the one in the panel, and letting in one of your own.
+ * Settings → Agents: what an agent may do, its skills, the one in the panel, and letting in one of your own.
  *
  * An agent editing a board silently is the failure mode this whole subsystem has to be designed
  * against, so the page says what is connected and what it last ran, and its switches take effect at
  * once. It has its own tab rather than a section under Extensions, because an extension is something you
  * install and this is something you grant.
  */
-export function AgentsPanel() {
+export function AgentsPanel({ onSkill, onChat }: { onSkill: (id: string) => void; onChat: (sessionId: string) => void }) {
 	const prefs = useSyncExternalStore(subscribeToAgentPrefs, getAgentPrefs)
 	const host = useSyncExternalStore(subscribeToManagedHost, getManagedHost)
 	const external = useSyncExternalStore(subscribeToAgentStatus, getExternalAgentStatus)
@@ -80,6 +81,8 @@ export function AgentsPanel() {
 					/>
 				</div>
 			</section>
+
+			<AgentSkills onOpen={onSkill} onChat={onChat} />
 
 			<section className="lb-settings">
 				<h2>The agent in the panel</h2>

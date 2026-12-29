@@ -1,4 +1,3 @@
-/// <reference path="./content.d.ts" />
 import { defineOperation, fail, ok, type RegisteredOperation } from '@lifeboard/node-kit'
 import { createShapeId, type Editor } from '@lifeboard/canvas'
 import { isSkill, isTree, MASTERY, type SkillShape } from './board'
@@ -34,16 +33,6 @@ const NO_BOARD = 'No board is open. Open a board and try again.'
 const MOST_NODES = 150
 
 export const treeOperations: readonly RegisteredOperation[] = [
-	defineOperation({
-		id: 'skill.tree.guide',
-		title: 'Read how to make a skill tree',
-		description:
-			'How a skill tree is made here: what counts as a skill and what does not, how areas and their difficulty are laid out, how to work from sources, how to write a skill and its exercises, and what to check. Read it once before writing or rebuilding any part of a tree, with field.write, skill.import or skill.tree.change.',
-		params: {},
-		readOnly: true,
-		// The same file is the repository's skill (.claude/skills/skill-tree). Its first lines are for that only.
-		run: async () => ok({ guide: (await import('../guide/SKILL.md?raw')).default.replace(/^---\n[\s\S]*?\n---\n+/, '') }),
-	}),
 	defineOperation({
 		id: 'skill.tree.read',
 		title: 'Read a skill tree',

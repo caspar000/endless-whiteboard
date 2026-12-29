@@ -8,6 +8,7 @@ import { serverPreviewVersion, serverThumbnailUrl } from '../server/serverVault'
 import { useResolvedTheme, type ResolvedTheme } from './useTheme'
 import { BoardBadgeButton } from './boardLook/BoardBadge'
 import { openModeOf, type OpenMode } from './tabsModel'
+import { formatWhen } from './formatWhen'
 
 /**
  * One board on the home screen: a preview above, a name-and-date footer below — the Freeform card
@@ -211,8 +212,8 @@ export function BoardCard({
 									: board.uploadError
 										? `Couldn’t upload. ${board.uploadError}`
 										: board.waiting
-											? `${formatEdited(board.updatedAt)} · Waiting to upload`
-											: formatEdited(board.updatedAt)}
+											? `${formatWhen(board.updatedAt)} · Waiting to upload`
+											: formatWhen(board.updatedAt)}
 							</span>
 						</button>
 					</>
@@ -376,24 +377,4 @@ function initials(name: string): string {
 		.slice(0, 2)
 		.map((w) => w[0]!.toUpperCase())
 		.join('')
-}
-
-function formatEdited(ts: number): string {
-	const now = new Date()
-	const then = new Date(ts)
-	const sameDay = now.toDateString() === then.toDateString()
-	const time = then.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-
-	if (sameDay) return `Today, ${time}`
-
-	const yesterday = new Date(now)
-	yesterday.setDate(now.getDate() - 1)
-	if (yesterday.toDateString() === then.toDateString()) return `Yesterday, ${time}`
-
-	// Within the last week, the weekday is more readable than a date.
-	if (now.getTime() - ts < 6 * 86_400_000) {
-		return `${then.toLocaleDateString('en-GB', { weekday: 'long' })} ${time}`
-	}
-
-	return then.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 }

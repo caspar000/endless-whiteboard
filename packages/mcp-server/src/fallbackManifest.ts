@@ -851,5 +851,59 @@ export const FALLBACK_MANIFEST: OperationManifestEntry[] = [
 			"required": [],
 			"additionalProperties": false
 		}
+	},
+	{
+		"id": "agent.skill.open",
+		"title": "Open an agent skill",
+		"description": "Returns the instructions of an agent skill, which the user keeps for one kind of task. When a request fits one of these, open it before you start and follow it. Once in a conversation is enough. Without skill it lists them.\nThere are none now.",
+		"readOnly": true,
+		"inputSchema": {
+			"type": "object",
+			"properties": {
+				"skill": {
+					"type": "string",
+					"description": "The agent skill, by name."
+				}
+			},
+			"required": [],
+			"additionalProperties": false
+		}
+	},
+	{
+		"id": "agent.skill.write",
+		"title": "Write an agent skill",
+		"description": "Proposes a new agent skill or a change to one, for the user to accept. Only when they ask for it. Agent skills are instructions to you for one kind of task, and have nothing to do with the skills on a skill tree. Open one before you change it. For a small change give old and new instead of the whole text.",
+		"readOnly": false,
+		"inputSchema": {
+			"type": "object",
+			"properties": {
+				"skill": {
+					"type": "string",
+					"description": "The one to change, by name. Leave it out for a new one."
+				},
+				"name": {
+					"type": "string",
+					"description": "Its name, in a few words: \"Weekly review\". Required for a new one."
+				},
+				"when": {
+					"type": "string",
+					"description": "When to use it, in one line of at most 200 characters: \"Sum up the week from the journal and the practice log.\" You decide by this line. Required for a new one."
+				},
+				"text": {
+					"type": "string",
+					"description": "All of its instructions, in markdown. Required for a new one."
+				},
+				"old": {
+					"type": "string",
+					"description": "A part of the instructions to replace, word for word. It must be there once."
+				},
+				"new": {
+					"type": "string",
+					"description": "What goes in place of old."
+				}
+			},
+			"required": [],
+			"additionalProperties": false
+		}
 	}
 ]

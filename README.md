@@ -214,9 +214,9 @@ on. Approving the first area makes the tree (`plant.ts`); later areas are added 
 overwrite a skill changed since. Drafts are in `ext.fields.drafts`.
 
 **How a skill tree is made** is written down in `packages/skill-tree/guide/SKILL.md`: what counts as an area and
-a skill, how difficulty runs through an area, sources, exercises, locks and modules, and a list to check by. The
-agent in the app reads it with `skill.tree.guide`. The same file is this repository's `skill-tree` skill, through
-a link in `.claude/skills`, so there is one copy to keep right.
+a skill, how difficulty runs through an area, sources, exercises, locks and modules, and a list to check by. In
+the app it is the agent skill *Skill trees* (see *Agents*), which each person can change for themselves. The same
+file is this repository's `skill-tree` skill, through a link in `.claude/skills`, so there is one copy to keep right.
 
 **Slides and Mind Maps** (`packages/study-boards`) — boards of ordinary shapes, made by `slides.make`,
 `mindmap.make` or by hand. A slide is a frame whose `meta` says where it is from. Presenting is the app's, not
@@ -594,6 +594,13 @@ A coding agent can drive a board — create boards, add nodes, set properties, d
   kept in the store `ext.lifeboard.proposals` (`node-kit/src/proposals.ts`) and runs when the person
   accepts it in *Changes from the agent* (`app/Proposals.tsx`). Node types whose shapes stand for vault data
   set `agentEdits`, so `node.update` and `node.delete` are not a way round it.
+- **Agent skills are instructions it opens when a task calls for them** (`node-kit/src/agentSkills.ts`,
+  Settings → Agents). An extension brings one with `agentSkills` in its manifest, and a person writes their
+  own. `agent.skill.open` names those that are on in its `liveDescription`, so an agent sees them in the tool
+  list whatever version of the host it runs in. Each opening is kept with the message it was for.
+  `agent.skill.write` is a proposal. A person's change to a built-in one is stored with a hash of the version
+  it was made from, so an update of the app never overwrites it, and the page says when there is a newer one.
+  Stores: `ext.lifeboard.agent-skills` and `ext.lifeboard.agent-skill-uses`.
 - **It knows what else is open.** `agent/lookingAt.ts` adds a line for the extension page and each
   open window to every message, from their `agentContext`. An extension's `openLink` opens its own `#/`
   links from an answer over what is on screen, and its `answers` are buttons under each answer.

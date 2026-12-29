@@ -21,10 +21,10 @@ const noDraft = (asked?: string) =>
 /** What the agent is to write at a stop. */
 export function wantedAt(draft: FieldDraft): string {
 	if (draft.stop === 0) return 'The user is choosing the sources. Nothing to write until they ask for the draft.'
-	if (draft.stop === 1) return 'The areas, by skill.tree.guide: parts of the ability and never chapters or stages, each with about for what it holds and what its neighbours hold instead. No skills yet.'
+	if (draft.stop === 1) return 'The areas, by the agent skill "Skill trees": parts of the ability and never chapters or stages, each with about for what it holds and what its neighbours hold instead. No skills yet.'
 	const area = areaInWork(draft)
 	return area
-		? `The skills of ${area.name} (${area.id}), and of no other area, by skill.tree.guide. Each is one ability that gets better with practice and never a drill, a test or advice. Give each its step (${STEPS.map((s) => `${s.name}: ${s.about}`).join(' ')}), about, test for what one set asks, and drill for how to practise it. A skill that can’t be tried without another names it in after. Write one step in each call, and all five.`
+		? `The skills of ${area.name} (${area.id}), and of no other area, by the agent skill "Skill trees". Each is one ability that gets better with practice and never a drill, a test or advice. Give each its step (${STEPS.map((s) => `${s.name}: ${s.about}`).join(' ')}), about, test for what one set asks, and drill for how to practise it. A skill that can’t be tried without another names it in after. Write one step in each call, and all five.`
 		: 'Nothing. Every area is in the tree.'
 }
 
@@ -177,7 +177,7 @@ export const fieldOperations: readonly RegisteredOperation[] = [
 	defineOperation({
 		id: 'field.start',
 		title: 'Start a new field',
-		description: 'Starts the draft of a new skill tree for a whole field, such as drawing, and opens it. Read skill.tree.guide first. The user approves the areas, then the skills one area at a time. For changes to a tree there is, use skill.tree.change.',
+		description: 'Starts the draft of a new skill tree for a whole field, such as drawing, and opens it. Open the agent skill "Skill trees" first. The user approves the areas, then the skills one area at a time. For changes to a tree there is, use skill.tree.change.',
 		params: {
 			name: { type: 'string', description: 'The field’s name.', required: true },
 			sources: { type: 'string[]', description: 'Ids of Library sources to draft it from (library.find lists them).' },
@@ -196,7 +196,7 @@ export const fieldOperations: readonly RegisteredOperation[] = [
 		id: 'field.write',
 		title: 'Write part of a new field',
 		description: [
-			'Writes what the field is at (field.read says what). Read skill.tree.guide and the sources first, with library.read: the contents pages for the areas, and the pages themselves for the skills.',
+			'Writes what the field is at (field.read says what). Open the agent skill "Skill trees" first and read the sources with library.read: the contents pages for the areas, and the pages themselves for the skills.',
 			'Name skills as the sources do and put the link of the page on each. What no source says you may add, without a link: the user sees it marked as added by you.',
 			'Names are title case. Something with an id is changed, and keeps what you leave out. Something without one is added. The user approves each stop, so stop when it is written and tell them it is ready.',
 		].join(' '),

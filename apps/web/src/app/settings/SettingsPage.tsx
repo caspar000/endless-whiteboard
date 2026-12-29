@@ -5,6 +5,7 @@ import type { CanvasPrefs } from '../canvasPrefs'
 import type { BoardsApi } from '../useBoards'
 import type { Theme } from '../useTheme'
 import { AccountPanel } from './AccountPanel'
+import { AgentSkillPage } from './AgentSkillPage'
 import { AgentsPanel } from './AgentsPanel'
 import { AppearancePanel } from './AppearancePanel'
 import { CanvasPanel } from './CanvasPanel'
@@ -14,7 +15,7 @@ import { GeneralPanel } from './GeneralPanel'
 import { KeymapPanel } from './KeymapPanel'
 import { ServerPanel } from './ServerPanel'
 import { StoragePanel } from './StoragePanel'
-import { EXTENSIONS_TAB, SETTINGS_GROUPS, SETTINGS_TABS, tabFor } from './sections'
+import { AGENTS_TAB, EXTENSIONS_TAB, SETTINGS_GROUPS, SETTINGS_TABS, tabFor } from './sections'
 
 /**
  * The settings page: a rail of tabs on the left, one tab at a time on the right — the help page's
@@ -25,9 +26,11 @@ import { EXTENSIONS_TAB, SETTINGS_GROUPS, SETTINGS_TABS, tabFor } from './sectio
  */
 export function SettingsPage({
 	tab,
-	extensionId,
+	itemId,
 	onTab,
-	onExtension,
+	onItem,
+	onDraft,
+	onChat,
 	theme,
 	onThemeChange,
 	canvas,
@@ -35,10 +38,14 @@ export function SettingsPage({
 	onImported,
 }: {
 	tab: string | undefined
-	extensionId: string | undefined
+	itemId: string | undefined
 	onTab: (tab: string) => void
-	/** `null` closes an extension's page and returns to the list. */
-	onExtension: (id: string | null) => void
+	/** Opens an extension's page or an agent skill's; `null` closes it and returns to the tab. */
+	onItem: (tab: string, id: string | null) => void
+	/** Puts something in the agent's box for the person to finish. */
+	onDraft: (text: string) => void
+	/** Opens one of the agent's conversations. */
+	onChat: (sessionId: string) => void
 	theme: Theme
 	onThemeChange: (theme: Theme) => void
 	canvas: CanvasPrefs
@@ -48,8 +55,8 @@ export function SettingsPage({
 	const isAdmin = useValue('lifeboard:is-admin', () => currentAccount.get()?.isAdmin === true, [])
 	const tabs = SETTINGS_TABS.filter((t) => !t.adminOnly || isAdmin)
 	const active = tabFor(tab)
-	// An extension page only makes sense under its own tab; an id on any other one is a stale link.
-	const openExtensionId = active.id === EXTENSIONS_TAB ? extensionId : undefined
+	// Only these tabs have pages of their own beneath them; an id on any other one is a stale link.
+	const openId = active.id === EXTENSIONS_TAB || active.id === AGENTS_TAB ? itemId : undefined
 
 	/**
 	 * A new tab starts at its top.
@@ -60,10 +67,10 @@ export function SettingsPage({
 	const main = useRef<HTMLElement>(null)
 	useEffect(() => {
 		main.current?.scrollTo({ top: 0 })
-	}, [active.id, openExtensionId])
+	}, [active.id, openId])
 
 	return (
-		<div className="lb-pane">
+		<div className="lb-railed">
 			<nav className="lb-rail" aria-label="Settings sections">
 				{SETTINGS_GROUPS.map((group) => {
 					const inGroup = tabs.filter((t) => t.group === group)
@@ -91,16 +98,14 @@ export function SettingsPage({
 				})}
 			</nav>
 
-			<main className="lb-pane__main" ref={main}>
+			<main className="lb-railed__main" ref={main}>
 				<div className="lb-settings-page">
-					{openExtensionId ? (
-						// Keyed so switching extensions remounts the page rather than swapping its text under
-						// a scroll position that belonged to the last one.
-						<ExtensionDetail
-							key={openExtensionId}
-							id={openExtensionId}
-							onBack={() => onExtension(null)}
-						/>
+					{/* Both keyed so switching between two remounts the page rather than swapping its text under
+					    a scroll position that belonged to the last one. */}
+					{openId && active.id === EXTENSIONS_TAB ? (
+						<ExtensionDetail key={openId} id={openId} onBack={() => onItem(EXTENSIONS_TAB, null)} />
+					) : openId ? (
+						<AgentSkillPage key={openId} id={openId} onOpen={(id) => onItem(AGENTS_TAB, id)} onDraft={onDraft} onChat={onChat} />
 					) : (
 						<>
 							<header className="lb-home__header">
@@ -119,8 +124,8 @@ export function SettingsPage({
 							{active.id === 'storage' && <StoragePanel api={api} onImported={onImported} />}
 							{active.id === 'account' && <AccountPanel hasServer={api.hasServer} />}
 							{active.id === 'server' && <ServerPanel />}
-							{active.id === EXTENSIONS_TAB && <ExtensionsPanel onOpen={onExtension} />}
-							{active.id === 'agents' && <AgentsPanel />}
+							{active.id === EXTENSIONS_TAB && <ExtensionsPanel onOpen={(id) => onItem(EXTENSIONS_TAB, id)} />}
+							{active.id === AGENTS_TAB && <AgentsPanel onSkill={(id) => onItem(AGENTS_TAB, id)} onChat={onChat} />}
 						</>
 					)}
 				</div>

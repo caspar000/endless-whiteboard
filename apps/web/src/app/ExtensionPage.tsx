@@ -39,7 +39,7 @@ export function ExtensionPageView({
 		return (
 			<div className="lb-board__loading">
 				<p>
-					{page.label} is switched off. <a href={toHash({ view: 'settings', tab: 'extensions', extensionId: extension.id })}>Switch it on in Settings</a>; nothing in it was deleted.
+					{page.label} is switched off. <a href={toHash({ view: 'settings', tab: 'extensions', itemId: extension.id })}>Switch it on in Settings</a>; nothing in it was deleted.
 				</p>
 			</div>
 		)

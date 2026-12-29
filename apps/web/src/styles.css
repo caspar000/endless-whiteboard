@@ -3073,6 +3073,213 @@ div.lb-sidebar__moves {
 	color: var(--lb-text-dim);
 }
 
+/* ------------------------------------------------------------- agent skills */
+
+.lb-askills__top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 10px;
+}
+.lb-settings .lb-askills__top h2 {
+	margin: 0;
+}
+.lb-askills__sub {
+	margin: 20px 0 8px;
+	font-size: 13px;
+	font-weight: 600;
+}
+.lb-askills {
+	list-style: none;
+	margin: 0;
+	padding: 0 16px;
+	background: var(--lb-surface);
+	border: 1px solid var(--lb-border);
+	border-radius: var(--lb-radius);
+}
+.lb-askills > li + li {
+	border-top: 1px solid var(--lb-border);
+}
+.lb-askills p {
+	margin: 0;
+	color: var(--lb-text-dim);
+}
+.lb-askills__none {
+	padding: 14px 0;
+	font-size: 13px;
+	color: var(--lb-text-dim);
+}
+.lb-askills__row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 14px 0;
+	font-size: 13px;
+	line-height: 1.5;
+}
+.lb-askills__row .lb-extmarket__icon {
+	align-self: flex-start;
+}
+.lb-askills__text {
+	flex: 1;
+	min-width: 0;
+}
+.lb-askills__name {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px 8px;
+}
+.lb-askills__open {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+.lb-askills__open::after {
+	content: '';
+	position: absolute;
+	inset: 0 -16px;
+}
+.lb-askills__open:focus-visible {
+	outline: none;
+}
+.lb-askills__open:focus-visible::after {
+	outline: 2px solid var(--lb-accent);
+	outline-offset: -2px;
+	border-radius: var(--lb-radius);
+}
+.lb-askills__tag {
+	padding: 0 7px;
+	border: 1px solid var(--lb-border);
+	border-radius: 999px;
+	font-size: 11px;
+	color: var(--lb-text-dim);
+}
+.lb-askills .lb-askills__uses {
+	margin-top: 3px;
+	font-size: 12px;
+	color: var(--lb-text);
+}
+.lb-askills__switch {
+	position: relative;
+	z-index: 1;
+}
+.lb-askills__go {
+	flex-shrink: 0;
+	color: var(--lb-text-faint);
+}
+.lb-askills__row[data-off] .lb-extmarket__icon,
+.lb-askills__row[data-off] .lb-askills__text {
+	opacity: 0.5;
+}
+.lb-askills__use {
+	display: grid;
+	grid-template-columns: 118px minmax(0, 1fr) auto;
+	align-items: baseline;
+	gap: 2px 12px;
+	padding: 10px 0;
+	font-size: 13px;
+	line-height: 1.5;
+}
+.lb-askills__use time {
+	font-size: 12px;
+	color: var(--lb-text-dim);
+}
+.lb-askills__use p {
+	overflow-wrap: anywhere;
+}
+.lb-askills + .lb-btn {
+	margin-top: 8px;
+}
+@media (max-width: 767px) {
+	.lb-askills__use {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+	.lb-askills__use time {
+		grid-column: 1 / -1;
+	}
+}
+.lb-askill {
+	display: grid;
+	gap: 16px;
+}
+.lb-askill label {
+	display: grid;
+	gap: 6px;
+	font-size: 13px;
+	font-weight: 600;
+}
+.lb-askill small {
+	margin-left: 4px;
+	font-size: 12px;
+	font-weight: 400;
+	color: var(--lb-text-dim);
+}
+.lb-askill input,
+.lb-askill textarea {
+	width: 100%;
+	padding: 9px 12px;
+	background: var(--lb-surface);
+	border: 1px solid var(--lb-border-strong);
+	border-radius: 8px;
+	color: var(--lb-text);
+	font: inherit;
+	font-weight: 400;
+	outline: none;
+}
+.lb-askill input:focus,
+.lb-askill textarea:focus {
+	border-color: var(--lb-accent);
+}
+.lb-askill textarea,
+.lb-askill__newer pre {
+	font-family: var(--lb-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+	font-size: 12.5px;
+	line-height: 1.6;
+}
+.lb-askill textarea {
+	min-height: 240px;
+	height: 48vh;
+	resize: vertical;
+}
+.lb-askill__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.lb-askill__problem {
+	margin: 0;
+	font-size: 13px;
+	color: var(--lb-danger);
+}
+.lb-askill__newer {
+	margin-bottom: 18px;
+	padding: 14px 16px;
+	border: 1px solid var(--lb-border);
+	border-radius: var(--lb-radius);
+	background: var(--lb-accent-tint);
+	font-size: 13px;
+}
+.lb-askill__newer p {
+	margin: 0 0 10px;
+}
+.lb-askill__newer pre {
+	max-height: 320px;
+	margin: 12px 0 0;
+	padding: 10px 12px;
+	overflow: auto;
+	white-space: pre-wrap;
+	background: var(--lb-surface);
+	border-radius: 8px;
+}
+
 /* ------------------------------------------------------- an extension's page */
 
 /*
@@ -7680,8 +7887,12 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
  *
  * Shared rather than copied: the two rails are the same control, and a settings rail that drifted a
  * pixel from the help one would read as a different app one click away.
+ *
+ * `.lb-pane`, a pane of split tabs, was laid out by these rules too while both had that name, and its
+ * pages count on it (`.lb-pane .lb-daily`).
  */
-.lb-pane {
+.lb-pane,
+.lb-railed {
 	display: grid;
 	grid-template-columns: 218px minmax(0, 1fr);
 	height: 100%;
@@ -7738,7 +7949,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	place-items: center;
 	opacity: 0.85;
 }
-.lb-pane__main {
+.lb-railed__main {
 	overflow-y: auto;
 	padding: 28px 32px 72px;
 	min-width: 0;
@@ -7748,7 +7959,8 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
  * three lines, so the page below it doesn't start halfway down the screen.
  */
 @media (max-width: 900px) {
-	.lb-pane {
+	.lb-pane,
+	.lb-railed {
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: auto minmax(0, 1fr);
 	}
@@ -7775,7 +7987,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	.lb-rail__icon {
 		display: none;
 	}
-	.lb-pane__main {
+	.lb-railed__main {
 		padding: 22px 20px 64px;
 	}
 }
@@ -11757,6 +11969,25 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	font-size: 12px;
 }
 
+/* The agent opened one of its skills. A link to it. */
+.lb-agent-skill {
+	align-self: flex-start;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	max-width: 100%;
+	padding: 3px 11px;
+	border-radius: 999px;
+	background: var(--lb-agent-soft);
+	color: var(--lb-agent);
+	font-size: 12px;
+	font-weight: 500;
+	text-decoration: none;
+}
+.lb-agent-skill:hover {
+	text-decoration: underline;
+}
+
 /* A tool call: what it was, how it went, and its arguments behind a chevron. The board is still the
    argument — the JSON is for the turn you did not follow. The `--tool` classes are kept because the
    Help page's demo builds rows from them. */
@@ -12474,6 +12705,7 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	cursor: pointer;
 }
 .lb-agent-menu__item:hover,
+.lb-agent-menu__item[aria-selected='true'],
 .lb-agent-menu__item:focus-visible {
 	background: var(--lb-surface-hover);
 	outline: none;
@@ -17669,7 +17901,7 @@ button.lb-backlog__panel-foot:hover {
 		padding-top: calc(var(--fl-card-top) - var(--fl-edge));
 		padding-bottom: var(--fl-edge);
 	}
-	.lb-pane__main {
+	.lb-railed__main {
 		padding: 20px calc(var(--fl-safe-right) + var(--fl-edge) * 2) calc(var(--fl-safe-bottom) + 48px)
 			calc(var(--fl-safe-left) + var(--fl-edge) * 2);
 	}

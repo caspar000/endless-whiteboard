@@ -1,4 +1,5 @@
 import { registerOperation, type RegisteredOperation } from '../operations'
+import { agentSkillOperations } from './agentSkill'
 import { boardOperations } from './board'
 import { configOperations } from './config'
 import { imageOperations } from './image'
@@ -29,6 +30,7 @@ export const coreOperations: RegisteredOperation[] = [
 	...relationOperations,
 	...queryOperations,
 	...viewOperations,
+	...agentSkillOperations,
 ]
 
 export function registerCoreOperations(): void {
@@ -36,6 +38,7 @@ export function registerCoreOperations(): void {
 }
 
 export {
+	agentSkillOperations,
 	boardOperations,
 	configOperations,
 	imageOperations,

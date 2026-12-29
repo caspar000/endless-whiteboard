@@ -183,7 +183,7 @@ export const syllabusOperations: readonly RegisteredOperation[] = [
 		id: 'skill.import',
 		title: 'Import a syllabus',
 		description: [
-			'Puts a syllabus written in the skill-tree YAML format on the open board, as a draft the user confirms or discards. Read skill.tree.guide before you write a tree.',
+			'Puts a syllabus written in the skill-tree YAML format on the open board, as a draft the user confirms or discards. Open the agent skill "Skill trees" before you write a tree.',
 			'Top-level keys: goal (short id), name, tracks (each: id, name, state, defaultTags, items), tree (id, name, layout sectors|lineage|free, sectors, rings, nodes), exercises and modules, for practising the skills of the tree.',
 			'An item: id, title, kind (Study|Practice|Ship), medium (book, work, play, film, game, album, talk, exercise, artefact, visit, course, video, track, analysis), tags (node ids), core, childRule (core|all|a number), children.',
 			'A node: id, name, kind (root|skill|theory|method|keystone|pillar), icon (a Tabler icon name), sector, ring, about (what it is, in one to three sentences), requires (a list of { node: [ids] } for the nodes it grows from, { needs: [ids] } for nodes it also waits for with no line drawn, { manual: text } for a tick by hand, { item: id }, { done: id }, { count: { min, kind, medium, method } }), source (where its test comes from, e.g. "Card College 3, p. 495"; a test without one is marked for the user as made up).',

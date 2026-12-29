@@ -197,6 +197,26 @@ export { keyedStore, type KeyedStore } from './keyedStore'
 // ...and the ones named in the manifest, which need no part of the app or the server written for them.
 export { extensionStore, filesIn, newRecordId, type ExtensionStore, type StoreRecord } from './stores'
 // What an agent wants to change, waiting for a yes.
+export {
+	agentSkillProblem,
+	agentSkills,
+	agentSkillUses,
+	agentSkillWords,
+	clearAgentSkills,
+	findAgentSkill,
+	keepAgentSkill,
+	MAX_AGENT_SKILL_WHEN,
+	newerAgentSkill,
+	registerAgentSkill,
+	removeAgentSkill,
+	saveAgentSkill,
+	setAgentSkillChat,
+	setAgentSkillOn,
+	type AgentSkill,
+	type AgentSkillUse,
+	type AgentSkillWords,
+	type BuiltInAgentSkill,
+} from './agentSkills'
 export { acceptProposal, openProposals, proposals, rejectProposal, runForAgent, type Proposal } from './proposals'
 // Windows over the whole app, not one board.
 export {

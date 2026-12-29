@@ -25,7 +25,7 @@ import { usePlatform } from '../platform/PlatformContext'
 import { setAgentBoardApi } from '../agent/boardBridge'
 import { watchBoard } from '../agent/boardContext'
 import { setPageInView } from '../agent/lookingAt'
-import { sendPrompt, setAgentEditorSource, startAgentBridge, startPanelBridge } from '../agent/bridge'
+import { openChat, sendPrompt, setAgentEditorSource, startAgentBridge, startPanelBridge } from '../agent/bridge'
 import { followManagedHost, getManagedHost, subscribeToManagedHost } from '../agent/managedHost'
 import { getAgentPrefs, subscribeToAgentPrefs } from '../agent/prefs'
 import { desktop, useDesktopCommands } from '../desktop/desktop'
@@ -43,7 +43,7 @@ import { useKeymap } from './useKeymap'
 import { CanvasPrefsProvider, useCanvasPrefsState } from './canvasPrefs'
 import { HelpPage } from './help/HelpPage'
 import { SettingsPage } from './settings/SettingsPage'
-import { EXTENSIONS_TAB } from './settings/sections'
+import { AGENTS_TAB } from './settings/sections'
 import { Sidebar, SidebarReopen } from './Sidebar'
 import { TabStrip } from './TabStrip'
 import { SplitDivider, paneStyle } from './SplitPanes'
@@ -349,8 +349,12 @@ export function App() {
 	const contentRef = useRef<HTMLDivElement>(null)
 	const [splitDraft, setSplitDraft] = useState<number | null>(null)
 	useKeyboardInset()
-	/** The agent shows beside a board, or a page of an extension, which it is told about (agent/lookingAt.ts); the open state is kept. */
-	const agentHere = route.view === 'board' || route.view === 'page'
+	const agentSettings = route.view === 'settings' && route.tab === AGENTS_TAB
+	/**
+	 * The agent shows beside a board, or a page of an extension, which it is told about (agent/lookingAt.ts),
+	 * and beside its own settings, where it helps write its skills; the open state is kept.
+	 */
+	const agentHere = route.view === 'board' || route.view === 'page' || agentSettings
 	const agentShown = agentPanelOpen && agentHere
 	const agentButton = useRef<HTMLButtonElement>(null)
 	/** An extension's panel beside the board. The agent's opens over it, and closing that shows it again. */
@@ -416,6 +420,13 @@ export function App() {
 		)
 		return () => setAgentAsker(null)
 	}, [agentReady])
+
+	/** Something to ask the agent that the person still has to finish: it goes in the box, not in the chat. */
+	const [agentDraft, setAgentDraft] = useState<{ text: string } | null>(null)
+	const draftForAgent = useCallback((text: string) => {
+		setAgentPanelOpen(true)
+		setAgentDraft({ text })
+	}, [])
 
 	/** Closing from the panel's own button hands focus back to the button that opened it. */
 	const closeAgentPanel = useCallback(() => {
@@ -792,8 +803,8 @@ export function App() {
 	// The tab is optional so "Open settings" keeps meaning the front of settings, while a command that
 	// is *about* something (extensions) can land on it directly.
 	const goSettings = useCallback(
-		async (tab?: string) => {
-			navigate(tab ? { view: 'settings', tab } : { view: 'settings' })
+		async (tab?: string, itemId?: string) => {
+			navigate({ view: 'settings', ...(tab ? { tab } : {}), ...(itemId ? { itemId } : {}) })
 		},
 		[navigate]
 	)
@@ -1453,15 +1464,14 @@ export function App() {
 					{route.view === 'settings' && (
 						<SettingsPage
 							tab={route.tab}
-							extensionId={route.extensionId}
+							itemId={route.itemId}
 							onTab={(tab) => navigate({ view: 'settings', tab })}
-							onExtension={(id) =>
-								navigate(
-									id
-										? { view: 'settings', tab: EXTENSIONS_TAB, extensionId: id }
-										: { view: 'settings', tab: EXTENSIONS_TAB }
-								)
-							}
+							onItem={(tab, itemId) => navigate({ view: 'settings', tab, ...(itemId ? { itemId } : {}) })}
+							onDraft={draftForAgent}
+							onChat={(sessionId) => {
+								setAgentPanelOpen(true)
+								openChat(sessionId)
+							}}
 							theme={theme}
 							onThemeChange={setTheme}
 							canvas={canvasPrefs}
@@ -1599,7 +1609,8 @@ export function App() {
 				<AgentPanel
 					open={agentShown}
 					onClose={closeAgentPanel}
-					subject={route.view === 'board' ? routedBoard?.name : route.view === 'page' ? getExtensionPage(route.page)?.page.label : undefined}
+					subject={route.view === 'board' ? routedBoard?.name : route.view === 'page' ? getExtensionPage(route.page)?.page.label : agentSettings ? 'its own settings' : undefined}
+					draft={agentDraft}
 					divider={agentDivider}
 				/>
 			</div>

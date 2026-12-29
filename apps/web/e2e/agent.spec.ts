@@ -810,6 +810,22 @@ tree:
 		await expect(skill).toContainText('Ten with no flash')
 		await expect(skill).toContainText('Card College 3, p. 495')
 
+		// A tree is changed and what it left behind cleared up, with nothing to hand but the vault.
+		await server.run('skill.syllabus.change', { changes: 'change: { entries: [{ id: cards/pass, title: The Pass }] }\nadd: { exercises: [{ id: cards/ten, name: Ten passes, skill: cards/pass, do: Ten in a row }] }' })
+		await panel.getByRole('button', { name: 'The agent proposes a change' }).click()
+		await expect(changes).toContainText('Rename Pass to The Pass')
+		await changes.getByRole('button', { name: 'Accept', exact: true }).click()
+		await expect(changes).toBeHidden()
+		await expect(skill).toContainText('Ten passes')
+		await server.run('skill.syllabus.change', { changes: 'remove: { entries: [cards/pass], exercises: [cards/ten] }' })
+		await panel.getByRole('button', { name: 'The agent proposes a change' }).click()
+		await expect(changes).toContainText('Delete the exercise Ten passes of Classic Pass')
+		await shot('claude-syllabus')
+		await changes.getByRole('button', { name: 'Accept', exact: true }).click()
+		await expect(changes).toBeHidden()
+		await expect(skill).not.toContainText('Ten passes')
+		expect(await server.run('skill.syllabus.read', {})).toMatchObject({ syllabi: [{ id: 'cards/basics', entries: 0 }], teaching: [], leftovers: {} })
+
 		// What was already known before the log, for more than one skill at once.
 		await server.run('practice.before', { skills: ['Riffle Pass: gold'], prerequisites: true, day: '2026-01-02' })
 		await panel.getByRole('button', { name: 'The agent proposes a change' }).click()

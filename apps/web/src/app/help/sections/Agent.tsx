@@ -373,6 +373,11 @@ export function Agent({ go }: SectionProps) {
 					Importing a changed syllabus is one proposal, however many trees it touches. A test or drill that
 					the agent wrote without a source says <em>Not from a source</em>.
 				</p>
+				<p>
+					When a tree has been rebuilt, ask the agent to clear up. It finds the entries, exercises and modules the old
+					tree left behind and proposes which to delete, with how many of them you had ticked. It can also move your
+					practice to a skill that came back under another name, so its XP isn’t lost.
+				</p>
 			</Section>
 
 			<Section title="Agent skills">

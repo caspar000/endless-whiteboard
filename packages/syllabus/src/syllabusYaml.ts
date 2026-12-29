@@ -55,6 +55,51 @@ export interface SyllabusDoc extends Teaching {
 
 export type SyllabusResult = { ok: true; doc: SyllabusDoc } | { ok: false; errors: string[] }
 
+/** One item with its works, its id under `prefix` and its tags made full by `tag`. What is wrong with it goes to `errors`. */
+export function parseItem(value: unknown, prefix: string, path: string, tag: (t: string) => string, errors: string[]): DocItem | null {
+	if (!isMap(value)) {
+		errors.push(`${path}: an item is a map with at least id and title`)
+		return null
+	}
+	const id = slug(text(value.id) || text(value.title))
+	const title = text(value.title) || text(value.id)
+	if (!id || !title) {
+		errors.push(`${path}: an item needs an id or a title`)
+		return null
+	}
+	const kindRaw = text(value.kind).toLowerCase()
+	const kind = ITEM_KINDS.find((k) => k.toLowerCase() === kindRaw) ?? ''
+	if (kindRaw && !kind) errors.push(`${path}: kind is one of ${ITEM_KINDS.join(', ')}`)
+	const itemId = qualify(prefix, id)
+	// A picture on the web, or one the app serves (/mu/core's covers cut from its chart); anything else shows nothing.
+	const cover = text(value.cover)
+	if (cover && !/^(https:\/\/|\/(?!\/))\S+$/.test(cover)) errors.push(`${path}: cover is an https: link to a picture, or a path on this app such as /covers/mucore/0002.webp`)
+	const url = text(value.url)
+	if (url && !/^https:\/\/\S+$/.test(url)) errors.push(`${path}: url is an https: link`)
+	const tracksRaw = value.tracks
+	const tracks = typeof tracksRaw === 'number' && Number.isInteger(tracksRaw) && tracksRaw > 0 ? tracksRaw : 0
+	if (tracksRaw !== undefined && !tracks) errors.push(`${path}: tracks is a whole number above 0`)
+	const ruleRaw = value.childRule
+	const childRule =
+		typeof ruleRaw === 'number' ? formatChildRule({ kind: 'n', n: ruleRaw }) : text(ruleRaw) === 'all' ? 'all' : /^n:\d+$/.test(text(ruleRaw)) ? text(ruleRaw) : 'core'
+	const children = Array.isArray(value.children)
+		? value.children.map((child, i) => parseItem(child, itemId, `${path} › child ${i + 1}`, tag, errors)).filter((c): c is DocItem => !!c)
+		: []
+	return {
+		itemId,
+		title,
+		kind,
+		medium: text(value.medium).toLowerCase(),
+		cover,
+		url,
+		tracks,
+		tags: list(value.tags).map(tag),
+		core: value.core === true,
+		childRule,
+		children,
+	}
+}
+
 export function parseSyllabus(source: string): SyllabusResult {
 	let raw: unknown
 	try {
@@ -74,50 +119,6 @@ export function parseSyllabus(source: string): SyllabusResult {
 	const treeId = firstTreeId(raw, goal)
 	const tag = (t: string) => qualify(treeId, slug(t))
 
-	const parseItem = (value: unknown, prefix: string, path: string): DocItem | null => {
-		if (!isMap(value)) {
-			errors.push(`${path}: an item is a map with at least id and title`)
-			return null
-		}
-		const id = slug(text(value.id) || text(value.title))
-		const title = text(value.title) || text(value.id)
-		if (!id || !title) {
-			errors.push(`${path}: an item needs an id or a title`)
-			return null
-		}
-		const kindRaw = text(value.kind).toLowerCase()
-		const kind = ITEM_KINDS.find((k) => k.toLowerCase() === kindRaw) ?? ''
-		if (kindRaw && !kind) errors.push(`${path}: kind is one of ${ITEM_KINDS.join(', ')}`)
-		const itemId = qualify(prefix, id)
-		// A picture on the web, or one the app serves (/mu/core's covers cut from its chart); anything else shows nothing.
-		const cover = text(value.cover)
-		if (cover && !/^(https:\/\/|\/(?!\/))\S+$/.test(cover)) errors.push(`${path}: cover is an https: link to a picture, or a path on this app such as /covers/mucore/0002.webp`)
-		const url = text(value.url)
-		if (url && !/^https:\/\/\S+$/.test(url)) errors.push(`${path}: url is an https: link`)
-		const tracksRaw = value.tracks
-		const tracks = typeof tracksRaw === 'number' && Number.isInteger(tracksRaw) && tracksRaw > 0 ? tracksRaw : 0
-		if (tracksRaw !== undefined && !tracks) errors.push(`${path}: tracks is a whole number above 0`)
-		const ruleRaw = value.childRule
-		const childRule =
-			typeof ruleRaw === 'number' ? formatChildRule({ kind: 'n', n: ruleRaw }) : text(ruleRaw) === 'all' ? 'all' : /^n:\d+$/.test(text(ruleRaw)) ? text(ruleRaw) : 'core'
-		const children = Array.isArray(value.children)
-			? value.children.map((child, i) => parseItem(child, itemId, `${path} › child ${i + 1}`)).filter((c): c is DocItem => !!c)
-			: []
-		return {
-			itemId,
-			title,
-			kind,
-			medium: text(value.medium).toLowerCase(),
-			cover,
-			url,
-			tracks,
-			tags: list(value.tags).map(tag),
-			core: value.core === true,
-			childRule,
-			children,
-		}
-	}
-
 	const tracks: DocTrack[] = []
 	for (const [i, value] of (Array.isArray(raw.tracks) ? raw.tracks : []).entries()) {
 		const path = `Track ${i + 1}`
@@ -133,7 +134,7 @@ export function parseSyllabus(source: string): SyllabusResult {
 				order.push(qualify(goal, slug(entry)))
 				continue
 			}
-			const item = parseItem(entry, goal, `${path} › item ${j + 1}`)
+			const item = parseItem(entry, goal, `${path} › item ${j + 1}`, tag, errors)
 			if (item) {
 				items.push(item)
 				order.push(item.itemId)

@@ -207,15 +207,20 @@ export function dropTeaching(goal: string): void {
 	syllabusModules.remove(...syllabusModules.all().filter((m) => m.id.startsWith(`${goal}/`)).map((m) => m.id))
 }
 
-/** The two parts as a document writes them, ids in full. */
+const said = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== 0 && !(Array.isArray(v) && !v.length)))
+
+/** An exercise and a module as a document writes them, ids in full. */
+export const exerciseDoc = (e: Exercise): Record<string, unknown> => ({
+	...said({ id: e.id, name: e.name, skill: e.skill, uses: e.uses, do: e.do, minutes: e.minutes }),
+	...(e.show ? { show: said({ ...e.show, from: e.show.from ? clock(e.show.from) : '', to: e.show.to ? clock(e.show.to) : '' }) } : {}),
+	...(Object.values(e.results).some(Boolean) ? { results: said(e.results) } : {}),
+})
+export const moduleDoc = (m: Module): Record<string, unknown> => said({ id: m.id, title: m.title, about: m.about, skills: m.skills, routine: m.routine })
+
+/** The two parts of a goal's document. */
 export function teachingDoc(goal: string): Record<string, unknown> {
 	const mine = <T extends { id: string }>(all: T[]) => all.filter((x) => x.id.startsWith(`${goal}/`))
-	const said = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== 0 && !(Array.isArray(v) && !v.length)))
-	const exercises = mine(getExercises()).map((e) => ({
-		...said({ id: e.id, name: e.name, skill: e.skill, uses: e.uses, do: e.do, minutes: e.minutes }),
-		...(e.show ? { show: said({ ...e.show, from: e.show.from ? clock(e.show.from) : '', to: e.show.to ? clock(e.show.to) : '' }) } : {}),
-		...(Object.values(e.results).some(Boolean) ? { results: said(e.results) } : {}),
-	}))
-	const modules = mine(getModules()).map((m) => said({ id: m.id, title: m.title, about: m.about, skills: m.skills, routine: m.routine }))
+	const exercises = mine(getExercises()).map(exerciseDoc)
+	const modules = mine(getModules()).map(moduleDoc)
 	return { ...(exercises.length ? { exercises } : {}), ...(modules.length ? { modules } : {}) }
 }

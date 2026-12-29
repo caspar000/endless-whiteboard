@@ -283,6 +283,14 @@ export const standingOfSkills = (nodeIds: readonly string[]): AreaStanding => ar
 
 export const testOf = (nodeId: string): string => skillNotes(nodeId).test || treeTest(treeGraph(getTreeDefs()).nodes.get(nodeId)?.def.requires ?? '')
 
+/** What a node is, in words: yours or the agent's, or without any its tree's. An agent's tree says which source it is from. */
+export function aboutOf(nodeId: string): { about: string; by: WrittenBy; from: string } {
+	const notes = skillNotes(nodeId)
+	if (notes.about) return { about: notes.about, by: notes.aboutBy, from: notes.aboutFrom }
+	const def = treeGraph(getTreeDefs()).nodes.get(nodeId)?.def
+	return { about: def?.about ?? '', by: def?.wrote ? 'claude' : 'you', from: def?.wrote?.from ?? '' }
+}
+
 /** Who wrote the test shown for a skill, and what it is from. The tree's own is yours unless Claude's words are still in it. */
 export function testWriter(nodeId: string): { by: WrittenBy; from: string } {
 	const notes = skillNotes(nodeId)

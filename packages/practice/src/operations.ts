@@ -6,7 +6,7 @@ import { isDay } from './days'
 import { exercisesOf } from './exercises'
 import { AREA_RANKS, GRADE_NAMES, GRADES, rankOf, sayQuiz, saySet, STOOD_RANKS, towardsNext, type LogItem, type Stood } from './rules'
 import { openSkill } from './session'
-import { areaOf, branchOf, conditionsOf, fields, freshOf, missingFor, nodeName, practisedSkills, rankedIn, recordOf, skillInfo, skillLabel, standingOfSkills, stoodLabel, testOf, testWriter, today, treesToPractise, xpOf } from './skills'
+import { aboutOf, areaOf, branchOf, conditionsOf, fields, freshOf, missingFor, nodeName, practisedSkills, rankedIn, recordOf, skillInfo, skillLabel, standingOfSkills, stoodLabel, testOf, testWriter, today, treesToPractise, xpOf } from './skills'
 import { editSkill, notesOf, practiceFields, practiceLog, practiceNotes, putInList, settings, skillNotes, skillsIn } from './store'
 
 /** Practice for the agent: it reads where you stand, writes down what you say you did, and proposes tests and drills. */
@@ -152,6 +152,7 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 			const record = recordOf(info.nodeId)
 			const { by, from } = testWriter(info.nodeId)
 			const notes = skillNotes(info.nodeId)
+			const described = aboutOf(info.nodeId)
 			return ok({
 				id: info.nodeId,
 				name: info.name,
@@ -163,7 +164,7 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 				...(record?.open ? { fresh: Math.round(freshOf(info.nodeId) * 100) / 100 } : {}),
 				...(info.type === 'theory' ? { read: record?.read || 'not yet' } : {}),
 				comesFirst: missingFor(info.nodeId),
-				...(notes.about ? { about: notes.about, ...(notes.aboutBy === 'claude' ? { aboutFrom: notes.aboutFrom || 'made up' } : {}) } : {}),
+				...(described.about ? { about: described.about, ...(described.by === 'claude' ? { aboutFrom: described.from || 'made up' } : {}) } : {}),
 				...(info.type === 'branch'
 					? { needs: conditionsOf(info.nodeId).map((c) => `${c.label}: ${c.have} of ${c.need}`), inReach: branchOf(info.nodeId).inReach.slice(0, 20).map(nodeName) }
 					: {

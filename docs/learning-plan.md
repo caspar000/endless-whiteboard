@@ -96,7 +96,7 @@ Flashcards and quizzes, each linked to a skill and a source page. It decides whe
 
 ### Syllabus and Book reader, changed
 
-Syllabus stays the suggested route. Its draft flow grows into the three stops for a new field: areas and tiers, then tests, then the first finished area.
+Syllabus stays the suggested route. Its draft flow grows into the stops for a new field: the areas, then the skills of one area after another. Until 2026-12-29 areas had tiers, each ending in a test on the tree. Those are gone, by the guide in `packages/skill-tree/guide/SKILL.md`.
 
 Book reader accepts a file and a page range as well as a book card, and gets a "Whole book" button.
 

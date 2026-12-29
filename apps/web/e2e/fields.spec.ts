@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { gotoFresh, skipFirstRunDemo, pick } from './helpers'
 
-/** New Field (packages/fields): a tree written by hand in its three stops, then practised and shown on a board. Drafting it with Claude is in agent.spec.ts. */
+/** New Field (packages/fields): a tree written by hand in its stops, then practised and shown on a board. Drafting it with Claude is in agent.spec.ts. */
 
 const shot = async (page: Page, name: string) => {
 	if (process.env.LB_SHOTS) await page.screenshot({ path: `${process.env.LB_SHOTS}/${name}.png` })
 }
 
-test('a field is written in three stops, and grows an area at a time', async ({ page }) => {
+test('a field is written in stops, and grows an area at a time', async ({ page }) => {
 	await gotoFresh(page)
 	const errors: string[] = []
 	page.on('pageerror', (e) => errors.push(e.message))
@@ -30,26 +30,23 @@ test('a field is written in three stops, and grows an area at a time', async ({ 
 	}
 	await expect(page.getByRole('button', { name: 'Approve areas' })).toBeDisabled()
 	await add('an area', 'Line')
-	await add('a tier', 'Straight Lines')
-	await add('a tier', 'Line Weight')
+	await page.getByLabel('What Line holds').fill('Marks that land where you meant them. Solids are in Form.')
 	await add('an area', 'Form')
-	await add('a tier', 'Boxes')
-	await page.getByRole('button', { name: 'Move Line Weight up' }).click()
-	await expect(page.getByLabel('Tier', { exact: true }).first()).toHaveValue('Line Weight')
-	await page.getByRole('button', { name: 'Delete Line Weight' }).click()
-	await expect(page.getByLabel('Tier', { exact: true })).toHaveCount(2)
+	const areas = page.getByLabel('Area', { exact: true })
+	await page.getByRole('button', { name: 'Move Form up' }).click()
+	await expect(areas.first()).toHaveValue('Form')
+	await page.getByRole('button', { name: 'Move Form down' }).click()
+	await page.getByRole('button', { name: 'Delete Form' }).click()
+	await expect(areas).toHaveCount(1)
 	await page.getByRole('button', { name: 'Put it back' }).click()
-	await expect(page.getByLabel('Tier', { exact: true })).toHaveCount(3)
+	await expect(areas).toHaveCount(2)
 	await shot(page, 'field-areas')
 	await page.getByRole('button', { name: 'Approve areas' }).click()
 
-	await page.getByLabel('Test of Straight Lines').fill('Ten lines between two dots. Nine start and end on them.')
-	await shot(page, 'field-tests')
-	await page.getByRole('button', { name: 'Approve tests' }).click()
-
 	await add('a skill', 'Pressure Steps', 0)
-	await add('a skill', 'Dot to Dot', 1)
+	await add('a skill', 'Dot to Dot', 0)
 	await add('a skill', 'Long Lines', 1)
+	await page.getByLabel('What Dot to Dot is').fill('A straight line that starts and stops where you meant it to.')
 	for (const name of ['Pressure Steps', 'Dot to Dot', 'Long Lines']) await page.getByLabel(`Test of ${name}`).fill(`Ten of ${name}`)
 	await page.getByLabel('Drill for Dot to Dot').fill('Slow, over the dots in the air first\nTen at your own pace')
 	await pick(page.locator('.lb-field-skill').nth(2).getByLabel('Comes after'), { label: 'Dot to Dot' })
@@ -63,11 +60,10 @@ test('a field is written in three stops, and grows an area at a time', async ({ 
 
 	await page.getByRole('link', { name: 'Practise' }).click()
 	await page.getByRole('button', { name: 'Skills', exact: true }).click()
-	await expect(page.locator('.lb-prac')).toContainText('0 of 5 unlocked')
+	await expect(page.locator('.lb-prac')).toContainText('0 of 3 unlocked')
 	await shot(page, 'field-practice')
 
 	// A skill's window starts a mind map about it (packages/study-boards), and lists it from then on.
-	await page.getByRole('button', { name: /^Line/ }).click()
 	await page.getByRole('button', { name: /Pressure Steps/ }).first().click()
 	await page.getByRole('dialog', { name: 'Pressure Steps' }).getByRole('button', { name: 'Start a mind map' }).click()
 	await expect(page.locator('.lb-topic:visible')).toHaveText('Pressure Steps')
@@ -82,12 +78,12 @@ test('a field is written in three stops, and grows an area at a time', async ({ 
 	await page.goto('/#/new-field')
 	await pick(page.getByLabel('Fields being drafted'), { label: 'Drawing' })
 	await expect(page.getByLabel('Area to add next')).toHaveAttribute('data-value', /.+/)
-	await add('a skill', 'Cube')
+	await add('a skill', 'Cube', 0)
 	await page.getByLabel('Test of Cube').fill('Ten cubes')
 	await page.getByRole('button', { name: 'Approve and add' }).click()
 	await expect(page.getByRole('heading', { name: 'Drawing is whole' })).toBeVisible()
 	await page.getByRole('button', { name: 'Show it on a new board' }).click()
-	await expect(page.locator('.lb-skillnode')).toHaveCount(10)
+	await expect(page.locator('.lb-skillnode')).toHaveCount(7)
 	await expect(page.locator('.lb-skillnode').filter({ hasText: 'Cube' })).toBeVisible()
 	await page.waitForTimeout(600)
 	await shot(page, 'field-board')
@@ -95,7 +91,7 @@ test('a field is written in three stops, and grows an area at a time', async ({ 
 	// The same nodes as hexagons.
 	await page.evaluate(() => localStorage.setItem('lifeboard:skill-tree-prefs', JSON.stringify({ nodeShape: 'hexagon' })))
 	await page.reload()
-	await expect(page.locator('.lb-hexnode')).toHaveCount(10)
+	await expect(page.locator('.lb-hexnode')).toHaveCount(7)
 	await page.waitForTimeout(600)
 	await shot(page, 'field-board-hexagons')
 	expect(errors).toEqual([])

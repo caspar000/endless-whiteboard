@@ -1,6 +1,6 @@
 import { citeLink, librarySources, linkTo } from '@lifeboard/library'
 import { defineOperation, fail, ok, type JsonValue, type RegisteredOperation } from '@lifeboard/node-kit'
-import { areaInWork, blankDraft, draftsByAge, dropPart, fieldDrafts, findPart, isMade, newArea, newSkill, newTier, STOPS, type AnyPart, type DraftArea, type DraftSkill, type DraftTier, type FieldDraft, type Said } from './draft'
+import { areaInWork, blankDraft, byStep, draftsByAge, dropPart, fieldDrafts, findPart, isMade, newArea, newSkill, STEPS, STOPS, type AnyPart, type DraftArea, type DraftSkill, type FieldDraft, type Said } from './draft'
 import { openDraft } from './open'
 
 /**
@@ -21,10 +21,11 @@ const noDraft = (asked?: string) =>
 /** What the agent is to write at a stop. */
 export function wantedAt(draft: FieldDraft): string {
 	if (draft.stop === 0) return 'The user is choosing the sources. Nothing to write until they ask for the draft.'
-	if (draft.stop === 1) return 'Areas and tiers. An area is one part of the field, a tier one step in it, from the first to the last. Each tier rests on the one before.'
-	if (draft.stop === 2) return 'A test for every tier: one thing to do that shows the tier is learnt, in words that can be judged after a set.'
+	if (draft.stop === 1) return 'The areas, by skill.tree.guide: parts of the ability and never chapters or stages, each with about for what it holds and what its neighbours hold instead. No skills yet.'
 	const area = areaInWork(draft)
-	return area ? `The skills of ${area.name} (${area.id}), and of no other area. Small ones, several to a tier, each with a test that can be judged after one set and a drill. A skill that needs another names it in after.` : 'Nothing. Every area is in the tree.'
+	return area
+		? `The skills of ${area.name} (${area.id}), and of no other area, by skill.tree.guide. Each is one ability that gets better with practice and never a drill, a test or advice. Give each its step (${STEPS.map((s) => `${s.name}: ${s.about}`).join(' ')}), about, test for what one set asks, and drill for how to practise it. A skill that can’t be tried without another names it in after. Write one step in each call, and all five.`
+		: 'Nothing. Every area is in the tree.'
 }
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
@@ -54,8 +55,9 @@ export function writeDraft(draft: FieldDraft, json: string, remove: readonly str
 		const name = text(r.name)
 		if (!old && !name) problems.push(`${at} has no name.`)
 		const where = cite(r, 'link', 'from', at)
-		if (!old) return { ...make(name), by: 'claude', ...(where ?? {}) }
-		return { ...old, notes: [], ...(name && name !== old.name ? { name, by: 'claude' as const, from: '', link: '' } : {}), ...(where ?? {}) }
+		const about = 'about' in r ? { about: text(r.about) } : {}
+		if (!old) return { ...make(name), by: 'claude', ...about, ...(where ?? {}) }
+		return { ...old, notes: [], ...(name && name !== old.name ? { name, by: 'claude' as const, from: '', link: '' } : {}), ...about, ...(where ?? {}) }
 	}
 	const said = (r: Record<string, unknown>, key: 'test' | 'drill', old: Said, at: string): Said => {
 		if (!(key in r)) return old
@@ -76,27 +78,19 @@ export function writeDraft(draft: FieldDraft, json: string, remove: readonly str
 	}
 	const merge = <T extends { id: string }>(list: readonly T[], next: readonly T[]): T[] => [...list.map((x) => next.find((n) => n.id === x.id) ?? x), ...next.filter((n) => !list.some((x) => x.id === n.id))]
 
-	const writeSkills = (tier: DraftTier, r: Record<string, unknown>, at: string): DraftSkill[] =>
-		merge(
-			tier.skills,
-			items(r.skills).map((s, i) => {
-				const where = `${at}, skill ${i + 1}`
-				const old = known(tier.skills, s, where)
-				const skill = base(old, newSkill, s, where)
-				return { ...skill, ...(s.kind === undefined ? {} : { theory: s.kind === 'theory' }), ...('after' in s ? { after: text(s.after) } : {}), test: said(s, 'test', skill.test, where), drill: said(s, 'drill', skill.drill, where) }
-			})
-		)
-	const writeTiers = (area: DraftArea, r: Record<string, unknown>, at: string): DraftTier[] =>
-		merge(
-			area.tiers,
-			items(r.tiers).map((t, i) => {
-				const where = `${at}, tier ${i + 1}`
-				const tier = base(known(area.tiers, t, where), newTier, t, where)
-				if ('test' in t && draft.stop < 2) problems.push(`${where}: tests come at the next stop, after the user approves the areas and tiers.`)
-				if ('skills' in t && draft.stop < 3) problems.push(`${where}: skills come after the user approves the tests.`)
-				if ('skills' in t && draft.stop === 3 && area.id !== work?.id) problems.push(`${where}: only ${work?.name ?? 'no area'} is being drafted now.`)
-				return { ...tier, test: said(t, 'test', tier.test, where), skills: writeSkills(tier, t, where) }
-			})
+	const writeSkills = (area: DraftArea, r: Record<string, unknown>, at: string): DraftSkill[] =>
+		byStep(
+			merge(
+				area.skills,
+				items(r.skills).map((s, i) => {
+					const where = `${at}, skill ${i + 1}`
+					const old = known(area.skills, s, where)
+					const skill = base(old, newSkill, s, where)
+					const step = STEPS.findIndex((x) => x.name.toLowerCase() === text(s.step).toLowerCase())
+					if (step < 0 && (!old || 'step' in s)) problems.push(`${where}: step is one of ${STEPS.map((x) => x.name).join(', ')}.`)
+					return { ...skill, ...(step < 0 ? {} : { step }), ...(s.kind === undefined ? {} : { theory: s.kind === 'theory' }), ...('after' in s ? { after: text(s.after) } : {}), test: said(s, 'test', skill.test, where), drill: said(s, 'drill', skill.drill, where) }
+				})
+			)
 		)
 	let areas = merge(
 		draft.areas,
@@ -105,7 +99,9 @@ export function writeDraft(draft: FieldDraft, json: string, remove: readonly str
 			const old = known(draft.areas, a, where)
 			if (old?.planted) problems.push(`${old.name} is in the tree already. Change it with skill.tree.change.`)
 			const area = base(old, newArea, a, where)
-			return { ...area, tiers: writeTiers(area, a, where) }
+			if ('skills' in a && draft.stop < 2) problems.push(`${where}: skills come at the next stop, after the user approves the areas.`)
+			if ('skills' in a && draft.stop === 2 && area.id !== work?.id) problems.push(`${where}: only ${work?.name ?? 'no area'} is being drafted now.`)
+			return { ...area, skills: writeSkills(area, a, where) }
 		})
 	)
 	for (const id of remove) {
@@ -115,22 +111,21 @@ export function writeDraft(draft: FieldDraft, json: string, remove: readonly str
 		areas = dropPart(areas, id)
 	}
 	// A skill new in this call has no id to be named by yet: its name will do.
-	areas = areas.map((area) => {
-		const skills = area.tiers.flatMap((t) => t.skills)
-		return {
-			...area,
-			tiers: area.tiers.map((t) => ({
-				...t,
-				skills: t.skills.map((s) => {
-					if (!s.after || skills.some((x) => x.id === s.after)) return s
-					const named = skills.find((x) => x.name.toLowerCase() === s.after.toLowerCase())
-					if (!named) problems.push(`${s.name} comes after "${s.after}", which is no skill of ${area.name}.`)
-					return { ...s, after: named?.id ?? '' }
-				}),
-			})),
-		}
-	})
-	const loop = areas.flatMap((a) => a.tiers.flatMap((t) => t.skills)).find((s, _i, all) => loops(s, all))
+	areas = areas.map((area) => ({
+		...area,
+		skills: area.skills.map((s) => {
+			if (!s.after || area.skills.some((x) => x.id === s.after)) return s
+			const named = area.skills.find((x) => x.name.toLowerCase() === s.after.toLowerCase())
+			if (!named) problems.push(`${s.name} comes after "${s.after}", which is no skill of ${area.name}.`)
+			return { ...s, after: named?.id ?? '' }
+		}),
+	}))
+	const named = areas.flatMap((a) => a.skills.map((s) => ({ name: s.name.toLowerCase(), area: a, s })))
+	for (const { name, s } of named.filter((n) => n.area.id === work?.id && n.s.by === 'claude')) {
+		const twin = named.find((n) => n.s !== s && n.name === name)
+		if (twin && name) problems.push(`${s.name} is in ${twin.area.name} already. A skill has one home and a name of its own.`)
+	}
+	const loop = areas.flatMap((a) => a.skills).find((s, _i, all) => loops(s, all))
 	if (loop) problems.push(`${loop.name} comes after itself, by way of the others.`)
 	return problems.length ? problems.join('\n') : { ...draft, areas }
 }
@@ -144,10 +139,11 @@ function loops(skill: DraftSkill, all: readonly DraftSkill[]): boolean {
 	return false
 }
 
-const sayPart = (p: AnyPart): Record<string, JsonValue> => ({ id: p.id, name: p.name, ...(p.by === 'you' ? { by: 'the user' } : p.from ? { from: p.from } : { from: 'you, no source' }), ...(p.notes.length ? { comments: p.notes } : {}) })
+const sayPart = (p: AnyPart): Record<string, JsonValue> => ({ id: p.id, name: p.name, ...(p.about ? { about: p.about } : {}), ...(p.by === 'you' ? { by: 'the user' } : p.from ? { from: p.from } : { from: 'you, no source' }), ...(p.notes.length ? { comments: p.notes } : {}) })
 const sayTest = (s: Said, key: string): Record<string, JsonValue> => (s.text ? { [key]: s.text, ...(isMade(s) ? { [`${key}From`]: 'you, no source' } : s.from ? { [`${key}From`]: s.from } : {}) } : {})
 
-export function sayDraft(draft: FieldDraft): JsonValue {
+/** The draft for the agent. `brief` after it wrote: it knows what it wrote, and needs only the ids. */
+export function sayDraft(draft: FieldDraft, brief = false): JsonValue {
 	return {
 		id: draft.id,
 		name: draft.name,
@@ -160,11 +156,8 @@ export function sayDraft(draft: FieldDraft): JsonValue {
 		areas: draft.areas.map((a) => ({
 			...sayPart(a),
 			...(a.planted ? { inTheTree: true } : {}),
-			tiers: a.tiers.map((t) => ({
-				...sayPart(t),
-				...sayTest(t.test, 'test'),
-				...(t.skills.length && !a.planted ? { skills: t.skills.map((s) => ({ ...sayPart(s), ...(s.theory ? { kind: 'theory' } : {}), ...(s.after ? { after: s.after } : {}), ...sayTest(s.test, 'test'), ...sayTest(s.drill, 'drill') })) } : {}),
-			})),
+			// Names are enough of the others, to keep a skill from being in two areas.
+			...(a.skills.length ? { skills: a.planted || brief ? a.skills.map((s) => (a.planted ? s.name : { id: s.id, name: s.name, step: STEPS[s.step]!.name })) : a.skills.map((s) => ({ ...sayPart(s), step: STEPS[s.step]!.name, ...(s.theory ? { kind: 'theory' } : {}), ...(s.after ? { after: s.after } : {}), ...sayTest(s.test, 'test'), ...sayTest(s.drill, 'drill') })) } : {}),
 		})),
 	}
 }
@@ -173,7 +166,7 @@ export const fieldOperations: readonly RegisteredOperation[] = [
 	defineOperation({
 		id: 'field.read',
 		title: 'Read a new field',
-		description: 'A field being drafted: its sources, the stop it is at, what to write there, and its areas, tiers and skills with the user’s comments. Comments are requests: act on each.',
+		description: 'A field being drafted: its sources, the stop it is at, what to write there, and its areas and skills with the user’s comments. Comments are requests: act on each.',
 		params: { field: FIELD },
 		readOnly: true,
 		run: async (_ctx, { field }) => {
@@ -184,7 +177,7 @@ export const fieldOperations: readonly RegisteredOperation[] = [
 	defineOperation({
 		id: 'field.start',
 		title: 'Start a new field',
-		description: 'Starts the draft of a new skill tree for a whole field, such as drawing, and opens it. The user approves it in three stops: areas and tiers, tests, and the skills of one area. For changes to a tree there is, use skill.tree.change.',
+		description: 'Starts the draft of a new skill tree for a whole field, such as drawing, and opens it. Read skill.tree.guide first. The user approves the areas, then the skills one area at a time. For changes to a tree there is, use skill.tree.change.',
 		params: {
 			name: { type: 'string', description: 'The field’s name.', required: true },
 			sources: { type: 'string[]', description: 'Ids of Library sources to draft it from (library.find lists them).' },
@@ -203,8 +196,8 @@ export const fieldOperations: readonly RegisteredOperation[] = [
 		id: 'field.write',
 		title: 'Write part of a new field',
 		description: [
-			'Writes what the field is at (field.read says what). Read the sources first, their contents pages above all, with library.read.',
-			'Name things as the sources do and put the link of the page on each. What no source says you may add, without a link: the user sees it marked as added by you.',
+			'Writes what the field is at (field.read says what). Read skill.tree.guide and the sources first, with library.read: the contents pages for the areas, and the pages themselves for the skills.',
+			'Name skills as the sources do and put the link of the page on each. What no source says you may add, without a link: the user sees it marked as added by you.',
 			'Names are title case. Something with an id is changed, and keeps what you leave out. Something without one is added. The user approves each stop, so stop when it is written and tell them it is ready.',
 		].join(' '),
 		params: {
@@ -212,9 +205,9 @@ export const fieldOperations: readonly RegisteredOperation[] = [
 			areas: {
 				type: 'string',
 				description:
-					'JSON: [{"id"?, "name", "link"?, "from"?, "tiers": [{"id"?, "name", "link"?, "test"?, "testLink"?, "skills"?: [{"id"?, "name", "kind"?: "theory", "after"?: "a skill’s id or name", "link"?, "test", "testLink"?, "drill"?: ["a step", "…"], "drillLink"?}]}]}]. "from" says in words where it is from, for a source without a link to its place.',
+					'JSON: [{"id"?, "name", "about", "link"?, "from"?, "skills"?: [{"id"?, "name", "step": "Basics", "about", "kind"?: "theory", "after"?: "a skill’s id or name", "link"?, "test", "testLink"?, "drill"?: ["a step", "…"], "drillLink"?}]}]. "from" says in words where it is from, for a source without a link to its place.',
 			},
-			remove: { type: 'string[]', description: 'Ids of areas, tiers or skills to take out.' },
+			remove: { type: 'string[]', description: 'Ids of areas or skills to take out.' },
 		},
 		run: async (_ctx, { field, areas, remove }) => {
 			const draft = findDraft(field)
@@ -223,7 +216,7 @@ export const fieldOperations: readonly RegisteredOperation[] = [
 			const next = writeDraft(draft, areas ?? '', remove)
 			if (typeof next === 'string') return fail(next)
 			fieldDrafts.put(next)
-			return ok(sayDraft(next))
+			return ok(sayDraft(next, true))
 		},
 	}),
 ]

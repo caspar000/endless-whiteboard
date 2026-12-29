@@ -273,7 +273,7 @@ export const HELP_SECTIONS: HelpSection[] = [
 		id: 'new-field',
 		label: 'New Field',
 		title: 'A skill tree for a new field',
-		lede: 'Choose the books, videos and articles you will learn from. The agent drafts a tree from them, and you approve it in three stops.',
+		lede: 'Choose the books, videos and articles you will learn from. The agent drafts a tree from them, and you approve it an area at a time.',
 		group: 'Extensions',
 		icon: <Hexagon size={15} />,
 		Component: NewField,

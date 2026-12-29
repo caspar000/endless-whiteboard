@@ -723,14 +723,16 @@ tree:
 		await page.goto('/#/new-field')
 		await page.getByLabel('Name', { exact: true }).fill('Drawing')
 		await expect(page).toHaveURL(/new-field\/.+/)
+		// The guide it works by comes without the lines that are for the repository's own skills.
+		expect(((await server.run('skill.tree.guide')) as { guide: string }).guide).toMatch(/^# Making a skill tree/)
 		// Before it is asked, there is nothing for it to write.
 		expect(await server.invoke('field.write', { areas: '[{"name":"Line"}]' })).toMatchObject({ ok: false })
 		await page.getByRole('button', { name: 'Ask the agent to draft it' }).click()
 		await expect.poll(() => server.prompts.length).toBe(1)
 		await server.run('field.write', {
 			areas: JSON.stringify([
-				{ name: 'Line', link: `#/library/read/${id}/90`, tiers: [{ name: 'Straight Lines', link: `#/library/read/${id}/95` }, { name: 'Line Weight' }] },
-				{ name: 'Form', tiers: [{ name: 'Boxes' }] },
+				{ name: 'Line', about: 'Marks that land where you meant them.', link: `#/library/read/${id}/90` },
+				{ name: 'Form', about: 'Solids.' },
 			]),
 		})
 		await expect(page.locator('.lb-prac-made').first()).toBeVisible()
@@ -738,11 +740,11 @@ tree:
 
 		// A comment waits for Claude, and its next draft answers it.
 		await page.getByRole('button', { name: 'Approve areas' }).click()
-		await expect(page.getByLabel('Test of Straight Lines')).toBeVisible()
-		const draft = (await server.run('field.read')) as { areas: { id: string; tiers: { id: string }[] }[] }
-		await server.run('field.write', { areas: JSON.stringify([{ id: draft.areas[0]!.id, tiers: [{ id: draft.areas[0]!.tiers[0]!.id, test: 'Ten lines between two dots' }] }]) })
-		await expect(page.getByLabel('Test of Straight Lines')).toHaveValue('Ten lines between two dots')
-		await shot('field-claude-tests')
+		await expect(page.getByLabel('Area to finish first')).toBeVisible()
+		const draft = (await server.run('field.read')) as { areas: { id: string }[] }
+		await server.run('field.write', { areas: JSON.stringify([{ id: draft.areas[0]!.id, skills: [{ name: 'Lines Between Two Points', step: 'Basics', about: 'A straight line that starts and stops where you meant it to.', test: 'Ten lines between two dots', link: `#/library/read/${id}/95` }] }]) })
+		await expect(page.getByLabel('Test of Lines Between Two Points')).toHaveValue('Ten lines between two dots')
+		await shot('field-claude-skills')
 	})
 
 	test('is told which skill is open, proposes changes to it, and cites a page that opens', async ({ page }) => {

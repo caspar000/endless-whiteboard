@@ -35,6 +35,8 @@ export interface NodeDef {
 	 * they are from, '' for made up. Vault only, like `draft`.
 	 */
 	wrote?: { test: string; from: string }
+	/** What it is, in a sentence or three, as its file says. Vault only, like `draft`. */
+	about?: string
 }
 
 export interface TreeDef {
@@ -65,7 +67,7 @@ export interface TreeDef {
 export type TreeDefs = Readonly<Record<string, TreeDef>>
 
 export const NODE_FIELDS = ['name', 'kind', 'icon', 'sector', 'ring', 'requires'] as const
-/** A node's fields a shape carries: the rest (`draft`, `after`, `item`) live in the vault only, and a shape's schema refuses them. */
+/** A node's fields a shape carries: the rest (`draft`, `after`, `item`, `about`) live in the vault only, and a shape's schema refuses them. */
 export const shapeFieldsOf = (def: NodeDef): Pick<NodeDef, (typeof NODE_FIELDS)[number]> => ({
 	name: def.name,
 	kind: def.kind,
@@ -121,6 +123,7 @@ function parseNode(raw: unknown): NodeDef | null {
 		...(str(r.after) ? { after: str(r.after) } : {}),
 		...(str(r.item) ? { item: str(r.item) } : {}),
 		...(r.wrote && typeof r.wrote === 'object' ? { wrote: { test: str((r.wrote as Record<string, unknown>).test), from: str((r.wrote as Record<string, unknown>).from) } } : {}),
+		...(str(r.about) ? { about: str(r.about) } : {}),
 	}
 }
 
@@ -210,6 +213,7 @@ const keepDraft = (node: NodeDef, had: NodeDef | undefined): NodeDef => ({
 	...(node.after === undefined && had?.after ? { after: had.after } : {}),
 	...(node.item === undefined && had?.item ? { item: had.item } : {}),
 	...(node.wrote === undefined && had?.wrote ? { wrote: had.wrote } : {}),
+	...(node.about === undefined && had?.about ? { about: had.about } : {}),
 })
 
 /** Adds or updates one node; un-deletes it if it had been deleted (an undo, say). */

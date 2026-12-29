@@ -39,7 +39,7 @@ function writeTree(doc: DocTree, from: readonly string[], mounts: readonly strin
 	const had = live(doc.treeId)
 	upsertNodeDefs(
 		doc.treeId,
-		doc.nodes.map(({ nodeId, name, kind, icon, sector, ring, requires, after, item, wrote }) => ({
+		doc.nodes.map(({ nodeId, name, kind, icon, sector, ring, requires, after, item, wrote, about }) => ({
 			nodeId,
 			name,
 			kind,
@@ -50,6 +50,7 @@ function writeTree(doc: DocTree, from: readonly string[], mounts: readonly strin
 			...(after ? { after } : {}),
 			...(item ? { item } : {}),
 			...(wrote ? { wrote } : {}),
+			...(about ? { about } : {}),
 		}))
 	)
 	updateTreeMeta(doc.treeId, {

@@ -1,12 +1,24 @@
 import { extensionStore, newRecordId, type StoreRecord } from '@lifeboard/node-kit'
 
 /**
- * A field being drafted: its sources, its areas and tiers, their tests, then its skills one area at a time.
- * It is no tree until the first area is approved (`plant.ts`), so nothing here changes anything else.
+ * A field being drafted: its sources, its areas, then its skills one area at a time. It is no tree until the
+ * first area is approved (`plant.ts`), so nothing here changes anything else.
  */
 
-export const STOPS = ['Sources', 'Areas and tiers', 'Tests', 'First area'] as const
-export type Stop = 0 | 1 | 2 | 3
+export const STOPS = ['Sources', 'Areas', 'First area'] as const
+export type Stop = 0 | 1 | 2
+
+/**
+ * How the skills of an area get harder: by the kind of task (packages/skill-tree/guide/SKILL.md). They sort
+ * the draft and are no nodes. How good someone is has names of its own, the ranks in Practice.
+ */
+export const STEPS = [
+	{ name: 'Basics', about: 'One problem at a time, in its simplest form.' },
+	{ name: 'Whole Tasks', about: 'An ordinary whole thing, done correctly, then again from memory.' },
+	{ name: 'Without Help', about: 'You decide or invent it yourself, then check it.' },
+	{ name: 'Hard Cases', about: 'Speed, awkward positions, movement, several things at once.' },
+	{ name: 'Your Own', about: 'It serves an idea of yours and still holds when the task changes.' },
+] as const
 
 /** Words, and who wrote them. Claude's that name no source are marked as added by it. */
 export interface Said {
@@ -19,6 +31,8 @@ export interface Said {
 interface Part {
 	id: string
 	name: string
+	/** What a skill is, or what an area holds and leaves to its neighbours. */
+	about: string
 	by: 'you' | 'claude'
 	from: string
 	/** Opens the place it is from in the Library. */
@@ -29,22 +43,21 @@ interface Part {
 	nodeId: string
 }
 export interface DraftSkill extends Part {
+	/** Where it is in `STEPS`. */
+	step: number
 	theory: boolean
 	/** The skill of the area it comes after, by id. */
 	after: string
 	test: Said
 	drill: Said
 }
-export interface DraftTier extends Part {
-	test: Said
-	skills: DraftSkill[]
-}
 export interface DraftArea extends Part {
-	tiers: DraftTier[]
+	/** By step, the easiest first. */
+	skills: DraftSkill[]
 	/** Its skills are in the tree. */
 	planted: boolean
 }
-export type AnyPart = DraftArea | DraftTier | DraftSkill
+export type AnyPart = DraftArea | DraftSkill
 
 export interface FieldDraft extends StoreRecord {
 	name: string
@@ -67,12 +80,16 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
 const maps = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)) : [])
 const by = (v: unknown): 'you' | 'claude' => (v === 'claude' ? 'claude' : 'you')
-const stopOf = (v: unknown): Stop => (v === 1 || v === 2 || v === 3 ? v : 0)
+/** A draft from when there was a stop for tests has one more: both it and the last are the last now. */
+const stopOf = (v: unknown): Stop => (v === 1 ? 1 : v === 2 || v === 3 ? 2 : 0)
 const said = (v: unknown): Said => {
 	const r = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
 	return { text: str(r.text), by: by(r.by), from: str(r.from) }
 }
-const part = (r: Record<string, unknown>): Part => ({ id: str(r.id) || newRecordId(), name: str(r.name), by: by(r.by), from: str(r.from), link: str(r.link), notes: strs(r.notes), nodeId: str(r.nodeId) })
+const part = (r: Record<string, unknown>): Part => ({ id: str(r.id) || newRecordId(), name: str(r.name), about: str(r.about), by: by(r.by), from: str(r.from), link: str(r.link), notes: strs(r.notes), nodeId: str(r.nodeId) })
+
+const stepOf = (v: unknown): number => (typeof v === 'number' && v > 0 ? Math.min(Math.floor(v), STEPS.length - 1) : 0)
+const skillOf = (s: Record<string, unknown>, step: unknown): DraftSkill => ({ ...part(s), step: stepOf(step), theory: s.theory === true, after: str(s.after), test: said(s.test), drill: said(s.drill) })
 
 export const fieldDrafts = extensionStore<FieldDraft>('ext.fields.drafts', (r) => ({
 	id: str(r.id),
@@ -83,11 +100,8 @@ export const fieldDrafts = extensionStore<FieldDraft>('ext.fields.drafts', (r) =
 	areas: maps(r.areas).map((a) => ({
 		...part(a),
 		planted: a.planted === true,
-		tiers: maps(a.tiers).map((t) => ({
-			...part(t),
-			test: said(t.test),
-			skills: maps(t.skills).map((s) => ({ ...part(s), theory: s.theory === true, after: str(s.after), test: said(s.test), drill: said(s.drill) })),
-		})),
+		// Skills were once under tiers of the area's own.
+		skills: [...maps(a.skills).map((s) => skillOf(s, s.step)), ...maps(a.tiers).flatMap((t, i) => maps(t.skills).map((s) => skillOf(s, i)))],
 	})),
 	area: str(r.area),
 	treeId: str(r.treeId),
@@ -98,10 +112,9 @@ export const blankDraft = (): FieldDraft => ({ id: newRecordId(), name: '', sour
 export const draftsByAge = (): FieldDraft[] => [...fieldDrafts.all()].sort((a, b) => b.at - a.at)
 
 const NOTHING: Said = { text: '', by: 'you', from: '' }
-const newPart = (name: string, over: Partial<Part> = {}): Part => ({ id: newRecordId(), name, by: 'you', from: '', link: '', notes: [], nodeId: '', ...over })
-export const newSkill = (name: string, over: Partial<DraftSkill> = {}): DraftSkill => ({ ...newPart(name), theory: false, after: '', test: NOTHING, drill: NOTHING, ...over })
-export const newTier = (name: string, over: Partial<DraftTier> = {}): DraftTier => ({ ...newPart(name), test: NOTHING, skills: [], ...over })
-export const newArea = (name: string, over: Partial<DraftArea> = {}): DraftArea => ({ ...newPart(name), tiers: [], planted: false, ...over })
+const newPart = (name: string, over: Partial<Part> = {}): Part => ({ id: newRecordId(), name, about: '', by: 'you', from: '', link: '', notes: [], nodeId: '', ...over })
+export const newSkill = (name: string, over: Partial<DraftSkill> = {}): DraftSkill => ({ ...newPart(name), step: 0, theory: false, after: '', test: NOTHING, drill: NOTHING, ...over })
+export const newArea = (name: string, over: Partial<DraftArea> = {}): DraftArea => ({ ...newPart(name), skills: [], planted: false, ...over })
 
 /* ------------------------------------------------------------------------------------------ reading it */
 
@@ -109,7 +122,7 @@ export const newArea = (name: string, over: Partial<DraftArea> = {}): DraftArea 
 export const areaInWork = (draft: FieldDraft): DraftArea | undefined => draft.areas.find((a) => a.id === draft.area && !a.planted) ?? draft.areas.find((a) => !a.planted)
 
 export function partsOf(areas: readonly DraftArea[]): AnyPart[] {
-	return areas.flatMap((a) => [a, ...a.tiers.flatMap((t) => [t, ...t.skills])])
+	return areas.flatMap((a) => [a, ...a.skills])
 }
 export const findPart = (draft: FieldDraft, id: string): AnyPart | undefined => partsOf(draft.areas).find((p) => p.id === id)
 
@@ -120,17 +133,12 @@ export const isMade = (p: { by: 'you' | 'claude'; from: string }): boolean => p.
 export function missingAt(draft: FieldDraft): string {
 	if (draft.stop === 0) return draft.name.trim() ? '' : 'Give the field a name first.'
 	if (partsOf(draft.areas).some((p) => !p.name.trim())) return 'Something has no name yet.'
-	if (draft.stop < 3) {
-		if (!draft.areas.length) return 'Add an area first.'
-		const bare = draft.areas.find((a) => !a.tiers.length)
-		return bare ? `${bare.name} has no tiers yet.` : ''
-	}
+	if (draft.stop === 1) return draft.areas.length ? '' : 'Add an area first.'
 	const area = areaInWork(draft)
 	if (!area) return 'Every area is in the tree.'
-	const bare = area.tiers.find((t) => !t.skills.length)
-	if (bare) return `${bare.name} has no skills yet.`
-	const untested = area.tiers.flatMap((t) => t.skills).find((s) => !s.test.text.trim())
-	return untested ? `${untested.name} has no test yet.` : ''
+	if (!area.skills.length) return `${area.name} has no skills yet.`
+	const untested = area.skills.find((s) => !s.test.text.trim())
+	return untested ? `${untested.name} doesn’t say what it asks for yet.` : ''
 }
 
 /* ----------------------------------------------------------------------------------------- changing it */
@@ -142,52 +150,38 @@ export function changePart(areas: readonly DraftArea[], id: string, change: Chan
 	const at = <T extends AnyPart>(p: T): T => (p.id === id ? (change(p) as T) : p)
 	return areas.map((a) => {
 		const area = at(a)
-		return { ...area, tiers: area.tiers.map((t) => ({ ...at(t), skills: at(t).skills.map(at) })) }
+		return { ...area, skills: area.skills.map(at) }
 	})
 }
 
+export const byStep = (skills: readonly DraftSkill[]): DraftSkill[] => [...skills].sort((a, b) => a.step - b.step)
+
 /** The areas without one part. What came after a skill comes after what it came after. */
 export function dropPart(areas: readonly DraftArea[], id: string): DraftArea[] {
-	const all = partsOf(areas)
-	const gone = all.find((p) => p.id === id)
-	const before = gone && 'after' in gone ? gone.after : ''
-	const under = new Set(gone ? partsOf(areas.filter((a) => a.id === id)).concat('skills' in gone ? gone.skills : [], gone).map((p) => p.id) : [])
 	return areas
 		.filter((a) => a.id !== id)
-		.map((a) => ({
-			...a,
-			tiers: a.tiers.filter((t) => t.id !== id).map((t) => ({ ...t, skills: t.skills.filter((s) => s.id !== id).map((s) => (under.has(s.after) ? { ...s, after: s.after === id ? before : '' } : s)) })),
-		}))
+		.map((a) => {
+			const gone = a.skills.find((s) => s.id === id)
+			return gone ? { ...a, skills: a.skills.filter((s) => s !== gone).map((s) => (s.after === id ? { ...s, after: gone.after } : s)) } : a
+		})
 }
 
-const swapped = <T extends { id: string }>(list: readonly T[], id: string, by: -1 | 1): T[] | null => {
-	const at = list.findIndex((x) => x.id === id)
-	if (at < 0) return null
+const swapped = <T,>(list: readonly T[], at: number, to: number): T[] => {
 	const next = [...list]
-	const to = at + by
-	if (to < 0 || to >= next.length) return next
-	next.splice(to, 0, ...next.splice(at, 1))
+	if (to >= 0 && to < next.length) next.splice(to, 0, ...next.splice(at, 1))
 	return next
 }
 
-/** One place up or down. Past the end of its tier or area, it goes to the next one. */
+/** One place up or down. A skill past the end of its step goes to the next one. */
 export function movePart(areas: readonly DraftArea[], id: string, by: -1 | 1): DraftArea[] {
-	const whole = swapped(areas, id, by)
-	if (whole) return whole
-	const across = <K extends DraftTier | DraftSkill, P extends { id: string }>(parents: readonly P[], kids: (p: P) => readonly K[], put: (p: P, kids: K[]) => P): P[] | null => {
-		const at = parents.findIndex((p) => kids(p).some((k) => k.id === id))
-		if (at < 0) return null
-		const parent = parents[at]!
-		const list = kids(parent)
-		const last = by < 0 ? list[0] : list[list.length - 1]
-		const next = parents[at + by]
-		if (last!.id !== id || !next) return parents.map((p, i) => (i === at ? put(p, swapped(list, id, by)!) : p))
-		return parents.map((p) => (p === parent ? put(p, list.filter((k) => k.id !== id)) : p === next ? put(p, by < 0 ? [...kids(p), last!] : [last!, ...kids(p)]) : p))
-	}
-	const tiers = across<DraftTier, DraftArea>(areas, (a) => a.tiers, (a, kids) => ({ ...a, tiers: kids }))
-	if (tiers) return tiers
+	const whole = areas.findIndex((a) => a.id === id)
+	if (whole >= 0) return swapped(areas, whole, whole + by)
 	return areas.map((a) => {
-		const moved = across<DraftSkill, DraftTier>(a.tiers, (t) => t.skills, (t, kids) => ({ ...t, skills: kids }))
-		return moved ? { ...a, tiers: moved } : a
+		const at = a.skills.findIndex((s) => s.id === id)
+		const skill = a.skills[at]
+		if (!skill) return a
+		if (a.skills[at + by]?.step === skill.step) return { ...a, skills: swapped(a.skills, at, at + by) }
+		const step = Math.min(STEPS.length - 1, Math.max(0, skill.step + by))
+		return { ...a, skills: a.skills.map((s) => (s === skill ? { ...s, step } : s)) }
 	})
 }

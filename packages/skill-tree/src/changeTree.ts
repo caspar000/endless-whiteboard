@@ -23,7 +23,7 @@ export interface TreePlan {
 	lines: string[]
 }
 
-const FIELDS = ['name', 'icon', 'sector', 'ring'] as const
+const FIELDS = ['name', 'icon', 'sector', 'ring', 'about'] as const
 
 /** The requirements with their `manual` line saying this instead. */
 function withTest(requires: string, test: string): string {
@@ -105,12 +105,13 @@ const sayFrom = (node: NodeDef): string => (node.wrote?.from ? ` (${node.wrote.f
 function sayNode(old: NodeDef | undefined, node: NodeDef, nameOf: (id: string) => string): string[] {
 	const after = asks(node.requires).map(nameOf).join(', ')
 	const test = testIn(node.requires)
-	if (!old) return [`Add ${node.name}${after ? `, after ${after}` : ''}${test ? `. Test: ${test}${sayFrom(node)}` : ''}`]
+	if (!old) return [`Add ${node.name}${after ? `, after ${after}` : ''}${node.about ? `. ${node.about.replace(/\.$/, '')}` : ''}${test ? `. Test: ${test}${sayFrom(node)}` : ''}`]
 	const lines: string[] = []
 	if (old.name !== node.name) lines.push(`Rename ${old.name} to ${node.name}`)
 	if (testIn(old.requires) !== test) lines.push(test ? `${node.name}, new test: ${test}${sayFrom(node)}` : `${node.name} loses its test`)
 	if (JSON.stringify(asks(old.requires)) !== JSON.stringify(asks(node.requires))) lines.push(`${node.name} comes after ${after || 'nothing'}`)
 	else if (old.requires !== node.requires && testIn(old.requires) === test) lines.push(`${node.name} asks for something else: ${node.requires.replace(/\s*\n\s*/g, ' ')}`)
+	if ((old.about ?? '') !== (node.about ?? '')) lines.push(`${node.name}, what it is: ${node.about}`)
 	if (old.kind !== node.kind) lines.push(`${node.name} becomes a ${node.kind}`)
 	if (old.icon !== node.icon || old.sector !== node.sector || old.ring !== node.ring) lines.push(`${node.name} is drawn differently`)
 	return lines

@@ -32,7 +32,7 @@ export function importTrees(
 		const known = new Set(had?.nodes.map((n) => n.nodeId))
 		upsertNodeDefs(
 			tree.treeId,
-			tree.nodes.map(({ nodeId, name, kind, icon, sector, ring, requires, after, item, wrote }) => ({
+			tree.nodes.map(({ nodeId, name, kind, icon, sector, ring, requires, after, item, wrote, about }) => ({
 				nodeId,
 				name,
 				kind,
@@ -43,6 +43,7 @@ export function importTrees(
 				...(after ? { after } : {}),
 				...(item ? { item } : {}),
 				...(wrote ? { wrote } : {}),
+				...(about ? { about } : {}),
 				...(known.has(nodeId) ? {} : { draft: board }),
 			}))
 		)
@@ -133,6 +134,7 @@ export function treeDoc(editor: Editor, goal: string, anyGoal: boolean): Record<
 			...(n.icon ? { icon: n.icon } : {}),
 			...(n.sector ? { sector: n.sector } : {}),
 			...(n.ring ? { ring: n.ring } : {}),
+			...('about' in n && n.about ? { about: n.about } : {}),
 			...(n.requires ? { requires: parseYaml(n.requires) as unknown } : {}),
 		})),
 	}

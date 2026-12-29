@@ -1,3 +1,4 @@
+/// <reference path="./content.d.ts" />
 import { defineOperation, fail, ok, type RegisteredOperation } from '@lifeboard/node-kit'
 import { createShapeId, type Editor } from '@lifeboard/canvas'
 import { isSkill, isTree, MASTERY, type SkillShape } from './board'
@@ -33,6 +34,16 @@ const NO_BOARD = 'No board is open. Open a board and try again.'
 const MOST_NODES = 150
 
 export const treeOperations: readonly RegisteredOperation[] = [
+	defineOperation({
+		id: 'skill.tree.guide',
+		title: 'Read how to make a skill tree',
+		description:
+			'How a skill tree is made here: what counts as a skill and what does not, how areas and their difficulty are laid out, how to work from sources, how to write a skill and its exercises, and what to check. Read it once before writing or rebuilding any part of a tree, with field.write, skill.import or skill.tree.change.',
+		params: {},
+		readOnly: true,
+		// The same file is the repository's skill (.claude/skills/skill-tree). Its first lines are for that only.
+		run: async () => ok({ guide: (await import('../guide/SKILL.md?raw')).default.replace(/^---\n[\s\S]*?\n---\n+/, '') }),
+	}),
 	defineOperation({
 		id: 'skill.tree.read',
 		title: 'Read a skill tree',
@@ -72,8 +83,8 @@ export const treeOperations: readonly RegisteredOperation[] = [
 		title: 'Change a skill tree',
 		description: [
 			'Proposes changes to a skill tree as one list the user accepts or rejects: nodes to add, change and take out. Read the tree first with skill.tree.read.',
-			'YAML with any of: add (a list of nodes: id, name, kind skill|theory|method|keystone|pillar, icon, requires), change (a list: id and the fields to change), remove (a list of ids).',
-			'requires is a list of { node: [ids] } for the nodes it grows from, { needs: [ids] } for others it waits for, { manual: text } for its test. test: text changes only the test. source: text says where a test comes from, e.g. "Card College 3, p. 495"; one without is marked for the user as made up.',
+			'YAML with any of: add (a list of nodes: id, name, kind skill|theory|pillar, icon, about, requires), change (a list: id and the fields to change), remove (a list of ids).',
+			'requires is a list of { node: [ids] } for the nodes it grows from, { needs: [ids] } for others it waits for, { manual: text } for its test. test: text changes only the test. about: text says what a node is. source: text says where a test comes from, e.g. "Card College 3, p. 495"; one without is marked for the user as made up.',
 			'Ids are short and get the tree as a prefix. Put everything that belongs together in one call.',
 		].join(' '),
 		params: {

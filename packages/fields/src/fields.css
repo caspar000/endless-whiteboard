@@ -257,11 +257,6 @@
 	gap: 8px;
 	min-height: 38px;
 }
-.lb-field-line__n {
-	min-width: 18px;
-	color: var(--lb-text-dim);
-	font-variant-numeric: tabular-nums;
-}
 .lb-prac.lb-field .lb-field-line input {
 	flex: 1;
 	min-width: 120px;
@@ -357,6 +352,9 @@
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 10px 14px;
 	padding-bottom: 10px;
+}
+.lb-field-skill > :first-child {
+	grid-column: 1 / -1;
 }
 .lb-field-skill > label:not(.lb-field-words, .lb-prac-switch) {
 	display: grid;

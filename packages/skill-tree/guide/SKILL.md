@@ -95,6 +95,19 @@ Inside an area, sort the skills by the kind of task they ask for. The same five 
 - Use sources by people who do the thing well or teach it well. Ask before you use a manual, a forum or an unknown channel. Never drop a source the user gave you without telling them.
 - Say at the end what no source covered.
 
+## Working from videos
+
+A few hundred videos don't fit in one conversation, and their notes do. So read them in batches and keep notes, then build from the notes.
+
+1. **Get them ready.** `video.fetch` with the syllabus. It runs in the background at about four a minute, and YouTube sometimes makes it wait. Start on what is ready.
+2. **Read a batch.** `video.read` with about eight, all from one area, so the same terms come up together. Captions are often made by a machine, so work out what a misheard name should be.
+3. **Look only where words leave something open**, such as which finger the handle turns on. `video.look` with the two or three seconds the move lasts, at the time the captions say "like this" or a slow replay starts. Two sheets answer most questions.
+4. **Write the note before the next batch**, with `skill.video.note`. Settle the fields first and use the same ones for every video, or the notes can't be compared. For a balisong they are start, handle, finger, direction and end. Put in `needs` what the teacher says to learn first, and in `from` and `to` the clearest full repetition.
+5. **Go on until `skill.video.notes` says no video is without one.** It names the next ones, so a new chat can carry on where the last one stopped.
+6. **Then compare all the notes.** Skills with the same start, handle, finger, direction and end are one skill under two names. What several teachers want first is a lock, and what only one wants is an opinion. A test comes from what the teachers call right and the mistakes they warn about.
+
+Say which video and which second a claim comes from. What you saw in stills and what was said are different things, so note which it was when they disagree. If `video.fetch` isn't among your tools, the user runs you from a browser or from an older Mac app: ask them to update it.
+
 ## Writing a skill
 
 **Name.** One to six words, in title case, with small words such as "of" and "the" in lower case. Name the ability in the field's own words. No numbers of repetitions, no author, no "Introduction to", no "Advanced". No name twice in the tree, not even in two areas.
@@ -188,6 +201,7 @@ Rebuilding a tree that exists: start from the areas again rather than sorting ol
 You have no files there. The user approves each stop.
 
 - **A new tree.** `library.find` and `library.read` to read the sources, `field.start` to begin, then `field.read` for what the stop wants and `field.write` for it: first the areas with what they hold, then the skills of one area. Write one step of difficulty in each call, so a long area doesn't have to fit in one.
+- **A tree or syllabus from videos.** See Working from videos. `skill.syllabus.read` with `videos: true` lists every video with the skills it is there for.
 - **A tree that exists.** `skill.tree.read` one area at a time with `under`, then `skill.tree.change` with everything that belongs together in one call. `practice.teach` writes a description, a test or a drill for one skill.
 - **Exercises and modules.** `skill.import` with a `goal` that is the tree's id, `exercises` and `modules`, and no `tree`, once the skills are in the tree. It replaces the exercises that goal had, so send all of them each time. For one or a few, use `skill.syllabus.change`, which leaves the rest alone.
 - **After a rebuild, clear up.** Wait until the user has accepted the new tree, then:

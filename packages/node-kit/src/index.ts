@@ -788,3 +788,4 @@ export {
 	type LinkParts,
 } from './properties/link'
 export { linkHost, normalizeUrl } from './properties/url'
+export { pageOf } from './pageOf'

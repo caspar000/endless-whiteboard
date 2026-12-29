@@ -404,10 +404,40 @@ export function Agent({ go }: SectionProps) {
 				<Hint>A skill can’t give the agent anything it doesn’t have. It still can’t reach your files, and changes that wait for you still wait.</Hint>
 			</Section>
 
+			<Section title="YouTube videos">
+				<p>
+					The agent can work from YouTube videos in the Mac app. It reads what is said, with the times, and looks at
+					stills of the seconds that matter. Ask it to fetch the videos of a syllabus and it gets them ready in the
+					background, about four a minute. Each is kept on your Mac, so YouTube is asked for it once.
+				</p>
+				<p>
+					It needs two free programs. Install them once, in Terminal, with <code>brew install yt-dlp ffmpeg</code>.
+					If videos stop working one day, <code>brew upgrade yt-dlp</code> usually fixes it, because YouTube changes often.
+				</p>
+				<p>
+					For a job with many videos the agent takes notes on each one and keeps them in your vault, so it can compare
+					them all later and go on in a new chat. The picture of a video is downloaded only when the agent looks at
+					it, and deleted twenty minutes after the last look.
+				</p>
+				<p>
+					YouTube limits an address that asks for a lot. The agent then waits and goes on by itself. If you have
+					Mullvad, tell the agent to use it for videos, or say yes when it asks. That is needed once. From then on it
+					switches to Mullvad when YouTube limits you, to another server when that one is limited too, and back.
+				</p>
+				<p>
+					Only the videos go through Mullvad. Everything else on your Mac keeps its own connection, and the Mullvad app
+					doesn’t have to be connected, only logged in. It adds one device to your Mullvad account, which can have five,
+					and installs a free program called sing-box. Tell the agent to stop using Mullvad and the device is removed.
+					When it asks for the VPN is written in the agent skill <em>YouTube videos</em>, which you can change in{' '}
+					<strong>Settings → Agents</strong>.
+				</p>
+				<Hint>YouTube is stricter with VPN addresses, so sometimes it still has to wait.</Hint>
+			</Section>
+
 			<Section title="What it cannot do">
 				<p>
 					It has no shell and no access to your files. The only tools it is given are the board
-					operations and the web — everything else is refused, so leaving the panel open is not
+					operations, the web and YouTube videos — everything else is refused, so leaving the panel open is not
 					the same as leaving a terminal open. The same goes for all three agents, and Lifeboard won’t
 					run a version of one that it can’t limit like this.
 				</p>

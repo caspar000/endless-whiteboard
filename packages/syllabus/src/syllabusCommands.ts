@@ -5,11 +5,12 @@ import { asWritten, holdImport, isTree, treeNodes, treeStatus, working } from '@
 import { isItem, isTrack, NOTE_TYPE } from './board'
 import { showTrack, tick } from './ops'
 import { planSyllabusChange } from './changeSyllabus'
-import { readSyllabi, readSyllabus } from './readSyllabus'
+import { readNotes, readSyllabi, readSyllabus, readVideos } from './readSyllabus'
 import { getItem, getTrack, getTracks, updateItem } from './syllabus'
 import { getSkillIndex, getTrackIndex } from './skillIndex'
 import { boardGoals, confirmDraft, discardDraft, changesOf, exportSyllabus, importSyllabus } from './syllabusIO'
 import { describeDoc, parseSyllabus } from './syllabusYaml'
+import { parseNotes, videoNotes } from './videoNotes'
 
 /**
  * Getting syllabi in and out (docs/skill-tree-plan.md, step 5): commands for a person, operations
@@ -178,6 +179,9 @@ function readAssignments(source: string): Record<string, string[]> | string {
 	)
 }
 
+const noSyllabus = (asked: string) => `No syllabus "${asked}". Syllabi: ${Object.values(getTracks()).map((t) => t.name || t.trackId).join(', ') || 'none yet'}.`
+const FROM = { type: 'number', description: 'Go on from here: the next of the answer before.' } as const
+
 const NO_BOARD = 'No board is open. Open a board and try again.'
 
 export const syllabusOperations: readonly RegisteredOperation[] = [
@@ -236,16 +240,50 @@ export const syllabusOperations: readonly RegisteredOperation[] = [
 		id: 'skill.syllabus.read',
 		title: 'Read the syllabi',
 		description:
-			'The syllabi in the vault, needing no board. With nothing: each with its id, size and the trees made from it, which goals have exercises and modules, and leftovers: entries no syllabus lists, and tags, exercises and modules for skills that are gone. With syllabus: its entries and their works in order, its exercises and its modules, all with full ids. Look here before skill.syllabus.change, and after a tree is rebuilt.',
+			'The syllabi in the vault, needing no board. With nothing: each with its id, size and the trees made from it, which goals have exercises and modules, and leftovers: entries no syllabus lists, and tags, exercises and modules for skills that are gone. With syllabus: its entries and their works in order, its exercises and its modules, all with full ids. A long answer comes in parts: call again with from set to its next. Look here before skill.syllabus.change, and after a tree is rebuilt.',
 		params: {
 			syllabus: { type: 'string', description: 'One syllabus, by name or id, or a goal id such as "cards" for everything under it.' },
 			find: { type: 'string', description: 'With syllabus: only what has these words in its name, id or skills.' },
+			videos: { type: 'boolean', description: 'With syllabus: its YouTube videos instead, each once, with its address, its entries and exercises, the skills they teach, and whether it has a note.' },
+			from: FROM,
 		},
 		readOnly: true,
 		run: async (_ctx, args) => {
 			if (!args.syllabus) return ok(readSyllabi())
-			const read = readSyllabus(args.syllabus, args.find)
-			return read ? ok(read) : fail(`No syllabus "${args.syllabus}". Syllabi: ${Object.values(getTracks()).map((t) => t.name || t.trackId).join(', ') || 'none yet'}.`)
+			const read = (args.videos ? readVideos : readSyllabus)(args.syllabus, args.find, args.from)
+			return read ? ok(read) : fail(noSyllabus(args.syllabus))
+		},
+	}),
+	defineOperation({
+		id: 'skill.video.note',
+		title: 'Keep notes on videos',
+		description: [
+			'Keeps what you learned from videos, for a syllabus with more of them than you can hold at once: skill.video.notes gives the notes of all of them back, in a later chat too. They are your own working notes and change nothing the user sees. A new note on a video replaces the one before.',
+			'YAML, a list with one map for each video: video (its address), title, skills, note (anything else worth keeping).',
+			'Each skill is a map: name, node (its id in the tree, if it is there), how (what is done, in a sentence or two), needs (what must be known first), from and to (the clearest clip, times you read or saw), and one short field for each thing that tells skills of this field apart, with the same fields for every video. For a balisong: start, handle, finger, direction, end. Leave out what you do not know rather than guess it. A video that teaches nothing new gets a note without skills, so it counts as read.',
+		].join(' '),
+		params: { notes: { type: 'string', description: 'The notes, as YAML.', required: true } },
+		run: async (_ctx, args) => {
+			const notes = parseNotes(args.notes)
+			if ('errors' in notes) return fail(`Nothing kept:\n${notes.errors.join('\n')}`)
+			videoNotes.put(...notes)
+			return ok({ kept: notes.length, skills: notes.reduce((sum, n) => sum + n.skills.length, 0) })
+		},
+	}),
+	defineOperation({
+		id: 'skill.video.notes',
+		title: 'Read the notes on videos',
+		description:
+			'The notes kept with skill.video.note, one line for each skill, and with syllabus which of its videos have none yet. Read them all before you decide which skills are the same, what each needs first and how to test it. A long answer comes in parts: call again with from set to its next.',
+		params: {
+			syllabus: { type: 'string', description: 'Only videos of this syllabus, by name or id, or a goal id. Optional.' },
+			find: { type: 'string', description: 'Only what has these words.' },
+			from: FROM,
+		},
+		readOnly: true,
+		run: async (_ctx, args) => {
+			const read = readNotes(args.syllabus, args.find, args.from)
+			return read ? ok(read) : fail(noSyllabus(args.syllabus ?? ''))
 		},
 	}),
 	defineOperation({

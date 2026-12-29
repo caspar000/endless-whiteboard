@@ -1,6 +1,6 @@
 import { defineNode, type Extension } from '@lifeboard/node-kit'
 import { ENTRY_TYPE, getTreeDef, isEntry, SKILL_TYPE } from '@lifeboard/skill-tree'
-import { GraduationCap } from 'lucide-react'
+import { GraduationCap, Video } from 'lucide-react'
 import { itemNodeDefinition } from './item/definition'
 import { DraftBar } from './DraftBar'
 import { putCard, tick } from './ops'
@@ -11,6 +11,7 @@ import { syllabusCommands, syllabusFileImport, syllabusOperations } from './syll
 import { syllabusExercises, syllabusModules } from './teaching'
 import { trackNodeDefinition } from './track/definition'
 import { upNextNodeDefinition } from './upnext/definition'
+import { videoNotes } from './videoNotes'
 import { exposeWholeLifeTest } from './wholeLifeTest'
 
 /**
@@ -82,11 +83,20 @@ export const syllabusExtension: Extension = {
 			},
 		},
 	],
-	stores: [syllabusExercises, syllabusModules],
+	stores: [syllabusExercises, syllabusModules, videoNotes],
 	settings: { title: 'Syllabi', Component: SyllabusSettings },
 	overlays: [{ id: 'lifeboard.syllabus.draft-bar', Component: DraftBar }],
 	commands: syllabusCommands,
 	operations: syllabusOperations,
+	agentSkills: [
+		{
+			id: 'youtube-videos',
+			name: 'YouTube videos',
+			when: 'Read, look at or fetch YouTube videos, or decide whether they should go through the VPN.',
+			icon: Video,
+			load: async () => (await import('../guide/youtube-videos.md?raw')).default,
+		},
+	],
 	fileImports: [syllabusFileImport],
 	hooks: {
 		// Every open board feeds the vault-wide index, and catches it up on what changed elsewhere.

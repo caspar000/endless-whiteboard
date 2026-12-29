@@ -18,6 +18,7 @@ YouTube limits a connection that asks for a lot. These steps ask for as little a
 | It says YouTube is limiting this Mac, and asks for the user's yes | If the videos that are ready keep you busy, go on with those and mention it at the end. If you are stuck, ask now |
 | It says it goes through Mullvad | Nothing. It is switched on already and goes back by itself |
 | It says the VPN is limited too | Wait. Read what is ready, tell the user when the next try is, and stop there if nothing is left to read |
+| It says the user turned the VPN off | They closed it in the panel. Don't ask again. Go on with what is ready, or wait |
 | A video can't be had: private, removed, age-restricted | Leave it out and say so. The VPN is not for getting at a video its owner or YouTube has closed |
 
 The user can also ask for it before anything is limited. That counts as a yes.
@@ -37,7 +38,7 @@ If it is refused, pass on the reason in plain words:
 - **Five devices.** The user removes one in the Mullvad app or on mullvad.net, then you call it again.
 - **sing-box could not be installed.** Give the user the line it says, and the command `brew install sing-box`.
 
-When the user wants to stop, call it with `use: false`. That takes the device off their account.
+While it is in use the panel shows a badge above the message box, and the user can close it there. It then stays off until they ask you for it, and a call with `use: true` brings it back at once. When they want it gone for good, call it with `use: false`. That takes the device off their account.
 
 It serves the video tools only. Web pages, books and everything else go over the Mac's own connection.
 

@@ -14,7 +14,7 @@ import type { OperationManifestEntry, OperationResult } from '@lifeboard/node-ki
  */
 
 /** The protocol revision. Bumped when a message changes, here and in mcp-server's copy. */
-export const AGENT_PROTOCOL_VERSION = 10
+export const AGENT_PROTOCOL_VERSION = 11
 
 /** The oldest host this page can use. The desktop app is installed by hand, so it can fall behind. */
 export const MIN_HOST_VERSION = 9
@@ -139,6 +139,11 @@ export interface AgentLoginMessage {
 	agent: string
 }
 
+/** The close button on the panel's VPN badge: stop using it, until the user asks for it again. */
+export interface VpnStopMessage {
+	type: 'vpn.stop'
+}
+
 export type ClientMessage =
 	| HelloMessage
 	| ResultMessage
@@ -147,6 +152,7 @@ export type ClientMessage =
 	| InterruptMessage
 	| ChatsMessage
 	| AgentLoginMessage
+	| VpnStopMessage
 
 // --- server → app ---------------------------------------------------------
 
@@ -270,6 +276,12 @@ export interface AgentsMessage {
 	agents: AgentInfo[]
 }
 
+/** Whether videos are being fetched through the user's VPN, and by which server. */
+export interface VpnMessage {
+	type: 'vpn'
+	server: string | null
+}
+
 export type ServerMessage =
 	| InvokeMessage
 	| WelcomeMessage
@@ -278,6 +290,7 @@ export type ServerMessage =
 	| ChatsListMessage
 	| ChatHistoryMessage
 	| AgentsMessage
+	| VpnMessage
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -440,6 +453,8 @@ export function parseServerMessage(raw: unknown): ServerMessage | null {
 			if (!Array.isArray(parsed.agents)) return null
 			return { type: 'agents', agents: parsed.agents.flatMap((agent) => parseAgent(agent) ?? []) }
 		}
+		case 'vpn':
+			return { type: 'vpn', server: typeof parsed.server === 'string' && parsed.server ? parsed.server : null }
 		case 'rejected':
 			return {
 				type: 'rejected',

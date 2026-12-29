@@ -1020,6 +1020,16 @@ tree:
 		host.send({ type: 'chat', event: { kind: 'text', text: 'Tidied.' } })
 		host.send({ type: 'chat', event: { kind: 'done' } })
 
+		// A badge while videos go through the VPN, which stops it.
+		const vpn = panel.getByText('VPN for videos: Tirana')
+		host.send({ type: 'vpn', server: 'al-tia-wg-001, Tirana' })
+		await expect(vpn).toBeVisible()
+		if (process.env.LB_SHOTS) await panel.screenshot({ path: `${process.env.LB_SHOTS}/agent-vpn.png` })
+		await panel.getByRole('button', { name: 'Stop using the VPN' }).click()
+		await expect.poll(lastAsked).toEqual({ type: 'vpn.stop' })
+		host.send({ type: 'vpn', server: null })
+		await expect(vpn).toBeHidden()
+
 		// One that needs signing in says so in the picker, and then in the panel.
 		await picker.click()
 		await page.getByRole('tab', { name: 'OpenCode' }).click()

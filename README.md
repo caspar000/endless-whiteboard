@@ -612,7 +612,9 @@ A coding agent can drive a board — create boards, add nodes, set properties, d
   each time. Once the user has agreed (`video.vpn`), `routes.ts` meanwhile goes through Mullvad: `mullvad.ts` registers
   a device on the account the Mullvad app is logged in to and runs sing-box, a WireGuard client that needs no
   administrator, as a proxy on this Mac for the fetcher alone. The Mac's own routes, Tailscale included, are never
-  touched, so don't replace it with `mullvad connect`. The key is in `~/.lifeboard/agent/mullvad.json`.
+  touched, so don't replace it with `mullvad connect`. The key is in `~/.lifeboard/agent/mullvad.json`. While the
+  tunnel is open the host sends `vpn` with the server, and the panel shows it (`AgentVpnChip.tsx`); its close button
+  sends `vpn.stop`.
   A sheet of stills is one picture up to 1568 pixels wide, the times drawn by `stills.ts` because
   Homebrew's ffmpeg can't write text. Notes on videos are page operations, `skill.video.note` and `skill.video.notes`,
   kept in the vault (`ext.syllabus.video-notes`).

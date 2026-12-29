@@ -55,12 +55,13 @@ const at = (time: number): string => new Date(time).toLocaleTimeString('en-GB', 
 function standing(fetcher: VideoFetcher, of?: readonly string[]): Record<string, unknown> {
 	const { ready, waiting, failed, minutesLeft, held } = fetcher.status(of)
 	const { routes, restingUntil } = fetcher
-	const { directLimited, vpnReady } = routes
+	const { directLimited, vpnReady, vpnTurnedOff } = routes
 	const notes = [
 		held,
 		restingUntil ? `YouTube is limiting this Mac${vpnReady ? ' and the VPN' : ''}. Fetching goes on by itself, next try at ${at(restingUntil)}. What is ready can be read meanwhile.` : '',
 		directLimited && !restingUntil && vpnReady ? 'YouTube is limiting this Mac’s own address, so it goes through the user’s Mullvad VPN.' : '',
-		directLimited && !vpnReady ? 'With the user’s Mullvad VPN it can go on now. Ask them whether to use it, and on a yes call video.vpn. That is needed once.' : '',
+		directLimited && vpnTurnedOff ? 'The user turned the VPN off. Don’t ask about it again. If they want it back, call video.vpn.' : '',
+		directLimited && !vpnReady && !vpnTurnedOff ? 'With the user’s Mullvad VPN it can go on now. Ask them whether to use it, and on a yes call video.vpn. That is needed once.' : '',
 	].filter(Boolean)
 	return {
 		...(of ? { ready } : {}),

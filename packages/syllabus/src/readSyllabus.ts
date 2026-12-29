@@ -1,13 +1,14 @@
-import type { JsonValue } from '@lifeboard/node-kit'
+import { pageOf, type JsonValue } from '@lifeboard/node-kit'
 import { liveTreeDefs } from '@lifeboard/skill-tree'
 import { nodesWaiting, skillNames } from './changeSyllabus'
 import { getItems, getTracks, isItemDone, type ItemDef, type TrackDef } from './syllabus'
 import { makerId } from './syllabusTrees'
 import { exerciseDoc, moduleDoc, syllabusExercises, syllabusModules } from './teaching'
+import { skillLine, videoKey, videoNotes } from './videoNotes'
 
 /** The vault's syllabi for the agent, needing no board: what there is, one syllabus whole, and what nothing uses any more. */
 
-/** Given to an agent at once. */
+/** Of each kind of leftover, given to an agent at once. */
 const MOST = 200
 
 const plain = (value: unknown): JsonValue => JSON.parse(JSON.stringify(value)) as JsonValue
@@ -59,30 +60,100 @@ export function readSyllabi(): JsonValue {
 	})
 }
 
-/** One syllabus by name or id, or everything under a goal's id: entries with their works, exercises and modules. */
-export function readSyllabus(asked: string, find = ''): JsonValue | null {
-	const want = asked.trim()
+/** What a name or an id stands for: that syllabus, or everything under a goal's id. */
+function asked(syllabus: string) {
+	const want = syllabus.trim()
 	const byName = allTracks().filter((t) => t.trackId === want || t.name.toLowerCase() === want.toLowerCase())
 	const tracks = byName.length ? byName : allTracks().filter((t) => goalOf(t.trackId) === want)
 	const goals = new Set(tracks.length ? tracks.map((t) => goalOf(t.trackId)) : [want])
+	const inOrder = <T extends { id: string; order: number }>(all: readonly T[]) => all.filter((x) => goals.has(goalOf(x.id))).sort((a, b) => a.order - b.order)
+	const [exercises, modules] = [inOrder(syllabusExercises.all()), inOrder(syllabusModules.all())]
+	return tracks.length || exercises.length || modules.length ? { tracks, exercises, modules } : null
+}
+
+const matcher = (find: string) => {
 	const words = find.toLowerCase().split(/\s+/).filter(Boolean)
-	const match = (...said: string[]): boolean => words.every((w) => said.join(' ').toLowerCase().includes(w))
-	const exercises = syllabusExercises.all().filter((e) => goals.has(goalOf(e.id)))
-	const modules = syllabusModules.all().filter((m) => goals.has(goalOf(m.id)))
-	if (!tracks.length && !exercises.length && !modules.length) return null
-	const items = getItems()
-	const outline = (id: string, depth = 0): Record<string, unknown>[] => {
-		const item: ItemDef | undefined = items[id]
-		if (!item || depth > 16) return []
-		const works = item.children.flatMap((c) => outline(c, depth + 1))
-		const { kind, medium, tags } = item
-		const own = { id, title: item.title, ...(item.parent ? { in: item.parent } : {}), kind, medium, tags, done: isItemDone(id) }
-		return [...(match(id, item.title, ...tags) ? [own] : []), ...works]
+	return (...said: string[]): boolean => words.every((w) => said.join(' ').toLowerCase().includes(w))
+}
+
+/** An entry with its works after it. */
+function outline(id: string, depth = 0): ItemDef[] {
+	const item = getItems()[id]
+	return item && depth <= 16 ? [item, ...item.children.flatMap((c) => outline(c, depth + 1))] : []
+}
+
+/** One syllabus by name or id, or everything under a goal's id: entries with their works, exercises and modules, a part at a time. */
+export function readSyllabus(syllabus: string, find = '', from = 0): JsonValue | null {
+	const all = asked(syllabus)
+	if (!all) return null
+	const match = matcher(find)
+	const rows = [
+		...all.tracks.flatMap((t) =>
+			t.order.flatMap((id) => outline(id)).filter((i) => match(i.itemId, i.title, ...i.tags)).map(({ itemId, title, parent, kind, medium, tags, url }) => ({
+				part: t.trackId,
+				row: { id: itemId, title, ...(parent ? { in: parent } : {}), kind, medium, tags, ...(url ? { url } : {}), done: isItemDone(itemId) } as object,
+			}))
+		),
+		...all.exercises.filter((e) => match(e.id, e.name, e.skill, e.do)).map((e) => ({ part: 'exercises', row: exerciseDoc(e) as object })),
+		...all.modules.filter((m) => match(m.id, m.title, ...m.skills)).map((m) => ({ part: 'modules', row: moduleDoc(m) as object })),
+	]
+	const { shown, next } = pageOf(rows, from)
+	const under = (name: string, part: string) => {
+		const own = shown.filter((r) => r.part === part).map((r) => r.row)
+		return own.length ? { [name]: own } : {}
 	}
-	const inOrder = <T extends { order: number }>(all: readonly T[]) => [...all].sort((a, b) => a.order - b.order)
 	return plain({
-		syllabi: tracks.map((t) => ({ ...brief(t), ...cut('items', t.order.flatMap((id) => outline(id))) })),
-		...cut('exercises', inOrder(exercises).filter((e) => match(e.id, e.name, e.skill, e.do)).map(exerciseDoc)),
-		...cut('modules', inOrder(modules).filter((m) => match(m.id, m.title, ...m.skills)).map(moduleDoc)),
+		syllabi: all.tracks.map((t) => ({ ...brief(t), ...under('items', t.trackId) })),
+		...under('exercises', 'exercises'),
+		...under('modules', 'modules'),
+		...(next ? { next } : {}),
+	})
+}
+
+/** Every video a syllabus points at, once, with the entries and exercises it belongs to. */
+export function readVideos(syllabus: string, find = '', from = 0): JsonValue | null {
+	const all = asked(syllabus)
+	if (!all) return null
+	const match = matcher(find)
+	const videos = new Map<string, { url: string; title: string; entries: string[]; exercises: string[]; skills: string[] }>()
+	const add = (url: string, title: string, list: 'entries' | 'exercises', id: string, skills: readonly string[]) => {
+		const key = videoKey(url)
+		// Books and shops have addresses too.
+		if (key === url.trim()) return
+		const video = videos.get(key) ?? { url: `https://www.youtube.com/watch?v=${key}`, title, entries: [], exercises: [], skills: [] }
+		if (!video[list].includes(id)) video[list].push(id)
+		video.skills = [...new Set([...video.skills, ...skills])]
+		videos.set(key, video)
+	}
+	for (const item of all.tracks.flatMap((t) => t.order.flatMap((id) => outline(id)))) if (item.url) add(item.url, item.title, 'entries', item.itemId, item.tags)
+	for (const e of all.exercises) if (e.show?.url) add(e.show.url, e.show.title || e.name, 'exercises', e.id, [e.skill])
+	const found = [...videos.values()].filter((v) => match(v.url, v.title, ...v.entries, ...v.skills))
+	const { shown, next } = pageOf(found.map(({ entries, exercises, ...v }) => ({ ...v, ...(entries.length ? { entries } : {}), ...(exercises.length ? { exercises } : {}), ...(videoNotes.one(videoKey(v.url)) ? { noted: true } : {}) })), from)
+	return plain({ videos: shown, of: found.length, ...(next ? { next } : {}) })
+}
+
+/** Named at once as still without a note. */
+const MOST_WITHOUT = 25
+
+/** The notes taken from videos, of one syllabus or all, a line for each skill. */
+export function readNotes(syllabus = '', find = '', from = 0): JsonValue | null {
+	const all = syllabus ? asked(syllabus) : null
+	if (syllabus && !all) return null
+	const match = matcher(find)
+	const urls = all ? [...all.tracks.flatMap((t) => t.order.flatMap((id) => outline(id))).map((i) => i.url), ...all.exercises.map((e) => e.show?.url ?? '')].filter((url) => videoKey(url) !== url.trim()) : []
+	const keys = [...new Set(urls.map(videoKey))]
+	const without = keys.filter((key) => !videoNotes.one(key))
+	const notes = all ? keys.flatMap((key) => videoNotes.one(key) ?? []) : videoNotes.all()
+	const rows = notes.flatMap(({ url, title, skills, note }) => {
+		const whole = match(url, title, note)
+		const lines = skills.map(skillLine).filter((line) => whole || match(title, line))
+		return whole || lines.length ? [{ video: url, title, skills: lines, ...(note ? { note } : {}) }] : []
+	})
+	const { shown, next } = pageOf(rows, from)
+	return plain({
+		notes: shown,
+		of: rows.length,
+		...(next ? { next } : {}),
+		...(without.length ? { videosWithoutNotes: without.length, nextWithout: without.slice(0, MOST_WITHOUT).map((key) => `https://www.youtube.com/watch?v=${key}`) } : {}),
 	})
 }

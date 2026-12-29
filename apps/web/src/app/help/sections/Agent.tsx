@@ -404,10 +404,49 @@ export function Agent({ go }: SectionProps) {
 				<Hint>A skill can’t give the agent anything it doesn’t have. It still can’t reach your files, and changes that wait for you still wait.</Hint>
 			</Section>
 
+			<Section title="YouTube videos">
+				<p>
+					The agent can work from YouTube videos in the Mac app. It reads what is said, with the times, and looks at
+					stills of the seconds that matter. Ask it to fetch the videos of a syllabus and it gets them ready in the
+					background, about four a minute. Each is kept on your Mac, so YouTube is asked for it once.
+				</p>
+				<p>
+					It needs two free programs. Install them once, in Terminal, with <code>brew install yt-dlp ffmpeg</code>.
+					If videos stop working one day, <code>brew upgrade yt-dlp</code> usually fixes it, because YouTube changes often.
+				</p>
+				<p>
+					For a job with many videos the agent takes notes on each one and keeps them in your vault, so it can compare
+					them all later and go on in a new chat. The picture of a video is downloaded only when the agent looks at
+					it, and deleted twenty minutes after the last look.
+				</p>
+				<p>
+					YouTube limits an address that asks for a lot. The agent then waits and goes on by itself. If you have
+					Mullvad, it can go on through that instead, while everything else on your Mac keeps its own connection:
+				</p>
+				<ol>
+					<li>
+						On mullvad.net, log in, open <strong>WireGuard configuration</strong> and download a file for any server.
+						It counts as one of your five devices, and it holds a private key, so don’t share it.
+					</li>
+					<li>
+						Open the file in a text editor. Delete the line that starts with <code>DNS</code>, and change the
+						AllowedIPs line to <code>AllowedIPs = 10.64.0.1/32, 10.124.0.0/16</code>. Only Mullvad’s own proxies then go
+						through it.
+					</li>
+					<li>Import the file in the WireGuard app and press Activate.</li>
+				</ol>
+				<p>
+					There is nothing to set in Lifeboard. It uses the tunnel only while your own address is limited, and changes
+					to another Mullvad server when one is limited too. The Mullvad app works as well while it is connected, but it
+					takes all of your Mac’s traffic.
+				</p>
+				<Hint>YouTube is stricter with VPN addresses, so sometimes it still has to wait.</Hint>
+			</Section>
+
 			<Section title="What it cannot do">
 				<p>
 					It has no shell and no access to your files. The only tools it is given are the board
-					operations and the web — everything else is refused, so leaving the panel open is not
+					operations, the web and YouTube videos — everything else is refused, so leaving the panel open is not
 					the same as leaving a terminal open. The same goes for all three agents, and Lifeboard won’t
 					run a version of one that it can’t limit like this.
 				</p>

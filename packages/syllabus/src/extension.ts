@@ -11,6 +11,7 @@ import { syllabusCommands, syllabusFileImport, syllabusOperations } from './syll
 import { syllabusExercises, syllabusModules } from './teaching'
 import { trackNodeDefinition } from './track/definition'
 import { upNextNodeDefinition } from './upnext/definition'
+import { videoNotes } from './videoNotes'
 import { exposeWholeLifeTest } from './wholeLifeTest'
 
 /**
@@ -82,7 +83,7 @@ export const syllabusExtension: Extension = {
 			},
 		},
 	],
-	stores: [syllabusExercises, syllabusModules],
+	stores: [syllabusExercises, syllabusModules, videoNotes],
 	settings: { title: 'Syllabi', Component: SyllabusSettings },
 	overlays: [{ id: 'lifeboard.syllabus.draft-bar', Component: DraftBar }],
 	commands: syllabusCommands,

@@ -1,4 +1,4 @@
-import { defineOperation, fail, ok, type RegisteredOperation } from '@lifeboard/node-kit'
+import { defineOperation, fail, ok, pageOf, type RegisteredOperation } from '@lifeboard/node-kit'
 import { createShapeId, type Editor } from '@lifeboard/canvas'
 import { isSkill, isTree, MASTERY, type SkillShape } from './board'
 import { layoutFrom, layoutTree, treeHeader } from './tree/ops'
@@ -35,19 +35,17 @@ const asksForMore = (requires: string): boolean => {
 
 const NO_BOARD = 'No board is open. Open a board and try again.'
 
-/** Nodes given to an agent at once: a tree of eight hundred is read by the branch. */
-const MOST_NODES = 150
-
 export const treeOperations: readonly RegisteredOperation[] = [
 	defineOperation({
 		id: 'skill.tree.read',
 		title: 'Read a skill tree',
 		description:
-			'Returns a skill tree: its goal, where it hangs and what it was made from, and its nodes: id, name, kind, what it comes after, what it is, its test with the source it is from, anything else it requires, and whether it is locked, available or unlocked. Needs no board. A large tree is cut short, so narrow it with find or under.',
+			'Returns a skill tree: its goal, where it hangs and what it was made from, and its nodes: id, name, kind, what it comes after, what it is, its test with the source it is from, anything else it requires, and whether it is locked, available or unlocked. Needs no board. A large tree comes in parts: call again with from set to its next, or narrow it with find or under.',
 		params: {
 			tree: { type: 'string', description: 'The tree, by name or id.', required: true, liveChoices: treeChoices },
 			find: { type: 'string', description: 'Only nodes with these words in their name, id or test.' },
 			under: { type: 'string', description: 'Only this node, by id, and what grows from it.' },
+			from: { type: 'number', description: 'Go on from here: the next of the answer before.' },
 		},
 		readOnly: true,
 		run: async (_ctx, args) => {
@@ -65,13 +63,8 @@ export const treeOperations: readonly RegisteredOperation[] = [
 				nodes = nodes.filter((n) => kept.has(n.nodeId))
 			}
 			nodes = nodes.filter((n) => words.every((w) => `${n.name} ${n.nodeId} ${n.requires}`.toLowerCase().includes(w)))
-			return ok({
-				tree: def.treeId,
-				name: def.name,
-				goal: def.goal,
-				hangsFrom: [...def.mounts],
-				madeFrom: [...def.madeFrom],
-				nodes: nodes.slice(0, MOST_NODES).map((n) => ({
+			const { shown, next } = pageOf(
+				nodes.map((n) => ({
 					id: n.nodeId,
 					name: n.name,
 					kind: n.kind,
@@ -82,7 +75,17 @@ export const treeOperations: readonly RegisteredOperation[] = [
 					...(asksForMore(n.requires) ? { requires: n.requires } : {}),
 					state: status.get(n.nodeId)?.state ?? 'locked',
 				})),
-				...(nodes.length > MOST_NODES ? { more: `${nodes.length - MOST_NODES} more nodes match. Narrow it with find or under.` } : {}),
+				args.from
+			)
+			return ok({
+				tree: def.treeId,
+				name: def.name,
+				goal: def.goal,
+				hangsFrom: [...def.mounts],
+				madeFrom: [...def.madeFrom],
+				nodes: shown,
+				of: nodes.length,
+				...(next ? { next } : {}),
 			})
 		},
 	}),

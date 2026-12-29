@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import { randomBytes } from 'node:crypto'
-import { AgentBridge } from '@lifeboard/mcp-server/bridge'
 import type { Agent, AgentEvents } from './agent.js'
 import { ClaudeAgent } from './claude.js'
 import { CodexAgent } from './codex.js'
+import { HostBridge } from './hostBridge.js'
 import { OpenCodeAgent } from './opencode.js'
+import { VideoFetcher } from './video/fetcher.js'
+import { videoTools } from './video/videoTools.js'
 
 /**
  * The entry point for the in-app agent.
@@ -80,7 +82,8 @@ async function main(): Promise<void> {
 	const generated = !args.token
 	const token = args.token || randomBytes(24).toString('base64url')
 
-	const bridge = new AgentBridge({
+	const videos = new VideoFetcher({ log: say })
+	const bridge = new HostBridge((page) => videoTools(videos, page), {
 		port: args.port,
 		token,
 		chat: true,
@@ -221,6 +224,7 @@ async function main(): Promise<void> {
 
 	const shutdown = () => {
 		clearInterval(recheck)
+		videos.close()
 		for (const agent of agents) agent.close()
 		void bridge.close().then(() => process.exit(0))
 	}

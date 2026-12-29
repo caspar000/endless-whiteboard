@@ -421,24 +421,13 @@ export function Agent({ go }: SectionProps) {
 				</p>
 				<p>
 					YouTube limits an address that asks for a lot. The agent then waits and goes on by itself. If you have
-					Mullvad, it can go on through that instead, while everything else on your Mac keeps its own connection:
+					Mullvad, tell the agent to use it for videos, or say yes when it asks. That is needed once. From then on it
+					switches to Mullvad when YouTube limits you, to another server when that one is limited too, and back.
 				</p>
-				<ol>
-					<li>
-						On mullvad.net, log in, open <strong>WireGuard configuration</strong> and download a file for any server.
-						It counts as one of your five devices, and it holds a private key, so don’t share it.
-					</li>
-					<li>
-						Open the file in a text editor. Delete the line that starts with <code>DNS</code>, and change the
-						AllowedIPs line to <code>AllowedIPs = 10.64.0.1/32, 10.124.0.0/16</code>. Only Mullvad’s own proxies then go
-						through it.
-					</li>
-					<li>Import the file in the WireGuard app and press Activate.</li>
-				</ol>
 				<p>
-					There is nothing to set in Lifeboard. It uses the tunnel only while your own address is limited, and changes
-					to another Mullvad server when one is limited too. The Mullvad app works as well while it is connected, but it
-					takes all of your Mac’s traffic.
+					Only the videos go through Mullvad. Everything else on your Mac keeps its own connection, and the Mullvad app
+					doesn’t have to be connected, only logged in. It adds one device to your Mullvad account, which can have five,
+					and installs a free program called sing-box. Tell the agent to stop using Mullvad and the device is removed.
 				</p>
 				<Hint>YouTube is stricter with VPN addresses, so sometimes it still has to wait.</Hint>
 			</Section>

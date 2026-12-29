@@ -609,8 +609,11 @@ A coding agent can drive a board — create boards, add nodes, set properties, d
   host's own tools to the page's: `video.fetch`, `video.read` and `video.look` (`agent-host/src/video/`), on yt-dlp and
   ffmpeg from Homebrew. One request at a time, 12 seconds apart in the background, each video kept in
   `~/.lifeboard/agent/videos` and the queue with them. A refusal rests the Mac's own address for 15 minutes, then longer
-  each time. `routes.ts` meanwhile goes through Mullvad's proxies if the Mac has a tunnel to them (Help, The agent panel,
-  YouTube videos). A sheet of stills is one picture up to 1568 pixels wide, the times drawn by `stills.ts` because
+  each time. Once the user has agreed (`video.vpn`), `routes.ts` meanwhile goes through Mullvad: `mullvad.ts` registers
+  a device on the account the Mullvad app is logged in to and runs sing-box, a WireGuard client that needs no
+  administrator, as a proxy on this Mac for the fetcher alone. The Mac's own routes, Tailscale included, are never
+  touched, so don't replace it with `mullvad connect`. The key is in `~/.lifeboard/agent/mullvad.json`.
+  A sheet of stills is one picture up to 1568 pixels wide, the times drawn by `stills.ts` because
   Homebrew's ffmpeg can't write text. Notes on videos are page operations, `skill.video.note` and `skill.video.notes`,
   kept in the vault (`ext.syllabus.video-notes`).
 - **Long answers to an agent come in parts.** Claude puts a tool result that is too long in a file the in-app agent

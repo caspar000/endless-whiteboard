@@ -6,6 +6,8 @@ import { CodexAgent } from './codex.js'
 import { HostBridge } from './hostBridge.js'
 import { OpenCodeAgent } from './opencode.js'
 import { VideoFetcher } from './video/fetcher.js'
+import { Mullvad } from './video/mullvad.js'
+import { Routes } from './video/routes.js'
 import { videoTools } from './video/videoTools.js'
 
 /**
@@ -82,8 +84,9 @@ async function main(): Promise<void> {
 	const generated = !args.token
 	const token = args.token || randomBytes(24).toString('base64url')
 
-	const videos = new VideoFetcher({ log: say })
-	const bridge = new HostBridge((page) => videoTools(videos, page), {
+	const vpn = new Mullvad()
+	const videos = new VideoFetcher({ routes: new Routes({ vpn }), log: say })
+	const bridge = new HostBridge((page) => videoTools(videos, vpn, page), {
 		port: args.port,
 		token,
 		chat: true,

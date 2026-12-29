@@ -2,6 +2,7 @@ import type { OperationManifestEntry, OperationResult } from '@lifeboard/mcp-ser
 import { isRecord } from '../agent.js'
 import type { HostTool, Invoke } from '../hostBridge.js'
 import { Resting, type VideoFetcher } from './fetcher.js'
+import type { Mullvad } from './mullvad.js'
 import { clock, MOST_STILLS, sheet } from './stills.js'
 import { about, seconds, transcript } from './transcript.js'
 import { urlOf, videoId, type Video } from './youtube.js'
@@ -51,16 +52,15 @@ async function videosOf(page: Invoke, syllabus: string): Promise<string[] | stri
 const at = (time: number): string => new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
 /** Where the fetching stands, in words the agent can pass on. */
-async function standing(fetcher: VideoFetcher, of?: readonly string[]): Promise<Record<string, unknown>> {
+function standing(fetcher: VideoFetcher, of?: readonly string[]): Record<string, unknown> {
 	const { ready, waiting, failed, minutesLeft, held } = fetcher.status(of)
 	const { routes, restingUntil } = fetcher
-	const limited = routes.directUntil
-	const vpn = limited ? await routes.vpnReady() : false
+	const { directLimited, vpnReady } = routes
 	const notes = [
 		held,
-		restingUntil ? `YouTube is limiting this Mac. Fetching goes on by itself, next try at ${at(restingUntil)}. What is ready can be read meanwhile.` : '',
-		limited && !restingUntil && vpn ? 'YouTube is limiting this Mac’s own address, so it goes through the user’s Mullvad VPN.' : '',
-		limited && !vpn ? 'The user can have it go on now through Mullvad. Help → The agent panel → YouTube videos says how to set that up.' : '',
+		restingUntil ? `YouTube is limiting this Mac${vpnReady ? ' and the VPN' : ''}. Fetching goes on by itself, next try at ${at(restingUntil)}. What is ready can be read meanwhile.` : '',
+		directLimited && !restingUntil && vpnReady ? 'YouTube is limiting this Mac’s own address, so it goes through the user’s Mullvad VPN.' : '',
+		directLimited && !vpnReady ? 'With the user’s Mullvad VPN it can go on now. Ask them whether to use it, and on a yes call video.vpn. That is needed once.' : '',
 	].filter(Boolean)
 	return {
 		...(of ? { ready } : {}),
@@ -120,7 +120,7 @@ async function read(fetcher: VideoFetcher, args: Record<string, unknown>): Promi
 		data: {
 			videos: given,
 			...(next ? { more: 'Call again with these for the rest.', next } : {}),
-			...(missing.length ? { notHereYet: missing.map((id) => urlOf(id)), ...(await standing(fetcher, missing)) } : {}),
+			...(missing.length ? { notHereYet: missing.map((id) => urlOf(id)), ...standing(fetcher, missing) } : {}),
 			...(others.length ? { notYouTube: others } : {}),
 		},
 	}
@@ -144,14 +144,14 @@ async function look(fetcher: VideoFetcher, args: Record<string, unknown>): Promi
 		if (!clips.length) {
 			// The whole of it, so its length has to be known.
 			const [video] = await fetcher.have([id], PATIENCE)
-			if (!video?.seconds) return { ok: true, data: { notHereYet: urlOf(id), ...(await standing(fetcher, [id])) } }
+			if (!video?.seconds) return { ok: true, data: { notHereYet: urlOf(id), ...standing(fetcher, [id]) } }
 			clips.push({ from: 0, to: video.seconds })
 		}
 		file = await fetcher.pictureOf(id)
 	} catch (error) {
 		if (!(error instanceof Resting)) throw error
 		fetcher.restingUntil ||= error.until
-		return { ok: false, error: `The picture can't be fetched now. ${String((await standing(fetcher, [id])).note ?? '')}` }
+		return { ok: false, error: `The picture can't be fetched now. ${String(standing(fetcher, [id]).note ?? '')}` }
 	}
 	const stills = typeof args.stills === 'number' ? args.stills : 20
 	const sheets = []
@@ -172,7 +172,7 @@ async function look(fetcher: VideoFetcher, args: Record<string, unknown>): Promi
 	}
 }
 
-export function videoTools(fetcher: VideoFetcher, page: Invoke): HostTool[] {
+export function videoTools(fetcher: VideoFetcher, vpn: Pick<Mullvad, 'setUp' | 'forget'>, page: Invoke): HostTool[] {
 	return [
 		{
 			entry: entry(
@@ -191,10 +191,10 @@ export function videoTools(fetcher: VideoFetcher, page: Invoke): HostTool[] {
 					if (typeof found === 'string') return { ok: false, error: found }
 					asked.push(...found)
 				}
-				if (!asked.length) return { ok: true, data: args.syllabus ? { videos: 0 } : await standing(fetcher) }
+				if (!asked.length) return { ok: true, data: args.syllabus ? { videos: 0 } : standing(fetcher) }
 				const { ids, others } = idsIn(asked)
 				fetcher.want(ids)
-				return { ok: true, data: { videos: ids.length, ...(await standing(fetcher, ids)), ...(others.length ? { notYouTube: others } : {}) } }
+				return { ok: true, data: { videos: ids.length, ...standing(fetcher, ids), ...(others.length ? { notYouTube: others } : {}) } }
 			},
 		},
 		{
@@ -224,6 +224,27 @@ export function videoTools(fetcher: VideoFetcher, page: Invoke): HostTool[] {
 				['video']
 			),
 			run: (args) => look(fetcher, args),
+		},
+		{
+			entry: {
+				...entry(
+					'video.vpn',
+					'Fetch videos through Mullvad',
+					'Lets the video tools go through the user’s Mullvad VPN whenever YouTube limits this Mac. Ask the user first, and call it only after they say yes. Once is enough: from then on it switches by itself, to the VPN, between servers and back. Only the videos go through it, and the rest of the Mac keeps its connection. It adds a device of its own to the Mullvad account the app here is logged in to, and installs sing-box with Homebrew if it is missing, which can take a few minutes. With use false it stops and takes that device off again.',
+					{ use: { type: 'boolean', description: 'True to start using it, false to stop.' } },
+					['use']
+				),
+				readOnly: false,
+			},
+			run: async (args) => {
+				if (args.use !== true) {
+					await vpn.forget()
+					return { ok: true, data: { using: false } }
+				}
+				const device = await vpn.setUp()
+				fetcher.goOn()
+				return { ok: true, data: { using: true, device, note: 'It is used by itself while YouTube limits this Mac.' } }
+			},
 		},
 	]
 }

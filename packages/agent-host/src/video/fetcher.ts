@@ -7,7 +7,7 @@ import { downloadPicture, fetchVideo, Limited, Offline, Unavailable, type Video 
 /** Between two videos fetched in the background, and between two somebody is waiting for. */
 const APART = 12_000
 const APART_URGENT = 2_000
-/** How often it looks again while it rests, since a VPN may have been switched on. */
+/** How often it looks whether the Mac is online again. */
 const LOOK_AGAIN = 60_000
 /** How long a downloaded picture is kept after it was last looked at. */
 const KEEP_PICTURE = 20 * 60_000
@@ -98,6 +98,13 @@ export class VideoFetcher {
 		return this.queue.failed[id]
 	}
 
+	/** There is another way out now, so it doesn't wait for the old one. */
+	goOn(): void {
+		this.routes.renew()
+		this.restingUntil = 0
+		this.wake()
+	}
+
 	/** How it stands, of all videos or of these. */
 	status(of?: readonly string[]): { ready: number; waiting: number; failed: Record<string, string>; minutesLeft: number; held: string } {
 		const counts = (id: string) => !of || of.includes(id)
@@ -125,7 +132,8 @@ export class VideoFetcher {
 					this.routes.worked(route)
 					return done
 				} catch (error) {
-					if (!(error instanceof Limited)) throw error
+					// A server that leads nowhere is left like one that is refused.
+					if (!(error instanceof Limited || (route.proxy && error instanceof Offline))) throw error
 					this.log(`YouTube limited ${route.name}: ${error.message}`)
 					this.routes.limited(route)
 				} finally {
@@ -176,7 +184,7 @@ export class VideoFetcher {
 						this.restingUntil = error.until
 						// So one video it always refuses doesn't hold up the others.
 						this.queue.waiting = [...this.queue.waiting.filter((other) => other !== id), id]
-						await this.nap(Math.min(LOOK_AGAIN, Math.max(1_000, error.until - Date.now())))
+						await this.nap(Math.max(1_000, error.until - Date.now()))
 					} else if (error instanceof Offline) {
 						this.held = `YouTube can't be reached: ${error.message}`
 						await this.nap(LOOK_AGAIN)
@@ -236,6 +244,7 @@ export class VideoFetcher {
 	close(): void {
 		this.closed = true
 		this.wake()
+		this.routes.close()
 		for (const id of [...this.pictures.keys()]) this.forget(id)
 	}
 }

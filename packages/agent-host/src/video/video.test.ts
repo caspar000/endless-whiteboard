@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { OperationResult } from '@lifeboard/mcp-server/protocol'
 import { findCommand } from '../findCommand.js'
 import { VideoFetcher, type FetcherOptions } from './fetcher.js'
+import { accountIn, configOf, newKey, type Vpn } from './mullvad.js'
 import { Routes } from './routes.js'
 import { command, FFMPEG, run } from './run.js'
 import { labels, movingBox, sheet } from './stills.js'
@@ -86,31 +87,57 @@ describe('a video as text', () => {
 	})
 })
 
+const vpnWith = (count: number, state = { up: true }): Vpn => ({
+	ready: () => state.up,
+	servers: async () => Array.from({ length: count }, (_, i) => ({ name: `s${i}`, address: '192.0.2.1', key: '' })),
+	open: async (server) => `socks5h://${server.name}`,
+	close: () => {},
+})
+
 describe('the way out', () => {
-	it('goes direct, then through one Mullvad server after another, then waits longer each time', async () => {
+	it('goes direct, then through one server after another, then waits longer each time', async () => {
 		let now = 1_000
-		let up = false
-		const names = Array.from({ length: 10 }, (_, i) => `se-got-wg-socks5-00${i}.relays.mullvad.net`)
-		const routes = new Routes({ now: () => now, tunnelUp: async () => up, servers: async () => names, random: () => 0 })
+		const state = { up: false }
+		const routes = new Routes({ now: () => now, vpn: vpnWith(10, state), random: () => 0 })
 		const direct = await routes.pick()
 		expect(direct).toEqual({ name: 'direct', proxy: null })
 		if ('until' in direct) throw new Error()
 		routes.limited(direct)
 		expect(await routes.pick()).toEqual({ until: 1_000 + 15 * 60_000 })
-		up = true
-		const used = new Set<string | null>()
+		state.up = true
+		const used: (string | null)[] = []
 		for (;;) {
 			const route = await routes.pick()
 			if ('until' in route) break
-			used.add(route.proxy)
+			used.push(route.proxy)
 			routes.limited(route)
 		}
-		expect(used.size).toBe(6)
-		expect([...used][0]).toBe(`socks5h://${names[0]}:1080`)
+		expect(used).toEqual([0, 1, 2, 3, 4, 5].map((i) => `socks5h://s${i}`))
 		now += 15 * 60_000
 		expect(await routes.pick()).toEqual(direct)
 		routes.limited(direct)
-		expect(routes.directUntil).toBe(now + 30 * 60_000)
+		expect(await routes.pick()).toMatchObject({ name: 's0' })
+	})
+
+	it('rests a VPN that does not start', async () => {
+		const routes = new Routes({ vpn: { ...vpnWith(1), open: () => Promise.reject(new Error('no')) } })
+		routes.limited({ name: 'direct', proxy: null })
+		expect(await routes.pick()).toHaveProperty('until')
+	})
+
+	it('finds the account in what the Mullvad app says', () => {
+		expect(accountIn('Mullvad account:    1234567890123456\nExpires at:         2030-01-01')).toBe('1234567890123456')
+		expect(accountIn('Mullvad account: 1234 5678 9012 3456')).toBe('1234567890123456')
+		expect(accountIn('Not logged in on any account')).toBeNull()
+	})
+
+	it('leads nothing but its own proxy into the tunnel', () => {
+		const { privateKey, publicKey } = newKey()
+		expect([privateKey, publicKey].map((k) => Buffer.from(k, 'base64').length)).toEqual([32, 32])
+		expect(configOf({ address: '10.70.0.2/32', privateKey }, { name: 's', address: '192.0.2.1', key: publicKey }, 5000)).toMatchObject({
+			endpoints: [{ system: false, peers: [{ address: '192.0.2.1', port: 51820 }] }],
+			inbounds: [{ listen: '127.0.0.1', listen_port: 5000 }],
+		})
 	})
 })
 
@@ -124,7 +151,7 @@ describe('fetching', () => {
 		rmSync(folder, { recursive: true, force: true })
 	})
 	const fetcherWith = (options: FetcherOptions): VideoFetcher => {
-		const fetcher = new VideoFetcher({ store: new VideoStore(folder), routes: new Routes({ tunnelUp: async () => false }), apart: 0, ...options })
+		const fetcher = new VideoFetcher({ store: new VideoStore(folder), routes: new Routes(), apart: 0, ...options })
 		open.push(fetcher)
 		return fetcher
 	}
@@ -160,26 +187,30 @@ describe('fetching', () => {
 	})
 
 	it('rests when it is limited, keeps what is waiting, and takes the VPN when it is there', async () => {
-		let up = false
+		const state = { up: false }
 		const through: (string | null)[] = []
 		const fetcher = fetcherWith({
-			routes: new Routes({ tunnelUp: async () => up, servers: async () => [] }),
+			routes: new Routes({ vpn: vpnWith(3, state), random: () => 0 }),
 			fetch: async (id, proxy) => {
 				through.push(proxy)
 				if (!proxy) throw new Limited('429')
+				// The first server leads nowhere.
+				if (proxy.endsWith('s0')) throw new Offline('timed out')
 				return video(id)
 			},
 		})
 		expect(await fetcher.have([ID(1)], 2_000)).toEqual([])
 		expect(fetcher.restingUntil).toBeGreaterThan(Date.now())
 		expect(fetcher.status().waiting).toBe(1)
-		up = true
-		expect(await fetcher.have([ID(1)], 2_000)).toHaveLength(1)
-		expect(through).toEqual([null, 'socks5h://10.64.0.1:1080'])
+		state.up = true
+		// It wakes by itself once the VPN is there.
+		fetcher.goOn()
+		await expect.poll(() => fetcher.status([ID(1)]).ready, { timeout: 5_000 }).toBe(1)
+		expect(through).toEqual([null, 'socks5h://s0', 'socks5h://s1'])
 	})
 
 	const tools = (fetcher: VideoFetcher, page: (id: string, args: Record<string, unknown>) => Promise<OperationResult> = async () => ({ ok: false, error: 'no page' })) => {
-		const all = videoTools(fetcher, page)
+		const all = videoTools(fetcher, { setUp: async () => 'Exact Toad', forget: async () => {} }, page)
 		return (id: string, args: Record<string, unknown> = {}) => all.find((t) => t.entry.id === id)!.run(args)
 	}
 

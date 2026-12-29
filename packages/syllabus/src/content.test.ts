@@ -5,6 +5,7 @@ import filmYaml from '../../../syllabi/film.yaml?raw'
 import theatreYaml from '../../../syllabi/theatre.yaml?raw'
 import gamesYaml from '../../../syllabi/games.yaml?raw'
 import productionYaml from '../../../syllabi/music_production.yaml?raw'
+import balisongYaml from '../../../syllabi/balisong_unified.yaml?raw'
 import lifeYaml from '../fixtures/whole-life-test.yaml?raw'
 import { evaluateTree, parentsOf, parseRequirements, prerequisitesOf } from '@lifeboard/skill-tree'
 import { parseSyllabus, type DocItem } from './syllabusYaml'
@@ -591,5 +592,54 @@ describe('syllabi/music_production.yaml', () => {
 		expect(entries.reduce((n, entry) => n + entry.children.length, 0)).toBe(59)
 		// One made thing, so the path's skills can earn a tier.
 		expect(items.filter((item) => !item.children.length).map((item) => [item.kind, item.tags])).toEqual([['Ship', ['production/fd-timing', 'production/fd-fills', 'production/fd-foundation']]])
+	})
+})
+
+describe('syllabi/balisong_unified.yaml', () => {
+	const doc = load(balisongYaml)
+	const tree = doc.trees[0]!
+
+	it('parses, tags only nodes it has and reaches every node from the root', () => {
+		expect(doc.tracks).toHaveLength(1)
+		checkTree(doc)
+	})
+
+	it('draws one line into every node and opens no node on its own descendants', () => {
+		const byId = new Map(tree.nodes.map((n) => [n.nodeId, n]))
+		expect(byId.size).toBe(tree.nodes.length)
+		const locks = (requires: string) => {
+			const parsed = parseRequirements(requires)
+			const needs = parsed.ok ? parsed.conditions.flatMap((c) => (c.key === 'needs' ? (c.value as string[]) : [])) : []
+			return [...prerequisitesOf(requires), ...needs]
+		}
+		const reached = new Set(tree.nodes.filter((n) => n.kind === 'root').map((n) => n.nodeId))
+		for (let grew = true; grew; ) {
+			grew = false
+			for (const node of tree.nodes) {
+				if (node.kind !== 'root') expect(prerequisitesOf(node.requires), node.nodeId).toHaveLength(1)
+				if (!reached.has(node.nodeId) && locks(node.requires).every((id) => reached.has(id))) {
+					reached.add(node.nodeId)
+					grew = true
+				}
+			}
+		}
+		expect(tree.nodes.map((n) => n.nodeId).filter((id) => !reached.has(id))).toEqual([])
+	})
+
+	it('has five modules, whose routines practise each of their skills', () => {
+		const skillOf = new Map(doc.exercises.map((e) => [e.id, e.skill]))
+		expect(doc.modules.map((m) => m.title)).toEqual(['First openings', 'Rolls and fans', 'Chaplins and hand changes', 'First aerials', 'First flow'])
+		for (const module of doc.modules) {
+			const practised = new Set(module.routine.flatMap((step) => ('exercise' in step ? [skillOf.get(step.exercise)] : [])))
+			expect([...practised].sort(), module.title).toEqual([...module.skills].sort())
+		}
+		const inModules = new Set(doc.modules.flatMap((m) => m.skills))
+		expect(doc.exercises.map((e) => e.skill).filter((skill) => !inModules.has(skill))).toEqual([])
+	})
+
+	it('says what each answer means, and shows every exercise but the last', () => {
+		for (const e of doc.exercises) expect(Object.values(e.results).every(Boolean), e.id).toBe(true)
+		expect(doc.exercises.filter((e) => !e.show).map((e) => e.skill)).toEqual(['balisong-unified/ks-beginner'])
+		for (const { id, show } of doc.exercises) if (show) expect(show.to, id).toBeGreaterThan(show.from)
 	})
 })

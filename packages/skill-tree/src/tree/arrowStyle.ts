@@ -14,7 +14,8 @@ import { LINE, sendLinesBack } from './viewSync'
  *   dotted: lines leaving a shared corridor cell part cleanly only when solid (their dots fall apart).
  * - **Unlocked** (that node unlocked): solid, in the accent colour, like the node's own ring.
  * - **A whole branch unlocked** (the node it leaves and everything below that node, tree/branch.ts):
- *   solid gold, like the branch's nodes, so a finished part of the tree stands out.
+ *   solid gold, like the branch's nodes, so a finished part of the tree stands out. Where skills have
+ *   ranks, gold is one of them, so it is the ink of the board instead.
  *
  * Mastery and the pillars are only their rings: one counts as unlocked once anything below it is,
  * and its branch as whole once everything below it is.
@@ -46,7 +47,7 @@ export function styleArrows(editor: Editor): void {
 	const updates: { id: TLShapeId; type: 'arrow'; props: Look }[] = []
 	const anchored: TLArrowBinding[] = []
 	for (const { arrow, from, to } of edges) {
-		const look = branch(from).done ? GOLD : unlocked(to) ? ACCENT : AHEAD
+		const look = branch(from).done ? (branch(from).ranked ? INK : GOLD) : unlocked(to) ? ACCENT : AHEAD
 		const props = arrow.props as Partial<Look>
 		if ((Object.keys(look) as (keyof Look)[]).some((k) => props[k] !== look[k])) updates.push({ id: arrow.id, type: 'arrow', props: look })
 		// Each end runs to the middle of its node, under the disc, as a card's line does.
@@ -72,3 +73,4 @@ const LINE_LOOK = { size: 'l', arrowheadStart: 'none', arrowheadEnd: 'none' }
 const AHEAD: Look = { ...LINE_LOOK, dash: 'solid', color: 'grey' }
 const ACCENT: Look = { ...LINE_LOOK, dash: 'solid', color: 'blue' }
 const GOLD: Look = { ...LINE_LOOK, dash: 'solid', color: 'yellow' }
+const INK: Look = { ...LINE_LOOK, dash: 'solid', color: 'black' }

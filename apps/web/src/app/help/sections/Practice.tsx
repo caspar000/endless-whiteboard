@@ -17,10 +17,9 @@ export function Practice({ go }: SectionProps) {
 					<Jump to="skill-trees" go={go}>
 						skill tree
 					</Jump>
-					. Every node of it that asks for a tick by hand becomes a skill to practise, and the text of that
-					tick becomes its test. The tree on your board stays the map: it shows how many passes each skill
-					has. A node that asks you to show something to people is still ticked by hand, and theory becomes
-					known by a quiz.
+					. Every node of it that asks for a tick by hand becomes a skill to practise. The tree on your board
+					stays the map and shows the rank of each skill. A node that asks you to show something to people is
+					still ticked by hand, and theory becomes known by a quiz.
 				</p>
 				<p>
 					<strong>Today</strong> holds the skills you are working on and a queue for the ones after them. You
@@ -28,68 +27,80 @@ export function Practice({ go }: SectionProps) {
 				</p>
 			</Section>
 
-			<Section title="Passes">
+			<Section title="A set, and what it earns">
 				<p>
-					A <strong>cold test</strong> is the first ten tries of the day, before any warm-up. Nine clean ones
-					are a pass, and a skill can earn one pass a day. Three passes unlock it, five make it solid and ten
-					make it mastered. Between passes you wait longer each time: a day, three days, a week, two weeks,
-					and on up to 90 days. Fewer than five clean takes one pass away. A skill once unlocked never locks
-					again.
+					You practise in sets of a minute or two. After each one, say how it went:{' '}
+					<strong>Missed</strong>, <strong>Got it</strong>, <strong>Clean</strong> or{' '}
+					<strong>Effortless</strong>, or press <Keys keys={['1']} /> to <Keys keys={['4']} />. An exercise
+					says under each button what it means there. <Keys keys={['⌫']} /> takes the last answer back.
 				</p>
 				<p>
-					<strong>Test out</strong> on a locked skill lets you take its test before the skills under it are
-					done. One pass there and you can work on it as if they were. To change any of these numbers, go to{' '}
-					<strong>Settings → Extensions → Practice</strong> (⌘K → <em>Change how passes count</em>). They apply
-					to everything you have logged, so changing one back undoes it.
-				</p>
-			</Section>
-
-			<Section title="What you already know">
-				<p>
-					A tree you are in the middle of doesn’t have to start from nothing. Press{' '}
-					<strong>Set what you know</strong> in the Skills list (⌘K → <em>Set what you already know</em>) and
-					pick how far each skill is: a pass or two, unlocked, solid or mastered. Theory can be known, a tier
-					test passed and a performance done. The same list is in a skill’s window under{' '}
-					<em>Learnt before you logged it</em>, where one more click unlocks the skills it builds on.
+					A set earns XP, and XP carries the skill through its ranks: Iron, Bronze, Silver, Gold, Platinum
+					and Diamond. <strong>Bronze</strong> opens the skills that grow from it. Got it is enough to reach
+					Gold, Platinum takes Clean, and Diamond takes Effortless. A locked skill can be practised too, and
+					Bronze opens it.
 				</p>
 				<p>
-					The log keeps this as <strong>Learnt before</strong>. A skill fades from the day it was set, so
-					change the day there if you haven’t touched it in a while. Later tests count on from it. To take one
-					back, pick <em>Not set</em>, or delete it from the log.
+					The first set of a skill each day counts most. A skill you left for some days pays more, and so does
+					practising day after day. The first day you miss costs nothing, and each one after it takes one step
+					off that bonus.
 				</p>
 			</Section>
 
-			<Section title="A session">
+			<Section title="Routines">
 				<p>
-					<strong>Practise</strong> (⌘K → <em>Practise</em>) plans 10, 20 or 40 minutes from what you are
-					working on, cold tests first. Reorder, remove or add steps before you start, and save the plan as a
-					routine to use it again. Each step has its own timer. In a test, mark every try with{' '}
-					<Keys keys={['C']} /> for clean or <Keys keys={['X']} /> for not, or count them yourself and enter
-					the number.
+					<strong>Practise</strong> (⌘K → <em>Practise</em>) shows the routines a syllabus came with, for the
+					skills you are at. Start one as it is, or press <em>Save to your routines</em> and change your copy.
+					You can also make one of your own: pick skills, how many sets and how long.
+				</p>
+				<p>
+					The step called <strong>Revise what you left longest</strong> is filled in for you. It says how many
+					days it has been for each skill, and you can swap any of them. A step can show a clip, a book page
+					or a picture beside what to do.
 				</p>
 				<p>
 					The session stays open while you go to a board or another page. Minimise it and it becomes a small
-					bar with its timer. If you close or reload the tab, it waits for you, paused.
+					bar with its timer. If you close or reload the tab, it waits for you, paused. The speaker at the top
+					turns the sounds off.
 				</p>
 				<p>
-					<strong>Free practice</strong> (⌘K → <em>Start free practice</em>) only runs a timer. Add the skills
-					you touched, a note, or both, when you stop.
+					<strong>Free practice</strong> (⌘K → <em>Start free practice</em>) only runs a timer. When you stop,
+					pick the skills you used and say how each one went, write a note, or both.
 				</p>
 			</Section>
 
-			<Section title="Fading and reviews">
+			<Section title="Areas">
 				<p>
-					A skill you leave alone pales on its tree and in every list. It never locks again. The more passes it
-					has, the more slowly it fades, and practising a mastered skill also freshens the ones it builds on.
+					Each branch of a tree is an area with a rank from the average of its skills: Novice, Apprentice,
+					Journeyman, Adept, Expert and Master. Double-click the branch on a board to see it, with what is in
+					reach now.
+				</p>
+			</Section>
+
+			<Section title="Fading, and coming back">
+				<p>
+					Nothing happens to a skill for the first month you leave it. Then it slowly loses XP, and after
+					about half a year it drops a rank. It never drops below Bronze, so nothing it opened locks again.
+					XP you lost comes back three times as fast.
 				</p>
 				<p>
-					<strong>Review</strong> (⌘K → <em>Review what has faded</em>) puts together 10, 20 or 40 minutes of
-					unlocked skills, the most faded first. Pick physical skills, theory or both, swap any of them, and
-					start. A physical skill gets a cold test. Theory asks its{' '}
+					Once a month Practice offers a <strong>check-up</strong>: one set each of the five skills you left
+					longest. A skill that holds gets its XP back and fades more slowly from then on, and one that slipped
+					fades faster. <em>Not now</em> puts it away for a month.
+				</p>
+				<p>
+					After a long time away, <strong>assess an area</strong> (⌘K → <em>Assess an area you left for a
+					while</em>). It starts at your highest rank and steps down until it finds the one you still hold.
+					Then it suggests which skills to move down. Nothing moves unless you accept it.
+				</p>
+				<p>
+					<strong>Review</strong> (⌘K → <em>Review what you left longest</em>) puts together 10, 20 or 40
+					minutes of unlocked skills. Pick physical skills, theory or both, and swap any of them. Theory asks
+					its{' '}
 					<Jump to="flashcards" go={go}>
 						flashcards
 					</Jump>
-					, or is said from memory when it has none. Reviews only happen when you open one.
+					, or is said from memory when it has none.
 				</p>
 				<p>
 					Going away? Turn on <em>On holiday</em> in{' '}
@@ -98,25 +109,46 @@ export function Practice({ go }: SectionProps) {
 				</p>
 			</Section>
 
-			<Section title="Tier tests">
+			<Section title="What you already know">
 				<p>
-					A <strong>keystone</strong> node that needs other skills ends a tier. Its test picks three of those
-					skills at random, and each takes nine clean of ten, cold. Passing it opens what comes after. You can
-					take it before the tier is done, to test out of all of it, or mark the keystone done yourself.
+					A tree you are in the middle of doesn’t have to start from nothing. Press{' '}
+					<strong>Set what you know</strong> in the Skills list (⌘K → <em>Set what you already know</em>) and
+					pick a rank for each skill. Theory can be known and a performance done. The same list is in a skill’s
+					window under <em>Learnt before you logged it</em>, where one more click opens the skills it builds
+					on.
+				</p>
+				<p>
+					The log keeps this as <strong>Learnt before</strong>. A skill fades from the day it was set, so
+					change the day there if you haven’t touched it in a while. To take one back, pick <em>Not set</em>,
+					or delete it from the log.
 				</p>
 			</Section>
 
 			<Section title="A skill">
 				<p>
 					Double-click a node of a tree on a board, or use ⌘K → <em>Open a skill to practise</em>. Its window
-					opens on the right with what it is, its passes and last results, what counts as clean, where to learn
-					it, its flashcards and drill, the skills around it, and your own notes, photos and videos. You can
-					edit the description, the test and the drill. <em>Show me this more often</em> moves it forward when
-					a session is planned.
+					opens on the right with its rank and XP, its exercises, where to learn it, its flashcards, the skills
+					around it, and your own notes, photos and videos. You can edit the description and the test. A skill
+					with no exercise of its own is practised by its test.
 				</p>
+			</Section>
+
+			<Section title="Exercises in a syllabus">
 				<p>
-					A pillar, or the middle of a tree, has nothing to tick by hand. Its window shows how many of the
-					skills that grow from it are unlocked, which are in reach now, and the sources that teach them.
+					Exercises and routines are written in a{' '}
+					<Jump to="syllabus" go={go}>
+						syllabus
+					</Jump>
+					, so any subject can have them. <code>syllabi/balisong_unified.yaml</code> in the repo has five
+					modules to copy from.
+				</p>
+			</Section>
+
+			<Section title="Changing the numbers">
+				<p>
+					All the numbers above are in <strong>Settings → Extensions → Practice</strong>, under{' '}
+					<em>Advanced</em> (⌘K → <em>Change how XP counts</em>). A change scores your whole log again, and you
+					see which skills would move before you save it. Changing a number back undoes it.
 				</p>
 			</Section>
 
@@ -126,10 +158,11 @@ export function Practice({ go }: SectionProps) {
 					<Jump to="agent" go={go}>
 						the agent
 					</Jump>{' '}
-					what you did, for example “20 minutes on the pass, nine clean of my first ten”, and it writes that
-					in the log. Tell it what you could already do, for example “I have everything in Grips solid, and I know the
-					theory”, and it sets those skills in one go once you accept. Ask where a skill stands, or to put one in your queue. Press ✦ in a skill’s window to
-					ask about that skill. A description, a test or a drill it writes is a proposal that waits for you to accept it.
+					what you did, for example “20 minutes on the pass, two clean sets and one I missed”, and it writes
+					that in the log. Tell it what you could already do, for example “I have everything in Grips at Silver, and
+					I know the theory”, and it sets those skills in one go once you accept. Ask where a skill stands, or
+					to put one in your queue. Press ✦ in a skill’s window to ask about that skill. A description, a test
+					or a drill it writes is a proposal that waits for you to accept it.
 				</p>
 			</Section>
 

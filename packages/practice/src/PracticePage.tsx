@@ -1,18 +1,20 @@
 import { useValue } from '@lifeboard/canvas'
 import { Select, openWindow, type BoardPanelProps, type ExtensionPageProps } from '@lifeboard/node-kit'
-import { treesOf, useOnBoard, type OnBoard } from '@lifeboard/skill-tree'
+import { RANKS, treesOf, useOnBoard, type OnBoard } from '@lifeboard/skill-tree'
 import { ChevronDown, ChevronUp, History, Pencil, Play, Plus, Timer } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { dayOf, daysBetween, sayDay, sayIn } from './days'
+import { checkDue, longAway, toCheck } from './assess'
+import { dayOf, daysBetween, sayAgo, sayDay } from './days'
 import { EntryForm } from './EntryForm'
 import { startFree } from './free'
-import { FieldSelect, IconButton, Remove, SetBefore, SkillMark, SkillPicker, SkillRow } from './parts'
-import { cleanIn, sayQuiz, sayResult, sayTier, type LogEntry, type LogItem, type Result, type SkillState } from './rules'
+import { FieldSelect, IconButton, RankCounts, Remove, SetBefore, SkillMark, SkillPicker, SkillRow } from './parts'
+import { leftLongest } from './plan'
+import { AREA_RANKS, GRADE_NAMES, GRADES, sayQuiz, sayTries, sayXp, type LogEntry, type LogItem, type SkillState } from './rules'
 import { endPause, pauseNow } from './pauses'
-import { forBoard, getSession, REVIEW_WINDOW, SESSION_WINDOW, openSkill } from './session'
+import { forBoard, getSession, openSkill, REVIEW_WINDOW, SESSION_WINDOW, startAssessment, startCheckUp } from './session'
 import { SkillPanel } from './SkillPanel'
-import { areaOf, fields, nodeName, recordOf, skillLabel, skillsInView, skillState, stoodLabel, today, treesToPractise, waitOf } from './skills'
-import { moveInList, practiceFields, practiceLog, putInList, skillsIn } from './store'
+import { areaOf, awayFrom, fields, isOpen, momentumNow, nodeName, rankedIn, recordOf, skillInfo, skillLabel, skillsInView, skillState, standingOfSkills, stoodLabel, today, treesToPractise, xpOf } from './skills'
+import { editSettings, moveInList, practiceFields, practiceLog, putInList, settings, skillsIn } from './store'
 import './practice.css'
 
 const TABS = [
@@ -120,8 +122,10 @@ function Today({ roots, onNavigate }: { roots: string; onNavigate: (path: string
 						</button>
 					</p>
 				)}
-				<ListPart roots={roots} which="working" ids={working} title="Working on" empty="Add the two or three skills you are learning now. Sessions are built around them." />
+				<Offer roots={roots} />
+				<ListPart roots={roots} which="working" ids={working} title="Working on" empty="Add the two or three skills you are learning now. They make a routine of their own." />
 				<ListPart roots={roots} which="queue" ids={queue} title="Queue" empty="What you want to learn after those." />
+				<Momentum />
 			</div>
 			<section>
 				<div className="lb-prac-title">
@@ -133,6 +137,67 @@ function Today({ roots, onNavigate }: { roots: string; onNavigate: (path: string
 				{recent.length ? <Entries entries={recent} /> : <p className="lb-prac-empty">Nothing logged yet.</p>}
 			</section>
 		</div>
+	)
+}
+
+/** Something to find out after a while away: what is left of a whole area, or the monthly check-up. Put off, neither asks again for a month. */
+function Offer({ roots }: { roots: string }) {
+	const { areas, check } = useValue(
+		'lifeboard:practice-offer',
+		() => {
+			if (!checkDue()) return { areas: [], check: [] }
+			const skills = skillsInView(roots)
+			const areas = [...new Set(skills.map((s) => areaOf(s.nodeId)))].flatMap((area) => {
+				const away = longAway(area)
+				return away ? [{ area, away }] : []
+			})
+			return { areas, check: areas.length ? [] : toCheck(leftLongest(skills)) }
+		},
+		[roots]
+	)
+	if (!areas.length && !check.length) return null
+	return (
+		<section className="lb-prac-offer">
+			<h2>{areas.length ? 'Find out what is left' : 'Monthly check-up'}</h2>
+			<p>
+				{areas.length
+					? 'An assessment tests your highest skills in an area and suggests which ones to move down. You decide.'
+					: `One set each of ${check.length === 1 ? 'the skill' : `the ${check.length} skills`} you left longest. The ones that still hold fade slower from now on.`}
+			</p>
+			{areas.slice(0, 4).map(({ area, away }) => (
+				<div key={area} className="lb-prac-offer__row">
+					<b>{nodeName(area)}</b>
+					<span className="lb-prac-dim">{sayAgo(away)}</span>
+					<button type="button" className="lb-btn" onClick={() => startAssessment(area)}>
+						Assess
+					</button>
+				</div>
+			))}
+			<div className="lb-prac-actions">
+				{check.length > 0 && (
+					<button type="button" className="lb-btn lb-btn--primary" onClick={() => startCheckUp(check)}>
+						Start the check-up
+					</button>
+				)}
+				<button type="button" className="lb-btn lb-btn--ghost" onClick={() => editSettings({ checked: dayOf() })}>
+					Not now
+				</button>
+			</div>
+		</section>
+	)
+}
+
+/** What practising day after day has built up. */
+function Momentum() {
+	const { steps, rules } = useValue('lifeboard:practice-momentum-line', () => ({ steps: momentumNow(), rules: settings().rules }), [])
+	if (!steps) return null
+	return (
+		<section>
+			<h2>Momentum</h2>
+			<p className="lb-prac-dim">
+				+{Math.round(steps * rules.step * 100)}% XP on every set{steps < rules.steps ? '. Each day you practise adds a step' : ', the most it can be'}. A day off changes nothing, and each day after that takes a step off.
+			</p>
+		</section>
 	)
 }
 
@@ -150,17 +215,8 @@ function ListPart({ roots, which, ids, title, empty }: { roots: string; which: '
 }
 
 function ListRow({ nodeId, first, last }: { nodeId: string; first: boolean; last: boolean }) {
-	const note = useValue(
-		'lifeboard:practice-list-note',
-		() => {
-			const wait = waitOf(nodeId)
-			const label = skillLabel(nodeId)
-			return wait && recordOf(nodeId)?.passes ? `${label}, next pass ${sayIn(wait)}` : label
-		},
-		[nodeId]
-	)
 	return (
-		<SkillRow nodeId={nodeId} note={note}>
+		<SkillRow nodeId={nodeId}>
 			<IconButton label="Move up" disabled={first} onClick={() => moveInList(nodeId, -1)}>
 				<ChevronUp size={15} aria-hidden="true" />
 			</IconButton>
@@ -177,30 +233,39 @@ function ListRow({ nodeId, first, last }: { nodeId: string; first: boolean; last
 const FILTERS: readonly (readonly [string, string, readonly SkillState[]])[] = [
 	['all', 'Everything', []],
 	['reach', 'In reach', ['available']],
-	['learning', 'Learning', ['learning']],
-	['open', 'Unlocked', ['unlocked', 'solid', 'mastered']],
+	['learning', 'Begun', ['learning']],
+	['open', 'Bronze and above', ['unlocked']],
 	['locked', 'Locked', ['locked']],
 ]
+
+const ORDERS = { tree: 'In tree order', high: 'Highest first', low: 'Lowest first', long: 'Left longest' } as const
+
+function inOrder(ids: readonly string[], order: keyof typeof ORDERS): readonly string[] {
+	if (order === 'tree') return ids
+	const by = order === 'long' ? (id: string) => -(awayFrom(id) ?? -1) : order === 'high' ? (id: string) => -xpOf(id) : xpOf
+	return ids.map((id) => ({ id, at: by(id) })).sort((a, b) => a.at - b.at).map(({ id }) => id)
+}
 
 function Skills({ roots, setting, onNavigate }: { roots: string; setting: boolean; onNavigate: (path: string) => void }) {
 	const [query, setQuery] = useState('')
 	const [filter, setFilter] = useState('all')
+	const [order, setOrder] = useState<keyof typeof ORDERS>('tree')
 	const groups = useValue(
 		'lifeboard:practice-skills',
 		() => {
 			const states = FILTERS.find(([id]) => id === filter)![2]
 			const want = query.trim().toLowerCase()
-			const out = new Map<string, { nodeId: string; open: boolean }[]>()
+			const out = new Map<string, string[]>()
 			for (const skill of skillsInView(roots)) {
 				if (want && !skill.name.toLowerCase().includes(want)) continue
 				const state = skillState(skill.nodeId)
 				if (states.length && !states.includes(state)) continue
 				const area = areaOf(skill.nodeId)
-				out.set(area, [...(out.get(area) ?? []), { nodeId: skill.nodeId, open: ['unlocked', 'solid', 'mastered'].includes(state) }])
+				out.set(area, [...(out.get(area) ?? []), skill.nodeId])
 			}
-			return [...out].map(([area, skills]) => ({ area, name: nodeName(area), skills }))
+			return [...out].map(([area, ids]) => ({ area, ids: inOrder(ids, order) }))
 		},
-		[query, filter, roots]
+		[query, filter, order, roots]
 	)
 	const narrowed = !!query.trim() || filter !== 'all'
 	return (
@@ -214,34 +279,48 @@ function Skills({ roots, setting, onNavigate }: { roots: string; setting: boolea
 						</option>
 					))}
 				</Select>
+				<Select className="lb-prac-field" aria-label="Sort by" value={order} onChange={(value) => value in ORDERS && setOrder(value as keyof typeof ORDERS)}>
+					{Object.entries(ORDERS).map(([id, name]) => (
+						<option key={id} value={id}>
+							{name}
+						</option>
+					))}
+				</Select>
 				<span className="lb-prac-grow" />
 				<button type="button" className={`lb-btn${setting ? ' lb-btn--primary' : ''}`} onClick={() => onNavigate(setting ? 'skills' : 'skills/before')}>
 					{setting ? 'Done' : 'Set what you know'}
 				</button>
 			</div>
 			{setting && <p className="lb-prac-dim">Set how far each skill already is. The log keeps it as learnt before today. Change the day there if you learnt them a while ago, and they fade from then.</p>}
-			{groups.map(({ area, name, skills }) => (
+			{groups.map(({ area, ids }) => (
 				// Drawn once it is opened: a tree can hold a thousand skills.
-				<Area key={`${area}-${narrowed}`} name={name} open={narrowed || groups.length === 1} count={`${skills.filter((s) => s.open).length} of ${skills.length}`} ids={skills.map((s) => s.nodeId)} setting={setting} />
+				<Area key={`${area}-${narrowed}`} area={area} open={narrowed || groups.length === 1} ids={ids} setting={setting} />
 			))}
 			{!groups.length && <p className="lb-prac-empty">No skill fits that.</p>}
 		</div>
 	)
 }
 
-function Area({ name, open: start, count, ids, setting }: { name: string; open: boolean; count: string; ids: readonly string[]; setting: boolean }) {
+function Area({ area, open: start, ids, setting }: { area: string; open: boolean; ids: readonly string[]; setting: boolean }) {
 	const [open, setOpen] = useState(start)
+	const { name, standing, count } = useValue('lifeboard:practice-area', () => ({ name: nodeName(area), standing: rankedIn(area).length ? standingOfSkills(rankedIn(area)) : null, count: `${ids.filter(isOpen).length} of ${ids.length}` }), [area, ids])
 	return (
 		<section className="lb-prac-area">
 			<button type="button" className="lb-prac-area__head" aria-expanded={open} onClick={() => setOpen(!open)}>
 				<ChevronDown size={16} aria-hidden="true" />
 				<h2>{name}</h2>
+				{standing && (
+					<span className="lb-prac-area__rank">
+						{AREA_RANKS[standing.rank]}, {Math.round(standing.score)} of 100
+					</span>
+				)}
 				<span className="lb-prac-dim">{count} unlocked</span>
 			</button>
 			{open && (
 				<div className="lb-prac-area__skills">
+					{standing && <RankCounts counts={standing.counts} />}
 					{ids.map((id) => (
-						<SkillRow key={id} nodeId={id}>
+						<SkillRow key={id} nodeId={id} note={<RankAndXp nodeId={id} />}>
 							{setting && <SetBefore nodeId={id} />}
 						</SkillRow>
 					))}
@@ -250,6 +329,10 @@ function Area({ name, open: start, count, ids, setting }: { name: string; open: 
 		</section>
 	)
 }
+
+const RankAndXp = ({ nodeId }: { nodeId: string }) => (
+	<>{useValue('lifeboard:practice-rank-xp', () => (skillInfo(nodeId)?.type === 'physical' && recordOf(nodeId)?.xp ? `${skillLabel(nodeId)}, ${sayXp(xpOf(nodeId))}` : skillLabel(nodeId)), [nodeId])}</>
+)
 
 /* ----------------------------------------------------------------------------------------------- log */
 
@@ -375,9 +458,10 @@ function Entries({ entries, onDelete }: { entries: readonly LogEntry[]; onDelete
 									{entry.kind === 'session' ? 'Session' : entryName(entry)}
 									{entry.by === 'claude' ? ', written down by the agent' : ''}
 								</small>
-								{entry.items.map((item, n) => (
-									<EntryItem key={n} item={item} entry={entry} />
-								))}
+								{entry.items.map((item, n) =>
+									// A skill's sets are one line.
+									item.kind === 'set' && entry.items.findIndex((i) => i.kind === 'set' && i.nodeId === item.nodeId) < n ? null : <EntryItem key={n} item={item} entry={entry} />
+								)}
 								{entry.note && <p>{entry.note}</p>}
 							</div>
 							{onDelete && (
@@ -399,26 +483,47 @@ function entryName({ items }: LogEntry): string {
 	return only('read') ? 'Reading' : only('quiz') ? 'Quiz' : only('cards', 'recall') ? 'Flashcards' : only('before') ? 'Learnt before' : 'Free practice'
 }
 
+/** A skill's sets in an entry: how many of each answer, and what they came to. */
+function saySets(entry: LogEntry, nodeId: string): string {
+	const sets = entry.items.filter((i) => i.kind === 'set' && i.nodeId === nodeId)
+	const said = [...GRADES].reverse().flatMap((grade) => {
+		const n = sets.filter((i) => i.grade === grade).length
+		return n ? [n > 1 ? `${GRADE_NAMES[grade]} × ${n}` : GRADE_NAMES[grade]] : []
+	})
+	const earned = (recordOf(nodeId)?.sets ?? []).filter((r) => r.entryId === entry.id).reduce((sum, r) => sum + r.to - r.from, 0)
+	return `${said.join(', ')}, +${sayXp(earned)}`
+}
+
 function EntryItem({ item, entry }: { item: LogItem; entry: LogEntry }) {
 	const said = useValue(
 		'lifeboard:practice-entry-item',
 		() => {
-			if (item.kind === 'work') return 'drill'
-			if (item.kind === 'recall') return item.how === 'shaky' ? 'from memory, not quite' : 'from memory'
-			if (item.kind === 'tier') {
-				const test = recordOf(item.nodeId)?.results.find((r) => r.entryId === entry.id)
-				return test ? `tier test, ${sayTier(test)}` : 'tier test'
+			switch (item.kind) {
+				case 'set':
+					return saySets(entry, item.nodeId)
+				case 'moved':
+					return `moved to ${RANKS[item.to ?? 1]}`
+				case 'work':
+					return 'drill'
+				case 'recall':
+					return item.how === 'shaky' ? 'from memory, not quite' : 'from memory'
+				case 'tier':
+					return 'tier test'
+				case 'read':
+					return 'read'
+				case 'before':
+					return stoodLabel(item.nodeId, item.stood ?? 'unlocked').toLowerCase()
+				case 'cards':
+					return item.how === 'shaky' ? 'cards, not all of them' : 'cards'
+				case 'quiz': {
+					const quiz = recordOf(item.nodeId)?.quizzes.find((q) => q.entryId === entry.id)
+					return quiz ? `quiz, ${sayQuiz(quiz)}` : 'quiz'
+				}
+				case 'free':
+					return item.how === 'shaky' ? 'used it, shaky' : 'used it'
+				default:
+					return sayTries(item.tries)
 			}
-			if (item.kind === 'read') return 'read'
-			if (item.kind === 'before') return stoodLabel(item.nodeId, item.stood ?? 'unlocked').toLowerCase()
-			if (item.kind === 'cards') return item.how === 'shaky' ? 'cards, not all of them' : 'cards'
-			if (item.kind === 'quiz') {
-				const quiz = recordOf(item.nodeId)?.results.find((r) => r.entryId === entry.id)
-				return quiz ? `quiz, ${sayQuiz(quiz)}` : 'quiz'
-			}
-			if (item.kind === 'free') return item.how === 'shaky' ? 'shaky' : 'fine'
-			const result: Result | undefined = recordOf(item.nodeId)?.results.find((r) => r.entryId === entry.id && r.tries === item.tries)
-			return result ? sayResult(result) : `${cleanIn(item.tries ?? '')} of ${item.tries?.length ?? 0}`
 		},
 		[item, entry.id]
 	)

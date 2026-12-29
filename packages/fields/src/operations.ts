@@ -22,9 +22,9 @@ const noDraft = (asked?: string) =>
 export function wantedAt(draft: FieldDraft): string {
 	if (draft.stop === 0) return 'The user is choosing the sources. Nothing to write until they ask for the draft.'
 	if (draft.stop === 1) return 'Areas and tiers. An area is one part of the field, a tier one step in it, from the first to the last. Each tier rests on the one before.'
-	if (draft.stop === 2) return 'A test for every tier: one thing to do ten times, cold, and what makes a try clean.'
+	if (draft.stop === 2) return 'A test for every tier: one thing to do that shows the tier is learnt, in words that can be judged after a set.'
 	const area = areaInWork(draft)
-	return area ? `The skills of ${area.name} (${area.id}), and of no other area. Small ones, several to a tier, each with a test done ten times and a drill. A skill that needs another names it in after.` : 'Nothing. Every area is in the tree.'
+	return area ? `The skills of ${area.name} (${area.id}), and of no other area. Small ones, several to a tier, each with a test that can be judged after one set and a drill. A skill that needs another names it in after.` : 'Nothing. Every area is in the tree.'
 }
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')

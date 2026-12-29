@@ -4,9 +4,11 @@ import { Dumbbell, NotebookPen } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { startFree, FREE_WINDOW, freeMayClose } from './free'
 import { openOperation, practiceOperations, skillContext } from './operations'
+import { longAway, toCheck } from './assess'
+import { leftLongest } from './plan'
 import { endPause, pauseNow, startPause } from './pauses'
-import { finish, getSession, leaveSession, openSkill, NOTE_WINDOW, REVIEW_WINDOW, SESSION_WINDOW, SKILL_WINDOW } from './session'
-import { fields, nodeName, practisedSkills, skillInfo } from './skills'
+import { finish, getSession, leaveSession, openSkill, NOTE_WINDOW, REVIEW_WINDOW, SESSION_WINDOW, SKILL_WINDOW, startAssessment, startCheckUp } from './session'
+import { areaOf, fields, nodeName, skillInfo, skillsInView } from './skills'
 import { practiceFields, practiceLog, practiceNotes, practicePauses, practiceRoutines, practiceSettings, practiceSkills } from './store'
 
 export const PRACTICE_EXTENSION_ID = 'lifeboard.practice'
@@ -28,6 +30,13 @@ const panel: BoardPanel = {
 	agentContext: () => 'beside the board: Practice, for the skills of the trees on it',
 }
 
+/** The area left longest, if one has been left long enough to assess. */
+const areaToAssess = (): string =>
+	[...new Set(skillsInView().map((s) => areaOf(s.nodeId)))]
+		.map((area) => ({ area, away: longAway(area) ?? 0 }))
+		.filter((a) => a.away > 0)
+		.sort((a, b) => b.away - a.away)[0]?.area ?? ''
+
 const commands: Command[] = [
 	{ id: 'view.practice', title: 'Open Practice', group: 'Navigate', run: () => go() },
 	{ id: 'view.practice-log', title: 'Open the practice log', group: 'Navigate', run: () => go('log') },
@@ -35,15 +44,23 @@ const commands: Command[] = [
 	{ id: 'view.practice-skills', title: 'Open the skills you practise', group: 'Navigate', run: () => go('skills') },
 	{ id: 'view.practice-before', title: 'Set what you already know', group: 'Practice', when: practises, run: () => go('skills/before') },
 	{ id: 'practice.session', title: 'Practise', group: 'Practice', when: practises, run: () => openWindow(SESSION_WINDOW) },
-	{ id: 'practice.review', title: 'Review what has faded', group: 'Practice', when: practises, run: () => openWindow(REVIEW_WINDOW) },
+	{ id: 'practice.review', title: 'Review what you left longest', group: 'Practice', when: practises, run: () => openWindow(REVIEW_WINDOW) },
 	{ id: 'practice.free', title: 'Start free practice', group: 'Practice', when: practises, run: startFree },
 	{ id: 'practice.add', title: 'Add practice to the log', group: 'Practice', when: practises, run: () => go('log/add') },
+	{ id: 'practice.check-up', title: 'Start the practice check-up', group: 'Practice', when: () => practises() && toCheck(leftLongest(skillsInView())).length > 0, run: () => startCheckUp(toCheck(leftLongest(skillsInView()))) },
+	{
+		id: 'practice.assess',
+		title: 'Assess an area you left for a while',
+		group: 'Practice',
+		when: () => !!areaToAssess(),
+		run: () => startAssessment(areaToAssess()),
+	},
 	commandFromOperation(openOperation, { group: 'Practice', when: practises }),
 	{ id: 'practice.pause', title: 'Start a holiday from practice', group: 'Practice', when: () => practises() && !pauseNow(), run: startPause },
 	{ id: 'practice.unpause', title: 'End the holiday from practice', group: 'Practice', when: () => practises() && !!pauseNow(), run: endPause },
 	{
 		id: 'practice.settings',
-		title: 'Change how passes count',
+		title: 'Change how XP counts',
 		group: 'Practice',
 		run: () => {
 			window.location.hash = `#/settings/extensions/${PRACTICE_EXTENSION_ID}`
@@ -73,11 +90,11 @@ export const practiceExtension: Extension = {
 	icon: Dumbbell,
 	version: '0.1.0',
 	author: 'Lifeboard',
-	description: 'Practise the skills on your trees: cold tests, timed sessions, one log, and notes and recordings for each skill.',
+	description: 'Practise the skills on your trees: graded sets that earn XP and ranks, ready-made routines, one log, and notes and recordings for each skill.',
 	details: [
-		'Choose a skill tree and Practice keeps a log for it. A skill’s first ten tries of the day are its cold test, and nine clean ones are a pass. Three passes unlock a skill, five make it solid and ten mastered, with more days between them each time. All of these numbers can be changed.',
-		'A session is built from what you are working on and what has faded most. Change it before you start, save it as a routine, or practise freely and write down afterwards what you played.',
-		'Where a skill stands is worked out from the log, so correcting an entry corrects the skill. A skill you leave fades on its tree and never locks again. Nothing here reminds you, counts days in a row or gives points.',
+		'Choose a skill tree and Practice keeps a log for it. After each set you say how it went, from Missed to Effortless, and it earns XP that carries the skill from Iron to Diamond. Bronze opens the skills that grow from it. Each branch of the tree is an area with a rank of its own, from Novice to Master.',
+		'A syllabus can bring exercises, with what to do and what to watch, and routines made of them. Start one as it is, or save it as your own and change it. Free practice needs no routine: say afterwards which skills you used.',
+		'Where a skill stands is worked out from the log, so correcting an entry corrects the skill. After a month without practice a skill begins to lose XP, never below Bronze, and it comes back faster than it was earned. A monthly check-up finds out which skills still hold. Nothing here sends reminders, and a missed day costs nothing.',
 		'A tree you are already in the middle of doesn’t start from nothing. Set what you know, in the Skills list or a skill’s window, or tell the agent. The log keeps it as learnt before.',
 		'A board with a skill tree has a Learning button at its top right. It opens Practice beside the board for the skills of that tree alone, and the sessions and reviews started there pick from those. The log is one log, whichever board you practise from.',
 		'Switching Practice off hides its page and windows. The log and your notes stay in your vault, and the trees keep showing how each skill stands.',
@@ -92,7 +109,7 @@ export const practiceExtension: Extension = {
 		{ id: REVIEW_WINDOW, title: () => 'Review', size: 'wide', Component: ReviewWindow },
 		{
 			id: SESSION_WINDOW,
-			title: () => (getSession()?.done ? 'Session' : getSession() ? 'Practising' : 'Practise'),
+			title: () => (getSession()?.over ? 'Session' : getSession() ? 'Practising' : 'Practise'),
 			size: 'wide',
 			Component: SessionWindow,
 			Minimised: () => (
@@ -104,7 +121,7 @@ export const practiceExtension: Extension = {
 			mayClose: () => {
 				const session = getSession()
 				if (!session) return true
-				if (session.done) leaveSession()
+				if (session.over) leaveSession()
 				else finish()
 				return false
 			},

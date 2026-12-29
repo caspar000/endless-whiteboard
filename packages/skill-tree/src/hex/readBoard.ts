@@ -18,7 +18,7 @@ export interface HexNode {
 	size: number
 	kind: 'skill' | 'pillar' | 'test' | 'entry' | 'work'
 	theory: boolean
-	look: Pick<SkillLook, 'state' | 'fraction' | 'level' | 'tier' | 'faded' | 'passes' | 'done' | 'aside' | 'draft'>
+	look: Pick<SkillLook, 'state' | 'fraction' | 'rank' | 'tier' | 'faded' | 'done' | 'aside' | 'draft'>
 	picture: boolean
 }
 
@@ -155,7 +155,7 @@ function nodeOf(editor: Editor, id: string, held: Held, at: Point): HexNode {
 		size: (held.entry.props as unknown as { w: number }).w,
 		kind: variant === 'work' ? 'work' : 'entry',
 		theory: false,
-		look: { state: item?.done ? 'unlocked' : 'available', fraction, level: 0, tier: 0, faded: 0, passes: null, done: false, aside: false, draft: !!item?.draft },
+		look: { state: item?.done ? 'unlocked' : 'available', fraction, rank: null, tier: 0, faded: 0, done: false, aside: false, draft: !!item?.draft },
 		picture: false,
 	}
 }

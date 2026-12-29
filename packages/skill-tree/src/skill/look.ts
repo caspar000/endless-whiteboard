@@ -2,7 +2,7 @@ import { computed, type Computed, type Editor } from '@lifeboard/canvas'
 import { AGGREGATE_KINDS } from '../board'
 import { getLit } from '../lit'
 import { conditionFraction, TIER_AT, TIERS, type NodeState, type NodeStatus } from '../requirements'
-import type { NodeStanding } from '../sources'
+import { areaStandingOf, type NodeStanding } from '../sources'
 import { branchProgress, inFinishedBranch } from '../tree/branch'
 import { formatFill, nodeFill, type NodeFill } from '../tree/fill'
 import { treeStatus } from '../tree/status'
@@ -11,19 +11,17 @@ import { isDraftNode } from '../treeDefs'
 /** What a skill node shows of how it stands, in bubbles (skill/SkillComponent.tsx) and in hexagons (hex/) alike. */
 export interface SkillLook {
 	state: NodeState
-	/** It and everything below it is unlocked. */
-	done: boolean
+	/** It and everything below it is unlocked: drawn in gold, or in ink where the skills have ranks. */
+	done: 'gold' | 'ink' | false
 	/** How full its ring is, 0 to 1. */
 	fraction: number
 	caption: string
 	/** Bronze, Silver, Gold by evidence: 1 to 3, and 0 for none or a skill that is practised. */
 	tier: number
-	/** Solid 1, mastered 2 (`NodeStanding`). */
-	level: number
+	/** Its rank once it is practised (`NodeStanding`), or null. */
+	rank: number | null
 	/** How far it has faded, in quarters: drawn again when that shows and not every day. */
 	faded: number
-	/** Passes counted towards unlocking it, while it is practised and not unlocked. */
-	passes: { have: number; need: number } | null
 	/** Not one of the skills picked out (lit.ts). */
 	aside: boolean
 	/** In an import nobody has confirmed. */
@@ -54,13 +52,12 @@ function work(editor: Editor, { nodeId, treeId, kind }: Of): SkillLook {
 	const standing: NodeStanding | null = below ? null : (status?.standing ?? null)
 	return {
 		state,
-		// Gold once it and everything below it is unlocked, blue while only it is.
-		done: state === 'unlocked' && inFinishedBranch(editor, nodeId),
-		...ringOf(nodeFill(editor, nodeId), below, status),
+		// Ringed twice once it and everything below it is unlocked.
+		done: state === 'unlocked' && inFinishedBranch(editor, nodeId) && (branchProgress(editor, nodeId).ranked ? 'ink' : 'gold'),
+		...((below && areaStandingOf(nodeId)) ?? ringOf(nodeFill(editor, nodeId), below, status)),
 		tier: standing ? 0 : (status?.mastery.tier ?? 0),
-		level: standing?.level ?? 0,
+		rank: state === 'unlocked' ? (standing?.rank ?? null) : null,
 		faded: standing && state === 'unlocked' ? Math.round((1 - standing.fresh) * 4) : 0,
-		passes: standing && state === 'available' && standing.need > 1 ? { have: standing.have, need: standing.need } : null,
 		aside: getLit()?.nodeIds.has(nodeId) === false,
 		draft: isDraftNode(treeId, nodeId),
 	}

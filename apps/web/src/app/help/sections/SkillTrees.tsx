@@ -92,7 +92,8 @@ export function SkillTrees({ go }: SectionProps) {
 					grey until the node it leads to is unlocked, then in the accent colour. An unlocked node glows blue. Once a
 					node and everything below it is unlocked, the whole branch turns gold: its nodes glow gold and
 					the lines between them turn gold. A skill with nothing below it stays blue until
-					the rest of its parent's branch is unlocked too.
+					the rest of its parent's branch is unlocked too. A skill you practise glows in the colour of its rank
+					instead and carries its badge, and a finished branch of those has black lines and rings.
 				</p>
 				<p>
 					Trees are drawn as bubbles joined by lines. <strong>How trees look</strong> in Settings ›
@@ -100,8 +101,8 @@ export function SkillTrees({ go }: SectionProps) {
 					tree on this device into a map of hexagons. Each branch from the middle is a territory in its own
 					pale colour, with its name on it when you zoom out. Only what you have unlocked is filled in. What you
 					can work on is a clear outline, thicker as far as you have got, and what is locked is a faint one.
-					Closer up each node has a sign. A lock is out of reach, a ring with dots counts your passes, a tick is unlocked, a double edge is solid, a star is
-					mastered and a flag is a test. Closer still they show their names. Select a node to see its way
+					Closer up each node has a sign. A lock is out of reach, a ring is one you can start, a tick is unlocked and a flag is a goal. A skill you
+					practise has the colour and the mark of its rank. Closer still they show their names. Select a node to see its way
 					back to the middle. Nothing moves when you switch, and exports and board previews show the look
 					you are in.
 				</p>

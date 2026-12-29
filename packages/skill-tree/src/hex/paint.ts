@@ -2,6 +2,7 @@ import { colourOf, DARK, faded, LIGHT, mix, vividOf, type Palette } from './colo
 import { corners, neighbours, type HexMap, type Point, type Road, type Territory } from './hexMap'
 import type { PlacedName } from './names'
 import { FACE } from './outline'
+import { GEM_MARKS, RANK_COLOURS } from '../ranks'
 import type { HexNode, HexTree } from './readBoard'
 
 /**
@@ -109,7 +110,9 @@ export function buildScene({ map, nodes }: HexTree, dark: boolean): HexScene {
 		const r = middle ? Math.max(node.size / 2, map.radius * 0.76) : Math.min(node.size * FACE, map.radius * 0.92) * (kind === 'work' ? 0.82 : 1)
 		const hex = (by: number) => corners(x, y, r + by, test)
 		// Only what is unlocked is filled, in the most vivid colour on the map. What is in reach is an outline that shows, and what is locked one that hardly does.
-		const strong = middle && !look.aside ? ink : edge
+		// A practised one is in the metal of its rank.
+		const metal = look.rank === null || look.aside ? null : RANK_COLOURS[look.rank]!
+		const strong = middle && !look.aside ? ink : (metal ?? edge)
 		const faint = tint(hue, 0.35)
 		const drawnBy = look.draft ? 9 : 0
 
@@ -133,8 +136,8 @@ export function buildScene({ map, nodes }: HexTree, dark: boolean): HexScene {
 			// As it fades, its colour drains from the top.
 			if (look.faded > 0) near.fill(1, faded(strong), hex(0))
 			near.fill(2, strong, look.faded > 0 ? level(hex(0), Math.max(0.12, 1 - look.faded / 4)) : hex(0))
-			if (look.level === 2 || look.done) near.line(3, GOLD, 7, ring(hex(0)))
-			if (look.level > 0 || test) near.line(3, paper, 2.5, ring(hex(inner)))
+			if (look.done) near.line(3, look.done === 'ink' ? ink : GOLD, look.done === 'ink' ? 4 : 7, ring(hex(look.done === 'ink' ? 5 : 0)))
+			if (test) near.line(3, paper, 2.5, ring(hex(inner)))
 			else if (look.tier > 0) near.line(3, TIER[look.tier - 1]!, 5, ring(hex(inner)))
 			else if (look.fraction > 0 && look.fraction < 1) {
 				near.line(3, mix(strong, paper, 0.35), 3, ring(hex(inner)))
@@ -145,12 +148,7 @@ export function buildScene({ map, nodes }: HexTree, dark: boolean): HexScene {
 			near.fill(1, paper, hex(0))
 			near.line(2, edge, kind === 'pillar' || middle ? 6 : 3.5, ring(hex(0)), drawnBy)
 			if (test) near.line(2, edge, 2, ring(hex(-11)))
-			if (look.passes) {
-				const { have, need } = look.passes
-				if (have > 0) near.line(3, strong, 11, along(hex(0), 0, Math.min(1, have / need)))
-				// Notched, so the passes left can be counted on the edge.
-				if (have > 0) for (let i = 0; i < need; i++) near.line(4, paper, 14, along(hex(0), Math.max(0, i / need - 0.006), i / need + 0.006))
-			} else if (look.fraction > 0) near.line(3, strong, 11, along(hex(0), 0, look.fraction))
+			if (look.fraction > 0) near.line(3, strong, 11, along(hex(0), 0, look.fraction))
 		} else {
 			// Locked, and what there is to study for a skill: there to find, but quieter than anything you can work on.
 			// Its own ground again, or the paths run through its name.
@@ -162,19 +160,9 @@ export function buildScene({ map, nodes }: HexTree, dark: boolean): HexScene {
 		if (node.picture || (small && !taken)) continue
 
 		// The sign in its middle, until its name comes in.
-		const sign: Sign = SIGNS[middle || kind === 'pillar' ? 'dot' : test ? 'flag' : node.theory ? 'book' : look.level === 2 ? 'star' : taken ? 'check' : open ? 'ring' : 'lock']
-		const colour = taken ? paper : open ? edge : faint
-		if (open && look.passes && !node.theory) {
-			const { have, need } = look.passes
-			const step = Math.min(26, 90 / need)
-			for (let i = 0; i < need; i++) {
-				const dot = `M${x + (i - (need - 1) / 2) * step - 9} ${y}a9 9 0 1 0 18 0a9 9 0 1 0 -18 0`
-				if (i < have) signs.fill(3, colour, dot)
-				else signs.line(3, colour, 4, dot)
-			}
-			continue
-		}
-		const at = new DOMMatrix().translate(x, y).scale((sign.size ?? 3.4) * (small ? 0.7 : 1)).translate(-10, -10)
+		const sign: Sign = metal && !test ? { line: GEM_MARKS[look.rank!]!, size: 2.2, across: 32 } : SIGNS[middle || kind === 'pillar' ? 'dot' : test ? 'flag' : node.theory ? 'book' : taken ? 'check' : open ? 'ring' : 'lock']
+		const colour = metal && !test ? '#101014' : taken ? paper : open ? edge : faint
+		const at = new DOMMatrix().translate(x, y).scale((sign.size ?? 3.4) * (small ? 0.7 : 1)).translate(-(sign.across ?? 20) / 2, -(sign.across ?? 20) / 2)
 		if (sign.fill) signs.fill(3, colour, sign.fill, at)
 		if (sign.line) signs.line(3, colour, 7, sign.line, 0, at)
 	}
@@ -188,12 +176,13 @@ interface Sign {
 	fill?: string
 	line?: string
 	size?: number
+	/** The box it is drawn in, 20 across without it. */
+	across?: number
 }
 /** Drawn 20 across, about 10, 10. */
 const SIGNS = {
 	lock: { fill: 'M4.500 9h11v8h-11z', line: 'M7 9V6.200a3 3 0 0 1 6 0V9', size: 2.6 },
 	check: { line: 'M4 10.500l4.200 4.200L16 5.800' },
-	star: { fill: 'M10 1.600l2.500 5.400 5.900.700-4.400 4 1.200 5.800L10 14.600l-5.200 2.900 1.200-5.800-4.400-4 5.900-.700z' },
 	flag: { line: 'M5 2v16M5 3h11l-3 3.800 3 3.700H5' },
 	book: { line: 'M1.800 4.200c2.900-1.400 5.600-1.300 8.200.500 2.600-1.800 5.300-1.900 8.200-.500v11.600c-2.900-1.300-5.600-1.200-8.200.500-2.600-1.700-5.300-1.800-8.200-.500zM10 4.700v11.600' },
 	ring: { line: 'M5 10a5 5 0 1 0 10 0a5 5 0 1 0 -10 0' },

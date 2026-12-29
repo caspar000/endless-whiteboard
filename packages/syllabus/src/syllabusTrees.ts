@@ -1,4 +1,5 @@
 import { forgetMaker, liveTreeDefs, MASTERY, slug, type DocNode, type DocTree, type TreeDef, type TreeMaker } from '@lifeboard/skill-tree'
+import { dropTeaching } from './teaching'
 import { getItems, getTracks, putItems, removeTrack, type ItemDef, type TrackDef } from './syllabus'
 import { dropTrackFromPlans, plansOf } from './treePlans'
 
@@ -135,4 +136,7 @@ export function deleteSyllabus(trackId: string): void {
 	removeTrack(trackId)
 	dropTrackFromPlans(trackId)
 	forgetMaker(makerId(trackId))
+	const goal = trackId.split('/')[0]!
+	// Exercises are the file's, not a track's: they go with the last track of it.
+	if (!Object.keys(getTracks()).some((id) => id.startsWith(`${goal}/`))) dropTeaching(goal)
 }

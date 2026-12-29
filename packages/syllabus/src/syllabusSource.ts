@@ -3,6 +3,7 @@ import type { Evidence, RequirementKind, TreeSource } from '@lifeboard/skill-tre
 import { mediumIcon } from './mediumIcon'
 import { getItems, getSkillIndex, isItemDone, progressOf } from './syllabus'
 import { syllabusMakers } from './syllabusTrees'
+import { getExercises, getModules } from './teaching'
 
 /**
  * The syllabus as a source for skill trees (sources.ts): its works ticked are evidence, its entries
@@ -84,6 +85,8 @@ export const syllabusTreeSource: TreeSource = {
 	id: 'lifeboard.syllabus',
 	requirements: [item, done, count],
 	makers: syllabusMakers,
+	exercises: getExercises,
+	modules: getModules,
 	evidence: () => evidence.get(),
 	items: getItems,
 	look: (itemId) => {

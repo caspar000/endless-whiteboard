@@ -136,7 +136,7 @@ describe('requirements', () => {
 })
 
 describe('a node someone practises', () => {
-	const standing = (over: Partial<NodeStanding>): NodeStanding => ({ met: false, have: 0, need: 3, through: false, level: 0, fresh: 1, caption: '', fraction: 0, ...over })
+	const standing = (over: Partial<NodeStanding>): NodeStanding => ({ met: false, have: 0, need: 3, through: false, rank: 0, fresh: 1, caption: '', fraction: 0, ...over })
 	const nodes = [
 		{ nodeId: 'a', name: 'A', requires: '- manual: Ten clean' },
 		{ nodeId: 'b', name: 'B', requires: '- node: [a]\n- manual: Ten clean' },

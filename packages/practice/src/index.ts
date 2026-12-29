@@ -6,13 +6,14 @@ import { isExtensionEnabled, minimiseWindow, openWindow } from '@lifeboard/node-
 import { registerTreeSource } from '@lifeboard/skill-tree'
 import { PRACTICE_EXTENSION_ID } from './extension'
 import { getSession, openSkill, SESSION_WINDOW } from './session'
-import { checkDay, skillInfo, standing } from './skills'
+import { areaRing, checkDay, skillInfo, standing } from './skills'
 
-// A practised node shows its passes and how faded it is. At module load, like the syllabus's source, so a
+// A practised node shows its rank and how faded it is. At module load, like the syllabus's source, so a
 // board shows it whichever loads first.
 registerTreeSource({
 	id: 'practice',
 	standing,
+	area: areaRing,
 	open: (nodeId) => {
 		if (!isExtensionEnabled(PRACTICE_EXTENSION_ID) || !skillInfo(nodeId)) return false
 		openSkill(nodeId)

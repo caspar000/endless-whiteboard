@@ -206,7 +206,7 @@ test('on a phone the panel is a card over the board, and a review opens over it'
 	await shot(page, 'learning-phone')
 	await panel.getByRole('button', { name: 'Review' }).click()
 	const review = page.getByRole('dialog', { name: 'Review' })
-	await expect(review).toContainText('Skills come here once they are unlocked.')
+	await expect(review).toContainText('Skills come here from Bronze on')
 	await review.getByRole('button', { name: 'Close' }).click()
 	await expect(panel).toBeVisible()
 	await page.getByRole('button', { name: 'Close Learning panel' }).click()

@@ -30,12 +30,18 @@ export {
 	type TreeShape,
 } from './board'
 export {
+	allExercises,
+	allModules,
 	openNode,
 	registerTreeSource,
 	standingOf,
 	type TreeMaker,
 	type ConditionStatus,
 	type Evidence,
+	type Exercise,
+	type ExerciseShow,
+	type Module,
+	type RoutineStep,
 	type RequirementContext,
 	type RequirementKind,
 	type TreeItem,
@@ -43,6 +49,7 @@ export {
 	type TreeSource,
 	type NodeStanding,
 } from './sources'
+export { GEM, GEM_MARKS, RANK_COLOURS, RANKS } from './ranks'
 export { grownFrom, LEARNING, rootsOn, treesOf, useOnBoard, type OnBoard } from './onBoard'
 export { registerSkillPart, skillParts, type SkillPart } from './skillParts'
 export { getLit, lightNodes, putOut, type Lit } from './lit'

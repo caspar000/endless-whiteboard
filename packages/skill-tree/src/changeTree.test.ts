@@ -43,6 +43,17 @@ change: [{ id: pass, name: Classic Pass, test: Ten with no flash, source: "Card 
 		expect(getTreeDef('cards')!.nodes[2]!.about).toBe('The halves trade places unseen.')
 	})
 
+	it('corrects a source on its own, and leaves the test', () => {
+		applyTreePlan(getTreeDef('cards')!, plan('change: [{ id: pass, test: Ten quiet, source: "Card College 3, p. 495" }]') as TreePlan)
+		const p = plan('change: [{ id: pass, source: "Card College 3, p. 501" }]') as TreePlan
+		expect(p.lines).toEqual(['pass, where its test is from: Card College 3, p. 501 (was Card College 3, p. 495)'])
+		const { requires } = getTreeDef('cards')!.nodes[2]!
+		applyTreePlan(getTreeDef('cards')!, p)
+		expect(getTreeDef('cards')!.nodes[2]).toMatchObject({ requires, wrote: { test: 'Ten quiet', from: 'Card College 3, p. 501' } })
+		expect(plan('change: [{ id: pass, source: "Card College 3, p. 501" }]')).toEqual({ errors: ['Nothing would change.'] })
+		expect((plan('change: [{ id: pass, source: "" }]') as TreePlan).lines).toEqual(['pass, where its test is from: no source (was Card College 3, p. 501)'])
+	})
+
 	it('is refused with every reason, before anyone is asked', () => {
 		expect(plan('change: [{ id: nope, name: X }]\nremove: [pass]')).toEqual({ errors: ['cards/nope is not in Cards'] })
 		expect(plan('add: [{ id: pass, name: Again }]')).toEqual({ errors: ['cards/pass is in the tree already: put it under change'] })

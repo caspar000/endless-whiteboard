@@ -170,7 +170,8 @@ export function Practice({ go }: SectionProps) {
 				<p>
 					Everything you do goes into one log (⌘K → <em>Open the practice log</em>). Add practice you did away
 					from the app with <em>Add practice</em>, on the day you did it. You can edit or delete any entry,
-					and the skills in it are worked out again from what is left.
+					and the skills in it are worked out again from what is left. The agent can delete entries too, by day or
+					by skill, once you accept its list of them.
 				</p>
 			</Section>
 		</>

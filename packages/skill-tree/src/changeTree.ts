@@ -81,7 +81,8 @@ export function planTreeChange(def: TreeDef, source: string): TreePlan | { error
 			if ('requires' in entry) next.requires = qualifyRequirements(entry.requires, def.treeId, goal, `${which} ${text(entry.id)}`, errors)
 			if (text(entry.test)) next.requires = withTest(next.requires, text(entry.test))
 			const test = testIn(next.requires)
-			if (test && test !== testIn(base.requires)) next.wrote = { test, from: text(entry.source) }
+			// A source on its own puts right where the test it has comes from.
+			if (test && (test !== testIn(base.requires) || 'source' in entry)) next.wrote = { test, from: text(entry.source).trim() }
 			if (!next.name) errors.push(`${nodeId} needs a name`)
 			put.set(nodeId, next)
 		}
@@ -127,6 +128,7 @@ function sayNode(old: NodeDef | undefined, node: NodeDef, nameOf: (id: string) =
 	const lines: string[] = []
 	if (old.name !== node.name) lines.push(`Rename ${old.name} to ${node.name}`)
 	if (testIn(old.requires) !== test) lines.push(test ? `${node.name}, new test: ${test}${sayFrom(node)}` : `${node.name} loses its test`)
+	else if (test && (old.wrote?.from ?? '') !== (node.wrote?.from ?? '')) lines.push(`${node.name}, where its test is from: ${node.wrote?.from || 'no source'}${old.wrote?.from ? ` (was ${old.wrote.from})` : ''}`)
 	if (JSON.stringify(asks(old.requires)) !== JSON.stringify(asks(node.requires))) lines.push(`${node.name} comes after ${after || 'nothing'}`)
 	else if (old.requires !== node.requires && testIn(old.requires) === test) lines.push(`${node.name} asks for something else: ${node.requires.replace(/\s*\n\s*/g, ' ')}`)
 	if ((old.about ?? '') !== (node.about ?? '')) lines.push(`${node.name}, what it is: ${node.about}`)

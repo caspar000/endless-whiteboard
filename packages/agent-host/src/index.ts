@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 import { randomBytes } from 'node:crypto'
-import { AgentBridge } from '@lifeboard/mcp-server/bridge'
 import type { Agent, AgentEvents } from './agent.js'
 import { ClaudeAgent } from './claude.js'
 import { CodexAgent } from './codex.js'
+import { HostBridge } from './hostBridge.js'
 import { OpenCodeAgent } from './opencode.js'
+import { VideoFetcher } from './video/fetcher.js'
+import { Mullvad } from './video/mullvad.js'
+import { Routes } from './video/routes.js'
+import { videoTools } from './video/videoTools.js'
 
 /**
  * The entry point for the in-app agent.
@@ -80,7 +84,9 @@ async function main(): Promise<void> {
 	const generated = !args.token
 	const token = args.token || randomBytes(24).toString('base64url')
 
-	const bridge = new AgentBridge({
+	const vpn = new Mullvad()
+	const videos = new VideoFetcher({ routes: new Routes({ vpn }), log: say })
+	const bridge = new HostBridge((page) => videoTools(videos, vpn, page), {
 		port: args.port,
 		token,
 		chat: true,
@@ -180,12 +186,20 @@ async function main(): Promise<void> {
 		})()
 	})
 
+	const sendVpn = () => bridge.send({ type: 'vpn', server: vpn.server })
+	vpn.onChange = sendVpn
+	bridge.onVpnStop(() => {
+		say('The user turned the VPN off.')
+		vpn.turnOff()
+	})
+
 	bridge.onLogin((id) => agents.find((agent) => agent.status.id === id)?.signIn())
 
 	// A tab that just connected has an empty panel and no way to know what exists. Push rather than
 	// wait to be asked, including across a reload mid-conversation.
 	bridge.onAttach(() => {
 		sendAgents()
+		sendVpn()
 		for (const agent of agents) void agent.check()
 		void sendChats()
 	})
@@ -221,6 +235,7 @@ async function main(): Promise<void> {
 
 	const shutdown = () => {
 		clearInterval(recheck)
+		videos.close()
 		for (const agent of agents) agent.close()
 		void bridge.close().then(() => process.exit(0))
 	}

@@ -1,7 +1,7 @@
 import { getTreeDef, registerTreeSource, replaceTreeDefs, type TreeDef } from '@lifeboard/skill-tree'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { planSyllabusChange, type SyllabusPlan } from './changeSyllabus'
-import { leftovers, readSyllabi, readSyllabus } from './readSyllabus'
+import { leftovers, readNotes, readSyllabi, readSyllabus, readVideos } from './readSyllabus'
 import { getItem, getItems, getTrack, putItems, putTracks, resetSyllabus, setDone } from './syllabus'
 import { mergeDoc } from './syllabusMerge'
 import { syllabusTreeSource } from './syllabusSource'
@@ -9,6 +9,7 @@ import { makerId } from './syllabusTrees'
 import { parseSyllabus } from './syllabusYaml'
 import { getExercises, getModules, keepTeaching, syllabusExercises, syllabusModules } from './teaching'
 import { resetTreePlans } from './treePlans'
+import { parseNotes, videoNotes, type VideoNote } from './videoNotes'
 
 registerTreeSource(syllabusTreeSource)
 
@@ -91,6 +92,73 @@ describe('reading one syllabus', () => {
 		expect(readSyllabus('Books')).toMatchObject({ syllabi: [{ items: [{ id: 'cards/royal' }, { id: 'cards/royal/one', in: 'cards/royal' }, { id: 'cards/royal/two' }, { id: 'cards/college' }] }], exercises: [{ id: 'cards/ten' }, { id: 'cards/olds' }], modules: [{ id: 'cards/week' }] })
 		expect(readSyllabus('cards', 'college')).toMatchObject({ syllabi: [{ id: 'cards/books', items: [{ id: 'cards/college' }] }, { id: 'cards/videos', items: [{ id: 'cards/college' }] }] })
 		expect(readSyllabus('nothing')).toBeNull()
+	})
+
+	it('comes in parts when it is long, and leaves nothing out', () => {
+		plan(`add: { entries: [${Array.from({ length: 400 }, (_, i) => `{ id: cards/v${i}, in: cards/videos, title: "${'Long title '.repeat(20)}" }`).join(', ')}] }`).apply()
+		const ids: string[] = []
+		let parts = 0
+		for (let from: number | undefined = 0; from !== undefined; parts++) {
+			const read = readSyllabus('Videos', '', from) as { syllabi: { items?: { id: string }[] }[]; next?: number }
+			ids.push(...read.syllabi.flatMap((s) => s.items ?? []).map((i) => i.id))
+			from = read.next
+		}
+		expect(parts).toBeGreaterThan(2)
+		expect(ids).toHaveLength(402)
+		expect(new Set(ids).size).toBe(402)
+	})
+})
+
+describe('its videos', () => {
+	const A = 'https://www.youtube.com/watch?v=aaaaaaaaaaa'
+	const B = 'https://www.youtube.com/watch?v=bbbbbbbbbbb'
+	const notes = (yaml: string) => {
+		const read = parseNotes(yaml)
+		if ('errors' in read) throw new Error(read.errors.join())
+		return read
+	}
+	beforeEach(() => {
+		videoNotes.replace({})
+		plan(`change: { entries: [{ id: cards/clip, url: "https://youtu.be/aaaaaaaaaaa?t=5" }, { id: cards/college, url: "https://shop.example/college" }] }
+add: { exercises: [{ id: cards/watch, skill: cards/pass, do: Watch, show: { url: "${A}", from: "0:05" } }, { id: cards/more, skill: cards/pass, do: Watch, show: { url: "${B}" } }] }`).apply()
+	})
+
+	it('are listed once each, with what they belong to', () => {
+		expect(readVideos('cards')).toMatchObject({
+			of: 2,
+			videos: [
+				{ url: A, title: 'A clip', entries: ['cards/clip'], exercises: ['cards/watch'], skills: ['cards/old', 'cards/pass'] },
+				{ url: B, exercises: ['cards/more'] },
+			],
+		})
+		expect(readVideos('nothing')).toBeNull()
+	})
+
+	it('are noted skill by skill, and the notes of all come back in lines', () => {
+		videoNotes.put(...notes(`- video: https://youtu.be/aaaaaaaaaaa
+  title: A clip
+  skills:
+    - { name: Classic Pass, node: cards/pass, start: in the hands, needs: [Break, Grip], from: 1:05, to: 1:12, how: The packets change places. }
+`))
+		expect(readNotes('cards')).toEqual({
+			of: 1,
+			notes: [{ video: 'https://youtu.be/aaaaaaaaaaa', title: 'A clip', skills: ['Classic Pass | node cards/pass | 1:05-1:12 | start: in the hands | needs: Break, Grip | The packets change places.'] }],
+			videosWithoutNotes: 1,
+			nextWithout: [B],
+		})
+		expect(readVideos('cards')).toMatchObject({ videos: [{ noted: true }, {}] })
+		expect(readNotes('', 'packets hands')).toMatchObject({ of: 1 })
+		expect(readNotes('', 'riffle')).toMatchObject({ of: 0 })
+		// A later note takes the place of the first, and all of it survives being stored.
+		videoNotes.put(...notes(`{ video: "${A}", note: Nothing new }`))
+		videoNotes.replace(JSON.parse(JSON.stringify(videoNotes.get())))
+		expect(videoNotes.all()).toEqual<VideoNote[]>([{ id: 'aaaaaaaaaaa', url: A, title: '', skills: [], note: 'Nothing new' }])
+	})
+
+	it('says what is wrong with a note', () => {
+		expect(parseNotes('- { title: x }\n- { video: y, skills: [{ how: z }, { name: a, from: soon }] }')).toEqual({
+			errors: ['Note 1: needs video, the address of the video', 'y, skill 1: needs a name', 'y, skill 2: from is a time such as 1:15'],
+		})
 	})
 })
 

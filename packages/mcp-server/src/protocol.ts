@@ -10,7 +10,7 @@
  * If you change anything here, change the app's copy and bump the version.
  */
 
-export const AGENT_PROTOCOL_VERSION = 10
+export const AGENT_PROTOCOL_VERSION = 11
 
 /**
  * The oldest app this can serve. The app comes from the server and the desktop app is installed by hand,
@@ -176,6 +176,11 @@ export interface AgentLoginMessage {
 	agent: string
 }
 
+/** The close button on the panel's VPN badge: stop using it, until the user asks for it again. */
+export interface VpnStopMessage {
+	type: 'vpn.stop'
+}
+
 export type ClientMessage =
 	| HelloMessage
 	| ResultMessage
@@ -184,6 +189,7 @@ export type ClientMessage =
 	| InterruptMessage
 	| ChatsMessage
 	| AgentLoginMessage
+	| VpnStopMessage
 
 // --- server → app ---------------------------------------------------------
 
@@ -311,6 +317,12 @@ export interface AgentsMessage {
 	agents: AgentInfo[]
 }
 
+/** Whether videos are being fetched through the user's VPN, and by which server. */
+export interface VpnMessage {
+	type: 'vpn'
+	server: string | null
+}
+
 export type ServerMessage =
 	| InvokeMessage
 	| WelcomeMessage
@@ -319,6 +331,7 @@ export type ServerMessage =
 	| ChatsListMessage
 	| ChatHistoryMessage
 	| AgentsMessage
+	| VpnMessage
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -506,6 +519,8 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
 			if (action === 'delete' && !sessionId) return null
 			return { type: 'chats', action, ...(sessionId ? { sessionId } : {}) }
 		}
+		case 'vpn.stop':
+			return { type: 'vpn.stop' }
 		case 'agent.login':
 			return typeof parsed.agent === 'string' ? { type: 'agent.login', agent: parsed.agent } : null
 		default:

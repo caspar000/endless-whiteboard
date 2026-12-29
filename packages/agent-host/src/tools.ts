@@ -139,7 +139,7 @@ export function buildToolServer(
 				}
 				return {
 					content: [
-						{ type: 'text' as const, text: JSON.stringify(result.data, null, 2) },
+						{ type: 'text' as const, text: JSON.stringify(result.data) },
 						// `view.look` renders the board and hands back the pixels; this is where they
 						// become something the model can actually see. Without it the operation would be
 						// a JSON description of an image it was never shown.

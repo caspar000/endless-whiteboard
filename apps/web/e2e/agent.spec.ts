@@ -724,6 +724,7 @@ tree:
 		await page.getByLabel('Name', { exact: true }).fill('Drawing')
 		await expect(page).toHaveURL(/new-field\/.+/)
 		// The guide it works by comes without the lines that are for the repository's own skills.
+		expect(((await server.run('agent.skill.open', { skill: 'YouTube videos' })) as { instructions: string }).instructions).toContain('## When to use the VPN')
 		expect(((await server.run('agent.skill.open', { skill: 'Skill trees' })) as { instructions: string }).instructions).toMatch(/^# Making a skill tree/)
 		// Before it is asked, there is nothing for it to write.
 		expect(await server.invoke('field.write', { areas: '[{"name":"Line"}]' })).toMatchObject({ ok: false })
@@ -825,6 +826,18 @@ tree:
 		await expect(changes).toBeHidden()
 		await expect(skill).not.toContainText('Ten passes')
 		expect(await server.run('skill.syllabus.read', {})).toMatchObject({ syllabi: [{ id: 'cards/basics', entries: 0 }], teaching: [], leftovers: {} })
+
+		// Its videos are listed for the host to fetch, and what the agent learned from one is kept.
+		await server.run('skill.syllabus.change', { changes: 'add: { entries: [{ id: cards/clip, in: cards/basics, title: A clip, url: "https://youtu.be/dQw4w9WgXcQ", tags: [cards/pass] }] }' })
+		await panel.getByRole('button', { name: 'The agent proposes a change' }).click()
+		await changes.getByRole('button', { name: 'Accept', exact: true }).click()
+		await expect(changes).toBeHidden()
+		const clip = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+		expect(await server.run('skill.syllabus.read', { syllabus: 'Cards', videos: true })).toMatchObject({ of: 1, videos: [{ url: clip, entries: ['cards/clip'], skills: ['cards/pass'] }] })
+		expect(await server.run('skill.video.notes', { syllabus: 'Cards' })).toMatchObject({ of: 0, nextWithout: [clip] })
+		await server.run('skill.video.note', { notes: `- { video: "${clip}", title: A clip, skills: [{ name: Classic Pass, node: cards/pass, from: 1:05, to: 1:12, how: The packets change places }] }` })
+		await expect(panel.getByRole('button', { name: /The agent proposes/ })).toHaveCount(0)
+		expect(await server.run('skill.video.notes', { syllabus: 'Cards' })).toMatchObject({ of: 1, notes: [{ skills: ['Classic Pass | node cards/pass | 1:05-1:12 | The packets change places'] }] })
 
 		// What was already known before the log, for more than one skill at once.
 		await server.run('practice.before', { skills: ['Riffle Pass: gold'], prerequisites: true, day: '2026-01-02' })
@@ -1006,6 +1019,16 @@ tree:
 		await expect.poll(lastAsked).toMatchObject({ type: 'prompt', agent: 'claude', model: 'claude-sonnet-5-6' })
 		host.send({ type: 'chat', event: { kind: 'text', text: 'Tidied.' } })
 		host.send({ type: 'chat', event: { kind: 'done' } })
+
+		// A badge while videos go through the VPN, which stops it.
+		const vpn = panel.getByText('VPN for videos: Tirana')
+		host.send({ type: 'vpn', server: 'al-tia-wg-001, Tirana' })
+		await expect(vpn).toBeVisible()
+		if (process.env.LB_SHOTS) await panel.screenshot({ path: `${process.env.LB_SHOTS}/agent-vpn.png` })
+		await panel.getByRole('button', { name: 'Stop using the VPN' }).click()
+		await expect.poll(lastAsked).toEqual({ type: 'vpn.stop' })
+		host.send({ type: 'vpn', server: null })
+		await expect(vpn).toBeHidden()
 
 		// One that needs signing in says so in the picker, and then in the panel.
 		await picker.click()

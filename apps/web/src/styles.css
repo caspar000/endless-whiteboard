@@ -12566,6 +12566,8 @@ body[data-presenting] :is(.lb-dock-wrap, .tlui-layout, .lb-paper, .tl-grid) {
 	flex: none;
 	width: 16px;
 	height: 16px;
+	/* The browser's own would squeeze the cross to a dot. */
+	padding: 0;
 	border: 0;
 	border-radius: 50%;
 	background: transparent;

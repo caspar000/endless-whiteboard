@@ -589,11 +589,15 @@ A coding agent can drive a board — create boards, add nodes, set properties, d
   (`agentPresence.ts`); the board draws a cursor there with the verb on it and rings the shapes
   involved (`canvas/AgentPresence.tsx`). node-kit owns the channel and the app owns the drawing, so
   the SDK stays free of the DOM.
-- **Some changes ask first.** An operation with a `propose` (`skill.tree.change`, `practice.teach`, `practice.before`,
+- **Some changes ask first.** An operation with a `propose` (`skill.tree.change`, `skill.syllabus.change`, `practice.teach`, `practice.before`,
   `library.link`, `library.edit`…) says in words what it would do. Called by an agent it does nothing yet: the call is
   kept in the store `ext.lifeboard.proposals` (`node-kit/src/proposals.ts`) and runs when the person
   accepts it in *Changes from the agent* (`app/Proposals.tsx`). Node types whose shapes stand for vault data
   set `agentEdits`, so `node.update` and `node.delete` are not a way round it.
+- **An import never deletes, so clearing up has its own tools.** `skill.syllabus.read` lists the vault's syllabi and
+  what a rebuilt tree left behind, and `skill.syllabus.change` (`packages/syllabus/src/changeSyllabus.ts`) adds,
+  changes and deletes syllabi, entries, exercises and modules, on a copy first so it can say what would happen.
+  Practice is kept under node ids: `practice.move` puts it under another.
 - **Agent skills are instructions it opens when a task calls for them** (`node-kit/src/agentSkills.ts`,
   Settings → Agents). An extension brings one with `agentSkills` in its manifest, and a person writes their
   own. `agent.skill.open` names those that are on in its `liveDescription`, so an agent sees them in the tool

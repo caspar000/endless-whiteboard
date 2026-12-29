@@ -168,7 +168,7 @@ A module is five to eight skills that are good to learn together, with a routine
 5. **Exercises**, then modules.
 6. **Report** in a few lines: how many areas and skills, what is yours, where sources disagree, what no source covers.
 
-Rebuilding a tree that exists: start from the areas again rather than sorting old nodes into new places. Then go through every old node and decide whether it stays, becomes an exercise, merges with another or goes. Keep the id of each skill that stays, because its XP is stored under it. An import adds and changes nodes and never takes one out, so list the ids that go, and remove them with `skill.tree.change` or give the new tree a goal of its own.
+Rebuilding a tree that exists: start from the areas again rather than sorting old nodes into new places. Then go through every old node and decide whether it stays, becomes an exercise, merges with another or goes. Keep the id of each skill that stays, because its XP is stored under it. An import adds and changes nodes and never takes one out, so list the ids that go, and remove them with `skill.tree.change` or give the new tree a goal of its own. What pointed at them stays behind, so clear up afterwards (see below).
 
 ## Check before you hand over
 
@@ -189,7 +189,12 @@ You have no files there. The user approves each stop.
 
 - **A new tree.** `library.find` and `library.read` to read the sources, `field.start` to begin, then `field.read` for what the stop wants and `field.write` for it: first the areas with what they hold, then the skills of one area. Write one step of difficulty in each call, so a long area doesn't have to fit in one.
 - **A tree that exists.** `skill.tree.read` one area at a time with `under`, then `skill.tree.change` with everything that belongs together in one call. `practice.teach` writes a description, a test or a drill for one skill.
-- **Exercises and modules.** `skill.import` with a `goal` that is the tree's id, `exercises` and `modules`, and no `tree`, once the skills are in the tree. It replaces the exercises that goal had, so send all of them each time.
+- **Exercises and modules.** `skill.import` with a `goal` that is the tree's id, `exercises` and `modules`, and no `tree`, once the skills are in the tree. It replaces the exercises that goal had, so send all of them each time. For one or a few, use `skill.syllabus.change`, which leaves the rest alone.
+- **After a rebuild, clear up.** Wait until the user has accepted the new tree, then:
+  1. `skill.syllabus.read` with nothing. Its `leftovers` are entries no syllabus lists, and entries, exercises and modules for skills that are gone. Read a syllabus by name to see the entries of the old one.
+  2. `skill.syllabus.change` in one call: tag what still teaches something with the new skills, and delete the rest. Deleting a whole syllabus also deletes the tree made from it, its exercises and its modules, unless you add `keep: true`. Entries can hold ticks, and the user sees how many would go, so say which books you mean to delete and why.
+  3. `practice.read` with nothing. `inNoTree` is practice of skills that are gone. `practice.move` puts it under the new skill where that is the same ability. Leave the rest: it stays in the log and does no harm.
+  4. Read the leftovers again, and tell the user what is left and why.
 - If a book has no file in the Library, ask for it. Don't write skills from what you remember of a book and put its name on them.
 
 ## In the repository, as a file

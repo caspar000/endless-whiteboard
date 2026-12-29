@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { applyTreePlan, planTreeChange, type TreePlan } from './changeTree'
-import { getTreeDef, replaceTreeDefs, upsertNodeDefs } from './treeDefs'
+import { getTreeDef, replaceTreeDefs, updateTreeMeta, upsertNodeDefs } from './treeDefs'
 import { asWritten, parseTrees } from './treeYaml'
 
 const node = (id: string, requires: string, kind = 'skill') => ({ nodeId: `cards/${id}`, name: id, kind, icon: '', sector: '', ring: '', requires })
@@ -47,7 +47,7 @@ change: [{ id: pass, name: Classic Pass, test: Ten with no flash, source: "Card 
 		expect(plan('change: [{ id: nope, name: X }]\nremove: [pass]')).toEqual({ errors: ['cards/nope is not in Cards'] })
 		expect(plan('add: [{ id: pass, name: Again }]')).toEqual({ errors: ['cards/pass is in the tree already: put it under change'] })
 		expect(plan('add: [{ id: x, name: X, requires: [{ node: [gone] }] }]')).toEqual({ errors: ['cards/x asks for cards/gone, which is no node'] })
-		expect(plan('nodes: []')).toEqual({ errors: ['"nodes" is not add, change or remove'] })
+		expect(plan('nodes: []')).toEqual({ errors: ['"nodes" is not add, change, remove or tree'] })
 		expect(plan('change: [{ id: pass, name: pass }]')).toEqual({ errors: ['Nothing would change.'] })
 	})
 
@@ -58,5 +58,17 @@ change: [{ id: pass, name: Classic Pass, test: Ten with no flash, source: "Card 
 		expect(p.lines).toEqual(['b comes after root', 'Take out a'])
 		applyTreePlan(getTreeDef('cards')!, p)
 		expect(getTreeDef('cards')!.nodes.map((n) => n.nodeId)).toEqual(['cards/root', 'cards/b'])
+	})
+
+	it('renames the tree, and leaves a node another tree hangs from', () => {
+		const p = plan('tree: { name: Card Work, sectors: [Grips, Passes] }') as TreePlan
+		expect(p.lines).toEqual(['Rename the tree Cards to Card Work', "The tree's sectors: Grips, Passes"])
+		applyTreePlan(getTreeDef('cards')!, p)
+		expect(getTreeDef('cards')).toMatchObject({ name: 'Card Work', sectors: 'Grips, Passes' })
+		expect(plan('tree: { id: other }')).toEqual({ errors: ['tree: id is not name, goal, sectors or rings'] })
+
+		upsertNodeDefs('flips', [{ ...node('root', '', 'root'), nodeId: 'flips/root' }])
+		updateTreeMeta('flips', { name: 'Flips', mounts: ['cards/pass'] })
+		expect(plan('remove: [pass]')).toEqual({ errors: ['Flips hangs from cards/pass: move it first with skill.tree.mount'] })
 	})
 })

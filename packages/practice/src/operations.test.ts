@@ -135,4 +135,28 @@ describe('Practice for the agent', () => {
 		expect(standing('show')).toMatchObject({ met: true, caption: 'Done' })
 		expect(standing('facts')).toMatchObject({ met: true, caption: 'Known' })
 	})
+
+	it('moves practice to the skill that took its place, with its XP', async () => {
+		await data('practice.log', { minutes: 5, sets: ['Classic Pass: clean x2'] })
+		await data('practice.note', { skill: 'Classic Pass', text: 'Left hand still' })
+		await data('practice.list', { skill: 'Classic Pass', list: 'working' })
+		const xp = skillState('pass')
+		const nodes = [node('root', 'Cards', '', 'root'), node('grip', 'Mechanic’s Grip', '- node: [root]\n- manual: Ten clean'), node('shift', 'The Shift', '- node: [grip]\n- manual: Ten clean')]
+		replaceTreeDefs({ cards: { treeId: 'cards', name: 'Cards', nodes, removed: ['pass'] } })
+		expect((await data('practice.read')).inNoTree).toEqual([{ id: 'pass', name: 'Classic Pass', kept: '2 sets, 1 note' }])
+
+		expect(await error('practice.move', { skills: ['pass'] })).toContain('isn\'t "old skill > new skill"')
+		expect(await error('practice.move', { skills: ['nothing > The Shift'] })).toBe('Nothing is kept of "nothing".')
+		expect(await error('practice.move', { skills: ['pass > root'] })).toContain('not something to practise')
+		await data('practice.move', { skills: ['Classic Pass > The Shift'] })
+		const proposal = openProposals().at(-1)!
+		expect(proposal.changes).toEqual(['Classic Pass (in no tree) to The Shift: 2 sets, 1 note'])
+		expect(practiceLog.all()[0]!.items[0]!.nodeId).toBe('pass')
+		expect((await acceptProposal(proposal.id, null)).ok).toBe(true)
+		expect(practiceLog.all()[0]!.items.map((i) => [i.nodeId, i.name])).toEqual([['shift', 'The Shift'], ['shift', 'The Shift']])
+		expect(skillState('shift')).toEqual(xp)
+		expect(skillNotes('shift').list).toBe('working')
+		expect(practiceSkills.one('pass')).toBeUndefined()
+		expect(await data('practice.read')).not.toHaveProperty('inNoTree')
+	})
 })

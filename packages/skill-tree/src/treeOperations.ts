@@ -8,7 +8,7 @@ import { deleteTree, EMPTY_TREE, findMaker, findTree, makerLabels, makeTrees, tr
 import { takeTreeOffBoard } from './treeSync'
 import { treeGraph } from './views'
 import { applyTreePlan, asks, planTreeChange } from './changeTree'
-import { testIn } from './requirements'
+import { parseRequirements, testIn } from './requirements'
 import { treeStatus } from './tree/status'
 
 /**
@@ -27,6 +27,12 @@ const boardTreeChoices = (editor?: Editor | null) => {
 }
 const noTree = (asked: string) => `No tree "${asked}". Trees: ${treeChoices().join(', ') || 'none yet'}.`
 
+/** Whether requirements hold something `after` and `test` leave out: `needs` told from `node`, or a kind of a source. */
+const asksForMore = (requires: string): boolean => {
+	const parsed = parseRequirements(requires)
+	return !parsed.ok || parsed.conditions.some((c) => c.key !== 'node' && c.key !== 'manual')
+}
+
 const NO_BOARD = 'No board is open. Open a board and try again.'
 
 /** Nodes given to an agent at once: a tree of eight hundred is read by the branch. */
@@ -37,7 +43,7 @@ export const treeOperations: readonly RegisteredOperation[] = [
 		id: 'skill.tree.read',
 		title: 'Read a skill tree',
 		description:
-			'Returns the nodes of a skill tree: id, name, kind, what it comes after, its test, and whether it is locked, available or unlocked. Needs no board. A large tree is cut short, so narrow it with find or under.',
+			'Returns a skill tree: its goal, where it hangs and what it was made from, and its nodes: id, name, kind, what it comes after, what it is, its test with the source it is from, anything else it requires, and whether it is locked, available or unlocked. Needs no board. A large tree is cut short, so narrow it with find or under.',
 		params: {
 			tree: { type: 'string', description: 'The tree, by name or id.', required: true, liveChoices: treeChoices },
 			find: { type: 'string', description: 'Only nodes with these words in their name, id or test.' },
@@ -62,7 +68,20 @@ export const treeOperations: readonly RegisteredOperation[] = [
 			return ok({
 				tree: def.treeId,
 				name: def.name,
-				nodes: nodes.slice(0, MOST_NODES).map((n) => ({ id: n.nodeId, name: n.name, kind: n.kind, after: asks(n.requires), test: testIn(n.requires), state: status.get(n.nodeId)?.state ?? 'locked' })),
+				goal: def.goal,
+				hangsFrom: [...def.mounts],
+				madeFrom: [...def.madeFrom],
+				nodes: nodes.slice(0, MOST_NODES).map((n) => ({
+					id: n.nodeId,
+					name: n.name,
+					kind: n.kind,
+					after: asks(n.requires),
+					...(n.about ? { about: n.about } : {}),
+					test: testIn(n.requires),
+					...(n.wrote?.from ? { source: n.wrote.from } : {}),
+					...(asksForMore(n.requires) ? { requires: n.requires } : {}),
+					state: status.get(n.nodeId)?.state ?? 'locked',
+				})),
 				...(nodes.length > MOST_NODES ? { more: `${nodes.length - MOST_NODES} more nodes match. Narrow it with find or under.` } : {}),
 			})
 		},
@@ -71,10 +90,11 @@ export const treeOperations: readonly RegisteredOperation[] = [
 		id: 'skill.tree.change',
 		title: 'Change a skill tree',
 		description: [
-			'Proposes changes to a skill tree as one list the user accepts or rejects: nodes to add, change and take out. Read the tree first with skill.tree.read.',
-			'YAML with any of: add (a list of nodes: id, name, kind skill|theory|pillar, icon, about, requires), change (a list: id and the fields to change), remove (a list of ids).',
+			'Proposes changes to a skill tree as one list the user accepts or rejects: nodes to add, change and take out, and its name. Read the tree first with skill.tree.read.',
+			'YAML with any of: add (a list of nodes: id, name, kind skill|theory|pillar, icon, about, requires), change (a list: id and the fields to change), remove (a list of ids), tree (name, goal, sectors, rings: the tree itself).',
 			'requires is a list of { node: [ids] } for the nodes it grows from, { needs: [ids] } for others it waits for, { manual: text } for its test. test: text changes only the test. about: text says what a node is. source: text says where a test comes from, e.g. "Card College 3, p. 495"; one without is marked for the user as made up.',
 			'Ids are short and get the tree as a prefix. Put everything that belongs together in one call.',
+			'What pointed at a node taken out stays: skill.syllabus.read lists the entries, exercises and modules left over, and practice.read the practice. skill.syllabus.change and practice.move put them right.',
 		].join(' '),
 		params: {
 			tree: { type: 'string', description: 'The tree, by name or id.', required: true, liveChoices: treeChoices },
@@ -250,7 +270,7 @@ export const treeOperations: readonly RegisteredOperation[] = [
 		id: 'skill.tree.delete',
 		title: 'Delete a skill tree everywhere',
 		description:
-			'Deletes a skill tree from the vault and from every board that shows it, Mastery included, with the branches made together with it (a shared root\'s). Trees hung from it stay, unhung. Ticks on syllabus items stay; hand ticks on its nodes go. To take it off only the open board, use skill.tree.remove. Only when the user asked for it.',
+			'Deletes a skill tree from the vault and from every board that shows it, Mastery included, with the branches made together with it (a shared root\'s). Trees hung from it stay, unhung. The syllabus it was made from stays with its ticks, exercises and modules (skill.syllabus.change deletes those); hand ticks on its nodes go. To take it off only the open board, use skill.tree.remove. Only when the user asked for it.',
 		params: {
 			tree: { type: 'string', description: 'The tree, by name or id.', required: true, liveChoices: treeChoices },
 		},

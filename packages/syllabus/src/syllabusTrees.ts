@@ -1,4 +1,4 @@
-import { forgetMaker, liveTreeDefs, MASTERY, slug, type DocNode, type DocTree, type TreeDef, type TreeMaker } from '@lifeboard/skill-tree'
+import { forgetMaker, liveTreeDefs, MASTERY, slug, updateTreeMeta, type DocNode, type DocTree, type TreeDef, type TreeMaker } from '@lifeboard/skill-tree'
 import { dropTeaching } from './teaching'
 import { getItems, getTracks, putItems, removeTrack, type ItemDef, type TrackDef } from './syllabus'
 import { dropTrackFromPlans, plansOf } from './treePlans'
@@ -131,12 +131,16 @@ export function treesGoingWith(trackId: string): TreeDef[] {
 	return liveTreeDefs().filter((t) => t.madeFrom.length === 1 && t.madeFrom[0] === makerId(trackId))
 }
 
-/** Deletes a syllabus (its entries only it lists, with their works), and the trees made from it alone. */
-export function deleteSyllabus(trackId: string): void {
+/**
+ * Deletes a syllabus (its entries only it lists, with their works), and the trees made from it alone.
+ * With `keep`, those trees stay, made from nothing now, and so does what its file taught.
+ */
+export function deleteSyllabus(trackId: string, keep = false): void {
+	if (keep) for (const tree of treesGoingWith(trackId)) updateTreeMeta(tree.treeId, { madeFrom: [] })
 	removeTrack(trackId)
 	dropTrackFromPlans(trackId)
 	forgetMaker(makerId(trackId))
 	const goal = trackId.split('/')[0]!
 	// Exercises are the file's, not a track's: they go with the last track of it.
-	if (!Object.keys(getTracks()).some((id) => id.startsWith(`${goal}/`))) dropTeaching(goal)
+	if (!keep && !Object.keys(getTracks()).some((id) => id.startsWith(`${goal}/`))) dropTeaching(goal)
 }

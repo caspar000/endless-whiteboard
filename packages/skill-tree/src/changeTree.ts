@@ -1,12 +1,12 @@
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml'
 import { parseRequirements, testIn } from './requirements'
-import { getTreeDefs, removeNodeDef, upsertNodeDefs, type NodeDef, type TreeDef } from './treeDefs'
-import { isMap, kindOf, qualify, qualifyRequirements, slug, text } from './treeYaml'
+import { getTreeDefs, liveTreeDefs, removeNodeDefs, updateTreeMeta, upsertNodeDefs, type NodeDef, type TreeDef, type TreeMeta } from './treeDefs'
+import { isMap, kindOf, list, qualify, qualifyRequirements, slug, text } from './treeYaml'
 import { treeGraph } from './views'
 
 /**
  * A change to a tree written down, so it can be read before it is made: nodes to add, to change and to take
- * out. An agent proposes these (`skill.tree.change`).
+ * out, and the tree's own name. An agent proposes these (`skill.tree.change`).
  *
  * ```yaml
  * add:
@@ -14,11 +14,14 @@ import { treeGraph } from './views'
  * change:
  *   - { id: classic-pass, test: Ten tries with no flash, source: "Card College 3, p. 495" }
  * remove: [old-node]
+ * tree: { name: Card Work }
  * ```
  */
 export interface TreePlan {
 	put: NodeDef[]
 	remove: string[]
+	/** The tree's own name, goal, sectors or rings. */
+	meta: Partial<TreeMeta>
 	/** Each change in a line, for the person who says yes or no. */
 	lines: string[]
 }
@@ -40,16 +43,29 @@ export function planTreeChange(def: TreeDef, source: string): TreePlan | { error
 	} catch (error) {
 		return { errors: [`Not valid YAML: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`] }
 	}
-	if (!isMap(raw)) return { errors: ['Expected add, change and remove lists.'] }
-	const errors: string[] = Object.keys(raw).flatMap((k) => (['add', 'change', 'remove'].includes(k) ? [] : [`"${k}" is not add, change or remove`]))
+	if (!isMap(raw)) return { errors: ['Expected add, change and remove lists, or tree.'] }
+	const errors: string[] = Object.keys(raw).flatMap((k) => (['add', 'change', 'remove', 'tree'].includes(k) ? [] : [`"${k}" is not add, change, remove or tree`]))
 	const had = new Map(def.nodes.map((n) => [n.nodeId, n]))
 	const put = new Map<string, NodeDef>()
 	const lines: string[] = []
 	const idOf = (value: unknown) => qualify(def.treeId, slug(text(value)))
 	const goal = def.treeId.split('/')[0]!
 
-	for (const [which, list] of [['add', raw.add], ['change', raw.change]] as const) {
-		for (const [i, entry] of (Array.isArray(list) ? list : []).entries()) {
+	const meta: Partial<TreeMeta> = {}
+	for (const [field, value] of Object.entries(isMap(raw.tree) ? raw.tree : {})) {
+		if (field !== 'name' && field !== 'goal' && field !== 'sectors' && field !== 'rings') {
+			errors.push(`tree: ${field} is not name, goal, sectors or rings`)
+			continue
+		}
+		const next = field === 'sectors' || field === 'rings' ? list(value).join(', ') : text(value).trim()
+		if (field === 'name' && !next) errors.push('A tree needs a name')
+		if (next === def[field]) continue
+		meta[field] = next
+		lines.push(field === 'name' ? `Rename the tree ${def.name || def.treeId} to ${next}` : `The tree's ${field}: ${next || 'none'}`)
+	}
+
+	for (const [which, entries] of [['add', raw.add], ['change', raw.change]] as const) {
+		for (const [i, entry] of (Array.isArray(entries) ? entries : []).entries()) {
 			if (!isMap(entry) || !text(entry.id)) {
 				errors.push(`${which} ${i + 1}: a node needs an id`)
 				continue
@@ -88,10 +104,12 @@ export function planTreeChange(def: TreeDef, source: string): TreePlan | { error
 		lines.push(`Take out ${nameOf(id)}`)
 		const left = def.nodes.filter((n) => !remove.includes(n.nodeId) && !put.has(n.nodeId) && asks(n.requires).includes(id))
 		if (left.length) errors.push(`${left.map((n) => n.nodeId).join(', ')} still ask for ${id}: change what they require too`)
+		const hung = liveTreeDefs().filter((t) => t.treeId !== def.treeId && t.mounts.includes(id))
+		if (hung.length) errors.push(`${hung.map((t) => t.name || t.treeId).join(', ')} ${hung.length === 1 ? 'hangs' : 'hang'} from ${id}: move it first with skill.tree.mount`)
 	}
 	if (errors.length) return { errors }
 	if (!lines.length) return { errors: ['Nothing would change.'] }
-	return { put: [...put.values()], remove, lines }
+	return { put: [...put.values()], remove, meta, lines }
 }
 
 /** The nodes these requirements wait for. */
@@ -119,5 +137,6 @@ function sayNode(old: NodeDef | undefined, node: NodeDef, nameOf: (id: string) =
 
 export function applyTreePlan(def: TreeDef, plan: TreePlan): void {
 	upsertNodeDefs(def.treeId, plan.put)
-	for (const id of plan.remove) removeNodeDef(def.treeId, id)
+	removeNodeDefs(new Map([[def.treeId, plan.remove]]))
+	updateTreeMeta(def.treeId, plan.meta)
 }

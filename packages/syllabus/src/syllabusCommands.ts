@@ -4,6 +4,8 @@ import { parse as parseYaml } from 'yaml'
 import { asWritten, holdImport, isTree, treeNodes, treeStatus, working } from '@lifeboard/skill-tree'
 import { isItem, isTrack, NOTE_TYPE } from './board'
 import { showTrack, tick } from './ops'
+import { planSyllabusChange } from './changeSyllabus'
+import { readSyllabi, readSyllabus } from './readSyllabus'
 import { getItem, getTrack, getTracks, updateItem } from './syllabus'
 import { getSkillIndex, getTrackIndex } from './skillIndex'
 import { boardGoals, confirmDraft, discardDraft, changesOf, exportSyllabus, importSyllabus } from './syllabusIO'
@@ -189,7 +191,7 @@ export const syllabusOperations: readonly RegisteredOperation[] = [
 			'A node: id, name, kind (root|skill|theory|method|keystone|pillar), icon (a Tabler icon name), sector, ring, about (what it is, in one to three sentences), requires (a list of { node: [ids] } for the nodes it grows from, { needs: [ids] } for nodes it also waits for with no line drawn, { manual: text } for a tick by hand, { item: id }, { done: id }, { count: { min, kind, medium, method } }), source (where its test comes from, e.g. "Card College 3, p. 495"; a test without one is marked for the user as made up).',
 			'An exercise: id, name, skill (the node it trains), uses (other nodes it uses), do (what to do), minutes (one set), show ({ url, from, to } for a clip with times such as "1:15", { page } for a book, or { picture }), results ({ missed, got, clean, effortless }: what each answer means here). Never guess the times of a clip.',
 			'A module: id, title, about, skills (five to eight node ids), routine (a list of { exercise: id, sets, minutes } and { revise: how many skills, minutes }).',
-			'Ids are short and get the goal as a prefix; an id containing "/" is used as it is. Items whose id is already on the board are updated in place.',
+			'Ids are short and get the goal as a prefix; an id containing "/" is used as it is. What the vault already has under the same id is updated in place, and entries the document leaves out stay: skill.syllabus.change deletes those.',
 			'Returns what was created and updated, or the problems that stopped the import.',
 		].join(' '),
 		params: {
@@ -229,6 +231,45 @@ export const syllabusOperations: readonly RegisteredOperation[] = [
 		readOnly: true,
 		run: async (ctx, args) =>
 			ctx.editor ? ok({ yaml: exportSyllabus(ctx.editor, args.goal), goals: boardGoals(ctx.editor) }) : fail(NO_BOARD),
+	}),
+	defineOperation({
+		id: 'skill.syllabus.read',
+		title: 'Read the syllabi',
+		description:
+			'The syllabi in the vault, needing no board. With nothing: each with its id, size and the trees made from it, which goals have exercises and modules, and leftovers: entries no syllabus lists, and tags, exercises and modules for skills that are gone. With syllabus: its entries and their works in order, its exercises and its modules, all with full ids. Look here before skill.syllabus.change, and after a tree is rebuilt.',
+		params: {
+			syllabus: { type: 'string', description: 'One syllabus, by name or id, or a goal id such as "cards" for everything under it.' },
+			find: { type: 'string', description: 'With syllabus: only what has these words in its name, id or skills.' },
+		},
+		readOnly: true,
+		run: async (_ctx, args) => {
+			if (!args.syllabus) return ok(readSyllabi())
+			const read = readSyllabus(args.syllabus, args.find)
+			return read ? ok(read) : fail(`No syllabus "${args.syllabus}". Syllabi: ${Object.values(getTracks()).map((t) => t.name || t.trackId).join(', ') || 'none yet'}.`)
+		},
+	}),
+	defineOperation({
+		id: 'skill.syllabus.change',
+		title: 'Change the syllabi',
+		description: [
+			'Proposes changes to the syllabi in the vault as one list the user accepts or rejects: syllabi, entries (and their works), exercises and modules to add, change or delete. Needs no board. Read first with skill.syllabus.read, and write every id in full as it gives them.',
+			'YAML with any of add, change and remove, each holding any of syllabi, entries, exercises and modules. add and change take lists of maps, and change only the fields given. remove takes lists of ids.',
+			'A syllabus: id, name, goal, state (active|paused|notStarted), and in change order (entry ids that go first). An entry or a work: id, in (the syllabus or syllabi it is listed on, or the entry it is a work of; a new one here moves it), title, kind, medium, cover, url, tags (node ids it teaches), core, childRule, and in add children. Exercises and modules are as in skill.import.',
+			'Deleting an entry takes its works and ticks and takes it off every syllabus. Deleting a syllabus takes the entries only it lists, the skill trees made from it alone, and with the last syllabus of a goal its exercises and modules. Add keep: true under remove to keep those trees, exercises and modules.',
+			'Refused while a skill waits for an entry that would go: change the tree first. Put everything that belongs together in one call.',
+		].join(' '),
+		params: { changes: { type: 'string', description: 'The changes, as YAML.', required: true } },
+		propose: (_ctx, args) => {
+			const plan = planSyllabusChange(args.changes)
+			return 'errors' in plan ? { refuse: plan.errors.join('\n') } : { title: 'Change the syllabi', changes: plan.lines }
+		},
+		run: async (_ctx, args) => {
+			// Read again: the vault may have changed while this waited.
+			const plan = planSyllabusChange(args.changes)
+			if ('errors' in plan) return fail(plan.errors.join('\n'))
+			plan.apply()
+			return ok({ changes: plan.lines })
+		},
 	}),
 	defineOperation({
 		id: 'skill.item.complete',

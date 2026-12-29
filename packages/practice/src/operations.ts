@@ -5,6 +5,7 @@ import { blankDraft, problemWith } from './entryDraft'
 import { isDay } from './days'
 import { exercisesOf } from './exercises'
 import { AREA_RANKS, GRADE_NAMES, GRADES, rankOf, sayQuiz, saySet, STOOD_RANKS, towardsNext, type LogItem, type Stood } from './rules'
+import { keptPractice, lostPractice, movePractice, type Kept } from './move'
 import { openSkill } from './session'
 import { aboutOf, areaOf, branchOf, conditionsOf, fields, freshOf, missingFor, nodeName, practisedSkills, rankedIn, recordOf, skillInfo, skillLabel, standingOfSkills, stoodLabel, testOf, testWriter, today, treesToPractise, xpOf } from './skills'
 import { editSkill, notesOf, practiceFields, practiceLog, practiceNotes, putInList, settings, skillNotes, skillsIn } from './store'
@@ -104,6 +105,35 @@ const areaSaid = (area: string): JsonValue => {
 	return { rank: AREA_RANKS[rank]!, score: Math.round(score), skills: Object.fromEntries(counts.flatMap((n, i) => (n ? [[RANKS[i]!, n]] : []))) }
 }
 
+const sayKept = ({ sets, other, notes }: Kept): string => {
+	const parts = [...(sets ? [`${sets} ${sets === 1 ? 'set' : 'sets'}`] : []), ...(other ? [`${other} other ${other === 1 ? 'line' : 'lines'} of the log`] : []), ...(notes ? [`${notes} ${notes === 1 ? 'note' : 'notes'}`] : [])]
+	return parts.join(', ') || 'its place on a list, test or drill'
+}
+
+/** Reads "old-id > Classic Pass" lines, or says what is wrong with one. */
+function planMove(lines: readonly string[]): { moves: Map<string, string>; said: string[] } | string {
+	const kept = keptPractice()
+	const moves = new Map<string, string>()
+	const said: string[] = []
+	for (const line of lines) {
+		const [asked, into, ...rest] = line.split('>').map((s) => s.trim())
+		if (!asked || !into || rest.length) return `"${line}" isn't "old skill > new skill".`
+		const named = [...kept.values()].filter((k) => k.name.toLowerCase() === asked.toLowerCase())
+		const from = kept.get(asked) ?? (named.length === 1 ? named[0] : undefined)
+		if (!from) return named.length ? `Several skills called "${asked}" have practice: ${named.map((k) => k.id).join(', ')}. Give the id.` : `Nothing is kept of "${asked}".`
+		const to = findInTrees(into)
+		if (!to) return noSkill(into)
+		if (skillInfo(to)?.type === 'branch') return `${nodeName(to)} is not something to practise, so nothing can be kept under it.`
+		if (to === from.id) return `${from.name} is that skill already.`
+		if (moves.has(from.id)) return `${from.name} is there twice.`
+		moves.set(from.id, to)
+		said.push(`${from.name}${skillInfo(from.id) ? '' : ' (in no tree)'} to ${nodeName(to)}: ${sayKept(from)}`)
+	}
+	const onwards = [...moves.values()].find((to) => moves.has(to))
+	if (onwards) return `${nodeName(onwards)} is moved and moved to in one call. Make two calls.`
+	return moves.size ? { moves, said } : 'Name at least one skill.'
+}
+
 const SKILL = { type: 'string', description: 'The skill, by name or node id.', required: true } as const
 
 const brief = (nodeId: string): JsonValue => ({ id: nodeId, name: nodeName(nodeId), standing: skillLabel(nodeId) })
@@ -128,7 +158,7 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 		id: 'practice.read',
 		title: 'Read practice',
 		description:
-			'Where the user stands in what they practise. With skill: everything about it: its rank and XP, last sets, exercises, test, drill, notes and what comes first. A branch also has the rank of its area. With find: the practised skills whose names match. With neither: what they are working on, the queue and the latest entries of the log.',
+			'Where the user stands in what they practise. With skill: everything about it: its rank and XP, last sets, exercises, test, drill, notes and what comes first. A branch also has the rank of its area. With find: the practised skills whose names match. With neither: what they are working on, the queue, the latest entries of the log, and practice of skills that are in no tree any more (inNoTree).',
 		params: {
 			skill: { type: 'string', description: 'One skill, by name or node id.' },
 			find: { type: 'string', description: 'Words in a skill’s name.' },
@@ -137,6 +167,7 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 		run: async (_ctx, { skill, find }) => {
 			if (find) return ok({ skills: skillChoices().filter((s) => s.label.toLowerCase().includes(find.trim().toLowerCase())).slice(0, 50).map((s) => brief(s.nodeId)) })
 			if (!skill) {
+				const lost = lostPractice()
 				const log = [...practiceLog.all()].sort((a, b) => b.day.localeCompare(a.day) || b.at - a.at)
 				return ok({
 					today: today(),
@@ -144,6 +175,7 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 					workingOn: skillsIn('working').map(brief),
 					queue: skillsIn('queue').map(brief),
 					latest: log.slice(0, 8).map((e) => ({ day: e.day, minutes: e.minutes, skills: e.items.map((i) => i.name), note: e.note })),
+					...(lost.length ? { inNoTree: lost.map((k) => ({ id: k.id, name: k.name, kept: sayKept(k) })), next: 'practice.move puts it under the skill that took its place.' } : {}),
 				})
 			}
 			const nodeId = findNode(skill)
@@ -264,6 +296,23 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 			practiceFields.put(...plan.trees.map(({ id }, i) => ({ id, at: Date.now() + i })))
 			setBefore(plan.skills, { day: plan.day, note: args.note?.trim(), by: 'claude' })
 			return ok({ day: plan.day, skills: [...plan.skills.keys()].map(brief), correct: 'The user can change or delete it in the practice log.' })
+		},
+	}),
+	defineOperation({
+		id: 'practice.move',
+		title: 'Move practice to another skill',
+		description:
+			'Moves what is kept of a skill to another: its lines in the log and so its XP, notes, place in routines and lists. For a skill that came back under another id when a tree was rebuilt, or two that became one, whose XP adds up. practice.read with nothing lists practice left in no tree. Only where the new skill is the same ability. The user accepts or rejects it.',
+		params: { skills: { type: 'string[]', description: 'Each as "old skill > new skill", by id or name, e.g. "cards/pass > cards/classic-pass".', required: true } },
+		propose: (_ctx, { skills }) => {
+			const plan = planMove(skills)
+			return typeof plan === 'string' ? { refuse: plan } : { title: 'Move practice to other skills', changes: plan.said }
+		},
+		run: async (_ctx, { skills }) => {
+			const plan = planMove(skills)
+			if (typeof plan === 'string') return fail(plan)
+			movePractice(plan.moves)
+			return ok({ moved: [...new Set(plan.moves.values())].map(brief) })
 		},
 	}),
 	defineOperation({

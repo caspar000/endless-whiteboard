@@ -758,10 +758,10 @@ export function sendLinesBack(editor: Editor): void {
 	const sorted = editor.getCurrentPageShapesSorted()
 	const all = sorted.filter((a) => a.type === 'arrow' && !!a.meta[SKILL_EDGE_META])
 	// Among themselves the thickest on top, so where lines share a corridor the skill line covers the
-	// cards' lines; at one thickness the way travelled (accent, then gold) over the way ahead.
+	// cards' lines; at one thickness the way travelled (accent, then a finished branch) over the way ahead.
 	const rank = (a: TLShape) => {
 		const { size = 'm', scale = 1, color } = a.props as { size?: keyof typeof STROKE; scale?: number; color?: string }
-		return STROKE[size] * scale * 10 + (color === 'yellow' ? 2 : color === 'blue' ? 1 : 0)
+		return STROKE[size] * scale * 10 + (color === 'yellow' || color === 'black' ? 2 : color === 'blue' ? 1 : 0)
 	}
 	// Nothing to do when they're marked, at the very bottom, and in order: checked on every sync, as a
 	// line's thickness or look can change without a layout.

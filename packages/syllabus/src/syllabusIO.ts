@@ -23,6 +23,7 @@ import { boardIdOf } from './skillIndex'
 import { confirmDrafts, discardDrafts, getItems, getTracks, hasDrafts, putItems, putTracks, type ItemDef } from './syllabus'
 import { mergeDoc } from './syllabusMerge'
 import type { SyllabusDoc } from './syllabusYaml'
+import { confirmTeaching, discardTeaching, hasTeachingDraft, keepTeaching, syllabusExercises, syllabusModules, teachingDoc } from './teaching'
 import { makerId } from './syllabusTrees'
 import { confirmTreePlans, discardTreePlans, getTreePlans, keepTreePlans } from './treePlans'
 
@@ -77,6 +78,17 @@ export function changesOf(doc: SyllabusDoc): string[] {
 		if (!had || JSON.stringify(had) === JSON.stringify(item)) continue
 		lines.push(had.title === item.title ? `Change ${item.title}` : `Rename ${had.title} to ${item.title}`)
 	}
+	for (const [store, listed, name] of [
+		[syllabusExercises, doc.exercises, (e: { name?: string; id: string }) => `the exercise ${e.name || e.id}`],
+		[syllabusModules, doc.modules, (m: { title?: string; id: string }) => `the module ${m.title || m.id}`],
+	] as const) {
+		if (!listed.length) continue
+		for (const had of store.all().filter((x) => x.id.startsWith(`${doc.goal}/`))) {
+			const order = listed.findIndex((x) => x.id === had.id)
+			if (order < 0) lines.push(`Remove ${name(had)}`)
+			else if (Object.entries(listed[order]!).some(([key, value]) => JSON.stringify(value) !== JSON.stringify(had[key as keyof typeof had]))) lines.push(`Change ${name(had)}`)
+		}
+	}
 	const makers = new Set(doc.tracks.map((t) => makerId(t.trackId)))
 	for (const tree of doc.trees) {
 		const def = getTreeDef(tree.treeId)
@@ -104,6 +116,9 @@ function importNow(editor: Editor, doc: SyllabusDoc, at: { x: number; y: number 
 		putTracks(merged.tracks)
 		vaultCreated = merged.created
 		updated += merged.updated
+		const taught = keepTeaching(doc, doc.goal, boardOf(editor))
+		vaultCreated += taught.created
+		updated += taught.updated
 
 		const lists = shows === 'lists' && doc.tracks.length > 0
 		if (!lists) {
@@ -153,7 +168,7 @@ export function confirmDraft(editor: Editor): number {
 
 function confirmNow(editor: Editor): number {
 	const drafts = editor.getCurrentPageShapes().filter(isDraft)
-	const vault = confirmDrafts(boardOf(editor)) + confirmTreePlans(boardOf(editor)) + confirmTrees(editor, boardOf(editor))
+	const vault = confirmDrafts(boardOf(editor)) + confirmTeaching(boardOf(editor)) + confirmTreePlans(boardOf(editor)) + confirmTrees(editor, boardOf(editor))
 	if (!drafts.length) return vault
 	editor.run(() => {
 		editor.markHistoryStoppingPoint('confirm draft')
@@ -170,7 +185,7 @@ export function discardDraft(editor: Editor): number {
 function discardNow(editor: Editor): number {
 	const trees = discardTrees(editor, boardOf(editor))
 	const drafts = [...new Set([...editor.getCurrentPageShapes().filter(isDraft), ...trees.shapes])]
-	const vault = discardDrafts(boardOf(editor)) + discardTreePlans(boardOf(editor)) + trees.nodes
+	const vault = discardDrafts(boardOf(editor)) + discardTeaching(boardOf(editor)) + discardTreePlans(boardOf(editor)) + trees.nodes
 	if (!drafts.length) return vault
 	editor.run(() => {
 		editor.markHistoryStoppingPoint('discard draft')
@@ -182,7 +197,7 @@ function discardNow(editor: Editor): number {
 /** Whether this board has a draft waiting: shapes, or vault items and tracks its imports made. */
 export function boardHasDraft(editor: Editor): boolean {
 	const board = boardOf(editor)
-	return hasDrafts(board) || boardHasTreeDraft(board) || Object.values(getTreePlans()).some((p) => p.draft === board) || editor.getCurrentPageShapes().some(isDraft)
+	return hasDrafts(board) || hasTeachingDraft(board) || boardHasTreeDraft(board) || Object.values(getTreePlans()).some((p) => p.draft === board) || editor.getCurrentPageShapes().some(isDraft)
 }
 
 /** The goals there are syllabi for, by name: the vault's tracks, and this board's trees. */
@@ -234,7 +249,7 @@ export function exportSyllabus(editor: Editor, goalName?: string): string {
 	const kept = tracks.length ? Object.values(getTreePlans()).find((p) => !p.draft && p.tracks.includes(tracks[0]!.trackId)) : undefined
 	if (tree) doc.tree = tree
 	else if (kept) doc.tree = keptTreeDoc(kept.tree)
-	return stringifyYaml(doc, { lineWidth: 0 })
+	return stringifyYaml({ ...doc, ...teachingDoc(doc.goal as string) }, { lineWidth: 0 })
 }
 
 /** A kept tree as the `tree:` part of a document, ids in full. */

@@ -1,41 +1,23 @@
 import { parseRequirements, treeGraph, getTreeDefs } from '@lifeboard/skill-tree'
 import { dayOf, type Day } from './days'
-import { passesOf, type LogEntry, type LogItem, type Stood } from './rules'
-import { isOpen, nodeName, recordOf, skillInfo, skillState } from './skills'
-import { newRecordId, practiceLog, settings } from './store'
+import { rankOfStood, STOOD_RANKS, type LogEntry, type LogItem, type Stood } from './rules'
+import { isOpen, nodeName, rankNow, skillInfo } from './skills'
+import { newRecordId, practiceLog } from './store'
 
 /** What you could do before the log began: a line in it that says how far each skill was, on a day. */
 
-/** The answers there are for a skill, with the one it has. Only one done cold has stages and passes. */
-export function stoodOptions(nodeId: string, has?: Stood): Stood[] {
-	if (skillInfo(nodeId)?.type !== 'physical') return ['unlocked']
-	const passes = new Set(Array.from({ length: settings().rules.unlock - 1 }, (_, i) => i + 1))
-	if (typeof has === 'number') passes.add(has)
-	return [...[...passes].sort((a, b) => a - b), 'unlocked', 'solid', 'mastered']
+/** The answers there are for a skill. Only one done rather than known or shown to people has ranks. */
+export const stoodOptions = (nodeId: string): readonly Stood[] => (skillInfo(nodeId)?.type === 'physical' ? STOOD_RANKS : ['unlocked'])
+
+/** An answer in the words this skill has: a stage or passes from before there were ranks are Bronze. */
+export function fitting(nodeId: string, stood: Stood): Stood {
+	return skillInfo(nodeId)?.type === 'physical' ? STOOD_RANKS[rankOfStood(stood) - 1]! : 'unlocked'
 }
 
-/** An answer as a list's value, and back. */
-export const readStoodValue = (value: string): Stood => (value === 'solid' || value === 'mastered' ? value : Number(value) || 'unlocked')
-
-/** A number of passes that reaches a stage is that stage, and what has no stages is just done. */
-function fitting(nodeId: string, stood: Stood): Stood {
-	if (skillInfo(nodeId)?.type !== 'physical') return 'unlocked'
-	const { rules } = settings()
-	if (typeof stood !== 'number') return stood
-	if (stood > rules.master) return 'mastered'
-	return (['mastered', 'solid', 'unlocked'] as const).find((s) => stood === passesOf(s, rules)) ?? stood
-}
-
-export const beforeItem = (nodeId: string, stood: Stood): LogItem => {
-	const fits = fitting(nodeId, stood)
-	return { nodeId, name: nodeName(nodeId), kind: 'before', stood: fits, ...(typeof fits === 'number' && skillState(nodeId) === 'locked' ? { out: true } : {}) }
-}
+export const beforeItem = (nodeId: string, stood: Stood): LogItem => ({ nodeId, name: nodeName(nodeId), kind: 'before', stood: fitting(nodeId, stood) })
 
 /** Whether a skill is that far already, so there is nothing to say. */
-export function isThatFar(nodeId: string, stood: Stood): boolean {
-	const fits = fitting(nodeId, stood)
-	return fits === 'unlocked' ? isOpen(nodeId) : (recordOf(nodeId)?.passes ?? 0) >= passesOf(fits, settings().rules)
-}
+export const isThatFar = (nodeId: string, stood: Stood): boolean => isOpen(nodeId) && (skillInfo(nodeId)?.type !== 'physical' || rankNow(nodeId) >= rankOfStood(stood))
 
 const isBefore = (item: LogItem): boolean => item.kind === 'before'
 
@@ -54,7 +36,6 @@ export function setBefore(skills: ReadonlyMap<string, Stood | null>, { day = day
 	}
 	practiceLog.put(...changed)
 	practiceLog.remove(...emptied)
-	// Read once the old ones are gone, since they decide which skills are locked.
 	const items = [...skills].flatMap(([nodeId, stood]) => (stood === null ? [] : [beforeItem(nodeId, stood)]))
 	if (!items.length) return
 	const same = note || by ? undefined : practiceLog.all().find((e) => e.day === day && !e.by && !e.note && e.items.length > 0 && e.items.every(isBefore))

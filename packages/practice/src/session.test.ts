@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getTreeDefs, registerTreeSource, replaceTreeDefs } from '@lifeboard/skill-tree'
-import { addTry, boardOf, changes, finish, forBoard, getSession, goToStep, leaveSession, resultOf, setClean, setRunning, startSession } from './session'
-import { checkDay, freshOf, missingFor, skillLabel, skillsInView, skillState, standing, tierSkills, typeFromTest } from './skills'
-import { coldStep, planInput, planReview, planSkillSession, planTierTest, reviewable } from './plan'
-import { editSkill, practiceFields, practiceLog, putInList, readRules, skillsIn, moveInList } from './store'
+import { registerTreeSource, replaceTreeDefs } from '@lifeboard/skill-tree'
+import { areasIn, addRecall, addSet, addSteps, boardOf, finish, forBoard, gains, getSession, goToStep, leaveSession, moveDown, opened, setRunning, startAssessment, startSession, undo } from './session'
+import { stepsFor } from './exercises'
+import { checkDay, missingFor, rankNow, skillsInView, skillState, standing, typeFromTest, xpOf } from './skills'
+import { DEFAULT_RULES } from './rules'
+import { practiceFields, practiceLog, putInList, readRules, skillsIn, moveInList } from './store'
 
 const node = (nodeId: string, requires: string, kind = 'skill') => ({ nodeId, name: nodeId.toUpperCase(), kind, icon: '', sector: '', ring: '', requires })
 
@@ -27,29 +28,34 @@ beforeEach(() => {
 	return () => vi.useRealTimers()
 })
 
+const before = (nodeId: string, day: string, stood: 'bronze' | 'gold' | 'diamond') => ({ id: `${nodeId}-before`, day, at: 0, minutes: 0, kind: 'free' as const, note: '', items: [{ nodeId, name: nodeId, kind: 'before' as const, stood }] })
+
 describe('a session', () => {
 	it('writes one entry as it goes, and the skill follows it', () => {
-		startSession(planSkillSession('grip'))
+		startSession(stepsFor('grip'))
 		expect(practiceLog.all()).toEqual([])
-		for (let i = 0; i < 10; i++) addTry(i !== 3)
-		expect(resultOf(getSession()!, 0)).toMatchObject({ result: 'pass', clean: 9 })
-		expect(standing('grip')).toMatchObject({ have: 1, need: 3, met: false, caption: '1 of 3' })
-		goToStep(1)
+		expect(addSet('clean')).toMatchObject({ from: 0, to: 10, base: 10 })
+		addSet('got')
+		expect(standing('grip')).toMatchObject({ have: 16, need: 50, met: false, rank: 0, caption: 'Iron' })
 		vi.advanceTimersByTime(120_000)
 		finish()
 		expect(practiceLog.all()).toHaveLength(1)
-		expect(practiceLog.all()[0]).toMatchObject({ day: '2026-03-02', minutes: 2, items: [{ nodeId: 'grip', kind: 'cold', tries: '1110111111' }, { nodeId: 'grip', kind: 'work' }] })
+		expect(practiceLog.all()[0]).toMatchObject({ day: '2026-03-02', minutes: 2, items: [{ nodeId: 'grip', kind: 'set', grade: 'clean' }, { nodeId: 'grip', kind: 'set', grade: 'got' }] })
+		expect(gains(getSession()!)).toMatchObject([{ nodeId: 'grip', from: 0, to: 16, sets: 2 }])
 	})
 
-	it('keeps nothing of a session nothing was done in', () => {
-		startSession(planSkillSession('grip'))
+	it('keeps nothing of a session nothing was done in, or whose sets were taken back', () => {
+		startSession(stepsFor('grip'))
+		addSet('got')
+		undo()
 		vi.advanceTimersByTime(5_000)
 		leaveSession()
 		expect(practiceLog.all()).toEqual([])
 	})
 
 	it('stops the clock while paused', () => {
-		startSession([{ kind: 'work', nodeId: 'grip', minutes: 5, text: 'x' }])
+		startSession(stepsFor('grip'))
+		addSet('got')
 		vi.advanceTimersByTime(60_000)
 		setRunning(false)
 		vi.advanceTimersByTime(600_000)
@@ -57,13 +63,63 @@ describe('a session', () => {
 		expect(practiceLog.all()[0]!.minutes).toBe(1)
 	})
 
-	it('tests out of a locked skill, and says what that opened', () => {
+	it('practises a locked skill, which Bronze opens with what follows it', () => {
 		expect(skillState('break')).toBe('locked')
 		expect(missingFor('break')).toEqual(['grip'])
-		startSession([coldStep('break', true)])
-		setClean(10)
-		expect(skillState('break')).toBe('learning')
-		expect(changes(getSession()!)).toEqual([{ nodeId: 'break', from: 'locked', to: 'learning' }])
+		startSession(stepsFor('grip'))
+		for (let i = 0; i < 5; i++) addSet('clean')
+		expect(skillState('grip')).toBe('unlocked')
+		expect(opened(getSession()!)).toEqual(['break', 'show'])
+		expect(areasIn(getSession()!)).toMatchObject([{ area: 'grip', before: 0, now: { score: 10 } }])
+		leaveSession()
+		replaceTreeDefs({ cards: { treeId: 'cards', name: 'Cards', nodes: [node('root', '', 'root'), node('grip', '- node: [root]\n- manual: Ten clean'), node('break', '- node: [grip]\n- manual: Ten clean')] } })
+		practiceLog.replace({})
+		startSession(stepsFor('break'))
+		for (let i = 0; i < 5; i++) addSet('clean')
+		expect(skillState('break')).toBe('unlocked')
+	})
+
+	it('takes a skill added on the way, and keeps what was done with its step', () => {
+		startSession([...stepsFor('grip'), ...stepsFor('break')])
+		goToStep(1)
+		addSet('got')
+		goToStep(0)
+		addSteps(stepsFor('show'))
+		expect(getSession()!.steps.map((s) => s.nodeId)).toEqual(['grip', 'show', 'break'])
+		expect(getSession()!.done).toMatchObject([{ step: 2, item: { nodeId: 'break' } }])
+	})
+
+	it('says theory from memory, once for a step', () => {
+		replaceTreeDefs({ cards: { treeId: 'cards', name: 'Cards', nodes: [node('root', '', 'root'), node('facts', '- node: [root]\n- manual: Know it', 'theory')] } })
+		startSession(stepsFor('facts'))
+		expect(addSet('clean')).toBeUndefined()
+		addRecall('shaky')
+		addRecall('fine')
+		expect(practiceLog.all()[0]!.items).toMatchObject([{ nodeId: 'facts', kind: 'recall', how: 'fine' }])
+	})
+})
+
+describe('an assessment', () => {
+	it('tests on from what it finds, and moves only what you accept', () => {
+		replaceTreeDefs({ cards: { treeId: 'cards', name: 'Cards', nodes: [node('root', '', 'root'), node('area', '- node: [root]', 'pillar'), ...['a', 'b', 'c'].map((id) => node(id, '- node: [area]\n- manual: Ten'))] } })
+		practiceLog.put(before('a', '2026-02-20', 'diamond'), before('b', '2026-02-20', 'gold'), before('c', '2026-02-20', 'bronze'))
+		startAssessment('area')
+		expect(getSession()!.steps.map((s) => s.nodeId)).toEqual(['a'])
+		addSet('got')
+		// One set is the test, so a second answer is not taken.
+		expect(addSet('clean')).toBeUndefined()
+		expect(getSession()!.steps.map((s) => s.nodeId)).toEqual(['a', 'b'])
+		goToStep(1)
+		addSet('clean')
+		expect(getSession()!.check).toMatchObject({ baseline: 3 })
+		finish()
+		expect(rankNow('a')).toBe(5)
+		moveDown('a', 3)
+		expect(rankNow('a')).toBe(3)
+		expect(xpOf('a')).toBe(DEFAULT_RULES.floors[3])
+		moveDown('a', null)
+		expect(rankNow('a')).toBe(5)
+		expect(practiceLog.all()).toHaveLength(4)
 	})
 })
 
@@ -80,7 +136,6 @@ describe('the skills of a board', () => {
 		// A board can show one branch of a tree, or several trees.
 		expect(ids('break')).toEqual(['break'])
 		expect(ids('break\npage')).toEqual(['break', 'line'])
-		expect(planInput(skillsInView('page')).next.map((s) => s.nodeId)).toEqual(['line'])
 		expect(boardOf(forBoard({ id: 'b', name: 'Board', roots: 'page' }))).toEqual({ id: 'b', name: 'Board', roots: 'page' })
 		expect(boardOf(forBoard())).toBeUndefined()
 	})
@@ -88,7 +143,7 @@ describe('the skills of a board', () => {
 
 describe('the skills of a field', () => {
 	it('are the nodes ticked by hand, sorted by what their test asks for', () => {
-		expect(planInput(skillsInView()).next.map((s) => s.nodeId)).toEqual(['grip'])
+		expect(skillsInView().map((s) => [s.nodeId, s.type])).toEqual([['grip', 'physical'], ['break', 'physical'], ['show', 'performance']])
 		expect(standing('root')).toBeNull()
 		// Performed for people, so it is ticked by hand and keeps no score.
 		expect(standing('show')).toBeNull()
@@ -106,64 +161,10 @@ describe('the skills of a field', () => {
 })
 
 it('rules hold together whatever was stored', () => {
-	expect(readRules({ clean: 99, lost: 99, solid: 1, master: 1, gaps: ['x'] })).toMatchObject({ clean: 10, lost: 10, unlock: 3, solid: 4, master: 5, gaps: [1, 3, 7, 14, 30, 60, 90] })
-})
-
-describe('a tier test and a review', () => {
-	const tiered = () =>
-		replaceTreeDefs({
-			cards: {
-				treeId: 'cards',
-				name: 'Cards',
-				nodes: [
-					node('root', '', 'root'),
-					...['a', 'b', 'c', 'd'].map((id) => node(id, '- node: [root]\n- manual: Ten clean')),
-					node('facts', '- node: [root]\n- manual: Know the parts of a card', 'theory'),
-					node('tier', '- node: [root]\n- needs: [a, b, c, d, facts]\n- manual: Perform a set for friends', 'keystone'),
-					node('next', '- node: [tier]\n- manual: Ten clean'),
-				],
-			},
-		})
-
-	it('picks three of the tier’s skills, and passing them opens what follows', () => {
-		tiered()
-		expect(tierSkills('tier')).toEqual(['a', 'b', 'c', 'd'])
-		expect(standing('tier')).toMatchObject({ met: false, caption: 'Tier test' })
-		const steps = planTierTest('tier', () => 0)!
-		expect(steps.map((s) => s.nodeId)).toEqual(['a', 'b', 'c'])
-		startSession(steps, 'tier')
-		for (const at of [0, 1, 2]) {
-			goToStep(at)
-			setClean(10)
-		}
-		expect(standing('tier')).toMatchObject({ met: true, caption: 'Passed' })
-		expect(skillLabel('tier')).toBe('Passed')
-		expect(skillState('next')).toBe('available')
-		// Only one of its skills is still cold today.
-		expect(planTierTest('tier')).toBeNull()
-	})
-
-	it('is no tier test when left halfway', () => {
-		tiered()
-		startSession(planTierTest('tier')!, 'tier')
-		setClean(10)
-		finish()
-		expect(practiceLog.all()[0]!.items.map((i) => i.kind)).toEqual(['cold'])
-	})
-
-	it('reviews what is yours, the most faded first, and says theory from memory', () => {
-		tiered()
-		const trees = getTreeDefs()
-		replaceTreeDefs({ cards: { ...trees.cards!, ticked: { a: '2026-01-01', b: '2026-02-20', facts: '2026-02-01' } } })
-		expect(reviewable(skillsInView(), 'both')).toEqual(['a', 'facts', 'b'])
-		editSkill('b', { more: true })
-		editSkill('facts', { more: true })
-		expect(reviewable(skillsInView(), 'physical')).toEqual(['a', 'b'])
-		const steps = planReview(['facts', 'a'], 10)
-		expect(steps.map((s) => [s.kind, s.minutes])).toEqual([['recall', 5], ['cold', 5]])
-		startSession(steps)
-		addTry(true)
-		expect(practiceLog.all()[0]!.items).toMatchObject([{ nodeId: 'facts', kind: 'recall', how: 'fine' }])
-		expect(freshOf('facts')).toBe(1)
-	})
+	expect(readRules(undefined)).toEqual(DEFAULT_RULES)
+	// Rules from before there was XP mean nothing to it.
+	expect(readRules({ clean: 9, gaps: [1, 3] })).toEqual(DEFAULT_RULES)
+	const odd = readRules({ floors: [7, 60, 20, 'x'], full: 1, freeDays: 400, fadeDays: 10, masterTop: 0.9, masterHigh: 0.2 })
+	expect(odd.floors).toEqual([0, 60, 61, 400, 900, 1800])
+	expect(odd).toMatchObject({ full: 1801, freeDays: 400, fadeDays: 401, masterTop: 0.9, masterHigh: 0.9 })
 })

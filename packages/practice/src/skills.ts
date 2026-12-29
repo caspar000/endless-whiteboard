@@ -1,9 +1,9 @@
 import { atom, computed } from '@lifeboard/canvas'
 import { titleCase } from '@lifeboard/node-kit'
-import { AGGREGATE_KINDS, asksForTick, getTreeDef, getTreeDefs, grownFrom, liveTreeDefs, parentsOf, parseRequirements, reachFrom, treeGraph, treeStatus, type NodeDef, type NodeStanding } from '@lifeboard/skill-tree'
-import { dayOf, type Day } from './days'
-import { freshnessOn, nextStop, readLog, sayState, sayStood, stateOf, waitFor, type Rules, type SkillRecord, type SkillState, type Stood } from './rules'
-import { practiceFields, practiceLog, practicePauses, practiceSkills, settings, skillNotes, type Drill, type SkillType, type WrittenBy } from './store'
+import { AGGREGATE_KINDS, asksForTick, getTreeDef, getTreeDefs, grownFrom, liveTreeDefs, parentsOf, parseRequirements, reachFrom, RANKS, treeGraph, treeStatus, type NodeDef, type NodeStanding } from '@lifeboard/skill-tree'
+import { dayOf, daysBetween, type Day } from './days'
+import { AREA_RANKS, areaStanding, BRONZE, knownOn, rankOf, readLog, sayStood, stateOf, stepsOn, towardsNext, xpOn, type AreaStanding, type Rank, type Rules, type SkillRecord, type SkillState, type Stood } from './rules'
+import { practiceFields, practiceLog, practicePauses, practiceSkills, settings, skillNotes, type SkillType, type WrittenBy } from './store'
 
 /**
  * Your trees as things to practise. A field is a tree you chose, with every tree hung from it, and its
@@ -22,8 +22,8 @@ export interface SkillInfo {
 	treeId: string
 	name: string
 	icon: string
-	/** `tier` for a node that ends a tier: a test of the skills it needs. `branch` for one with nothing to tick by hand: a pillar, the middle of a tree, or a node its tree opens by itself. */
-	type: SkillType | 'tier' | 'branch'
+	/** `branch` for a node with nothing to tick by hand: a pillar, the middle of a tree, or one its tree opens by itself. */
+	type: SkillType | 'branch'
 }
 
 const SHOWN_TO_PEOPLE = /\b(for|to|on|at|with|before|in front of)\b[^.;]*\b(people|persons?|audience|someone|somebody|strangers?|friends?|spectators?)\b/i
@@ -44,33 +44,12 @@ export function treeTest(requires: string): string {
 
 const typeOf = (def: NodeDef): SkillType => skillNotes(def.nodeId).type || typeFromTest(def.kind, treeTest(def.requires))
 
-/**
- * The skills a keystone closes: those it needs that are done cold. One that names none closes the branch it
- * is on, back to the keystone before it. Empty for any other node.
- */
-export function tierSkills(nodeId: string): string[] {
-	const { nodes } = treeGraph(getTreeDefs())
-	const def = nodes.get(nodeId)?.def
-	if (def?.kind !== 'keystone') return []
-	const parsed = parseRequirements(def.requires)
-	const needs = parsed.ok ? parsed.conditions.flatMap((c) => (c.key === 'needs' ? (c.value as string[]) : [])) : []
-	const out = new Set<string>()
-	const add = (id: string, further: boolean) => {
-		const node = nodes.get(id)?.def
-		if (!node || out.has(id) || node.kind === 'keystone') return
-		if (asksForTick(node.requires) && typeOf(node) === 'physical') out.add(id)
-		if (further) for (const parent of parentsOf(node)) add(parent, true)
-	}
-	for (const id of needs.length ? needs : parentsOf(def)) add(id, !needs.length)
-	return [...out]
-}
-
 const infoOf = (treeId: string, def: NodeDef): SkillInfo => ({
 	nodeId: def.nodeId,
 	treeId,
 	name: titleCase(def.name),
 	icon: def.icon,
-	type: !asksForTick(def.requires) ? 'branch' : !skillNotes(def.nodeId).type && tierSkills(def.nodeId).length ? 'tier' : typeOf(def),
+	type: asksForTick(def.requires) ? typeOf(def) : 'branch',
 })
 
 /** Every skill of the fields you practise, by node id, in the order it is reached from the middle. */
@@ -133,33 +112,56 @@ export function treesToPractise(): { id: string; name: string; skills: number }[
 		.sort((a, b) => a.name.localeCompare(b.name))
 }
 
-/** Where every practised skill stands. */
-const records = computed('lifeboard:practice-records', () => {
-	const skills = practised.get()
+const ticks = computed('lifeboard:practice-ticks', () => {
 	const trees = getTreeDefs()
-	const graph = treeGraph(trees)
-	const ticked: Record<string, Day> = {}
-	for (const [nodeId, skill] of skills) {
+	const out: Record<string, Day> = {}
+	for (const [nodeId, skill] of practised.get()) {
 		const day = trees[skill.treeId]?.ticked[nodeId]
-		if (day) ticked[nodeId] = day
+		if (day) out[nodeId] = day
 	}
-	return readLog(practiceLog.all(), {
-		rules: settings().rules,
-		pauses: practicePauses.all(),
-		ticked,
-		parentsOf: (nodeId) => {
-			const node = graph.nodes.get(nodeId)
-			return node ? parentsOf(node.def) : []
-		},
-	})
+	return out
 })
 
+/** Where every practised skill stands, by these numbers: yours, or others you are trying out. */
+export const recordsBy = (rules: Rules): Map<string, SkillRecord> => readLog(practiceLog.all(), { rules, pauses: practicePauses.all(), ticked: ticks.get() })
+const records = computed('lifeboard:practice-records', () => recordsBy(settings().rules))
+
 export const recordOf = (nodeId: string): SkillRecord | undefined => records.get().get(nodeId)
-export const freshOf = (nodeId: string): number => {
+
+/** A skill's XP today, less what has faded. */
+export function xpOf(nodeId: string): number {
 	const record = recordOf(nodeId)
-	return record ? freshnessOn(record, today(), settings().rules, practicePauses.all()) : 0
+	return record ? xpOn(record, today(), settings().rules, practicePauses.all()) : 0
 }
-export const waitOf = (nodeId: string): number => waitFor(recordOf(nodeId), today(), settings().rules)
+export const rankNow = (nodeId: string): Rank => rankOf(xpOf(nodeId), settings().rules)
+
+/** The skills whose rank these numbers would change, scoring the whole log again by them. */
+export function movedBy(rules: Rules): { nodeId: string; from: Rank; to: Rank }[] {
+	const next = recordsBy(rules)
+	return [...practised.get().values()].flatMap(({ nodeId, type }) => {
+		const record = next.get(nodeId)
+		if (type !== 'physical' || !record) return []
+		const [from, to] = [rankNow(nodeId), rankOf(xpOn(record, today(), rules, practicePauses.all()), rules)]
+		return from === to ? [] : [{ nodeId, from, to }]
+	})
+}
+
+/** How much is left of a skill since it was last practised, 0 to 1. */
+export function freshOf(nodeId: string): number {
+	const record = recordOf(nodeId)
+	if (!record) return 0
+	return skillInfo(nodeId)?.type === 'theory' ? knownOn(record, today(), practicePauses.all()) : record.xp ? xpOf(nodeId) / record.xp : 1
+}
+
+/** The days since a skill was practised, or null for never. */
+export const awayFrom = (nodeId: string): number | null => {
+	const from = recordOf(nodeId)?.from || recordOf(nodeId)?.lastDay
+	return from ? daysBetween(from, today()) : null
+}
+
+/** The steps of momentum today began with. */
+const momentum = computed('lifeboard:practice-momentum', () => stepsOn(practiceLog.all(), today(), settings().rules, practicePauses.all()))
+export const momentumNow = (): number => momentum.get()
 
 /** What a skill's tree has it as: locked, in reach, or done. */
 const treeState = (nodeId: string) => {
@@ -172,11 +174,11 @@ export function skillState(nodeId: string): SkillState {
 	const record = recordOf(nodeId)
 	// Ticked by hand in a tree you don't practise, it has no record here.
 	if (!record && status?.state === 'unlocked') return 'unlocked'
-	return stateOf(record, !!status && status.state !== 'locked', settings().rules)
+	return stateOf(record, !!status && status.state !== 'locked')
 }
 
-/** Unlocked, solid or mastered. */
-export const isOpen = (nodeId: string): boolean => ['unlocked', 'solid', 'mastered'].includes(skillState(nodeId))
+/** Bronze or above, or known. */
+export const isOpen = (nodeId: string): boolean => skillState(nodeId) === 'unlocked'
 
 /** What grows from a node, in every tree hung there: its skills in the order they are reached, how many are unlocked, and those in reach. */
 export function branchOf(nodeId: string): { skills: string[]; unlocked: number; inReach: string[] } {
@@ -192,24 +194,24 @@ export function branchOf(nodeId: string): { skills: string[]; unlocked: number; 
 /** What a node asks for besides the nodes before it, as its tree counts it. */
 export const conditionsOf = (nodeId: string) => (treeState(nodeId)?.conditions ?? []).filter((c) => !c.prerequisite)
 
-/** A skill's state in words, `2 of 3` while it is being learnt. */
+/** A skill's rank or state in a word or two. */
 export function skillLabel(nodeId: string): string {
 	const type = skillInfo(nodeId)?.type
 	if (type === 'branch') {
 		const { skills, unlocked } = branchOf(nodeId)
 		if (skills.length) return `${unlocked} of ${skills.length} unlocked`
 	}
-	const record = recordOf(nodeId)
-	if (type === 'tier' && record?.open) return 'Passed'
 	const state = skillState(nodeId)
-	if (type === 'theory' && (state === 'unlocked' || record?.read)) return state === 'unlocked' ? 'Known' : 'Read'
-	return sayState(state, record?.passes ?? 0, settings().rules)
+	if (type === 'theory' && (state === 'unlocked' || recordOf(nodeId)?.read)) return state === 'unlocked' ? 'Known' : 'Read'
+	if (type === 'performance' && state === 'unlocked') return 'Done'
+	if (type === 'physical' && (state === 'unlocked' || state === 'learning')) return RANKS[Math.max(state === 'unlocked' ? BRONZE : 0, rankNow(nodeId))]!
+	return { locked: 'Locked', available: 'Available', learning: 'Begun', unlocked: 'Unlocked' }[state]
 }
 
 /** How far a skill was before the log, in the words of its type. */
 export function stoodLabel(nodeId: string, stood: Stood): string {
 	const type = skillInfo(nodeId)?.type
-	return type === 'theory' ? 'Known' : type === 'tier' ? 'Passed' : type === 'performance' ? 'Done' : sayStood(stood)
+	return type === 'theory' ? 'Known' : type === 'performance' ? 'Done' : sayStood(stood)
 }
 
 /** What a skill still waits for: the names of the nodes that must be unlocked first. */
@@ -239,7 +241,7 @@ export function around(nodeId: string): { from: string[]; to: string[] } {
 	}
 }
 
-/** The branch a skill is on: the first node out from its field's middle. */
+/** The branch a skill is on, its area: the first node out from its field's middle. */
 const areas = computed('lifeboard:practice-areas', () => {
 	const graph = treeGraph(getTreeDefs())
 	const out = new Map<string, string>()
@@ -262,6 +264,23 @@ const areas = computed('lifeboard:practice-areas', () => {
 })
 export const areaOf = (nodeId: string): string => areas.get().get(nodeId) ?? ''
 
+/** The skills with ranks in each area, in the order their trees are walked. */
+const ranked = computed('lifeboard:practice-ranked', () => {
+	const out = new Map<string, string[]>()
+	for (const { nodeId, type } of practised.get().values()) {
+		if (type !== 'physical') continue
+		const area = areaOf(nodeId)
+		const skills = out.get(area)
+		if (skills) skills.push(nodeId)
+		else out.set(area, [nodeId])
+	}
+	return out
+})
+export const rankedIn = (area: string): readonly string[] => ranked.get().get(area) ?? []
+
+/** How an area stands, or any other lot of skills: those that have a rank count. */
+export const standingOfSkills = (nodeIds: readonly string[]): AreaStanding => areaStanding(nodeIds.map(rankNow), settings().rules)
+
 export const testOf = (nodeId: string): string => skillNotes(nodeId).test || treeTest(treeGraph(getTreeDefs()).nodes.get(nodeId)?.def.requires ?? '')
 
 /** Who wrote the test shown for a skill, and what it is from. The tree's own is yours unless Claude's words are still in it. */
@@ -272,45 +291,38 @@ export function testWriter(nodeId: string): { by: WrittenBy; from: string } {
 	return def?.wrote && def.wrote.test === treeTest(def.requires) ? { by: 'claude', from: def.wrote.from } : { by: 'you', from: '' }
 }
 
-/** What to work on when nobody has written a drill: how to practise, not what, so it fits any skill. */
-export const PLAIN_DRILL: Drill = {
-	steps: ['Go through it slowly with the source open, until you no longer need to look.', 'Ten at an even pace. Check each one.', 'Ten at the pace you would really use.'],
-	from: '',
-	by: 'claude',
+/** What a pillar's ring shows: how the area under it stands (`TreeSource.area`). */
+export function areaRing(nodeId: string): { fraction: number; caption: string } | null {
+	const skills = rankedIn(nodeId)
+	if (!skills.length) return null
+	const { score, rank } = standingOfSkills(skills)
+	return { fraction: score / 100, caption: AREA_RANKS[rank]! }
 }
-export const drillOf = (nodeId: string): Drill => skillNotes(nodeId).drill ?? PLAIN_DRILL
 
-/** What a skill tree is told of a node (`TreeSource.standing`): it draws the passes, and how faded they are. */
+/** What a skill tree is told of a node (`TreeSource.standing`): it draws the rank, and how faded it is. */
 export function standing(nodeId: string): NodeStanding | null {
 	const skill = practised.get().get(nodeId)
 	const record = recordOf(nodeId)
-	if (skill?.type === 'tier') {
-		const met = !!record?.open
-		return { met, have: met ? 1 : 0, need: 1, through: !!record?.through, level: 0, fresh: 1, caption: met ? 'Passed' : 'Tier test', fraction: met ? 1 : 0 }
-	}
 	if (skill?.type === 'theory') {
 		const met = !!record?.open
-		return { met, have: met ? 1 : 0, need: 1, through: !!record?.through, level: 0, fresh: freshOf(nodeId), caption: met ? 'Known' : record?.read ? 'Read' : 'To read', fraction: met ? 1 : record?.read ? 0.5 : 0 }
+		return { met, have: met ? 1 : 0, need: 1, through: met, rank: null, fresh: freshOf(nodeId), caption: met ? 'Known' : record?.read ? 'Read' : 'To read', fraction: met ? 1 : record?.read ? 0.5 : 0 }
 	}
 	// Shown to people, it is ticked by hand on its tree, unless the log has it from before.
-	if (skill?.type === 'performance' && record?.before) return { met: true, have: 1, need: 1, through: true, level: 0, fresh: 1, caption: 'Done', fraction: 1 }
+	if (skill?.type === 'performance' && record?.before) return { met: true, have: 1, need: 1, through: true, rank: null, fresh: 1, caption: 'Done', fraction: 1 }
 	if (skill?.type !== 'physical') return null
 	const { rules } = settings()
-	const passes = record?.passes ?? 0
-	const stop = nextStop(passes, rules)
+	const xp = xpOf(nodeId)
+	const met = !!record?.open
+	const need = rules.floors[BRONZE]!
 	return {
-		met: !!record?.open,
-		have: Math.min(passes, rules.unlock),
-		need: rules.unlock,
-		through: !!record?.through,
-		level: passes >= rules.master ? 2 : passes >= rules.solid ? 1 : 0,
-		fresh: freshOf(nodeId),
-		caption: captionOf(record, rules),
-		// Unlocked with passes lost since: its ring is full of what it needed, not of what is left.
-		fraction: record?.open && passes < rules.unlock ? 1 : (stop?.fraction ?? 1),
+		met,
+		have: Math.min(Math.round(xp), need),
+		need,
+		through: met,
+		rank: rankOf(xp, rules),
+		fresh: record ? freshOf(nodeId) : 1,
+		// Not `skillLabel`, which asks the tree, which asks this.
+		caption: met || record?.xp ? RANKS[Math.max(met ? BRONZE : 0, rankOf(xp, rules))]! : '',
+		fraction: towardsNext(xp, rules).fraction,
 	}
 }
-
-const captionOf = (record: SkillRecord | undefined, rules: Rules): string =>
-	record?.open ? sayState(stateOf(record, true, rules), record.passes, rules) : `${record?.passes ?? 0} of ${rules.unlock}`
-

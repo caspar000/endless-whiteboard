@@ -18187,18 +18187,24 @@ button.lb-backlog__panel-foot:hover {
 .lb-skillnode--unlocked .lb-skillnode__caption {
 	color: var(--lb-accent);
 }
-/* A finished branch (it and everything below it unlocked, tree/branch.ts): the same look in gold. */
-.lb-skillnode--done .lb-skillnode__disc {
+/* A finished branch (it and everything below it unlocked, tree/branch.ts): the same look in gold.
+   Where skills have ranks, gold is a rank, so it is a second ring in the ink of the text instead. */
+.lb-skillnode--gold .lb-skillnode__disc {
 	background: linear-gradient(color-mix(in srgb, var(--lb-star) 16%, transparent), color-mix(in srgb, var(--lb-star) 16%, transparent)), var(--lb-surface);
 	border-color: var(--lb-star);
 	box-shadow: 0 0 26px color-mix(in srgb, var(--lb-star) 30%, transparent);
 }
-.lb-skillnode--done .lb-skillnode__caption,
-.lb-skillnode--unlocked.lb-skillnode--done .lb-skillnode__icon {
+.lb-skillnode--gold .lb-skillnode__caption,
+.lb-skillnode--unlocked.lb-skillnode--gold .lb-skillnode__icon {
 	color: var(--lb-star);
 }
-.lb-skillnode--done .lb-skillnode__fill {
+.lb-skillnode--gold .lb-skillnode__fill {
 	stroke: var(--lb-star);
+}
+.lb-skillnode__finished {
+	fill: none;
+	stroke: var(--lb-text);
+	stroke-width: 1.6;
 }
 .lb-skillnode--tier1 .lb-skillnode__fill {
 	stroke: #c08a5a;
@@ -18393,21 +18399,51 @@ button.lb-backlog__panel-foot:hover {
 		width: 100%;
 	}
 }
-/* A skill being practised (`NodeStanding`): solid, then mastered. */
-.lb-skillnode--level1 .lb-skillnode__disc {
+/* A skill being practised (`NodeStanding`): in the metal of its rank, `--lb-skill-ink`, whose colour goes
+   as it fades, a quarter at a time. It stays unlocked. */
+.lb-skillnode--ranked,
+.lb-skillnode--faded1,
+.lb-skillnode--faded2,
+.lb-skillnode--faded3,
+.lb-skillnode--faded4 {
+	--lb-skill-keep: 100%;
+	--lb-skill-shows: color-mix(in srgb, var(--lb-skill-ink, var(--lb-accent)) var(--lb-skill-keep), var(--lb-border));
+	& .lb-skillnode__disc {
+		border-color: var(--lb-skill-shows);
+	}
+	& .lb-skillnode__fill {
+		stroke: var(--lb-skill-shows);
+	}
+	& .lb-skillnode__icon,
+	& .lb-skillnode__caption {
+		color: color-mix(in srgb, color-mix(in srgb, var(--lb-skill-ink, var(--lb-accent)) 62%, var(--lb-text)) var(--lb-skill-keep), var(--lb-text-faint));
+	}
+}
+.lb-skillnode--ranked .lb-skillnode__disc {
+	background: linear-gradient(color-mix(in srgb, var(--lb-skill-shows) 20%, transparent), color-mix(in srgb, var(--lb-skill-shows) 20%, transparent)), var(--lb-surface);
 	border-width: 2.5px;
+	box-shadow: 0 0 22px color-mix(in srgb, var(--lb-skill-shows) 26%, transparent);
 }
-.lb-skillnode--level2 .lb-skillnode__disc {
-	border-width: 2.5px;
-	border-color: var(--lb-star);
+.lb-skillnode__badge {
+	position: absolute;
+	bottom: 0;
+	left: 50%;
+	width: 21%;
+	transform: translateX(-50%);
 }
-.lb-skillnode--level2 .lb-skillnode__fill {
-	stroke: var(--lb-star);
+.lb-skillnode__gem {
+	fill: color-mix(in srgb, var(--lb-skill-ink) var(--lb-skill-keep), var(--lb-border));
+	stroke: var(--lb-surface);
+	stroke-width: 2.5;
+	paint-order: stroke;
 }
-.lb-skillnode--level2 .lb-skillnode__caption {
-	color: var(--lb-star);
+.lb-skillnode__mark {
+	fill: none;
+	stroke: #101014;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
-/* Not practised for a while: its colour goes, a quarter at a time. It stays unlocked. */
 .lb-skillnode--faded1 {
 	--lb-skill-keep: 78%;
 }
@@ -18420,28 +18456,10 @@ button.lb-backlog__panel-foot:hover {
 .lb-skillnode--faded4 {
 	--lb-skill-keep: 24%;
 }
-.lb-skillnode--faded1,
-.lb-skillnode--faded2,
-.lb-skillnode--faded3,
-.lb-skillnode--faded4 {
-	& .lb-skillnode__disc {
-		border-color: color-mix(in srgb, var(--lb-accent) var(--lb-skill-keep), var(--lb-border));
-		box-shadow: none;
-	}
-	&.lb-skillnode--level2 .lb-skillnode__disc,
-	&.lb-skillnode--done .lb-skillnode__disc {
-		border-color: color-mix(in srgb, var(--lb-star) var(--lb-skill-keep), var(--lb-border));
-	}
-	& .lb-skillnode__fill {
-		stroke: color-mix(in srgb, var(--lb-accent) var(--lb-skill-keep), var(--lb-border));
-	}
-	&.lb-skillnode--level2 .lb-skillnode__fill,
-	&.lb-skillnode--done .lb-skillnode__fill {
-		stroke: color-mix(in srgb, var(--lb-star) var(--lb-skill-keep), var(--lb-border));
-	}
-	& .lb-skillnode__icon,
-	& .lb-skillnode__caption {
-		color: color-mix(in srgb, var(--lb-accent) var(--lb-skill-keep), var(--lb-text-faint));
+.lb-hexnode--ranked {
+	color: #101014;
+	& .lb-hexnode__caption {
+		color: inherit;
 	}
 }
 

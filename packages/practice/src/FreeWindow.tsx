@@ -43,7 +43,7 @@ export default function FreeWindow() {
 					{paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />} {paused ? 'Go on' : 'Pause'}
 				</button>
 			</div>
-			<p className="lb-prac-dim">Add what you played, now or when you stop. It freshens those skills a little and is never a pass. If it fits no skill, a note is enough.</p>
+			<p className="lb-prac-dim">Add the skills you used, now or when you stop. They count as practised, so their fading starts over. Grade one if you want it to earn XP. If it fits no skill, a note is enough.</p>
 			<EntryFields
 				draft={now.draft}
 				withTime={false}

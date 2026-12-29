@@ -1,17 +1,20 @@
 import { useValue, type Editor } from '@lifeboard/canvas'
 import { agentAsker, getAssetBridge, getBoardBridge, ImageLightbox, openAppLink, useAssetUrl, type ExtensionWindowProps } from '@lifeboard/node-kit'
-import { getTreeDef, setTicked, skillParts } from '@lifeboard/skill-tree'
+import { allModules, getTreeDef, RANK_COLOURS, RANKS, setTicked, skillParts, type Exercise } from '@lifeboard/skill-tree'
 import { Check, ImagePlus, Map as MapIcon, Pencil, Play, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Markdown from 'react-markdown'
 import { dayOf, daysBetween, sayAgo, sayDay, sayIn, sayOn } from './days'
-import { coldStep, planSkillSession, planTierTest, TIER_PICKS } from './plan'
-import { sayResult, sayTier } from './rules'
-import { startSession } from './session'
+import { longAway, toAssess } from './assess'
+import { exercisesOf, stepOf, stepsFor } from './exercises'
+import { Gem } from './Gem'
+import { BRONZE, GRADES, GRADE_NAMES, rankOf, saySet, sayXp, towardsNext } from './rules'
+import { startAssessment, startSession } from './session'
+import { Show } from './Show'
 import { theoryPart } from './theory'
 import { lockedBefore, setBefore } from './before'
-import { Choice, IconButton, SetBefore, SkillMark, SkillRow } from './parts'
-import { areaOf, around, branchOf, conditionsOf, drillOf, missingFor, nodeName, PLAIN_DRILL, practisedSkills, recordOf, skillInfo, skillLabel, skillState, testOf, testWriter, tierSkills, today, treesToPractise, waitOf, type SkillInfo } from './skills'
+import { AreaBar, Choice, IconButton, SetBefore, SkillMark, SkillRow } from './parts'
+import { areaOf, around, awayFrom, branchOf, conditionsOf, freshOf, missingFor, nodeName, practisedSkills, rankedIn, recordOf, skillInfo, skillLabel, skillState, testOf, testWriter, today, treesToPractise, xpOf, type SkillInfo } from './skills'
 import { editSkill, newRecordId, notesOf, practiceFields, practiceNotes, putInList, settings, skillNotes, type NoteFile, type PracticeNote, type SkillType, type WrittenBy } from './store'
 import './practice.css'
 
@@ -19,7 +22,7 @@ export default function SkillWindow({ params }: ExtensionWindowProps) {
 	return <SkillPanel key={params.nodeId} nodeId={params.nodeId ?? ''} />
 }
 
-/** Everything about one skill: where it stands, its test and drill, your notes and recordings, and what is around it. */
+/** Everything about one skill: where it stands, its exercises and test, your notes and recordings, and what is around it. */
 export function SkillPanel({ nodeId }: { nodeId: string }) {
 	const skill = useValue('lifeboard:practice-skill', () => skillInfo(nodeId), [nodeId])
 	const practised = useValue('lifeboard:practice-is-field', () => practisedSkills().has(nodeId), [nodeId])
@@ -30,15 +33,15 @@ export function SkillPanel({ nodeId }: { nodeId: string }) {
 			<About nodeId={nodeId} />
 			{skill.type === 'branch' && <Branch nodeId={nodeId} />}
 			{!practised && <NotPractised nodeId={nodeId} branch={skill.type === 'branch'} />}
-			{practised && skill.type === 'physical' && <Passes nodeId={nodeId} />}
-			{practised && skill.type === 'tier' && <TierTest nodeId={nodeId} />}
+			{practised && skill.type === 'physical' && <Progress nodeId={nodeId} />}
+			{skill.type === 'physical' && <Exercises nodeId={nodeId} practised={practised} />}
 			{practised && skill.type === 'theory' && <Theory nodeId={nodeId} />}
-			{practised && (skill.type === 'performance' || skill.type === 'tier') && <ByHand nodeId={nodeId} type={skill.type} />}
+			{practised && skill.type === 'performance' && <ByHand nodeId={nodeId} type="performance" />}
 			{practised && <Before nodeId={nodeId} />}
 			{skill.type !== 'branch' && <Test nodeId={nodeId} type={skill.type} />}
 			<Parts nodeId={nodeId} />
-			{skill.type === 'physical' && <DrillPart nodeId={nodeId} practised={practised} />}
-			{practised && skill.type !== 'tier' && skill.type !== 'branch' && <Options nodeId={nodeId} type={skill.type} />}
+			{skill.type === 'physical' && <DrillPart nodeId={nodeId} />}
+			{practised && skill.type !== 'branch' && <Options nodeId={nodeId} type={skill.type} />}
 			<Notes nodeId={nodeId} />
 			<InTree nodeId={nodeId} />
 		</div>
@@ -114,9 +117,10 @@ function useBoardShowing(nodeId: string): (() => void) | null {
 
 /** What grows from a node with nothing to tick by hand, or what its tree counts to open it. */
 function Branch({ nodeId }: { nodeId: string }) {
-	const { skills, unlocked, inReach, conditions, missing } = useValue('lifeboard:practice-branch', () => ({ ...branchOf(nodeId), conditions: conditionsOf(nodeId), missing: missingFor(nodeId) }), [nodeId])
+	const { skills, unlocked, inReach, conditions, missing, ranked } = useValue('lifeboard:practice-branch', () => ({ ...branchOf(nodeId), conditions: conditionsOf(nodeId), missing: missingFor(nodeId), ranked: rankedIn(nodeId) }), [nodeId])
 	return (
 		<section className="lb-prac-branch">
+			{ranked.length > 0 && <Area area={nodeId} />}
 			{missing.length > 0 && (
 				<>
 					<h4>{missing.length === 1 ? 'One skill comes first' : `${missing.length} skills come first`}</h4>
@@ -152,6 +156,24 @@ function Branch({ nodeId }: { nodeId: string }) {
 	)
 }
 
+/** How an area stands, with the assessment that finds out what is left of it. */
+function Area({ area }: { area: string }) {
+	const { open, away, recovery } = useValue('lifeboard:practice-area-now', () => ({ open: toAssess(area).length, away: longAway(area), recovery: settings().rules.recovery }), [area])
+	return (
+		<>
+			<AreaBar nodeIds={rankedIn(area)} />
+			{open > 0 && (
+				<div className="lb-prac-now__line">
+					<p>{away ? `You left all of it ${sayAgo(away)}. ` : ''}An assessment tests your highest skills first and suggests which ones to move down. Those earn {recovery} times the XP until they are back.</p>
+					<button type="button" className={`lb-btn${away ? ' lb-btn--primary' : ''}`} onClick={() => startAssessment(area)}>
+						Assess
+					</button>
+				</div>
+			)}
+		</>
+	)
+}
+
 function NotPractised({ nodeId, branch }: { nodeId: string; branch: boolean }) {
 	const tree = useValue(
 		'lifeboard:practice-could',
@@ -166,7 +188,7 @@ function NotPractised({ nodeId, branch }: { nodeId: string; branch: boolean }) {
 	return (
 		<section className="lb-prac-now">
 			<h4>You don’t practise this tree yet</h4>
-			<p>{tree ? 'Practise it to keep a log, count passes and see what fades. Its nodes and ticks stay as they are.' : 'It is still a draft. Confirm it on its board first.'}</p>
+			<p>{tree ? 'Practise it to keep a log, earn XP and see what fades. Its nodes and ticks stay as they are.' : 'It is still a draft. Confirm it on its board first.'}</p>
 			{tree && (
 				<button type="button" className="lb-btn lb-btn--primary" onClick={() => practiceFields.put({ id: tree.id, at: Date.now() })}>
 					Practise {tree.name}
@@ -176,112 +198,144 @@ function NotPractised({ nodeId, branch }: { nodeId: string; branch: boolean }) {
 	)
 }
 
-/* ------------------------------------------------------------------------------- passes, for physical */
+/* -------------------------------------------------------------------------------------- XP and ranks */
 
-function Passes({ nodeId }: { nodeId: string }) {
-	const { state, passes, wait, missing, rules, results, refreshes } = useValue(
-		'lifeboard:practice-passes',
+function Progress({ nodeId }: { nodeId: string }) {
+	const { xp, state, missing, rules, sets, fading, best } = useValue(
+		'lifeboard:practice-progress',
 		() => ({
+			xp: xpOf(nodeId),
 			state: skillState(nodeId),
-			passes: recordOf(nodeId)?.passes ?? 0,
-			wait: waitOf(nodeId),
 			missing: missingFor(nodeId),
 			rules: settings().rules,
-			results: recordOf(nodeId)?.results ?? [],
-			refreshes: skillState(nodeId) === 'mastered' ? around(nodeId).from.filter((id) => recordOf(id)?.open).map(nodeName) : [],
+			sets: recordOf(nodeId)?.sets ?? [],
+			fading: sayFading(nodeId),
+			best: recordOf(nodeId)?.best ?? 0,
 		}),
 		[nodeId]
 	)
-	const stops = [
-		{ at: rules.unlock, from: 0, name: 'Unlocked', one: 'unlocks it', many: 'unlock it' },
-		{ at: rules.solid, from: rules.unlock, name: 'Solid', one: 'makes it solid', many: 'make it solid' },
-		{ at: rules.master, from: rules.solid, name: 'Mastered', one: 'masters it', many: 'master it' },
-	]
-	const next = stops.find((s) => passes < s.at)
-	const need = next ? next.at - passes : 0
-	const best = results.length ? Math.max(...results.map((r) => r.clean)) : null
-
+	const [all, setAll] = useState(false)
+	const rank = rankOf(xp, rules)
+	const { fraction, next } = towardsNext(xp, rules)
+	const above = RANKS[rank + 1]
+	const lost = Math.round(best) - Math.round(xp)
 	return (
 		<>
-			{state === 'locked' ? (
-				<section className="lb-prac-now">
-					<h4>{missing.length === 1 ? 'One skill comes first' : `${missing.length} skills come first`}</h4>
-					<Some ids={missing} />
-					<div className="lb-prac-out">
-						<p>
-							Already know it? One cold test with {rules.clean} of {rules.tries} clean opens it and counts as its first pass.
-						</p>
-						<button type="button" className="lb-btn" onClick={() => startSession([coldStep(nodeId, true)])}>
-							Test out
-						</button>
+			<section className="lb-prac-now" style={{ '--rank': RANK_COLOURS[rank] } as React.CSSProperties}>
+				<div className="lb-prac-dock__top">
+					<b className="lb-prac-dock__xp">{sayXp(xp)}</b>
+					<span>{above ? `${sayXp(Math.ceil(next - xp))} to ${above}` : 'The highest rank'}</span>
+				</div>
+				<div className="lb-prac-dock__bar">
+					<Gem rank={rank} size={30} label />
+					<div className="lb-prac-bar" role="progressbar" aria-label="XP in this rank" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fraction * 100)}>
+						<i style={{ width: `${fraction * 100}%` }} />
 					</div>
-				</section>
-			) : (
-				<section className="lb-prac-now">
-					<div className="lb-prac-now__line">
-						<div>
-							<h4>{wait ? `The next pass can count ${sayIn(wait)}` : 'A pass can count today'}</h4>
-							<p>{next ? (need === 1 ? `One more pass ${next.one}.` : `${need} more passes ${next.many}.`) : `All ${rules.master} passes are done.`}{refreshes.length > 0 && ` Practising it also partly refreshes ${refreshes.join(' and ')}.`}</p>
-						</div>
-						<button type="button" className={`lb-btn${wait ? '' : ' lb-btn--primary'}`} onClick={() => startSession([coldStep(nodeId)])}>
-							Start cold test
-						</button>
-					</div>
-				</section>
-			)}
-			<div className="lb-prac-track" role="img" aria-label={`${passes} passes. ${stops.map((s) => `${s.name} at ${s.at}`).join(', ')}.`}>
-				{stops.map((s) => (
-					<div key={s.name} style={{ flex: s.at - s.from }} className={passes >= s.at ? 'lb-prac-track__got' : undefined}>
-						<span>
-							{Array.from({ length: s.at - s.from }, (_, i) => (
-								<i key={i} className={s.from + i < passes ? 'on' : s.from + i === passes ? 'next' : undefined} />
-							))}
-						</span>
-						<small>
-							<b>{s.at}</b> {s.name}
-						</small>
-					</div>
-				))}
-			</div>
+					{above && <Gem rank={rank + 1} size={30} label />}
+				</div>
+				{lost > 0 && <p>It was at {sayXp(best)} once. Sets earn {rules.recovery} times the XP until it is back there.</p>}
+				{fading && <p>{fading}</p>}
+				{state === 'locked' && (
+					<>
+						<h4>{missing.length === 1 ? 'One skill comes first' : `${missing.length} skills come first`}</h4>
+						<Some ids={missing} />
+						<p>You can practise it already. Reaching {RANKS[BRONZE]} opens it.</p>
+					</>
+				)}
+			</section>
 			<details className="lb-prac-rules">
-				<summary>How passes count</summary>
+				<summary>How XP works</summary>
 				<ul>
+					<li>Each set earns XP by how it went. The higher the rank, the better a set has to be to earn any: {rules.xp.map((row, r) => ({ r, least: GRADES[row.findIndex((n) => n > 0)] })).filter(({ r, least }, i, rows) => r > 0 && least && least !== rows[i - 1]?.least).map(({ r, least }) => `${GRADE_NAMES[least!]} from ${RANKS[r]}`).join(', ')}.</li>
+					<li>The first set of a day counts most. A skill you left for some days pays more, and so does practising day after day.</li>
+					<li>Nothing fades for {rules.freeDays} days. After {rules.fadeDays} days without practice the XP is back at the start of its rank, and it never falls below {RANKS[BRONZE]}.</li>
 					<li>
-						A pass is {rules.clean} clean out of the first {rules.tries} tries of the day, without warming up.
-					</li>
-					<li>Fewer than {rules.lost} clean takes one pass away. An unlocked skill stays unlocked, and fades when you leave it.</li>
-					<li>Passes count further and further apart, after {rules.gaps.join(', ')} days.</li>
-					<li>
-						<a href="#/settings/extensions/lifeboard.practice">Change the rules in Settings</a>
+						<a href="#/settings/extensions/lifeboard.practice">Change the numbers in Settings</a>
 					</li>
 				</ul>
 			</details>
-			{results.length > 0 && (
+			{sets.length > 0 && (
 				<section>
-					<h4>Last results</h4>
+					<h4>Last sets</h4>
 					<table className="lb-prac-results">
 						<tbody>
-							{results.slice(0, 5).map((r, i) => (
-								<tr key={`${r.entryId}-${i}`}>
-									<td>{sayDay(r.day, today())}</td>
-									<td>
-										<span className="lb-prac-tries" aria-hidden="true">
-											{[...r.tries].map((t, n) => (
-												<i key={n} className={t === '1' ? 'on' : undefined} />
-											))}
-										</span>
-									</td>
-									<td>{sayResult(r)}</td>
+							{sets.slice(0, all ? 30 : 5).map((set, i) => (
+								<tr key={`${set.entryId}-${i}`}>
+									<td>{sayDay(set.day, today())}</td>
+									<td>{saySet(set, rules)}</td>
+									<td>+{Math.round(set.to) - Math.round(set.from)} XP</td>
 								</tr>
 							))}
 						</tbody>
 					</table>
-					<p className="lb-prac-dim">
-						Best: {best} of {rules.tries}
-					</p>
+					{sets.length > 5 && (
+						<button type="button" className="lb-prac-link" onClick={() => setAll(!all)}>
+							{all ? 'Show fewer' : 'Show more'}
+						</button>
+					)}
 				</section>
 			)}
 		</>
+	)
+}
+
+/** Whether a skill has begun to fade, in a sentence, or ''. */
+function sayFading(nodeId: string): string {
+	const record = recordOf(nodeId)
+	const away = awayFrom(nodeId)
+	if (!record?.open || away === null || freshOf(nodeId) > 0.995) return ''
+	const { rules } = settings()
+	const floor = rankOf(xpOf(nodeId), rules) === BRONZE && Math.round(xpOf(nodeId)) === rules.floors[BRONZE]
+	return `Last practised ${sayAgo(away)}, and ${sayXp(record.xp - xpOf(nodeId))} has faded.${floor ? ' It stops here.' : ''}`
+}
+
+/* ----------------------------------------------------------------------------------------- exercises */
+
+/** What to do to get better at it, from the syllabus: each with what it shows and what the four answers mean. */
+function Exercises({ nodeId, practised }: { nodeId: string; practised: boolean }) {
+	const { exercises, modules } = useValue('lifeboard:practice-skill-exercises', () => ({ exercises: exercisesOf(nodeId), modules: allModules().filter((m) => m.skills.includes(nodeId)) }), [nodeId])
+	if (!practised && !exercises.length) return null
+	return (
+		<section>
+			<div className="lb-prac-title">
+				<h4>{exercises.length ? 'Exercises' : 'Practise it'}</h4>
+				{practised && (
+					<button type="button" className="lb-btn lb-btn--primary lb-btn--icon" onClick={() => startSession(stepsFor(nodeId), nodeName(nodeId))}>
+						<Play size={14} aria-hidden="true" /> Start practice
+					</button>
+				)}
+			</div>
+			{exercises.map((e) => (
+				<ExerciseCard key={e.id} exercise={e} practised={practised} />
+			))}
+			{modules.length > 0 && <p className="lb-prac-dim">Part of {modules.map((m) => m.title).join(', ')}</p>}
+		</section>
+	)
+}
+
+function ExerciseCard({ exercise, practised }: { exercise: Exercise; practised: boolean }) {
+	return (
+		<details className="lb-prac-exercise">
+			<summary>
+				<b>{exercise.name}</b> <span className="lb-prac-dim">{Math.round(exercise.minutes * 10) / 10} min a set</span>
+			</summary>
+			{exercise.show && <Show show={exercise.show} />}
+			<p>{exercise.do}</p>
+			<dl className="lb-prac-variants">
+				{GRADES.filter((g) => exercise.results[g]).map((g) => (
+					<div key={g}>
+						<dt>{GRADE_NAMES[g]}</dt>
+						<dd>{exercise.results[g]}</dd>
+					</div>
+				))}
+			</dl>
+			{exercise.uses.length > 0 && <p className="lb-prac-dim">Also uses {exercise.uses.map(nodeName).join(', ')}</p>}
+			{practised && (
+				<button type="button" className="lb-btn" onClick={() => startSession([stepOf(exercise.skill, exercise)], exercise.name)}>
+					Only this one
+				</button>
+			)}
+		</details>
 	)
 }
 
@@ -298,65 +352,6 @@ function Some({ ids }: { ids: readonly string[] }) {
 					{all ? 'Show fewer' : `All ${ids.length}`}
 				</button>
 			)}
-		</>
-	)
-}
-
-/* ---------------------------------------------------------------------------- the test that ends a tier */
-
-function TierTest({ nodeId }: { nodeId: string }) {
-	const { skills, locked, passed, results, rules, tomorrow } = useValue(
-		'lifeboard:practice-tier',
-		() => ({
-			skills: tierSkills(nodeId),
-			locked: missingFor(nodeId),
-			passed: !!recordOf(nodeId)?.before || (recordOf(nodeId)?.results.some((r) => r.result === 'pass') ?? false),
-			results: recordOf(nodeId)?.results ?? [],
-			rules: settings().rules,
-			tomorrow: !planTierTest(nodeId),
-		}),
-		[nodeId]
-	)
-	const picks = Math.min(TIER_PICKS, skills.length)
-	const start = () => {
-		const steps = planTierTest(nodeId)
-		if (steps) startSession(steps, nodeId)
-	}
-	return (
-		<>
-			<section className="lb-prac-now">
-				<div className="lb-prac-now__line">
-					<div>
-						<h4>{passed ? 'Tier test passed' : 'Tier test'}</h4>
-						<p>
-							{picks === skills.length ? (picks === 1 ? 'Its one skill' : `Its ${picks} skills`) : `${picks} of its ${skills.length} skills, picked at random`}, each cold with {rules.clean} of {rules.tries} clean.
-						</p>
-					</div>
-					<button type="button" className={`lb-btn${passed || locked.length || tomorrow ? '' : ' lb-btn--primary'}`} disabled={tomorrow} onClick={start}>
-						{passed ? 'Take it again' : locked.length ? 'Test out' : 'Start the test'}
-					</button>
-				</div>
-				{tomorrow && <p className="lb-prac-dim">Too few of its skills are still cold today. You can take it tomorrow.</p>}
-				{!passed && locked.length > 0 && (
-					<>
-						<h4>{locked.length === 1 ? 'One skill still to unlock' : `${locked.length} skills still to unlock`}</h4>
-						<Some ids={locked} />
-					</>
-				)}
-				{results.length > 0 && (
-					<ul className="lb-prac-tiers">
-						{results.slice(0, 5).map((r) => (
-							<li key={r.entryId}>
-								<span>{sayDay(r.day, today())}</span> {sayTier(r)}
-							</li>
-						))}
-					</ul>
-				)}
-			</section>
-			<section>
-				<h4>Skills in this tier</h4>
-				<Some ids={skills} />
-			</section>
 		</>
 	)
 }
@@ -422,14 +417,14 @@ function ByHand({ nodeId, type }: { nodeId: string; type: SkillInfo['type'] }) {
 		<section className="lb-prac-now">
 			<div className="lb-prac-now__line">
 				<div>
-					<h4>{ticked ? `Done ${sayOn(ticked, today())}` : type === 'tier' ? 'Without the test' : type === 'theory' ? 'Something to know' : 'Something to show people'}</h4>
-					<p>{ticked ? 'You marked this one yourself.' : type === 'tier' ? 'Mark it done yourself when you have done what the tree asks for below.' : 'It isn’t counted in passes. Mark it done when you have done what its test asks.'}</p>
+					<h4>{ticked ? `Done ${sayOn(ticked, today())}` : type === 'theory' ? 'Something to know' : 'Something to show people'}</h4>
+					<p>{ticked ? 'You marked this one yourself.' : 'It earns no XP. Mark it done when you have done what its test asks.'}</p>
 				</div>
-				<button type="button" className={`lb-btn${ticked || type === 'tier' ? '' : ' lb-btn--primary'}`} onClick={() => setTicked(treeId, nodeId, ticked ? '' : dayOf())}>
+				<button type="button" className={`lb-btn${ticked ? '' : ' lb-btn--primary'}`} onClick={() => setTicked(treeId, nodeId, ticked ? '' : dayOf())}>
 					{ticked ? 'Mark as not done' : 'Mark as done'}
 				</button>
 			</div>
-			{state === 'locked' && type !== 'tier' && <Some ids={missing} />}
+			{state === 'locked' && <Some ids={missing} />}
 		</section>
 	)
 }
@@ -458,7 +453,7 @@ function About({ nodeId }: { nodeId: string }) {
 function Test({ nodeId, type }: { nodeId: string; type: SkillInfo['type'] }) {
 	const { test, own, by, from } = useValue('lifeboard:practice-test', () => ({ test: testOf(nodeId), own: !!skillNotes(nodeId).test, ...testWriter(nodeId) }), [nodeId])
 	return (
-		<Words label="Test" heading={type === 'physical' ? 'What counts as clean' : 'The test'} text={test} by={by} from={from} onSave={(text) => editSkill(nodeId, { test: text, testBy: 'you', testFrom: '' })}>
+		<Words label="Test" heading={type === 'physical' ? 'What it asks for' : 'The test'} text={test} by={by} from={from} onSave={(text) => editSkill(nodeId, { test: text, testBy: 'you', testFrom: '' })}>
 			{own && (
 				<button type="button" className="lb-prac-link" onClick={() => editSkill(nodeId, { test: '', testBy: 'you', testFrom: '' })}>
 					Use the tree’s
@@ -509,12 +504,13 @@ function Words({ label, heading, text, by, from, write, onSave, children }: { la
 	)
 }
 
-function DrillPart({ nodeId, practised }: { nodeId: string; practised: boolean }) {
+/** Your own drill, or the agent's: for a skill the syllabus has no exercise for, or beside those it has. */
+function DrillPart({ nodeId }: { nodeId: string }) {
 	const { drill, shorter, harder, ripe } = useValue(
 		'lifeboard:practice-drill',
 		() => {
 			const notes = skillNotes(nodeId)
-			return { drill: drillOf(nodeId), shorter: notes.shorter, harder: notes.harder, ripe: ['solid', 'mastered'].includes(skillState(nodeId)) }
+			return { drill: notes.drill, shorter: notes.shorter, harder: notes.harder, ripe: rankOf(xpOf(nodeId), settings().rules) > BRONZE }
 		},
 		[nodeId]
 	)
@@ -535,15 +531,14 @@ function DrillPart({ nodeId, practised }: { nodeId: string; practised: boolean }
 				</label>
 				{field('from', 'Where it comes from', 'Card College 1, p. 28')}
 				{field('harder', 'Harder', 'What to do when it gets easy')}
-				{field('shorter', 'Once it is solid', 'A shorter drill to keep it')}
+				{field('shorter', `From ${RANKS[BRONZE + 1]} on`, 'A shorter drill to keep it')}
 				<div className="lb-prac-actions">
 					<button
 						type="button"
 						className="lb-btn lb-btn--primary"
 						onClick={() => {
 							const steps = form.steps.split('\n').map((s) => s.trim()).filter(Boolean)
-							const same = steps.join('\n') === PLAIN_DRILL.steps.join('\n')
-							editSkill(nodeId, { drill: steps.length && !same ? { steps, from: form.from.trim(), by: 'you' } : null, shorter: form.shorter.trim(), harder: form.harder.trim() })
+							editSkill(nodeId, { drill: steps.length ? { steps, from: form.from.trim(), by: 'you' } : null, shorter: form.shorter.trim(), harder: form.harder.trim() })
 							setForm(null)
 						}}
 					>
@@ -556,29 +551,31 @@ function DrillPart({ nodeId, practised }: { nodeId: string; practised: boolean }
 			</section>
 		)
 	}
+	if (!drill && !shorter && !harder) {
+		return (
+			<p className="lb-prac-under">
+				<button type="button" className="lb-prac-link" onClick={() => setForm({ steps: '', from: '', shorter: '', harder: '' })}>
+					Write your own drill
+				</button>
+			</p>
+		)
+	}
 	const short = ripe && !!shorter && !full
 	return (
 		<section>
-			<div className="lb-prac-title">
-				<h4>Drill</h4>
-				{practised && (
-					<button type="button" className="lb-btn lb-btn--icon" onClick={() => startSession(planSkillSession(nodeId))}>
-						<Play size={14} aria-hidden="true" /> Start practice
-					</button>
-				)}
-			</div>
+			<h4>Drill</h4>
 			{short ? (
 				<p className="lb-prac-says">{shorter}</p>
 			) : (
 				<ol className="lb-prac-drill">
-					{drill.steps.map((step, i) => (
+					{drill?.steps.map((step, i) => (
 						<li key={i}>{step}</li>
 					))}
 				</ol>
 			)}
 			<p className="lb-prac-under">
-				{!short && <Source by={drill.by} from={drill.from} />}
-				<button type="button" className="lb-prac-link" onClick={() => setForm({ steps: drill.steps.join('\n'), from: drill.from, shorter, harder })}>
+				{!short && drill && <Source by={drill.by} from={drill.from} />}
+				<button type="button" className="lb-prac-link" onClick={() => setForm({ steps: drill?.steps.join('\n') ?? '', from: drill?.from ?? '', shorter, harder })}>
 					Edit
 				</button>
 				{ripe && shorter && (
@@ -597,7 +594,7 @@ function DrillPart({ nodeId, practised }: { nodeId: string; practised: boolean }
 					)}
 					{shorter && !ripe && (
 						<>
-							<dt>Once it is solid</dt>
+							<dt>From {RANKS[BRONZE + 1]} on</dt>
 							<dd>{shorter}</dd>
 						</>
 					)}
@@ -608,7 +605,7 @@ function DrillPart({ nodeId, practised }: { nodeId: string; practised: boolean }
 }
 
 const TYPES: readonly (readonly [SkillType, string])[] = [
-	['physical', 'Done cold'],
+	['physical', 'Done'],
 	['theory', 'Known'],
 	['performance', 'Performed'],
 ]

@@ -3,21 +3,23 @@ import { closeWindow, type ExtensionWindowProps } from '@lifeboard/node-kit'
 import type { OnBoard } from '@lifeboard/skill-tree'
 import { Replace } from 'lucide-react'
 import { useState } from 'react'
-import { daysBetween, sayAgo } from './days'
+import { sayAgo } from './days'
 import { Choice, FieldSelect, IconButton, Remove, SkillMark } from './parts'
-import { planReview, REVIEW_LENGTHS, reviewable, type ReviewKind, type ReviewLength } from './plan'
+import { leftLongest, planReview, type ReviewKind } from './plan'
 import { boardOf, REVIEW_WINDOW, startSession } from './session'
-import { nodeName, recordOf, skillInfo, skillsInView, today } from './skills'
+import { awayFrom, nodeName, skillInfo, skillLabel, skillsInView } from './skills'
 import './practice.css'
 
-const LENGTHS = [10, 20, 40] as const
+/** How many skills fit in so many minutes. */
+const LENGTHS = { 10: 3, 20: 6, 40: 12 } as const
+type ReviewLength = keyof typeof LENGTHS
 const KINDS: readonly (readonly [ReviewKind, string])[] = [
 	['physical', 'Physical'],
 	['theory', 'Theory'],
 	['both', 'Both'],
 ]
 
-/** What to go over again, the most faded first. It opens when you ask for it, and nothing else ever asks. */
+/** What to go over again, left longest first: one set of each skill, and what you know said from memory. It opens when you ask for it. */
 export default function ReviewWindow({ params }: ExtensionWindowProps) {
 	const board = boardOf(params)
 	return <Review key={board?.roots ?? ''} {...(board ? { board } : {})} />
@@ -27,7 +29,7 @@ function Review({ board }: { board?: OnBoard }) {
 	const [roots, setRoots] = useState(board?.roots ?? '')
 	const [minutes, setMinutes] = useState<ReviewLength>(20)
 	const [kind, setKind] = useState<ReviewKind>('both')
-	const [ids, setIds] = useState(() => reviewable(skillsInView(roots), 'both').slice(0, REVIEW_LENGTHS[20]))
+	const [ids, setIds] = useState(() => leftLongest(skillsInView(roots), 'both').slice(0, LENGTHS[20]))
 	/** Swapped or taken out: not offered again while this window is open. */
 	const [out, setOut] = useState<readonly string[]>([])
 
@@ -36,17 +38,17 @@ function Review({ board }: { board?: OnBoard }) {
 		setMinutes(length)
 		setKind(of)
 		setOut([])
-		setIds(reviewable(skillsInView(from), of).slice(0, REVIEW_LENGTHS[length]))
+		setIds(leftLongest(skillsInView(from), of).slice(0, LENGTHS[length]))
 	}
-	const next = reviewable(skillsInView(roots), kind).find((id) => !ids.includes(id) && !out.includes(id))
-	const none = !reviewable(skillsInView(roots), 'both').length
+	const next = leftLongest(skillsInView(roots), kind).find((id) => !ids.includes(id) && !out.includes(id))
+	const none = !leftLongest(skillsInView(roots), 'both').length
 
 	return (
 		<div className="lb-prac lb-prac-plan">
 			<aside>
 				<FieldSelect {...(board ? { board } : {})} roots={roots} onChange={(from) => pick(minutes, kind, from)} />
 				<span className="lb-prac-label">Length</span>
-				{LENGTHS.map((n) => (
+				{([10, 20, 40] as const).map((n) => (
 					<button key={n} type="button" aria-pressed={n === minutes} onClick={() => pick(n, kind)}>
 						{n} minutes
 					</button>
@@ -56,10 +58,10 @@ function Review({ board }: { board?: OnBoard }) {
 			</aside>
 			<div className="lb-prac-plan__main">
 				<div className="lb-prac-title">
-					<h3>{ids.length ? 'Most faded first' : 'Nothing picked'}</h3>
+					<h3>{ids.length ? 'Left longest first' : 'Nothing picked'}</h3>
 					{ids.length > 0 && <span className="lb-prac-dim">About {Math.max(1, Math.round(minutes / ids.length))} min each</span>}
 				</div>
-				{!ids.length && <p className="lb-prac-empty">{none ? 'Skills come here once they are unlocked.' : 'No skills of this kind are left to pick.'}</p>}
+				{!ids.length && <p className="lb-prac-empty">{none ? 'Skills come here from Bronze on, or once they are known.' : 'No skills of this kind are left to pick.'}</p>}
 				<ol className="lb-prac-steps">
 					{ids.map((id) => (
 						<li key={id}>
@@ -103,7 +105,7 @@ function Review({ board }: { board?: OnBoard }) {
 						className="lb-btn lb-btn--primary lb-prac-big"
 						disabled={!ids.length}
 						onClick={() => {
-							startSession(planReview(ids, minutes))
+							startSession(planReview(ids, minutes), 'Review')
 							closeWindow(REVIEW_WINDOW)
 						}}
 					>
@@ -119,10 +121,8 @@ function LastTime({ nodeId }: { nodeId: string }) {
 	const said = useValue(
 		'lifeboard:practice-last-time',
 		() => {
-			const day = recordOf(nodeId)?.lastDay || recordOf(nodeId)?.freshOn
-			const ago = day ? sayAgo(daysBetween(day, today())) : ''
-			const theory = skillInfo(nodeId)?.type === 'theory'
-			return ago ? ago[0]!.toUpperCase() + ago.slice(1) + (theory ? ', theory' : '') : theory ? 'Theory' : ''
+			const away = awayFrom(nodeId)
+			return [skillInfo(nodeId)?.type === 'theory' ? 'Theory' : skillLabel(nodeId), away === null ? '' : sayAgo(away)].filter(Boolean).join(', ')
 		},
 		[nodeId]
 	)

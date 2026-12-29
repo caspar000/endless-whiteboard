@@ -1,9 +1,9 @@
 import { acceptProposal, getOperation, openProposals, registerOperation, runForAgent, setBoardBridge, type BoardBridge, type OperationContext } from '@lifeboard/node-kit'
 import { registerTreeSource, replaceTreeDefs } from '@lifeboard/skill-tree'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { practiceOperations } from './operations'
 import { setBefore } from './before'
-import { skillState, standing, testOf, testWriter } from './skills'
+import { checkDay, rankNow, skillState, standing, testOf, testWriter } from './skills'
 import { practiceFields, practiceLog, practiceSkills, skillNotes } from './store'
 
 const node = (nodeId: string, name: string, requires: string, kind = 'skill') => ({ nodeId, name, kind, icon: '', sector: '', ring: '', requires })
@@ -23,6 +23,9 @@ const error = async (id: string, args: object = {}) => {
 }
 
 beforeEach(() => {
+	vi.useFakeTimers({ toFake: ['Date'] })
+	vi.setSystemTime(new Date('2026-01-20T10:00'))
+	checkDay()
 	practiceLog.replace({})
 	practiceSkills.replace({})
 	replaceTreeDefs({
@@ -33,19 +36,20 @@ beforeEach(() => {
 		},
 	})
 	practiceFields.replace({ cards: { id: 'cards', at: 1 } })
+	return () => vi.useRealTimers()
 })
 
 describe('Practice for the agent', () => {
 	it('writes down what was said, and the skill follows it', async () => {
-		await data('practice.log', { minutes: 20, skills: ['Classic Pass'], cold: ['mechanic’s grip: 9'], day: '2026-01-02', note: 'Calm' })
+		await data('practice.log', { minutes: 20, skills: ['Classic Pass'], sets: ['mechanic’s grip: clean x2', 'Mechanic’s Grip: got it'], day: '2026-01-02', note: 'Calm' })
 		expect(practiceLog.all()).toHaveLength(1)
-		expect(practiceLog.all()[0]).toMatchObject({ by: 'claude', minutes: 20, note: 'Calm', items: [{ nodeId: 'grip', kind: 'cold', tries: '1111111110' }, { nodeId: 'pass', kind: 'free' }] })
+		expect(practiceLog.all()[0]).toMatchObject({ by: 'claude', minutes: 20, note: 'Calm', items: [{ nodeId: 'grip', kind: 'set', grade: 'clean' }, { nodeId: 'grip', grade: 'clean' }, { nodeId: 'grip', grade: 'got' }, { nodeId: 'pass', kind: 'free' }] })
 	})
 
 	it('refuses what it cannot place, and writes nothing', async () => {
 		expect(await error('practice.log', { minutes: 5, skills: ['pass thing'] })).toContain('Close: Classic Pass')
-		expect(await error('practice.log', { minutes: 5, cold: ['Classic Pass: 11'] })).toContain('10 tries')
-		expect(await error('practice.log', { minutes: 5, cold: ['Classic Pass'] })).toContain('skill: clean tries')
+		expect(await error('practice.log', { minutes: 5, sets: ['Classic Pass: 11'] })).toContain('skill: effortless')
+		expect(await error('practice.log', { minutes: 5, sets: ['Classic Pass'] })).toContain('skill: effortless')
 		expect(await error('practice.log', { minutes: 5, skills: ['Classic Pass'], day: 'yesterday' })).toContain('YYYY-MM-DD')
 		expect(practiceLog.all()).toEqual([])
 	})
@@ -72,54 +76,54 @@ describe('Practice for the agent', () => {
 	})
 
 	it('tells where a skill stands', async () => {
-		expect(await data('practice.read', { skill: 'Classic Pass' })).toMatchObject({ id: 'pass', passes: 0, test: 'Ten clean' })
+		expect(await data('practice.read', { skill: 'Classic Pass' })).toMatchObject({ id: 'pass', rank: 'Iron', xp: 0, nextRankAt: 50, test: 'Ten clean' })
 		expect(await data('practice.read', { find: 'grip' })).toMatchObject({ skills: [{ id: 'grip' }] })
 		expect(await data('practice.read')).toMatchObject({ trees: ['Cards'], latest: [] })
 	})
 
 	it('proposes what was learnt before, and accepted it is in the log', async () => {
 		const accept = async () => expect((await acceptProposal(openProposals()[0]!.id, null)).ok).toBe(true)
-		expect(await data('practice.before', { skills: ['Classic Pass: solid'], prerequisites: true, day: '2026-01-02' })).toMatchObject({
+		expect(await data('practice.before', { skills: ['Classic Pass: silver'], prerequisites: true, day: '2026-01-02' })).toMatchObject({
 			proposed: 'Set how far 2 skills are',
-			changes: ['As of 2026-01-02', 'Classic Pass: Solid instead of Locked', 'Mechanic’s Grip: Unlocked instead of Available'],
+			changes: ['As of 2026-01-02', 'Classic Pass: Silver instead of Locked', 'Mechanic’s Grip: Bronze instead of Available'],
 		})
 		expect(practiceLog.all()).toEqual([])
 		await accept()
-		expect(['pass', 'grip'].map(skillState)).toEqual(['solid', 'unlocked'])
+		expect(['pass', 'grip'].map(skillState)).toEqual(['unlocked', 'unlocked'])
 		expect(practiceLog.all()).toMatchObject([{ by: 'claude', day: '2026-01-02', minutes: 0 }])
 
 		// Said again, it replaces what was said, down as well as up.
-		await data('practice.before', { skills: ['Classic Pass: 2 passes', 'grip: none'] })
-		expect(openProposals()[0]!.changes).toEqual(['Classic Pass: 2 passes instead of Solid', 'Mechanic’s Grip: no longer set as Unlocked'])
+		await data('practice.before', { skills: ['Classic Pass: bronze', 'grip: none'] })
+		expect(openProposals()[0]!.changes).toEqual(['Classic Pass: Bronze instead of Silver', 'Mechanic’s Grip: no longer set as Bronze'])
 		await accept()
 		expect(practiceLog.all()).toHaveLength(1)
-		expect(await data('practice.read', { skill: 'pass' })).toMatchObject({ passes: 2, standing: '2 of 3', learntBefore: expect.stringContaining('2 passes') })
+		expect(await data('practice.read', { skill: 'pass' })).toMatchObject({ xp: 50, standing: 'Bronze', learntBefore: expect.stringContaining('Bronze') })
 		expect(skillState('grip')).toBe('available')
 	})
 
 	it('sets a whole branch but for the skills named, and practises its tree first', async () => {
 		practiceFields.replace({})
-		await data('practice.before', { skills: ['root: mastered', 'Classic Pass: none'] })
-		expect(openProposals()[0]!.changes).toEqual(['Start practising Cards', 'Mechanic’s Grip: Mastered instead of Available'])
+		await data('practice.before', { skills: ['root: diamond', 'Classic Pass: none'] })
+		expect(openProposals()[0]!.changes).toEqual(['Start practising Cards', 'Mechanic’s Grip: Diamond instead of Available'])
 		expect((await acceptProposal(openProposals()[0]!.id, null)).ok).toBe(true)
 		expect(practiceFields.all()).toHaveLength(1)
-		expect(['grip', 'pass'].map(skillState)).toEqual(['mastered', 'available'])
+		expect(['grip', 'pass'].map(skillState)).toEqual(['unlocked', 'available'])
 	})
 
 	it('refuses a stage it doesn’t know, a day to come and what is so already', async () => {
-		expect(await error('practice.before', { skills: ['Classic Pass: good'] })).toContain('skill: solid')
-		expect(await error('practice.before', { skills: ['Classic Pass'] })).toContain('skill: solid')
-		expect(await error('practice.before', { skills: ['Nothing: solid'] })).toContain('No practised skill')
-		expect(await error('practice.before', { skills: ['Classic Pass: solid'], day: '2999-01-01' })).toContain('YYYY-MM-DD')
-		setBefore(new Map([['pass', 'solid']]))
-		expect(await error('practice.before', { skills: ['Classic Pass: solid'] })).toContain('that far already')
+		expect(await error('practice.before', { skills: ['Classic Pass: good'] })).toContain('skill: bronze')
+		expect(await error('practice.before', { skills: ['Classic Pass'] })).toContain('skill: bronze')
+		expect(await error('practice.before', { skills: ['Nothing: bronze'] })).toContain('No practised skill')
+		expect(await error('practice.before', { skills: ['Classic Pass: bronze'], day: '2999-01-01' })).toContain('YYYY-MM-DD')
+		setBefore(new Map([['pass', 'silver']]))
+		expect(await error('practice.before', { skills: ['Classic Pass: silver'] })).toContain('that far already')
 	})
 
 	it('keeps what is set by hand on a day in one entry, and drops it when all is taken back', () => {
 		setBefore(new Map([['grip', 'unlocked']]))
-		setBefore(new Map([['pass', 10]]))
+		setBefore(new Map([['pass', 'platinum']]))
 		expect(practiceLog.all()).toHaveLength(1)
-		expect(skillState('pass')).toBe('mastered')
+		expect(rankNow('pass')).toBe(4)
 		setBefore(new Map([['pass', null], ['grip', null]]))
 		expect(practiceLog.all()).toEqual([])
 	})
@@ -127,7 +131,7 @@ describe('Practice for the agent', () => {
 	it('counts something shown to people as done, and theory as known', () => {
 		replaceTreeDefs({ cards: { treeId: 'cards', name: 'Cards', nodes: [node('root', 'Cards', '', 'root'), node('show', 'First Show', '- node: [root]\n- manual: Perform it for 3 people'), node('facts', 'History', '- node: [root]\n- manual: Know it', 'theory')] } })
 		expect(standing('show')).toBeNull()
-		setBefore(new Map([['show', 'mastered'], ['facts', 'solid']]))
+		setBefore(new Map([['show', 'gold'], ['facts', 'silver']]))
 		expect(standing('show')).toMatchObject({ met: true, caption: 'Done' })
 		expect(standing('facts')).toMatchObject({ met: true, caption: 'Known' })
 	})

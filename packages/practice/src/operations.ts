@@ -1,11 +1,12 @@
 import { defineOperation, fail, newRecordId, ok, type JsonValue, type RegisteredOperation } from '@lifeboard/node-kit'
-import { getTreeDef, getTreeDefs, treeGraph } from '@lifeboard/skill-tree'
+import { getTreeDef, getTreeDefs, RANKS, treeGraph } from '@lifeboard/skill-tree'
 import { beforeItem, isThatFar, lockedBefore, setBefore } from './before'
 import { blankDraft, problemWith } from './entryDraft'
 import { isDay } from './days'
-import { sayQuiz, sayResult, type LogItem, type Stood } from './rules'
+import { exercisesOf } from './exercises'
+import { AREA_RANKS, GRADE_NAMES, GRADES, rankOf, sayQuiz, saySet, STOOD_RANKS, towardsNext, type LogItem, type Stood } from './rules'
 import { openSkill } from './session'
-import { branchOf, conditionsOf, drillOf, fields, freshOf, missingFor, nodeName, practisedSkills, recordOf, skillInfo, skillLabel, skillState, stoodLabel, testOf, testWriter, today, treesToPractise, waitOf } from './skills'
+import { areaOf, branchOf, conditionsOf, fields, freshOf, missingFor, nodeName, practisedSkills, rankedIn, recordOf, skillInfo, skillLabel, standingOfSkills, stoodLabel, testOf, testWriter, today, treesToPractise, xpOf } from './skills'
 import { editSkill, notesOf, practiceFields, practiceLog, practiceNotes, putInList, settings, skillNotes, skillsIn } from './store'
 
 /** Practice for the agent: it reads where you stand, writes down what you say you did, and proposes tests and drills. */
@@ -35,14 +36,13 @@ function noSkill(asked: string): string {
 	return `No practised skill "${asked}".${near.length ? ` Close: ${near.map((s) => s.label).join(', ')}.` : ' practice.read with find searches them.'}`
 }
 
-/** Reads "Classic Pass: solid". `null` takes back what was said before. */
+/** Reads "Classic Pass: silver". `null` takes back what was said before. The stages from before there were ranks still read. */
 function readStood(said: string): Stood | null | undefined {
 	const word = said.trim().toLowerCase()
-	if (['unlocked', 'known', 'passed', 'done'].includes(word)) return 'unlocked'
-	if (word === 'solid' || word === 'mastered') return word
-	if (word === 'none') return null
-	const passes = /^(\d+)(\s*pass(es)?)?$/.exec(word)
-	return passes && Number(passes[1]) > 0 ? Number(passes[1]) : undefined
+	const rank = STOOD_RANKS.find((r) => r === word)
+	if (rank) return rank
+	if (['unlocked', 'known', 'passed', 'done', 'solid', 'mastered'].includes(word)) return 'unlocked'
+	return word === 'none' ? null : undefined
 }
 
 /** A skill of any confirmed tree, practised or not. `undefined` when none or several go by the name. */
@@ -68,7 +68,7 @@ function planBefore({ skills: lines, prerequisites, day = today() }: { skills: r
 		// A name can hold a colon, and an id can.
 		const at = line.lastIndexOf(':')
 		const stood = at < 0 ? undefined : readStood(line.slice(at + 1))
-		if (stood === undefined) return `"${line}" isn't "skill: unlocked", "skill: solid", "skill: mastered", "skill: 2 passes" or "skill: none".`
+		if (stood === undefined) return `"${line}" isn't "skill: bronze", or silver, gold, platinum, diamond, known, done or none.`
 		const asked = line.slice(0, at)
 		const nodeId = findInTrees(asked)
 		if (!nodeId) return noSkill(asked)
@@ -86,7 +86,7 @@ function planBefore({ skills: lines, prerequisites, day = today() }: { skills: r
 		const same = stood === null ? !said : said ? said.day === day && said.stood === beforeItem(id, stood).stood : isThatFar(id, stood)
 		if (same) skills.delete(id)
 	}
-	if (!skills.size) return lines.length ? 'They are that far already. Passes from the log can only be taken away by editing the log.' : 'Name at least one skill.'
+	if (!skills.size) return lines.length ? 'They are that far already. XP from the log can only be taken away by editing the log.' : 'Name at least one skill.'
 
 	const trees = new Map<string, string>()
 	for (const id of skills.keys()) {
@@ -99,6 +99,11 @@ function planBefore({ skills: lines, prerequisites, day = today() }: { skills: r
 	return { skills, day, trees: [...trees].map(([id, name]) => ({ id, name })) }
 }
 
+const areaSaid = (area: string): JsonValue => {
+	const { score, rank, counts } = standingOfSkills(rankedIn(area))
+	return { rank: AREA_RANKS[rank]!, score: Math.round(score), skills: Object.fromEntries(counts.flatMap((n, i) => (n ? [[RANKS[i]!, n]] : []))) }
+}
+
 const SKILL = { type: 'string', description: 'The skill, by name or node id.', required: true } as const
 
 const brief = (nodeId: string): JsonValue => ({ id: nodeId, name: nodeName(nodeId), standing: skillLabel(nodeId) })
@@ -106,7 +111,7 @@ const brief = (nodeId: string): JsonValue => ({ id: nodeId, name: nodeName(nodeI
 export const openOperation = defineOperation({
 	id: 'practice.skill.open',
 	title: 'Open a skill to practise',
-	description: 'Opens the window of a skill the person practises: its passes, test, drill, notes and recordings.',
+	description: 'Opens the window of a skill the person practises: its rank, exercises, test, notes and recordings.',
 	params: { skill: { ...SKILL, liveChoices: () => skillChoices().map((s) => s.label) } },
 	readOnly: true,
 	run: async (_ctx, { skill }) => {
@@ -123,7 +128,7 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 		id: 'practice.read',
 		title: 'Read practice',
 		description:
-			'Where the user stands in what they practise. With skill: everything about it, its passes and results, test, drill, notes and what comes first. With find: the practised skills whose names match. With neither: what they are working on, the queue and the latest entries of the log.',
+			'Where the user stands in what they practise. With skill: everything about it: its rank and XP, last sets, exercises, test, drill, notes and what comes first. A branch also has the rank of its area. With find: the practised skills whose names match. With neither: what they are working on, the queue and the latest entries of the log.',
 		params: {
 			skill: { type: 'string', description: 'One skill, by name or node id.' },
 			find: { type: 'string', description: 'Words in a skill’s name.' },
@@ -146,17 +151,17 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 			if (!info) return fail(noSkill(skill))
 			const record = recordOf(info.nodeId)
 			const { by, from } = testWriter(info.nodeId)
-			const drill = drillOf(info.nodeId)
 			const notes = skillNotes(info.nodeId)
 			return ok({
 				id: info.nodeId,
 				name: info.name,
 				type: info.type,
 				standing: skillLabel(info.nodeId),
-				passes: record?.passes ?? 0,
+				...(info.type === 'physical' ? { rank: RANKS[rankOf(xpOf(info.nodeId), settings().rules)]!, xp: Math.round(xpOf(info.nodeId)), nextRankAt: towardsNext(xpOf(info.nodeId), settings().rules).next, area: nodeName(areaOf(info.nodeId)) } : {}),
+				...(rankedIn(info.nodeId).length ? { area: areaSaid(info.nodeId) } : {}),
 				...(record?.before ? { learntBefore: `${stoodLabel(info.nodeId, record.before.stood)} as of ${record.before.day}` } : {}),
 				...(record?.open ? { fresh: Math.round(freshOf(info.nodeId) * 100) / 100 } : {}),
-				...(info.type === 'theory' ? { read: record?.read || 'not yet' } : { nextPassCountsInDays: waitOf(info.nodeId) }),
+				...(info.type === 'theory' ? { read: record?.read || 'not yet' } : {}),
 				comesFirst: missingFor(info.nodeId),
 				...(notes.about ? { about: notes.about, ...(notes.aboutBy === 'claude' ? { aboutFrom: notes.aboutFrom || 'made up' } : {}) } : {}),
 				...(info.type === 'branch'
@@ -164,9 +169,10 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 					: {
 							test: testOf(info.nodeId),
 							...(by === 'claude' ? { testFrom: from || 'made up' } : {}),
-							drill: { steps: drill.steps, from: drill.from || (drill.by === 'claude' ? 'made up' : '') },
+							exercises: exercisesOf(info.nodeId).map((e) => ({ name: e.name, do: e.do, minutes: e.minutes })),
+							...(notes.drill ? { drill: { steps: notes.drill.steps, from: notes.drill.from || (notes.drill.by === 'claude' ? 'made up' : '') } } : {}),
 						}),
-				results: (record?.results ?? []).slice(0, 10).map((r) => `${r.day}: ${info.type === 'theory' ? sayQuiz(r) : sayResult(r)}`),
+				results: info.type === 'theory' ? (record?.quizzes ?? []).slice(0, 10).map((q) => `${q.day}: ${sayQuiz(q)}`) : (record?.sets ?? []).slice(0, 10).map((r) => `${r.day}: ${saySet(r, settings().rules)}, +${Math.round(r.to - r.from)} XP`),
 				notes: notesOf(info.nodeId).slice(0, 20).map((n) => `${n.day}: ${n.text}`),
 			})
 		},
@@ -175,41 +181,43 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 		id: 'practice.log',
 		title: 'Write practice in the log',
 		description:
-			'Writes down practice the user says they did, for example "20 minutes on the pass this morning, 9 clean out of my first ten". Only what they said: never guess a result, and ask when a skill could be one of several. The user can edit the entry.',
+			'Writes down practice the user says they did, for example "20 minutes on the pass this morning, three good sets and one that fell apart". Only what they said: never guess a result, and ask when a skill could be one of several. The user can edit the entry.',
 		params: {
 			minutes: { type: 'number', description: 'How long it took, in minutes.', required: true },
-			skills: { type: 'string[]', description: 'The skills practised, by name or node id.' },
+			skills: { type: 'string[]', description: 'Skills used but not graded, by name or node id. They count as practised and earn no XP.' },
 			read: { type: 'string[]', description: 'Theory skills whose pages they read, by name or node id.' },
-			cold: { type: 'string[]', description: 'Cold tests, each as "skill: clean tries", e.g. "Classic Pass: 9". Only when the user counted their first tries of the day.' },
+			sets: {
+				type: 'string[]',
+				description: `One line for each set, as "skill: grade", e.g. "Classic Pass: clean". missed: it didn't come off. got: it worked, with rough spots. clean: it went as it should all the way. effortless: the same without thinking about it. Only when the user said how it went. These earn XP. "Classic Pass: clean x3" is three sets.`,
+			},
 			note: { type: 'string', description: 'What they said about it, in their own words.' },
 			day: { type: 'string', description: 'The day, YYYY-MM-DD. Today when left out.' },
 		},
 		run: async (_ctx, args) => {
-			const { tries } = settings().rules
 			const items: LogItem[] = []
-			const cold = new Set<string>()
-			for (const line of args.cold ?? []) {
-				const match = /^(.*?)\s*:\s*(\d+)/.exec(line)
-				const nodeId = match && findSkill(match[1]!)
-				if (!match) return fail(`"${line}" isn't "skill: clean tries".`)
+			const named = new Set<string>()
+			for (const line of args.sets ?? []) {
+				const match = /^(.*):\s*([a-z ]+?)\s*(?:[x×]\s*(\d+))?\s*$/i.exec(line)
+				const grade = GRADES.find((g) => g === match?.[2]?.toLowerCase() || GRADE_NAMES[g].toLowerCase() === match?.[2]?.toLowerCase())
+				if (!match || !grade) return fail(`"${line}" isn't "skill: missed", "skill: got", "skill: clean" or "skill: effortless".`)
+				const nodeId = findSkill(match[1]!)
 				if (!nodeId) return fail(noSkill(match[1]!))
-				if (skillInfo(nodeId)?.type !== 'physical') return fail(`${nodeName(nodeId)} isn't tested cold. Leave it in skills.`)
-				const clean = Number(match[2])
-				if (clean > tries) return fail(`A cold test is ${tries} tries, so ${clean} can't be clean.`)
-				cold.add(nodeId)
-				items.push({ nodeId, name: nodeName(nodeId), kind: skillState(nodeId) === 'locked' ? 'testout' : 'cold', tries: '1'.repeat(clean) + '0'.repeat(tries - clean) })
+				if (skillInfo(nodeId)?.type !== 'physical') return fail(`${nodeName(nodeId)} isn't graded in sets. Leave it in skills.`)
+				named.add(nodeId)
+				const minutes = exercisesOf(nodeId)[0]?.minutes ?? settings().rules.setMinutes
+				for (let i = 0; i < Math.min(50, Math.max(1, Number(match[3] ?? 1))); i++) items.push({ nodeId, name: nodeName(nodeId), kind: 'set', grade, minutes })
 			}
 			for (const asked of args.read ?? []) {
 				const nodeId = findSkill(asked)
 				if (!nodeId) return fail(noSkill(asked))
 				if (skillInfo(nodeId)?.type !== 'theory') return fail(`${nodeName(nodeId)} isn't theory. Leave it in skills.`)
-				cold.add(nodeId)
+				named.add(nodeId)
 				items.push({ nodeId, name: nodeName(nodeId), kind: 'read' })
 			}
 			for (const asked of args.skills ?? []) {
 				const nodeId = findSkill(asked)
 				if (!nodeId) return fail(noSkill(asked))
-				if (!cold.has(nodeId)) items.push({ nodeId, name: nodeName(nodeId), kind: 'free' })
+				if (!named.has(nodeId)) items.push({ nodeId, name: nodeName(nodeId), kind: 'free' })
 			}
 			const day = args.day ?? today()
 			const draft = { ...blankDraft(), day, minutes: String(args.minutes), items, note: args.note ?? '' }
@@ -217,22 +225,22 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 			if (problem) return fail(problem)
 			const id = newRecordId()
 			practiceLog.put({ id, kind: 'free', by: 'claude', at: Date.now(), day, minutes: Math.min(1440, Math.round(args.minutes)), items, note: draft.note.trim() })
-			return ok({ logged: id, day, skills: items.map((i) => brief(i.nodeId)), correct: 'The user can change or delete it in the practice log.' })
+			return ok({ logged: id, day, skills: [...new Set(items.map((i) => i.nodeId))].map(brief), correct: 'The user can change or delete it in the practice log.' })
 		},
 	}),
 	defineOperation({
 		id: 'practice.before',
 		title: 'Set what was learnt before',
 		description:
-			'Sets skills the user already had before they logged anything: unlocked, solid, mastered, or part of the way with a number of passes. For theory unlocked means known, for a tier test passed, and for something performed done. Use it when a tree starts in the middle, for as many skills as they name in one call. Only what they said: never guess a stage, ask. For practice or a test they did on a day, use practice.log. The user accepts or rejects it, and can change it in the log later.',
+			'Sets skills the user already had before they logged anything, by rank: bronze (it works), silver, gold, platinum or diamond (without thinking, every time). For theory it is known, and for something performed done. Use it when a tree starts in the middle, for as many skills as they name in one call. Only what they said: never guess a stage, ask. For practice they did on a day, use practice.log. The user accepts or rejects it, and can change it in the log later.',
 		params: {
 			skills: {
 				type: 'string[]',
 				description:
-					'Each as "skill: stage", by name or node id, where stage is unlocked, solid, mastered, passes such as "2 passes", or none to take back what was set. A pillar or another branch stands for every skill that grows from it, except those with a line of their own: "Grips: unlocked" with "Classic Pass: none" sets all but that one.',
+					'Each as "skill: stage", by name or node id, where stage is bronze, silver, gold, platinum, diamond, known, done, or none to take back what was set. A pillar or another branch stands for every skill that grows from it, except those with a line of their own: "Grips: bronze" with "Classic Pass: none" sets all but that one.',
 				required: true,
 			},
-			prerequisites: { type: 'boolean', description: 'Also unlock every skill these build on that is still locked. Off when left out. What builds on a skill set here can be started either way.' },
+			prerequisites: { type: 'boolean', description: 'Also set to Bronze every skill these build on that is still locked. Off when left out. What builds on a skill set here can be started either way.' },
 			day: { type: 'string', description: 'The day they last had them this well, YYYY-MM-DD, since skills fade from then. Today when left out.' },
 			note: { type: 'string', description: 'What they said about it, in their own words.' },
 		},
@@ -286,14 +294,14 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 		id: 'practice.teach',
 		title: 'Write a description, a test or a drill for a skill',
 		description:
-			'Proposes a description, a test or a drill for one skill, or several of them together, which the user accepts or rejects. A description says in a sentence or three what the skill is and what it is for, and any node can have one: give a pillar or the middle of a tree by its id. A test says what counts as one clean try. A drill is two to six steps. Read the pages that teach the skill first (library.find, library.read) and say in source where it comes from. One without a source is marked for the user as made up.',
+			'Proposes a description, a test or a drill for one skill, or several of them together, which the user accepts or rejects. A description says in a sentence or three what the skill is and what it is for, and any node can have one: give a pillar or the middle of a tree by its id. A test says what the skill asks for, in words that can be judged after one set. A drill is two to six steps. Read the pages that teach the skill first (library.find, library.read) and say in source where it comes from. One without a source is marked for the user as made up.',
 		params: {
 			skill: SKILL,
 			about: { type: 'string', description: 'What it is, in one to three sentences.' },
-			test: { type: 'string', description: 'What counts as clean, in a sentence.' },
+			test: { type: 'string', description: 'What it asks for, in a sentence.' },
 			drill: { type: 'string[]', description: 'The steps of the drill, in order.' },
 			harder: { type: 'string', description: 'What to do when it gets easy.' },
-			shorter: { type: 'string', description: 'A shorter drill for once the skill is solid.' },
+			shorter: { type: 'string', description: 'A shorter drill for once the skill is Silver or above.' },
 			source: { type: 'string', description: 'Where it comes from, e.g. "Card College 3, p. 495". Leave it out for your own words.' },
 		},
 		propose: (_ctx, { skill, about, test, drill, harder, shorter, source }) => {
@@ -304,7 +312,7 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 				...(test?.trim() ? [`Test: ${test.trim()}`] : []),
 				...(drill ?? []).filter((s) => s.trim()).map((s, i) => `Drill ${i + 1}: ${s.trim()}`),
 				...(harder?.trim() ? [`Harder: ${harder.trim()}`] : []),
-				...(shorter?.trim() ? [`Once it is solid: ${shorter.trim()}`] : []),
+				...(shorter?.trim() ? [`From Silver on: ${shorter.trim()}`] : []),
 			]
 			if (!changes.length) return { refuse: 'Give a description, a test or a drill.' }
 			if (skillInfo(nodeId)?.type === 'branch' && changes.length > (about?.trim() ? 1 : 0)) return { refuse: `${nodeName(nodeId)} has nothing to tick by hand, so it takes a description and no test or drill.` }

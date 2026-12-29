@@ -84,7 +84,7 @@
 }
 
 /* In a session, under the name of the skill it is about. */
-.lb-prac-run__body .lb-recall-asking h3 {
+.lb-prac-task .lb-recall-asking h3 {
 	font-size: 22px;
 	letter-spacing: normal;
 }

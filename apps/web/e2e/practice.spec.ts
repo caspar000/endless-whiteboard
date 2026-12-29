@@ -2,8 +2,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { createBoard, gotoFresh, openBoard, skipFirstRunDemo, pick } from './helpers'
 
 /**
- * Practice (packages/practice): a tree chosen, a guided session with a cold test, what it does to the log
- * and to the tree on a board, testing out of a locked skill, and a session that outlives its page.
+ * Practice (packages/practice): a tree chosen, a routine from its syllabus practised until a skill ranks up,
+ * what that does to the log and to the tree on a board, a locked skill practised open, an assessment, and a
+ * session that outlives its page.
  */
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
@@ -20,6 +21,15 @@ tree:
     - { id: grip, name: Mechanic's Grip, requires: [ { node: [root] }, { manual: "In front of a mirror, ten tries with no flash" } ] }
     - { id: break, name: Little-Finger Break, requires: [ { node: [grip] }, { manual: "Ten tries, the front edge closed" } ] }
     - { id: show, name: First Show, requires: [ { node: [grip] }, { manual: "Perform it for 3 people" } ] }
+exercises:
+  - id: mirror
+    name: Mirror check
+    skill: grip
+    do: Hold the deck in front of a mirror and turn it over ten times.
+    show: { url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", from: "0:10", to: "0:25", title: The grip }
+    results: { missed: A card falls, got: No card falls, clean: No finger shows, effortless: The same while you talk }
+modules:
+  - { id: first, title: First Grips, about: How the deck sits in the hand., skills: [grip, break], routine: [ { revise: 2, minutes: 3 }, { exercise: mirror, sets: 5, minutes: 8 } ] }
 `
 
 async function command(page: Page, title: string, ...answers: string[]): Promise<void> {
@@ -71,7 +81,7 @@ const shot = async (page: Page, name: string) => {
 const captionOf = (page: Page, name: string) => page.locator('.lb-skillnode').filter({ hasText: name }).locator('.lb-skillnode__caption')
 const boardUrl = (page: Page) => page.url()
 
-test('a cold test passes a skill, the log keeps it, and the tree on the board shows it', async ({ page }) => {
+test('a routine is practised until a skill ranks up, the log keeps it, and the tree on the board shows it', async ({ page }) => {
 	await boardWithCards(page)
 	const board = boardUrl(page)
 
@@ -80,59 +90,80 @@ test('a cold test passes a skill, the log keeps it, and the tree on the board sh
 	await page.locator('.lb-prac-choose__tree').click()
 	await page.getByRole('combobox', { name: 'Add a skill to work on' }).fill('grip')
 	await page.keyboard.press('Enter')
-	await expect(page.locator('.lb-prac-today')).toContainText('Mechanic’s Grip'.replace('’', "'"))
+	await expect(page.locator('.lb-prac-today')).toContainText("Mechanic's Grip")
 	await shot(page, 'practice-today')
 
-	// The plan starts with the cold test, and can be changed before it is started.
+	// The syllabus's own routine is suggested. It can be changed, and saved as yours.
 	await page.getByRole('button', { name: 'Practise', exact: true }).click()
-	const session = page.getByRole('dialog', { name: 'Practise' })
-	await expect(session.locator('.lb-prac-steps li').first()).toContainText('Cold test')
-	await expect(session.getByText('20 min in all')).toBeVisible()
+	const plan = page.getByRole('dialog', { name: 'Practise' })
+	await plan.getByRole('button', { name: /^First Grips/ }).click()
+	await expect(plan.locator('.lb-prac-steps li').first()).toContainText('Nothing to revise yet')
+	await expect(plan.locator('.lb-prac-steps li').last()).toContainText('Mirror check')
 	await shot(page, 'practice-plan')
-	await session.getByRole('button', { name: 'Save as routine' }).click()
-	await session.getByRole('textbox', { name: 'Name of the routine' }).fill('Evening')
+	await plan.getByRole('button', { name: 'Save to your routines' }).click()
+	await plan.getByRole('textbox', { name: 'Name of the routine' }).fill('Evening')
 	await page.keyboard.press('Enter')
-	await expect(session.getByRole('button', { name: /^Evening/ })).toHaveAttribute('aria-pressed', 'true')
-	await session.getByRole('button', { name: 'Start', exact: true }).click()
+	await expect(plan.getByRole('button', { name: /^Evening/ })).toHaveAttribute('aria-pressed', 'true')
+	await plan.getByRole('button', { name: 'Start', exact: true }).click()
 
 	const running = page.locator('.lb-window')
-	await expect(running).toContainText('In front of a mirror, ten tries with no flash')
-	for (const key of ['c', 'c', 'c', 'x', 'c', 'c', 'c', 'c', 'c', 'c']) await page.keyboard.press(key)
-	await expect(running).toContainText('9 of 10, a pass. That makes 1 pass.')
-	await shot(page, 'practice-cold')
-	await page.keyboard.press('ArrowRight')
-	await expect(running.getByRole('timer')).toBeVisible()
-	await shot(page, 'practice-drill')
+	await expect(running).toContainText('Hold the deck in front of a mirror')
+	await expect(running.getByRole('button', { name: /^Clean/ })).toContainText('No finger shows')
+	await running.getByRole('button', { name: /^Clean/ }).click()
+	await expect(running.locator('.lb-prac-dock__xp')).toHaveText('10 XP')
+	await expect(running.locator('.lb-prac-dock')).toContainText('40 XP to Bronze')
+	await shot(page, 'practice-set')
+	for (const xp of [20, 30, 40]) {
+		await page.keyboard.press('3')
+		await expect(running.locator('.lb-prac-dock__xp')).toHaveText(`${xp} XP`)
+	}
+	// Taken back, it is as if it never was.
+	await page.keyboard.press('Backspace')
+	await expect(running.locator('.lb-prac-dock__xp')).toHaveText('30 XP')
+	await page.keyboard.press('3')
+	await expect(running.locator('.lb-prac-dock__xp')).toHaveText('40 XP')
+	await page.keyboard.press('3')
+	const up = running.getByRole('dialog', { name: "Mechanic's Grip is Bronze" })
+	await expect(up).toBeVisible()
+	await page.waitForTimeout(700)
+	await shot(page, 'practice-rank-up')
+	await up.getByRole('button', { name: 'Go on' }).click()
+	await expect(running).toContainText('5 of 5 sets')
+	await shot(page, 'practice-bronze')
 
 	// Minimised, it stays while you go elsewhere, and a reload leaves it waiting on its bar.
 	await running.getByRole('button', { name: 'Minimise' }).click()
 	await expect(page.locator('.lb-window-bar')).toContainText('Practising')
 	await page.goto(board)
-	await expect(captionOf(page, "Mechanic's Grip")).toHaveText('1 of 3')
-	await expect(captionOf(page, 'Little-Finger Break')).toHaveText('Locked')
+	await expect(captionOf(page, "Mechanic's Grip")).toHaveText('Bronze')
+	await expect(captionOf(page, 'Little-Finger Break')).not.toHaveText('Locked')
 	await shot(page, 'practice-board')
 	await page.reload()
 	await page.locator('.lb-window-bar__open').click()
 	await expect(running.getByRole('button', { name: 'Go on' })).toBeVisible()
-	await running.getByRole('button', { name: 'End session' }).click()
-	await expect(running).toContainText('What changed')
+	await running.getByRole('button', { name: 'Finish' }).click()
+	await expect(running).toContainText('+50 XP')
+	await expect(running).toContainText('Now in reach')
+	await expect(running.locator('.lb-prac-areabar')).toContainText('Novice')
+	await page.waitForTimeout(700)
 	await shot(page, 'practice-summary')
 	await running.getByRole('button', { name: 'Done' }).click()
 	await expect(page.locator('.lb-window')).toHaveCount(0)
 
 	// Corrected in the log, the skill follows.
 	await command(page, 'Open the practice log')
-	await expect(page.locator('.lb-prac-entry')).toContainText('9 of 10, a pass')
+	await expect(page.locator('.lb-prac-entry')).toContainText('Clean × 5, +50 XP')
 	await shot(page, 'practice-log')
 	await page.getByRole('button', { name: 'Edit this entry' }).click()
-	await page.getByRole('spinbutton', { name: 'Clean tries' }).fill('6')
+	await pick(page.getByRole('combobox', { name: 'How it went' }).first(), 'Got it')
 	await page.getByRole('button', { name: 'Save', exact: true }).click()
-	await expect(page.locator('.lb-prac-entry')).toContainText('6 of 10, shaky')
+	await expect(page.locator('.lb-prac-entry')).toContainText('Clean × 4, Got it, +46 XP')
 	await page.goto(board)
-	await expect(captionOf(page, "Mechanic's Grip")).toHaveText('0 of 3')
+	await expect(captionOf(page, 'Little-Finger Break')).toHaveText('Locked')
 })
 
-test('a locked skill can be tested out of, and its window keeps its notes', async ({ page }) => {
+test('a locked skill can be practised open, and its window keeps its notes', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' })
 	await boardWithCards(page)
 	const node = page.locator('.lb-skillnode').filter({ hasText: 'Little-Finger Break' })
 	await expect(node).toBeVisible()
@@ -153,26 +184,28 @@ test('a locked skill can be tested out of, and its window keeps its notes', asyn
 	await expect(skill.locator('.lb-prac-journal')).toContainText('Too much pressure')
 	await shot(page, 'practice-skill-locked')
 
-	await skill.getByRole('button', { name: 'Test out' }).click()
+	await skill.getByRole('button', { name: 'Start practice' }).click()
 	const session = page.locator('.lb-window--wide')
-	await pick(session.getByRole('combobox', { name: 'Or count them yourself' }), '10')
-	await expect(session).toContainText('10 of 10, tested out')
+	await expect(session).toContainText('0 of 3 sets')
+	for (let i = 0; i < 4; i++) await page.keyboard.press('4')
+	await session.getByRole('button', { name: 'Go on' }).click()
 	await session.getByRole('button', { name: 'Finish' }).click()
 	await session.getByRole('button', { name: 'Done' }).click()
-	await expect(captionOf(page, 'Little-Finger Break')).toHaveText('1 of 3')
-	await expect(skill).toContainText('The next pass can count tomorrow')
+	await expect(captionOf(page, 'Little-Finger Break')).toHaveText('Bronze')
+	await expect(skill).toContainText('94 XP to Silver')
+	await expect(skill).toContainText('Effortless 14')
 	await shot(page, 'practice-skill')
 
 	// It is all still there after a reload, saved on this device.
 	await page.reload()
-	await expect(captionOf(page, 'Little-Finger Break')).toHaveText('1 of 3')
+	await expect(captionOf(page, 'Little-Finger Break')).toHaveText('Bronze')
 	await command(page, 'Open a skill to practise', 'First Show')
 	const show = page.getByRole('dialog', { name: 'First Show' })
-	// Asks for people, so it is ticked by hand and never by passes.
+	// Asks for people, so it is ticked by hand and earns no XP.
 	await expect(show).toContainText('Something to show people')
 })
 
-test('free practice is logged with a note alone', async ({ page }) => {
+test('free practice is logged with the skills used, or a note alone', async ({ page }) => {
 	await boardWithCards(page)
 	await command(page, 'Open Practice')
 	await page.locator('.lb-prac-choose__tree').click()
@@ -187,55 +220,55 @@ test('free practice is logged with a note alone', async ({ page }) => {
 	await expect(page.locator('.lb-prac-entry')).toContainText('Just shuffled for a while')
 })
 
-test('a tier test opens the next tier, and a review is put together when asked for', async ({ page }) => {
+test('a review is put together when asked for, and an area is assessed after a long time away', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' })
+	await page.clock.install({ time: new Date('2026-03-01T10:00') })
 	await boardWithCards(page, TIERED)
-	const board = boardUrl(page)
 	await command(page, 'Open Practice')
 	await page.locator('.lb-prac-choose__tree').click()
 
-	// Nothing is unlocked, so there is nothing to review yet, and nothing says there should be.
+	// Nothing is Bronze yet, so there is nothing to review, and nothing says there should be.
 	await page.getByRole('button', { name: 'Review', exact: true }).click()
 	const review = page.getByRole('dialog', { name: 'Review' })
-	await expect(review).toContainText('Skills come here once they are unlocked')
+	await expect(review).toContainText('Skills come here from Bronze on')
 	await review.getByRole('button', { name: 'Close' }).click()
 
-	await command(page, 'Open a skill to practise', 'First Tier')
-	const tier = page.getByRole('dialog', { name: 'First Tier' })
-	await expect(tier).toContainText('Its 3 skills, each cold with 9 of 10 clean')
-	await expect(tier).toContainText('4 skills still to unlock')
-	await shot(page, 'practice-tier')
-	await tier.getByRole('button', { name: 'Test out' }).click()
-	const session = page.locator('.lb-window--wide')
-	await expect(session).toContainText('Tier test for First Tier')
-	for (let i = 0; i < 3; i++) {
-		await pick(session.getByRole('combobox', { name: 'Or count them yourself' }), '10')
-		await session.getByRole('button', { name: i < 2 ? 'Next' : 'Finish' }).click()
-	}
-	await expect(session).toContainText('3 of 3 skills held, passed')
-	await shot(page, 'practice-tier-passed')
-	await session.getByRole('button', { name: 'Done' }).click()
-	await expect(tier).toContainText('Tier test passed')
-	await page.goto(board)
-	await expect(captionOf(page, 'First Tier')).toHaveText('Passed')
-	await expect(captionOf(page, 'Top Change')).toHaveText('0 of 3')
+	await command(page, 'Set what you already know')
+	const closed = page.locator('.lb-prac-area__head[aria-expanded="false"]')
+	await expect(closed.first()).toBeVisible()
+	while (await closed.count()) await closed.first().click()
+	await pick(page.getByRole('combobox', { name: 'Swing Cut, learnt before' }), 'Diamond')
+	await command(page, 'Open a skill to practise', 'Card History')
+	const facts = page.getByRole('dialog', { name: 'Card History' })
+	await facts.getByRole('button', { name: 'Mark it known without the quiz' }).click()
+	await facts.getByRole('button', { name: 'Close' }).click()
 
-	// One known and one done, by hand: both can be reviewed.
-	for (const [name, button] of [['Card History', 'Mark it known without the quiz']] as const) {
-		await command(page, 'Open a skill to practise', name)
-		await page.getByRole('dialog', { name }).getByRole('button', { name: button }).click()
-	}
-	await command(page, 'Review what has faded')
+	await command(page, 'Review what you left longest')
 	await expect(review).toContainText('Card History')
 	await shot(page, 'practice-review')
-	await review.getByRole('button', { name: 'Start' }).click()
-	await expect(session).toContainText('From memory')
-	await page.keyboard.press('c')
-	await expect(session).toContainText('Known.')
-	await session.getByRole('button', { name: 'Finish' }).click()
+	await review.getByRole('button', { name: 'Close' }).click()
+
+	// Three months later its area is offered, and the assessment suggests. Accepted, the skill moves.
+	await page.clock.setFixedTime(new Date('2026-06-01T10:00'))
+	await page.goto('/#/practice')
+	await page.reload()
+	const offer = page.locator('.lb-prac-offer')
+	await expect(offer).toContainText('Find out what is left')
+	await shot(page, 'practice-offer')
+	await offer.getByRole('button', { name: 'Assess' }).click()
+	const session = page.locator('.lb-window--wide')
+	await expect(session).toContainText('One set, no warm-up')
+	await page.keyboard.press('1')
+	await session.getByRole('button', { name: 'See the result' }).click()
+	await expect(session).toContainText('You still hold Bronze here')
+	await session.getByRole('button', { name: 'Go to Bronze' }).click()
+	await shot(page, 'practice-assessed')
 	await session.getByRole('button', { name: 'Done' }).click()
+	await command(page, 'Open a skill to practise', 'Swing Cut')
+	await expect(page.getByRole('dialog', { name: 'Swing Cut' })).toContainText('3 times the XP')
+	await page.getByRole('dialog', { name: 'Swing Cut' }).getByRole('button', { name: 'Close' }).click()
 	await command(page, 'Open the practice log')
-	await expect(page.locator('.lb-prac-entries')).toContainText('from memory')
-	await expect(page.locator('.lb-prac-entries')).toContainText('tier test, 3 of 3 skills held, passed')
+	await expect(page.locator('.lb-prac-entries')).toContainText('moved to Bronze')
 
 	// A holiday, from the command menu and back from the page.
 	await command(page, 'Start a holiday from practice')
@@ -244,9 +277,19 @@ test('a tier test opens the next tier, and a review is put together when asked f
 	await shot(page, 'practice-holiday')
 	await page.getByRole('button', { name: 'I’m back' }).click()
 	await expect(page.locator('.lb-prac-paused')).toHaveCount(0)
-	await command(page, 'Change how passes count')
+
+	// A number changed scores the log again, and says what that would move before it is saved.
+	await command(page, 'Change how XP counts')
 	await expect(page.getByRole('group', { name: 'Holidays' })).toBeVisible()
+	const advanced = page.getByRole('group', { name: 'Advanced' })
+	await advanced.getByText('Ranks', { exact: true }).click()
+	await advanced.getByRole('spinbutton', { name: 'Silver' }).fill('51')
+	await advanced.getByRole('spinbutton', { name: 'Bronze' }).fill('20')
+	await page.keyboard.press('Enter')
+	await expect(advanced).toContainText('No skill changes rank')
 	await shot(page, 'practice-settings')
+	await advanced.getByRole('button', { name: 'Save the numbers' }).click()
+	await expect(advanced.getByRole('button', { name: 'Use the usual numbers' })).toBeVisible()
 })
 
 /** Double-clicks a node of the tree by where it is, as the canvas takes the pointer over it. */
@@ -282,7 +325,7 @@ test('a double-click opens a skill beside the board, and what a branch holds', a
 	const middle = page.getByRole('dialog', { name: 'Cards', exact: true })
 	await expect(middle).toContainText('0 of 3 skills unlocked')
 	await expect(middle.locator('.lb-prac-branch')).toContainText("Mechanic's Grip")
-	await expect(middle).not.toContainText('What counts as clean')
+	await expect(middle).not.toContainText('What it asks for')
 	await expect(page.locator('.lb-window')).toHaveCount(1)
 	await shot(page, 'practice-branch')
 	await middle.getByRole('button', { name: 'Practise Cards' }).click()
@@ -323,28 +366,27 @@ test('a tree can start in the middle, with what was learnt before set and taken 
 	const closed = page.locator('.lb-prac-area__head[aria-expanded="false"]')
 	await expect(closed.first()).toBeVisible()
 	while (await closed.count()) await closed.first().click()
-	await pick(page.getByRole('combobox', { name: 'Swing Cut, learnt before' }), 'Solid')
-	await pick(page.getByRole('combobox', { name: 'Charlier Cut, learnt before' }), '2 passes')
+	await pick(page.getByRole('combobox', { name: 'Swing Cut, learnt before' }), 'Gold')
+	await pick(page.getByRole('combobox', { name: 'Charlier Cut, learnt before' }), 'Bronze')
 	await pick(page.getByRole('combobox', { name: 'Card History, learnt before' }), 'Known')
 	const row = (name: string) => page.locator('.lb-prac-row').filter({ hasText: name })
-	await expect(row('Swing Cut')).toContainText('Solid')
-	await expect(row('Charlier Cut')).toContainText('2 of 3')
+	await expect(row('Swing Cut')).toContainText('Gold, 400 XP')
+	await expect(row('Charlier Cut')).toContainText('Bronze')
 	await shot(page, 'before-list')
 
-	// A tier test it names as passed opens what comes after. One click more unlocks the rest of the tier.
+	// A keystone is a skill like any other, and one click more opens the rest it builds on.
 	await command(page, 'Open a skill to practise', 'First Tier')
 	const tier = page.getByRole('dialog', { name: 'First Tier' })
-	await pick(tier.getByRole('combobox', { name: 'First Tier, learnt before' }), 'Passed')
-	await expect(tier.getByRole('heading', { name: 'Tier test passed' })).toBeVisible()
-	await tier.getByRole('button', { name: 'Unlock the 2 skills it builds on' }).click()
+	await pick(tier.getByRole('combobox', { name: 'First Tier, learnt before' }), 'Done')
+	await tier.getByRole('button', { name: 'Unlock the skill it builds on' }).click()
 	await shot(page, 'before-tier')
 	await tier.getByRole('button', { name: 'Close' }).click()
 
 	await page.goto(board)
-	await expect(captionOf(page, 'Swing Cut')).toHaveText('Solid')
-	await expect(captionOf(page, 'Overhand Shuffle')).toHaveText('Unlocked')
-	await expect(captionOf(page, 'First Tier')).toHaveText('Passed')
-	await expect(captionOf(page, 'Top Change')).toHaveText('0 of 3')
+	await expect(captionOf(page, 'Swing Cut')).toHaveText('Gold')
+	await expect(captionOf(page, 'Overhand Shuffle')).toHaveText('Bronze')
+	await expect(captionOf(page, 'First Tier')).toHaveText('Done')
+	await expect(captionOf(page, 'Top Change')).not.toHaveText('Locked')
 	await shot(page, 'before-board')
 
 	// It is one entry of the log, and goes with it.
@@ -352,11 +394,11 @@ test('a tree can start in the middle, with what was learnt before set and taken 
 	const entry = page.locator('.lb-prac-entry')
 	await expect(entry).toHaveCount(1)
 	await expect(entry).toContainText('Learnt before')
-	await expect(entry).toContainText('Swing Cut solid')
+	await expect(entry).toContainText('Swing Cut gold')
 	await shot(page, 'before-log')
 	await entry.getByRole('button', { name: 'Edit this entry' }).click()
 	await shot(page, 'before-edit')
 	await page.getByRole('button', { name: 'Delete entry' }).click()
 	await page.goto(board)
-	await expect(captionOf(page, 'Swing Cut')).toHaveText('0 of 3')
+	await expect(captionOf(page, 'Swing Cut')).toHaveText('')
 })

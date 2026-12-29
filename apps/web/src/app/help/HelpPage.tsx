@@ -38,7 +38,7 @@ export function HelpPage({
 	}, [active.id])
 
 	return (
-		<div className="lb-pane">
+		<div className="lb-railed">
 			<nav className="lb-rail" aria-label="Help sections">
 				{HELP_GROUPS.map((group) => {
 					const inGroup = HELP_SECTIONS.filter((s) => s.group === group)
@@ -66,7 +66,7 @@ export function HelpPage({
 				})}
 			</nav>
 
-			<main className="lb-pane__main" ref={main}>
+			<main className="lb-railed__main" ref={main}>
 				{/* Keyed so a section change remounts the body: the demos hold step and selection state,
 				    and a table builder inheriting the flat-hunt selection from another page would be
 				    showing a configuration nobody chose. */}

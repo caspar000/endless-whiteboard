@@ -3,25 +3,24 @@ import { Select, type ExtensionPageProps } from '@lifeboard/node-kit'
 import { nodeName } from '@lifeboard/practice'
 import { Check, Plus, Sparkles } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { areaInWork, blankDraft, changePart, draftsByAge, dropPart, fieldDrafts, findPart, isMade, missingAt, movePart, newArea, newSkill, newTier, partsOf, STOPS, type AnyPart, type DraftArea, type FieldDraft, type Said, type Stop } from './draft'
+import { areaInWork, blankDraft, byStep, changePart, draftsByAge, dropPart, fieldDrafts, findPart, isMade, missingAt, movePart, newArea, newSkill, partsOf, STEPS, STOPS, type AnyPart, type DraftArea, type FieldDraft, type Said, type Stop } from './draft'
 import { areaColor, FieldMap } from './FieldMap'
-import { From, PartLine, useAsker, Words, type Edits } from './parts'
+import { PartLine, useAsker, Words, type Edits } from './parts'
 import { plant, showOnBoard } from './plant'
 import { Sources } from './Sources'
 import '@lifeboard/practice/practice.css'
 import './fields.css'
 
-const APPROVE = ['', 'Approve areas', 'Approve tests', 'Approve and add']
+const APPROVE = ['', 'Approve areas', 'Approve and add']
 
 /** What Claude is asked at each stop, when its part is still to write. */
 const ASKS = [
 	'',
-	'Draft its areas and tiers from its sources.',
-	'The areas and tiers are approved. Write the test of every tier.',
-	'The tests are approved. Write the skills of the area being drafted, with their tests and drills.',
+	'Draft its areas from its sources, by the guide to making a skill tree.',
+	'The areas are approved. Write the skills of the area being drafted, by the guide, from the first step to the last.',
 ]
 
-/** A new field: its sources, then a draft approved at three stops (docs/learning-plan.md, feature 30). */
+/** A new field: its sources, then a draft approved in stops: the areas, and the skills of one area after another. */
 export default function FieldPage({ path, onNavigate }: ExtensionPageProps) {
 	const id = decodeURIComponent(path)
 	const [blank, setBlank] = useState(blankDraft)
@@ -95,12 +94,12 @@ export default function FieldPage({ path, onNavigate }: ExtensionPageProps) {
 			</header>
 			<ol className="lb-field-stops" aria-label="Stops">
 				{STOPS.map((name, i) => {
-					const open = i <= draft.reached && !(grown && i < 3)
+					const open = i <= draft.reached && !(grown && i < 2)
 					return (
 						<li key={name}>
 							<button type="button" disabled={!open} aria-current={i === draft.stop ? 'step' : undefined} onClick={() => goTo(i as Stop)}>
 								<i>{i < draft.reached && i !== draft.stop ? <Check size={14} aria-hidden="true" /> : i + 1}</i>
-								{grown && i === 3 ? 'Next area' : name}
+								{grown && i === 2 ? 'Next area' : name}
 							</button>
 						</li>
 					)
@@ -148,7 +147,7 @@ export default function FieldPage({ path, onNavigate }: ExtensionPageProps) {
 							edit={edit}
 							ask={send ? ask : null}
 							onApprove={() => {
-								if (draft.stop < 3) return goTo((draft.stop + 1) as Stop)
+								if (draft.stop < 2) return goTo((draft.stop + 1) as Stop)
 								const done = plant(draft)
 								if (done) setPlanted({ draftId: draft.id, treeId: done.treeId, area: done.area.name })
 							}}
@@ -171,7 +170,7 @@ export default function FieldPage({ path, onNavigate }: ExtensionPageProps) {
 	)
 }
 
-/** One of the three stops: what is there to approve, and the line under it. */
+/** The areas, or the skills of one: what is there to approve, and the line under it. */
 function Drafting({ draft, edit, ask, onApprove }: { draft: FieldDraft; edit: (change: (d: FieldDraft) => FieldDraft) => void; ask: ((what: string) => void) | null; onApprove: () => void }) {
 	const [gone, setGone] = useState<{ name: string; areas: DraftArea[] } | null>(null)
 	const [fresh, setFresh] = useState('')
@@ -193,14 +192,10 @@ function Drafting({ draft, edit, ask, onApprove }: { draft: FieldDraft; edit: (c
 		areas(change)
 		setFresh(part.id)
 	}
-	const addTier = (area: DraftArea) => {
-		const tier = newTier('New Tier')
-		add(tier, (all) => changePart(all, area.id, (a) => ({ ...(a as DraftArea), tiers: [...(a as DraftArea).tiers, tier] })))
-	}
 	const work = areaInWork(draft)
 	const missing = missingAt(draft)
 	const notes = partsOf(draft.areas).reduce((n, p) => n + p.notes.length, 0)
-	const unwritten = draft.stop === 1 ? !draft.areas.length : draft.stop === 2 ? !draft.areas.some((a) => a.tiers.some((t) => t.test.text)) : !work?.tiers.some((t) => t.skills.length)
+	const unwritten = draft.stop === 1 ? !draft.areas.length : !work?.skills.length
 	return (
 		<>
 			<div className="lb-field__scroll" ref={list}>
@@ -221,25 +216,19 @@ function Drafting({ draft, edit, ask, onApprove }: { draft: FieldDraft; edit: (c
 				)}
 				{unwritten && ask && (
 					<button type="button" className="lb-btn lb-btn--icon lb-field__draft" onClick={() => ask(ASKS[draft.stop]!)}>
-						<Sparkles size={14} aria-hidden="true" /> {draft.stop === 1 ? 'Ask the agent to draft them' : draft.stop === 2 ? 'Ask the agent for the tests' : 'Ask the agent for the skills'}
+						<Sparkles size={14} aria-hidden="true" /> {draft.stop === 1 ? 'Ask the agent to draft them' : 'Ask the agent for the skills'}
 					</button>
 				)}
 				{draft.stop === 1 && (
 					<>
+						<p className="lb-prac-dim">An area is one part of the ability, one you could be strong in while another is weak. Each has a rank of its own, from Novice to Master.</p>
 						<ol className="lb-field-areas">
 							{draft.areas.map((area, i) => (
 								<li key={area.id} style={{ '--area': areaColor(i) } as React.CSSProperties}>
 									<div className="lb-field-area">
 										<PartLine part={area} what="Area" edits={edits} fresh={fresh === area.id} />
 									</div>
-									<ol>
-										{area.tiers.map((tier, k) => (
-											<li key={tier.id}>
-												<PartLine part={tier} what="Tier" edits={edits} fresh={fresh === tier.id} number={k + 1} />
-											</li>
-										))}
-									</ol>
-									<AddOne onClick={() => addTier(area)}>Add a tier</AddOne>
+									<Words label={`What ${area.name} holds`} placeholder="What it holds, and what belongs to another area" value={yours(area.about)} onChange={({ text }) => edits.change(area.id, { about: text })} />
 								</li>
 							))}
 						</ol>
@@ -253,23 +242,7 @@ function Drafting({ draft, edit, ask, onApprove }: { draft: FieldDraft; edit: (c
 						</AddOne>
 					</>
 				)}
-				{draft.stop === 2 && (
-					<>
-						<p className="lb-prac-dim">Each tier ends with a skill of its own that asks for this test. It is practised in sets like any other.</p>
-						{draft.areas.map((area, i) => (
-							<section key={area.id} className="lb-field-tests" style={{ '--area': areaColor(i) } as React.CSSProperties}>
-								<h2>{area.name}</h2>
-								{area.tiers.map((tier) => (
-									<div key={tier.id}>
-										<PartLine part={tier} what="Tier" edits={edits} from={{ by: 'you', from: '' }} />
-										<Words label={`Test of ${tier.name}`} placeholder="Test" value={tier.test} onChange={(test) => edits.change(tier.id, { test })} />
-									</div>
-								))}
-							</section>
-						))}
-					</>
-				)}
-				{draft.stop === 3 && work && (
+				{draft.stop === 2 && work && (
 					<>
 						<label className="lb-field-which">
 							{draft.areas.some((a) => a.planted) ? 'Area to add next' : 'Area to finish first'}
@@ -283,46 +256,44 @@ function Drafting({ draft, edit, ask, onApprove }: { draft: FieldDraft; edit: (c
 									))}
 							</Select>
 						</label>
-						{work.tiers.map((tier, k) => (
-							<section key={tier.id} className="lb-field-tests" style={{ '--area': areaColor(draft.areas.indexOf(work)) } as React.CSSProperties}>
-								<h2>
-									{k + 1}. {tier.name}
-								</h2>
-								<p className="lb-prac-dim">
-									{tier.test.text || 'No test written'} {tier.test.text && <From {...tier.test} />}
-								</p>
-								{tier.skills.map((skill) => (
-									<div key={skill.id}>
-										<PartLine part={skill} what="Skill" edits={edits} fresh={fresh === skill.id} />
-										<div className="lb-field-skill">
-											<Words label={`Test of ${skill.name}`} placeholder="Test" value={skill.test} onChange={(test: Said) => edits.change(skill.id, { test })} />
-											<Words label={`Drill for ${skill.name}`} placeholder="Drill, a step on each line" value={skill.drill} onChange={(drill: Said) => edits.change(skill.id, { drill })} />
-											<label>
-												<span>Comes after</span>
-												<Select value={skill.after} onChange={(value) => edits.change(skill.id, { after: value })}>
-													<option value="">{k ? `${work.tiers[k - 1]!.name}, the tier before` : 'Nothing'}</option>
-													{work.tiers
-														.slice(0, k + 1)
-														.flatMap((t) => t.skills)
-														.filter((s) => s.id !== skill.id && !comesAfter(work, s.id, skill.id))
-														.map((s) => (
-															<option key={s.id} value={s.id}>
-																{s.name}
-															</option>
-														))}
-												</Select>
-											</label>
-											<label className="lb-prac-switch">
-												<input type="checkbox" checked={skill.theory} onChange={(e) => edits.change(skill.id, { theory: e.target.checked })} />
-												Something to know, not to do
-											</label>
+						<p className="lb-prac-dim">Each skill is something you get better at with practice, from Iron to Diamond. Drills and tests are what you do for a skill, not skills.</p>
+						{STEPS.map((step, k) => (
+							<section key={step.name} className="lb-field-tests" style={{ '--area': areaColor(draft.areas.indexOf(work)) } as React.CSSProperties}>
+								<h2>{step.name}</h2>
+								<p className="lb-prac-dim">{step.about}</p>
+								{work.skills
+									.filter((s) => s.step === k)
+									.map((skill) => (
+										<div key={skill.id}>
+											<PartLine part={skill} what="Skill" edits={edits} fresh={fresh === skill.id} />
+											<div className="lb-field-skill">
+												<Words label={`What ${skill.name} is`} placeholder="What it is" value={yours(skill.about)} onChange={({ text }) => edits.change(skill.id, { about: text })} />
+												<Words label={`Test of ${skill.name}`} placeholder="What one set asks for" value={skill.test} onChange={(test: Said) => edits.change(skill.id, { test })} />
+												<Words label={`Drill for ${skill.name}`} placeholder="Drill, a step on each line" value={skill.drill} onChange={(drill: Said) => edits.change(skill.id, { drill })} />
+												<label>
+													<span>Comes after</span>
+													<Select value={skill.after} onChange={(value) => edits.change(skill.id, { after: value })}>
+														<option value="">Nothing, it is open from the start</option>
+														{work.skills
+															.filter((s) => s.step <= k && s.id !== skill.id && !comesAfter(work, s.id, skill.id))
+															.map((s) => (
+																<option key={s.id} value={s.id}>
+																	{s.name}
+																</option>
+															))}
+													</Select>
+												</label>
+												<label className="lb-prac-switch">
+													<input type="checkbox" checked={skill.theory} onChange={(e) => edits.change(skill.id, { theory: e.target.checked })} />
+													Something to know, not to do
+												</label>
+											</div>
 										</div>
-									</div>
-								))}
+									))}
 								<AddOne
 									onClick={() => {
-										const skill = newSkill('New Skill')
-										add(skill, (all) => changePart(all, tier.id, (t) => ({ ...t, skills: [...tier.skills, skill] }) as AnyPart))
+										const skill = newSkill('New Skill', { step: k })
+										add(skill, (all) => changePart(all, work.id, (a) => ({ ...(a as DraftArea), skills: byStep([...(a as DraftArea).skills, skill]) })))
 									}}
 								>
 									Add a skill
@@ -359,9 +330,12 @@ function Drafting({ draft, edit, ask, onApprove }: { draft: FieldDraft; edit: (c
 	)
 }
 
+/** Words shown without who wrote them, which the line above says. */
+const yours = (text: string): Said => ({ text, by: 'you', from: '' })
+
 /** Whether a skill waits for another, however far back. */
 function comesAfter(area: DraftArea, id: string, on: string): boolean {
-	const skills = new Map(area.tiers.flatMap((t) => t.skills.map((s) => [s.id, s] as const)))
+	const skills = new Map(area.skills.map((s) => [s.id, s]))
 	const seen = new Set<string>()
 	for (let at = skills.get(id)?.after; at && !seen.has(at); at = skills.get(at)?.after) {
 		if (at === on) return true
@@ -382,7 +356,7 @@ function Planted({ treeId, area, left, onNext, onNew }: { treeId: string; area: 
 		<div className="lb-prac lb-field lb-field-done">
 			<h1>{left ? `${area} is in the tree` : `${name} is whole`}</h1>
 			<p>
-				{area} is ready to practise. {left ? 'The other areas are in the tree with their tiers and tests, and get their skills one area at a time.' : 'Every area has its skills now.'}
+				{area} is ready to practise. {left ? 'The other areas are in the tree, and get their skills one area at a time.' : 'Every area has its skills now.'}
 			</p>
 			<div className="lb-prac-actions">
 				<button type="button" className="lb-btn lb-btn--primary lb-prac-big" onClick={() => void showOnBoard(treeId)}>

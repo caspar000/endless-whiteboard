@@ -723,14 +723,16 @@ tree:
 		await page.goto('/#/new-field')
 		await page.getByLabel('Name', { exact: true }).fill('Drawing')
 		await expect(page).toHaveURL(/new-field\/.+/)
+		// The guide it works by comes without the lines that are for the repository's own skills.
+		expect(((await server.run('agent.skill.open', { skill: 'Skill trees' })) as { instructions: string }).instructions).toMatch(/^# Making a skill tree/)
 		// Before it is asked, there is nothing for it to write.
 		expect(await server.invoke('field.write', { areas: '[{"name":"Line"}]' })).toMatchObject({ ok: false })
 		await page.getByRole('button', { name: 'Ask the agent to draft it' }).click()
 		await expect.poll(() => server.prompts.length).toBe(1)
 		await server.run('field.write', {
 			areas: JSON.stringify([
-				{ name: 'Line', link: `#/library/read/${id}/90`, tiers: [{ name: 'Straight Lines', link: `#/library/read/${id}/95` }, { name: 'Line Weight' }] },
-				{ name: 'Form', tiers: [{ name: 'Boxes' }] },
+				{ name: 'Line', about: 'Marks that land where you meant them.', link: `#/library/read/${id}/90` },
+				{ name: 'Form', about: 'Solids.' },
 			]),
 		})
 		await expect(page.locator('.lb-prac-made').first()).toBeVisible()
@@ -738,11 +740,11 @@ tree:
 
 		// A comment waits for Claude, and its next draft answers it.
 		await page.getByRole('button', { name: 'Approve areas' }).click()
-		await expect(page.getByLabel('Test of Straight Lines')).toBeVisible()
-		const draft = (await server.run('field.read')) as { areas: { id: string; tiers: { id: string }[] }[] }
-		await server.run('field.write', { areas: JSON.stringify([{ id: draft.areas[0]!.id, tiers: [{ id: draft.areas[0]!.tiers[0]!.id, test: 'Ten lines between two dots' }] }]) })
-		await expect(page.getByLabel('Test of Straight Lines')).toHaveValue('Ten lines between two dots')
-		await shot('field-claude-tests')
+		await expect(page.getByLabel('Area to finish first')).toBeVisible()
+		const draft = (await server.run('field.read')) as { areas: { id: string }[] }
+		await server.run('field.write', { areas: JSON.stringify([{ id: draft.areas[0]!.id, skills: [{ name: 'Lines Between Two Points', step: 'Basics', about: 'A straight line that starts and stops where you meant it to.', test: 'Ten lines between two dots', link: `#/library/read/${id}/95` }] }]) })
+		await expect(page.getByLabel('Test of Lines Between Two Points')).toHaveValue('Ten lines between two dots')
+		await shot('field-claude-skills')
 	})
 
 	test('is told which skill is open, proposes changes to it, and cites a page that opens', async ({ page }) => {
@@ -886,6 +888,82 @@ tree:
 		await expect(panel.getByText('The agent stopped before it finished.')).toBeVisible()
 		await expect(box).toBeDisabled()
 		expect((await server.invoke('board.list')).ok).toBe(true)
+	})
+
+	test('agent skills are written, picked, used and changed', async ({ page }) => {
+		const shot = async (name: string) => {
+			if (!process.env.LB_SHOTS) return
+			await page.waitForTimeout(500)
+			await page.screenshot({ path: `${process.env.LB_SHOTS}/${name}.png` })
+		}
+		const { server: host, port: hostPort } = await FakeServer.start()
+		host.agents = [{ id: 'claude', name: 'Claude Code', state: 'ok', models: [] }]
+		await asDesktopApp(page, hostPort)
+		await gotoFresh(page)
+		await skipFirstRunDemo(page)
+		await host.ready
+		const box = page.getByLabel('Ask about what is open')
+		const told = () => host.manifest.find((op) => op.id === 'agent.skill.open')!.description
+
+		// One of your own, and the agent is told of it without connecting again.
+		await openSettings(page, 'Agents')
+		await page.getByRole('button', { name: 'New skill' }).click()
+		await page.getByLabel('Name', { exact: true }).fill('Weekly review')
+		await page.getByLabel(/^When to use it/).fill('Sum up the week.')
+		await page.getByLabel(/^Instructions/).fill('Write five lines.')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		await expect(page.getByRole('heading', { level: 1, name: 'Weekly review' })).toBeVisible()
+		await expect.poll(told).toContain('Weekly review: Sum up the week.')
+
+		// Picked with / for a message, it goes with it, and the chat says it is used.
+		await page.getByRole('button', { name: 'Open agent panel' }).click()
+		await box.fill('/week')
+		await expect(page.getByRole('option')).toHaveText([/Weekly review/])
+		await shot('askill-pick')
+		await box.press('Enter')
+		await box.fill('How did it go?')
+		await box.press('Enter')
+		await expect.poll(() => host.prompts.at(-1)).toMatchObject({ text: 'How did it go?', context: { looking: [expect.stringContaining('"Weekly review"')] } })
+		host.send({ type: 'chat', event: { kind: 'tool', id: 't1', name: 'mcp__lifeboard__agent_skill_open', input: { skill: 'Weekly review' } } })
+		expect(await host.run('agent.skill.open', { skill: 'Weekly review' })).toMatchObject({ instructions: 'Write five lines.' })
+		host.send({ type: 'chat', event: { kind: 'tool-result', id: 't1', ok: true, summary: '' } })
+		host.answer('A good week.')
+		await expect(page.getByRole('link', { name: 'Using Weekly review' })).toBeVisible()
+		host.send({ type: 'chats.list', activeId: 'c1', chats: [{ sessionId: 'c1', agent: 'claude', title: 'How did it go?', updatedAt: Date.now() }] })
+		await expect(page.getByText('“How did it go?”')).toBeVisible()
+		await shot('askill-page')
+
+		// Asking for a change puts the start of it in the box, and the change waits.
+		await page.getByRole('button', { name: 'Ask the agent to change it' }).click()
+		await expect(box).toBeFocused()
+		await expect(box).toHaveValue('Change the agent skill “Weekly review”: ')
+		await host.run('agent.skill.write', { skill: 'Weekly review', old: 'five', new: 'three' })
+		await expect(page.getByLabel(/^Instructions/)).toHaveValue('Write five lines.')
+		await page.getByRole('button', { name: 'The agent proposes a change' }).click()
+		await page.getByRole('button', { name: 'Accept' }).click()
+		await expect(page.getByLabel(/^Instructions/)).toHaveValue('Write three lines.')
+
+		// The app's own can be changed, put back, and switched off.
+		await page.getByRole('button', { name: 'Close agent panel' }).click()
+		await page.locator('.lb-extpage__back').click()
+		await expect(page.getByText(/^Used once, last today at/)).toBeVisible()
+		await shot('askill-list')
+		await page.getByRole('button', { name: 'Skill trees', exact: true }).click()
+		await expect(page.getByLabel(/^Instructions/)).toHaveValue(/^# Making a skill tree/)
+		await page.getByLabel(/^Instructions/).fill('My own way.')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		await expect(page.getByText('changed by you')).toBeVisible()
+		expect(await host.run('agent.skill.open', { skill: 'Skill trees' })).toMatchObject({ instructions: 'My own way.' })
+		// It is kept over a reload.
+		await page.reload()
+		await expect(page.getByLabel(/^Instructions/)).toHaveValue('My own way.')
+		page.once('dialog', (dialog) => void dialog.accept())
+		await page.getByRole('button', { name: 'Restore the original' }).click()
+		await expect(page.getByLabel(/^Instructions/)).toHaveValue(/^# Making a skill tree/)
+		await shot('askill-trees')
+		await page.getByLabel('Let the agent use Skill trees').uncheck()
+		await expect.poll(told).not.toContain('Skill trees')
+		await host.close()
 	})
 
 	test('each agent has its own models and chats', async ({ page }) => {

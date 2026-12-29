@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { applyTreePlan, planTreeChange, type TreePlan } from './changeTree'
-import { getTreeDef, replaceTreeDefs } from './treeDefs'
+import { getTreeDef, replaceTreeDefs, upsertNodeDefs } from './treeDefs'
 import { asWritten, parseTrees } from './treeYaml'
 
 const node = (id: string, requires: string, kind = 'skill') => ({ nodeId: `cards/${id}`, name: id, kind, icon: '', sector: '', ring: '', requires })
@@ -34,6 +34,13 @@ change: [{ id: pass, name: Classic Pass, test: Ten with no flash, source: "Card 
 		expect(getTreeDef('cards')!.nodes[2]!.requires).toContain('Ten with no flash')
 		expect(getTreeDef('cards')!.nodes[2]!.requires).toContain('cards/Grip')
 		expect(getTreeDef('cards')!.nodes.map((n) => n.wrote?.from)).toEqual([undefined, undefined, 'Card College 3, p. 495', ''])
+	})
+
+	it('says what a skill is, and keeps it through later edits', () => {
+		applyTreePlan(getTreeDef('cards')!, plan('change: [{ id: pass, about: The halves trade places unseen. }]') as TreePlan)
+		expect((plan('change: [{ id: pass, about: Another. }]') as TreePlan).lines).toEqual(['pass, what it is: Another.'])
+		upsertNodeDefs('cards', [node('pass', '- node: [cards/Grip]')])
+		expect(getTreeDef('cards')!.nodes[2]!.about).toBe('The halves trade places unseen.')
 	})
 
 	it('is refused with every reason, before anyone is asked', () => {

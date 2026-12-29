@@ -28,6 +28,8 @@ export interface DocNode {
 	source?: string
 	/** Who wrote its test, when Claude did (treeDefs.ts). */
 	wrote?: NodeDef['wrote']
+	/** What it is, in a sentence or three. */
+	about?: string
 }
 
 export interface DocTree {
@@ -93,6 +95,7 @@ export function parseTrees(raw: Raw, goal: string, errors: string[]): DocTree[] 
 				after: text(value.after) ? qualify(treeId, slug(text(value.after))) : '',
 				item: '',
 				...(text(value.source) ? { source: text(value.source) } : {}),
+				...(text(value.about) ? { about: text(value.about) } : {}),
 			})
 		}
 		const layout = text(treeRaw.layout)

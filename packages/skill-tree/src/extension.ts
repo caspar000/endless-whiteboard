@@ -1,3 +1,4 @@
+/// <reference path="./content.d.ts" />
 import { defineNode, type Extension } from '@lifeboard/node-kit'
 import { Network } from 'lucide-react'
 import { SKILL_TYPE, TREE_TYPE, type SkillNodeProps } from './board'
@@ -95,6 +96,16 @@ export const skillTreeExtension: Extension = {
 	},
 	commands: skillTreeCommands,
 	operations: treeOperations,
+	agentSkills: [
+		{
+			id: 'skill-trees',
+			name: 'Skill trees',
+			when: 'Make, extend, rebuild or review a skill tree from books, courses or videos.',
+			icon: Network,
+			// The same file is the repository's skill (.claude/skills/skill-tree). Its first lines are for that only.
+			load: async () => (await import('../guide/SKILL.md?raw')).default.replace(/^---\n[\s\S]*?\n---\n+/, ''),
+		},
+	],
 	hooks: {
 		// Every open board follows the vault's trees, and catches up on what changed elsewhere.
 		onBoardOpen: ({ editor }) => watchTrees(editor),

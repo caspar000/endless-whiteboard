@@ -14,7 +14,7 @@ import { Show } from './Show'
 import { theoryPart } from './theory'
 import { lockedBefore, setBefore } from './before'
 import { AreaBar, Choice, IconButton, SetBefore, SkillMark, SkillRow, Some } from './parts'
-import { areaOf, around, awayFrom, branchOf, conditionsOf, freshOf, missingFor, nodeName, practisedSkills, rankedIn, recordOf, skillInfo, skillLabel, skillState, testOf, testWriter, today, treesToPractise, xpOf, type SkillInfo } from './skills'
+import { aboutOf, areaOf, around, awayFrom, branchOf, conditionsOf, freshOf, missingFor, nodeName, practisedSkills, rankedIn, recordOf, skillInfo, skillLabel, skillState, testOf, testWriter, today, treesToPractise, xpOf, type SkillInfo } from './skills'
 import { editSkill, newRecordId, notesOf, practiceFields, practiceNotes, putInList, settings, skillNotes, type NoteFile, type PracticeNote, type SkillType, type WrittenBy } from './store'
 import './practice.css'
 
@@ -420,10 +420,10 @@ export const Source = ({ by, from }: { by: WrittenBy; from?: string }) =>
 
 /** What it is, in a few words: yours, or the agent's once you accept them. */
 function About({ nodeId }: { nodeId: string }) {
-	const { about, aboutBy, aboutFrom } = useValue('lifeboard:practice-about', () => skillNotes(nodeId), [nodeId])
+	const { about, by, from } = useValue('lifeboard:practice-about', () => aboutOf(nodeId), [nodeId])
 	const ask = useValue('lifeboard:practice-asker', agentAsker, [])
 	return (
-		<Words label="What it is" text={about} by={aboutBy} from={aboutFrom} write="Describe it" onSave={(text) => editSkill(nodeId, { about: text, aboutBy: 'you', aboutFrom: '' })}>
+		<Words label="What it is" text={about} by={by} from={from} write="Describe it" onSave={(text) => editSkill(nodeId, { about: text, aboutBy: 'you', aboutFrom: '' })}>
 			{!about && ask && (
 				<button type="button" className="lb-prac-link" onClick={() => ask(`Describe "${nodeName(nodeId)}" (${nodeId}) in one to three sentences: what it is and what it is for. Read the pages that teach it first, if there are any.`)}>
 					Ask the agent to

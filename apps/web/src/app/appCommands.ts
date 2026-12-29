@@ -43,7 +43,7 @@ import { openBoardLook } from './boardLook/BoardLookPicker'
 import { commentFocus, commentsPanelOpen } from '../canvas/comments/comments'
 import { desktop } from '../desktop/desktop'
 import { currentAccount } from '../server/accounts'
-import { EXTENSIONS_TAB } from './settings/sections'
+import { AGENTS_TAB, EXTENSIONS_TAB, NEW_AGENT_SKILL } from './settings/sections'
 import type { Theme } from './useTheme'
 
 /**
@@ -61,8 +61,8 @@ export interface AppCommandApi {
 	/** A new board, opened; `kindId` makes it a kind of board an extension defines (a Zettelkasten box). */
 	createAndOpen(kindId?: string): Promise<void>
 	goHome(): Promise<void>
-	/** `tab` is a settings tab id (`sections.tsx`); omitted means the first one. */
-	goSettings(tab?: string): Promise<void>
+	/** `tab` is a settings tab id (`sections.tsx`), omitted for the first one, and `itemId` a page beneath it. */
+	goSettings(tab?: string, itemId?: string): Promise<void>
 	goHelp(): Promise<void>
 	/** A New tab on the home screen, which turns into the board picked there. */
 	newTab(): void
@@ -295,6 +295,20 @@ registerCommand({
 	title: 'Manage extensions',
 	group: NAVIGATE_GROUP,
 	run: () => void api?.goSettings(EXTENSIONS_TAB),
+})
+
+registerCommand({
+	id: 'view.agent-skills',
+	title: 'Manage agent skills',
+	group: NAVIGATE_GROUP,
+	run: () => void api?.goSettings(AGENTS_TAB),
+})
+
+registerCommand({
+	id: 'view.agent-skill-new',
+	title: 'New agent skill',
+	group: NAVIGATE_GROUP,
+	run: () => void api?.goSettings(AGENTS_TAB, NEW_AGENT_SKILL),
 })
 
 registerCommand({

@@ -207,11 +207,16 @@ the words, and the person or the agent (`recall.answers`, `recall.check`) change
 `sheet.ts`, unsaved. A theory skill is known by its log like every other: a `quiz` item counts unless the skill
 was first read that same day (`readLog`). Cards are in `ext.recall.cards`.
 
-**New Field** (`packages/fields`) — a skill tree for a whole field, drafted from sources in three stops, as a
-page (`#/new-field/<draft>`) and no node types. A draft is areas, tiers and skills, each with where it is from
-and who wrote it (`draft.ts`). `field.write` refuses whatever belongs to a later stop, so only the person moves
+**New Field** (`packages/fields`) — a skill tree for a whole field, drafted from sources in stops, as a
+page (`#/new-field/<draft>`) and no node types. A draft is areas and their skills, each with where it is from
+and who wrote it (`draft.ts`). Skills are sorted by five steps of difficulty, which are not nodes. `field.write` refuses whatever belongs to a later stop, so only the person moves
 on. Approving the first area makes the tree (`plant.ts`); later areas are added to it one at a time and never
 overwrite a skill changed since. Drafts are in `ext.fields.drafts`.
+
+**How a skill tree is made** is written down in `packages/skill-tree/guide/SKILL.md`: what counts as an area and
+a skill, how difficulty runs through an area, sources, exercises, locks and modules, and a list to check by. In
+the app it is the agent skill *Skill trees* (see *Agents*), which each person can change for themselves. The same
+file is this repository's `skill-tree` skill, through a link in `.claude/skills`, so there is one copy to keep right.
 
 **Slides and Mind Maps** (`packages/study-boards`) — boards of ordinary shapes, made by `slides.make`,
 `mindmap.make` or by hand. A slide is a frame whose `meta` says where it is from. Presenting is the app's, not
@@ -307,7 +312,7 @@ and the user can toggle in **Settings → Extensions**:
 | **Practice** (`@lifeboard/practice`) | — | The skills on your trees as things to do (sidebar → Learning → Practice, or a board's Learning panel for its own trees): graded sets that earn XP and ranks from Iron to Diamond, routines from the syllabus or your own, free practice, a monthly check-up, one log you can correct, and a window per skill, opened by double-clicking its node, with its exercises, sources, notes and recordings. It never reminds you and never says something is due. Its Settings page holds the trees you practise and every number behind the XP. | — |
 | **Library** (`@lifeboard/library`) | — | Books, videos, saved articles and paper books (sidebar → Learning → Library, or a board's Learning panel for its own sources). Each opens at the pages or seconds that teach a skill, by your links and by what your syllabi already cite. A book on a board goes in without uploading it again (`boardBooks.ts`): the card and the source name the same stored file. | — |
 | **Flashcards** (`@lifeboard/recall`) | — | Questions for the skills you practise (sidebar → Learning → Flashcards, or a board's Learning panel for its own skills). You write the answer, it is checked idea by idea, and you grade it. A quiz of a theory skill's cards makes the skill known. Nothing is ever due. | — |
-| **New Field** (`@lifeboard/fields`) | — | A skill tree for a new field, drafted by the agent from your sources or written by you (sidebar → Learning → New Field). You approve it in three stops: areas and tiers, tests, and the skills of one area. What no source backs is marked. | — |
+| **New Field** (`@lifeboard/fields`) | — | A skill tree for a new field, drafted by the agent from your sources or written by you (sidebar → Learning → New Field). You approve the areas, then the skills of one area at a time. What no source backs is marked. | — |
 | **Slides and Mind Maps** (`@lifeboard/study-boards`) | Topic | Slides are frames, and Present shows them one at a time. A mind map grows both ways from its middle, folds, and links its topics to pages and skills. Made by the agent, or by hand from ⌘K or a skill's window. | — |
 | **Backlog** (`@lifeboard/backlog`) | `node.backlog` | Media you mean to get to, from anywhere: typed, a cover dragged from another card (the kit's `setDraggedItem`), or a whole source kept as one collection, a square stack the size of an album, listing what the source holds now. A syllabus track's card dropped on it adds its track (`ItemSource.fromShape`, the node's `drop` spec) and goes back where it was. A backlog set to Music or Film (`media`) searches online from its + (`lookup.ts`, through `NetworkBridge`, no API keys): albums in iTunes and MusicBrainz, which answer a browser themselves, and Deezer through the server's text proxy; films in Wikidata (its search matches a title in any language) with the poster from the film's Wikipedia article. MusicBrainz turns away about half its callers when busy, so it is tried up to four times, a second apart, and results show as each service answers. Each backlog is a source itself, collections opened out. Vault data (`backlogs`), each a board's (DARK-14): only cards on its board are offered it. | — |
 | **Lists** (`@lifeboard/lists`) | `node.list` | What there is to choose from, where a backlog is what you chose. A list is a line in the vault (`savedLists`: a name, a filter and where its items are, `model.ts`), never the items, so its length doesn't matter. The items are either a list the server keeps or a file in the asset store made from a paste or a CSV (`parse.ts`, `own.ts`), which the server's `gc.ts` knows to keep. Both come as the same index and rows (`format.ts`: fields, their options, pictures), so filtering, searching and drawing have one implementation and no code about any one list. A filtered version is a second record over the same items. The server's side is `apps/server/src/lists.ts`, which fetches a list on the first request for it, keeps a gzipped file per option of its first field under `<data dir>/lists`, and renews it after a month. A new one is one more `ListMaker`; the one there is now is `launchbox.ts`, every game in LaunchBox's database, whose zip a browser can't read itself. Lists belong to the vault, not a board, and each is a source for backlogs, randomizers and rankings; a List card dropped on a backlog adds its list. | — |
@@ -589,6 +594,13 @@ A coding agent can drive a board — create boards, add nodes, set properties, d
   kept in the store `ext.lifeboard.proposals` (`node-kit/src/proposals.ts`) and runs when the person
   accepts it in *Changes from the agent* (`app/Proposals.tsx`). Node types whose shapes stand for vault data
   set `agentEdits`, so `node.update` and `node.delete` are not a way round it.
+- **Agent skills are instructions it opens when a task calls for them** (`node-kit/src/agentSkills.ts`,
+  Settings → Agents). An extension brings one with `agentSkills` in its manifest, and a person writes their
+  own. `agent.skill.open` names those that are on in its `liveDescription`, so an agent sees them in the tool
+  list whatever version of the host it runs in. Each opening is kept with the message it was for.
+  `agent.skill.write` is a proposal. A person's change to a built-in one is stored with a hash of the version
+  it was made from, so an update of the app never overwrites it, and the page says when there is a newer one.
+  Stores: `ext.lifeboard.agent-skills` and `ext.lifeboard.agent-skill-uses`.
 - **It knows what else is open.** `agent/lookingAt.ts` adds a line for the extension page and each
   open window to every message, from their `agentContext`. An extension's `openLink` opens its own `#/`
   links from an answer over what is on screen, and its `answers` are buttons under each answer.

@@ -1,20 +1,18 @@
 import { linkSkill } from '@lifeboard/library'
 import { getBoardBridge, runOperation } from '@lifeboard/node-kit'
-import { chooseField, editSkill, practiceFields } from '@lifeboard/practice'
+import { chooseField, editSkill, practiceFields, skillNotes } from '@lifeboard/practice'
 import { freeTreeId, getTreeDef, slug, updateTreeMeta, upsertNodeDefs, type NodeDef } from '@lifeboard/skill-tree'
-import { parse, stringify } from 'yaml'
-import { areaInWork, fieldDrafts, type AnyPart, type DraftArea, type DraftTier, type FieldDraft, type Said } from './draft'
+import { stringify } from 'yaml'
+import { areaInWork, fieldDrafts, type AnyPart, type DraftArea, type FieldDraft, type Said } from './draft'
 
 /**
  * Making the draft a tree. The first area approved makes it whole: the field in the middle, every area
- * around it, every tier outward as the test that ends it, and the skills of that one area. Each area
- * approved after adds its skills. It touches only what it adds, so changes made to the tree since stay.
+ * around it, and the skills of that one area. Each area approved after adds its skills. It touches only what
+ * it adds, so changes made to the tree since stay.
  */
 
-const NO_TEST = 'Three skills of this tier, one after the other, without stopping'
-
-const requires = (after: readonly string[], test?: string): string =>
-	stringify([...(after.length ? [{ node: [...after] }] : []), ...(test === undefined ? [] : [{ manual: test }])], { flowCollectionPadding: true, lineWidth: 0 }).trim()
+const requires = (after: string, test?: string): string =>
+	stringify([{ node: [after] }, ...(test === undefined ? [] : [{ manual: test }])], { flowCollectionPadding: true, lineWidth: 0 }).trim()
 
 const node = (nodeId: string, name: string, kind: string, needs: string, test?: Said): NodeDef => ({
 	nodeId,
@@ -27,12 +25,6 @@ const node = (nodeId: string, name: string, kind: string, needs: string, test?: 
 	...(test?.text && test.by === 'claude' ? { wrote: { test: test.text, from: test.from } } : {}),
 })
 
-/** The skills of a tier nothing else in it comes after: what its test waits for. */
-const endsOf = (tier: DraftTier): string[] => {
-	const followed = new Set(tier.skills.map((s) => s.after))
-	return tier.skills.filter((s) => !followed.has(s.id)).map((s) => s.nodeId)
-}
-
 /** The draft with a node id for every part that has none, its name's, unlike any other in the tree. */
 export function withNodeIds(draft: FieldDraft, treeId: string): FieldDraft {
 	const taken = new Set([`${treeId}/root`, ...(getTreeDef(treeId)?.nodes.map((n) => n.nodeId) ?? [])])
@@ -44,22 +36,16 @@ export function withNodeIds(draft: FieldDraft, treeId: string): FieldDraft {
 		taken.add(nodeId)
 		return { ...p, nodeId }
 	}
-	return { ...draft, treeId, areas: draft.areas.map((a) => ({ ...id(a, 'area'), tiers: a.tiers.map((t) => ({ ...id(t, 'tier'), skills: t.skills.map((s) => id(s, 'skill')) })) })) }
+	return { ...draft, treeId, areas: draft.areas.map((a) => ({ ...id(a, 'area'), skills: a.skills.map((s) => id(s, 'skill')) })) }
 }
 
-/** The nodes of an area: itself, its tiers' tests and, once they are approved, its skills. */
+/** The nodes of an area: itself, a pillar since it has a rank and no practice of its own, and its skills once they are approved. */
 export function areaNodes(area: DraftArea, treeId: string, skills: boolean): NodeDef[] {
-	const out: NodeDef[] = [node(area.nodeId, area.name, 'skill', requires([`${treeId}/root`]))]
-	let before = area.nodeId
-	const byId = new Map(area.tiers.flatMap((t) => t.skills.map((s) => [s.id, s.nodeId] as const)))
-	for (const tier of area.tiers) {
-		if (skills) {
-			for (const s of tier.skills) out.push(node(s.nodeId, s.name, s.theory ? 'theory' : 'skill', requires([byId.get(s.after) ?? before], s.test.text), s.test))
-		}
-		out.push(node(tier.nodeId, tier.name, 'keystone', requires(skills && tier.skills.length ? endsOf(tier) : [before], tier.test.text || NO_TEST), tier.test))
-		before = tier.nodeId
-	}
-	return out
+	const byId = new Map(area.skills.map((s) => [s.id, s.nodeId]))
+	return [
+		node(area.nodeId, area.name, 'pillar', requires(`${treeId}/root`)),
+		...(skills ? area.skills.map((s) => node(s.nodeId, s.name, s.theory ? 'theory' : 'skill', requires(byId.get(s.after) ?? area.nodeId, s.test.text), s.test)) : []),
+	]
 }
 
 /** Puts the area being drafted in the tree, making the tree if this is the first. The draft goes with its last area. */
@@ -78,15 +64,15 @@ export function plant(draft: FieldDraft): { treeId: string; area: DraftArea } | 
 		const had = new Map(getTreeDef(treeId)!.nodes.map((n) => [n.nodeId, n]))
 		upsertNodeDefs(
 			treeId,
-			areaNodes(area, treeId, true).map((n) => {
-				const old = had.get(n.nodeId)
-				// A tier's test waits for its skills now. Its name and words may have been changed since.
-				return old ? { ...old, requires: n.kind === 'keystone' ? waitingFor(n.requires, old.requires) : old.requires } : n
-			})
+			areaNodes(area, treeId, true).map((n) => had.get(n.nodeId) ?? n)
 		)
 	}
-	for (const p of [area, ...area.tiers, ...area.tiers.flatMap((t) => t.skills)]) if (p.link) linkSkill(p.nodeId, p.link)
-	for (const s of area.tiers.flatMap((t) => t.skills)) {
+	for (const p of [...(fresh ? named.areas : [area]), ...area.skills]) {
+		if (p.link) linkSkill(p.nodeId, p.link)
+		// What you wrote on the tree since stays.
+		if (p.about.trim() && !skillNotes(p.nodeId).about) editSkill(p.nodeId, { about: p.about.trim(), aboutBy: p.by, aboutFrom: p.from })
+	}
+	for (const s of area.skills) {
 		const steps = s.drill.text.split('\n').map((line) => line.trim()).filter(Boolean)
 		if (steps.length) editSkill(s.nodeId, { drill: { steps, from: s.drill.from, by: s.drill.by === 'claude' && s.drill.from ? 'source' : s.drill.by } })
 	}
@@ -94,18 +80,12 @@ export function plant(draft: FieldDraft): { treeId: string; area: DraftArea } | 
 	chooseField(treeId)
 	const areas = named.areas.map((a) => (a.id === area.id ? { ...a, planted: true } : a))
 	if (areas.every((a) => a.planted)) fieldDrafts.remove(draft.id)
-	else fieldDrafts.put({ ...named, areas, area: '', stop: 3, reached: 3 })
+	else fieldDrafts.put({ ...named, areas, area: '', stop: 2, reached: 2 })
 	return { treeId, area }
 }
 
-/** The old requirements, waiting for the nodes the new ones name. */
-function waitingFor(next: string, old: string): string {
-	const lines = (source: string) => (parse(source) as Record<string, unknown>[] | null) ?? []
-	return stringify([...lines(next).filter((l) => 'node' in l), ...lines(old).filter((l) => !('node' in l))], { flowCollectionPadding: true, lineWidth: 0 }).trim()
-}
-
 /** Its tree was deleted: every part gets a node anew. */
-const forgetNodes = (area: DraftArea): DraftArea => ({ ...area, nodeId: '', tiers: area.tiers.map((t) => ({ ...t, nodeId: '', skills: t.skills.map((s) => ({ ...s, nodeId: '' })) })) })
+const forgetNodes = (area: DraftArea): DraftArea => ({ ...area, nodeId: '', skills: area.skills.map((s) => ({ ...s, nodeId: '' })) })
 
 /** A new board, showing the tree. */
 export async function showOnBoard(treeId: string): Promise<void> {

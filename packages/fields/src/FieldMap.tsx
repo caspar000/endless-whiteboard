@@ -1,14 +1,17 @@
 import type { ReactNode } from 'react'
-import { areaInWork, isMade, type FieldDraft } from './draft'
+import { areaInWork, isMade, STEPS, type FieldDraft } from './draft'
 
 /**
- * The draft as it will grow: the field in the middle, its areas around it, their tiers outward, and the
- * skills beside the tiers of the area being drafted. Dashed for what Claude added from no source.
+ * The draft as it will grow: the field in the middle, its areas around it, and the skills of the area being
+ * drafted outward from it, the easiest first. Dashed for what Claude added from no source.
  */
 
 /** Hues told apart side by side, the first eight areas each getting their own. */
 const HUES = [172, 268, 38, 335, 208, 95, 15, 240]
 export const areaColor = (at: number): string => `hsl(${HUES[at % HUES.length]} 48% 52%)`
+
+/** Skills side by side before a row is full. */
+const ACROSS = 5
 
 const color = (at: number) => ({ '--area': areaColor(at) }) as React.CSSProperties
 
@@ -52,26 +55,28 @@ export function FieldMap({ draft }: { draft: FieldDraft }) {
 		const at = (out: number, aside = 0): [number, number] => [Math.cos(turn) * out - Math.sin(turn) * aside, Math.sin(turn) * out + Math.cos(turn) * aside]
 		const [x, y] = at(middle)
 		const mine = area.id === work?.id
-		const showSkills = draft.stop === 3 && (mine || area.planted)
-		const pale = draft.stop === 3 && !showSkills
-		const [endX, endY] = at(area.tiers.length ? middle + 64 + (area.tiers.length - 1) * 24 : middle)
+		const showSkills = draft.stop === 2 && (mine || area.planted)
+		const pale = draft.stop === 2 && !showSkills
 		see(x, y, 51)
-		lines.push(<line key={area.id} x1={0} y1={0} x2={endX} y2={endY} strokeWidth={6} style={color(i)} className={pale ? 'lb-field-map__pale' : ''} />)
 		const group: ReactNode[] = []
-		area.tiers.forEach((tier, j) => {
-			const [u, w] = at(middle + 64 + j * 24)
-			see(u, w, 12)
-			if (showSkills) {
-				tier.skills.forEach((skill, k) => {
-					const [sx, sy] = at(middle + 64 + j * 24, (k % 2 ? -1 : 1) * (22 + Math.floor(k / 2) * 17))
-					see(sx, sy, 8)
-					lines.push(<line key={skill.id} x1={u} y1={w} x2={sx} y2={sy} strokeWidth={3} style={color(i)} />)
-					group.push(<polygon key={skill.id} points={hex(sx, sy, 7)} className={isMade(skill) ? 'lb-field-map__made' : 'lb-field-map__full'} />)
-				})
-			}
-			const tested = draft.stop >= 2 && !!tier.test.text
-			group.push(<polygon key={tier.id} points={hex(u, w, 11)} className={`${tested ? 'lb-field-map__full' : ''}${isMade(tested ? tier.test : tier) ? ' lb-field-map__made' : ''}`} />)
-		})
+		let out = middle + 64
+		if (showSkills) {
+			STEPS.forEach((_, step) => {
+				const skills = area.skills.filter((s) => s.step === step)
+				for (let from = 0; from < skills.length; from += ACROSS) {
+					const row = skills.slice(from, from + ACROSS)
+					row.forEach((skill, k) => {
+						const [sx, sy] = at(out, (k - (row.length - 1) / 2) * 17)
+						see(sx, sy, 8)
+						group.push(<polygon key={skill.id} points={hex(sx, sy, 7)} className={isMade(skill) ? 'lb-field-map__made lb-field-map__full' : 'lb-field-map__full'} />)
+					})
+					out += 16
+				}
+				if (skills.length) out += 8
+			})
+		}
+		const [endX, endY] = group.length ? at(out - 24) : [x, y]
+		lines.push(<line key={area.id} x1={0} y1={0} x2={endX} y2={endY} strokeWidth={6} style={color(i)} className={pale ? 'lb-field-map__pale' : ''} />)
 		cells.push(
 			<g key={area.id} style={color(i)} className={pale ? 'lb-field-map__pale' : ''}>
 				{group}

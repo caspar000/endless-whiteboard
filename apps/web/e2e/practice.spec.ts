@@ -297,8 +297,8 @@ test('a review is put together when asked for, and an area is assessed after a l
 	await expect(advanced.getByRole('button', { name: 'Use the usual numbers' })).toBeVisible()
 })
 
-/** Double-clicks a node of the tree by where it is, as the canvas takes the pointer over it. */
-async function openByDoubleClick(page: Page, name: string | RegExp): Promise<void> {
+/** Clicks a node of the tree by where it is, as the canvas takes the pointer over it. */
+async function clickNode(page: Page, name: string | RegExp, clicks: 1 | 2 = 1): Promise<void> {
 	const node = page.locator('.lb-skillnode').filter({ hasText: name })
 	await expect(node).toBeVisible()
 	await page.waitForTimeout(800)
@@ -307,12 +307,12 @@ async function openByDoubleClick(page: Page, name: string | RegExp): Promise<voi
 	// As a hand would: the canvas learns from a move that the ⌘ of ⌘K is up again.
 	await page.mouse.move(x, y)
 	await page.waitForTimeout(300)
-	await page.mouse.dblclick(x, y)
+	await page.mouse.click(x, y, { clickCount: clicks })
 }
 
-test('a double-click opens a skill beside the board, and what a branch holds', async ({ page }) => {
+test('a click opens a skill beside the board, and what a branch holds', async ({ page }) => {
 	await boardWithCards(page)
-	await openByDoubleClick(page, "Mechanic's Grip")
+	await clickNode(page, "Mechanic's Grip")
 	const skill = page.getByRole('dialog', { name: "Mechanic's Grip" })
 	await expect(skill).toContainText('In front of a mirror, ten tries with no flash')
 	await expect(page.locator('.lb-skill-editor')).toHaveCount(0)
@@ -321,12 +321,66 @@ test('a double-click opens a skill beside the board, and what a branch holds', a
 	await skill.getByRole('button', { name: 'Save' }).click()
 	await expect(skill).toContainText('How the deck sits in the left hand.')
 	await shot(page, 'practice-opened')
+	// A panel as tall as the agent's, with the corner buttons moved beside it and not under it.
+	const panel = page.locator('.lb-window--side')
+	const button = page.getByRole('button', { name: 'Open agent panel' })
+	await expect.poll(async () => (await button.boundingBox())!.x + (await button.boundingBox())!.width).toBeLessThanOrEqual((await panel.boundingBox())!.x)
+	expect((await panel.boundingBox())!.y).toBe((await button.boundingBox())!.y)
+	await button.click()
+	const agent = page.locator('.lb-agent-panel')
+	await expect.poll(async () => (await panel.boundingBox())!.x + (await panel.boundingBox())!.width).toBeLessThanOrEqual((await agent.boundingBox())!.x)
+	await page.waitForTimeout(400)
+	await shot(page, 'practice-beside-agent')
+	await page.getByRole('button', { name: 'Close agent panel' }).click()
+
+	// Closed and clicked again while the node is still selected, it opens again.
+	await skill.getByRole('button', { name: /^Close/ }).click()
+	await expect(skill).toBeHidden()
+	await clickNode(page, "Mechanic's Grip")
+	await expect(skill).toBeVisible()
+
+	// With Shift held a click is about the selection.
+	await page.keyboard.press('Escape')
+	await page.keyboard.down('Shift')
+	await clickNode(page, 'First Show')
+	await page.keyboard.up('Shift')
+	await expect(page.locator('.lb-window')).toHaveCount(0)
+
+	// A double-click opens the menu a right-click does, for the node under it, and leaves no window.
+	await clickNode(page, 'Little-Finger Break', 2)
+	const menu = page.getByRole('menu')
+	await expect(menu.getByRole('menuitem', { name: 'Open skill' })).toBeVisible()
+	await expect(page.locator('.lb-window')).toHaveCount(0)
+	await page.waitForTimeout(600)
+	await expect(menu).toBeVisible()
+	await expect(page.locator('.lb-skill-editor')).toHaveCount(0)
+	await shot(page, 'practice-node-menu')
+	await page.keyboard.press('Escape')
+	await expect(menu).toBeHidden()
+
+	// With another skill open beside the board, that one stays, and the menu opens clear of it.
+	await clickNode(page, "Mechanic's Grip")
+	await expect(skill).toBeVisible()
+	await clickNode(page, 'First Show', 2)
+	await expect(menu).toBeVisible()
+	// By its class: an open menu hides everything else from roles.
+	const beside = page.locator('.lb-window')
+	await expect(beside).toContainText("Mechanic's Grip")
+	await shot(page, 'practice-node-menu-beside')
+	const [menuBox, skillBox] = [(await menu.boundingBox())!, (await beside.boundingBox())!]
+	expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(skillBox.x)
+	// Edit takes the keys, not the window.
+	await menu.getByRole('menuitem', { name: 'Edit', exact: true }).click()
+	const editor = page.locator('.lb-skill-editor')
+	await expect(editor).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(editor).toHaveCount(0)
+	await expect(skill).toBeVisible()
 
 	// The middle has nothing to tick by hand: it says what grows from it instead.
-	await page.keyboard.press('Escape')
-	await openByDoubleClick(page, 'First Show')
+	await clickNode(page, 'First Show')
 	await expect(page.getByRole('dialog', { name: 'First Show' })).toBeVisible()
-	await openByDoubleClick(page, /^Cards/)
+	await clickNode(page, /^Cards/)
 	const middle = page.getByRole('dialog', { name: 'Cards', exact: true })
 	await expect(middle).toContainText('0 of 3 skills unlocked')
 	await expect(middle.locator('.lb-prac-branch')).toContainText("Mechanic's Grip")
@@ -351,12 +405,13 @@ test('a node keeps its shape while it is edited', async ({ page }) => {
 	expect(after.height).toBeCloseTo(before.height, 0)
 	expect(after.width).toBeCloseTo(before.width, 0)
 
-	// With Practice off there is no window to open, so a double-click edits.
+	// With Practice off there is no window to open, and the menu is still there.
 	const board = boardUrl(page)
 	await page.goto('/#/settings/extensions/lifeboard.practice')
 	await page.getByLabel('Enable Practice').uncheck()
 	await page.goto(board)
-	await openByDoubleClick(page, "Mechanic's Grip")
+	await clickNode(page, "Mechanic's Grip", 2)
+	await page.getByRole('menuitem', { name: 'Edit', exact: true }).click()
 	await expect(page.locator('.lb-skill-editor')).toBeVisible()
 	await expect(page.locator('.lb-window')).toHaveCount(0)
 })

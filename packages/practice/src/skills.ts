@@ -2,7 +2,7 @@ import { atom, computed } from '@lifeboard/canvas'
 import { titleCase } from '@lifeboard/node-kit'
 import { AGGREGATE_KINDS, asksForTick, getTreeDef, getTreeDefs, grownFrom, liveTreeDefs, parentsOf, parseRequirements, reachFrom, RANKS, treeGraph, treeStatus, type NodeDef, type NodeStanding } from '@lifeboard/skill-tree'
 import { dayOf, daysBetween, type Day } from './days'
-import { AREA_RANKS, areaStanding, BRONZE, knownOn, rankOf, readLog, sayStood, stateOf, stepsOn, towardsNext, xpOn, type AreaStanding, type Rank, type Rules, type SkillRecord, type SkillState, type Stood } from './rules'
+import { AREA_RANKS, areaStanding, BRONZE, knownOn, rankOf, readLog, sayStood, stateOf, stepsOn, towardsNext, xpOn, type AreaStanding, type LogEntry, type Rank, type Rules, type SkillRecord, type SkillState, type Stood } from './rules'
 import { practiceFields, practiceLog, practicePauses, practiceSkills, settings, skillNotes, type SkillType, type WrittenBy } from './store'
 
 /**
@@ -122,8 +122,8 @@ const ticks = computed('lifeboard:practice-ticks', () => {
 	return out
 })
 
-/** Where every practised skill stands, by these numbers: yours, or others you are trying out. */
-export const recordsBy = (rules: Rules): Map<string, SkillRecord> => readLog(practiceLog.all(), { rules, pauses: practicePauses.all(), ticked: ticks.get() })
+/** Where every practised skill stands, by these numbers and this log: yours, or others you are trying out. */
+export const recordsBy = (rules: Rules, log: readonly LogEntry[] = practiceLog.all()): Map<string, SkillRecord> => readLog(log, { rules, pauses: practicePauses.all(), ticked: ticks.get() })
 const records = computed('lifeboard:practice-records', () => recordsBy(settings().rules))
 
 export const recordOf = (nodeId: string): SkillRecord | undefined => records.get().get(nodeId)
@@ -131,8 +131,9 @@ export const recordOf = (nodeId: string): SkillRecord | undefined => records.get
 /** A skill's XP today, less what has faded. */
 export function xpOf(nodeId: string): number {
 	const record = recordOf(nodeId)
-	return record ? xpOn(record, today(), settings().rules, practicePauses.all()) : 0
+	return record ? xpToday(record) : 0
 }
+export const xpToday = (record: SkillRecord): number => xpOn(record, today(), settings().rules, practicePauses.all())
 export const rankNow = (nodeId: string): Rank => rankOf(xpOf(nodeId), settings().rules)
 
 /** The skills whose rank these numbers would change, scoring the whole log again by them. */

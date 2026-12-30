@@ -72,7 +72,7 @@ export function Practice({ go }: SectionProps) {
 			<Section title="Areas">
 				<p>
 					Each branch of a tree is an area with a rank from the average of its skills: Novice, Apprentice,
-					Journeyman, Adept, Expert and Master. Double-click the branch on a board to see it, with what is in
+					Journeyman, Adept, Expert and Master. Click the branch on a board to see it, with what is in
 					reach now.
 				</p>
 			</Section>
@@ -126,7 +126,7 @@ export function Practice({ go }: SectionProps) {
 
 			<Section title="A skill">
 				<p>
-					Double-click a node of a tree on a board, or use ⌘K → <em>Open a skill to practise</em>. Its window
+					Click a node of a tree on a board, or use ⌘K → <em>Open a skill to practise</em>. Its window
 					opens on the right with its rank and XP, its exercises, where to learn it, its flashcards, the skills
 					around it, and your own notes, photos and videos. You can edit the description and the test. A skill
 					with no exercise of its own is practised by its test.
@@ -171,7 +171,8 @@ export function Practice({ go }: SectionProps) {
 					Everything you do goes into one log (⌘K → <em>Open the practice log</em>). Add practice you did away
 					from the app with <em>Add practice</em>, on the day you did it. You can edit or delete any entry,
 					and the skills in it are worked out again from what is left. The agent can delete entries too, by day or
-					by skill, once you accept its list of them.
+					by skill, once you accept its list of them. A set keeps the length its exercise had when you logged it. If
+					that length was wrong, ask the agent to recalculate your sets: it shows what would change first.
 				</p>
 			</Section>
 		</>

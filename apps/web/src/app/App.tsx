@@ -51,7 +51,7 @@ import { startDrain } from './drainSchedule'
 import { readBoards, useBoards, useMoves } from './useBoards'
 import { useHashRoute } from './useHashRoute'
 import { ExtensionPageView } from './ExtensionPage'
-import { ExtensionWindows } from './ExtensionWindows'
+import { ExtensionWindows, useSideWindow } from './ExtensionWindows'
 import { startExtensionFileSync } from './extensionFiles'
 import { useTabs } from './useTabs'
 import {
@@ -167,6 +167,8 @@ const WIDE_QUERY = '(min-width: 1024px)'
 const CHROME = {
 	edge: 12,
 	sidebar: 264,
+	/** A panel at the right, as nobody has dragged it. */
+	panel: 380,
 	/** The folder labels' height, the active one's. */
 	tabs: 42,
 	/** The dock and the gap under it. */
@@ -362,6 +364,9 @@ export function App() {
 	const panelOpen = usePanelOpen()
 	const panelShown = panelOpen && !agentShown
 	const sideShown = agentShown || panelShown
+	/** An extension's window at the right: a panel too, left of the other when both are open, and then no wider than it starts. */
+	const sideWindow = useSideWindow()
+	const sideWindowWidth = sideShown ? Math.min(agentDivider.width, CHROME.panel) : agentDivider.width
 	const panelButtons = useRef(new Map<string, HTMLButtonElement>())
 	const openings = useValue('lifeboard:panel-openings', panelOpenings, [])
 	useLayoutEffect(() => {
@@ -524,7 +529,7 @@ export function App() {
 	 */
 	const safeInsets = {
 		top: CHROME.tabs,
-		right: wide && sideShown ? CHROME.edge + agentDivider.width : 0,
+		right: wide ? (sideShown ? CHROME.edge + agentDivider.width : 0) + (sideWindow ? CHROME.edge + sideWindowWidth : 0) : 0,
 		bottom: CHROME.dock,
 		left: wide && !sidebarCollapsed ? CHROME.edge + CHROME.sidebar : 0,
 	}
@@ -1342,6 +1347,7 @@ export function App() {
 					route.view === 'list' ? 'lb-shell--home' : '',
 					sidebarCollapsed ? 'lb-shell--sidebar-collapsed' : '',
 					sideShown ? 'lb-shell--side-open' : '',
+					sideWindow ? 'lb-shell--window-open' : '',
 					agentShown ? 'lb-shell--agent-open' : '',
 					agentResizing ? 'lb-shell--resizing' : '',
 					split ? 'lb-shell--split' : '',
@@ -1350,7 +1356,7 @@ export function App() {
 					.join(' ')}
 				/* The dragged width reaches every surface that moves aside for the panel — the tabs, the
 				   dock, the dice, the sync pill — as one custom property. */
-				style={{ '--lb-agent-width': `${agentDivider.width}px`, '--lb-side-buttons': (agentHere ? 1 : 0) + panelGroups.length - (sideShown ? 1 : 0) } as CSSProperties}
+				style={{ '--lb-agent-width': `${agentDivider.width}px`, '--lb-window-width': `${sideWindowWidth}px`, '--lb-side-buttons': (agentHere ? 1 : 0) + panelGroups.length - (sideShown ? 1 : 0) } as CSSProperties}
 			>
 				{/* First, so what floats over it can take its place back (styles.css). */}
 				{desktop && <div className="lb-window-drag" aria-hidden="true" />}
@@ -1559,7 +1565,7 @@ export function App() {
 				/>
 				<SidebarReopen collapsed={sidebarCollapsed} onExpand={() => updateSidebarCollapsed(false)} />
 
-				<ExtensionWindows {...(agentHere && !agentPanelOpen ? { onAsk: toggleAgentPanel } : {})} />
+				<ExtensionWindows {...(agentHere && !agentPanelOpen ? { onAsk: toggleAgentPanel } : {})} {...(sideShown ? {} : { divider: agentDivider })} />
 
 				{/* A panel and its button take turns: one is always hidden, and inert while it is. */}
 				{agentHere && (

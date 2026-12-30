@@ -4,7 +4,7 @@ import {
 	type NodeDefinition,
 	titleCase,
 } from '@lifeboard/node-kit'
-import { T } from '@lifeboard/canvas'
+import { openContextMenu, T } from '@lifeboard/canvas'
 import { Sparkle } from 'lucide-react'
 import { SKILL_TYPE, type SkillNodeProps, type SkillShape } from '../board'
 import { makeItemId } from '../ids'
@@ -15,6 +15,15 @@ import { getLayoutConfig } from '../tree/layoutConfig'
 import { hexagonsShown } from '../treePrefs'
 
 export const SKILL_SIZE = 150
+
+/**
+ * A click waits this long, in ms, for a second one. Opened at once, a skill's panel would land on the nodes
+ * at the right of the board, and take the second click. Shorter than the longest double-click, which would
+ * be felt on every click.
+ */
+const SECOND_CLICK = 250
+let opening: ReturnType<typeof setTimeout> | undefined
+
 /**
  * How big a skill node of this kind is drawn: the middle of the tree large, like the class portrait
  * at the middle of Path of Exile's tree; a pillar, the root of one area of life, bigger than a skill
@@ -83,9 +92,17 @@ export const skillNodeDefinition: NodeDefinition<SkillNodeProps> = {
 	// The maze is a locked structure: dragging a skill node leaves it where the layout put it.
 	pinned: true,
 	component: SkillComponent,
-	// Enter or right-click › Edit opens its editor, and so does a double-click on a node no source has a window for.
+	// A click opens its skill, where a source has a window for it, and a double-click its menu. Edit is in there.
 	canEdit: true,
-	onDoubleClick: ({ shape }) => openNode((shape as unknown as SkillShape).props.nodeId),
+	onClick: ({ shape }) => {
+		clearTimeout(opening)
+		opening = setTimeout(openNode, SECOND_CLICK, (shape as unknown as SkillShape).props.nodeId)
+	},
+	onDoubleClick: ({ editor }) => {
+		clearTimeout(opening)
+		openContextMenu(editor)
+		return true
+	},
 	agentEdits: 'A skill node is a view of its tree, and the user approves changes to a tree. Propose them with skill.tree.change.',
 	getLabel: (shape) => titleCase(shape.props.name) || undefined,
 }

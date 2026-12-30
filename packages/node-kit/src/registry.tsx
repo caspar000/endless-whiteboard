@@ -186,8 +186,13 @@ export interface NodeDefinition<Props extends object = object> {
 	/** `true` → double-click enters tldraw's editing state and the component gets `isEditing`. */
 	canEdit?: boolean
 	/**
-	 * Claims a double-click before editing starts. Return `true` when it was handled (a skill node
-	 * focuses its tree on itself); the node then does not enter editing, though Enter still edits it.
+	 * Runs on a plain click, which selects the node as well (a skill node opens its skill). A click with
+	 * a key held is about the selection and doesn't run it. The clicks of a double-click do.
+	 */
+	onClick?: (ctx: { editor: Editor; shape: TLShape }) => void
+	/**
+	 * Claims a double-click before editing starts. Return `true` when it was handled (a skill node opens
+	 * its menu); the node then does not enter editing, though Enter still edits it.
 	 */
 	onDoubleClick?: (ctx: { editor: Editor; shape: TLShape }) => boolean
 	/**
@@ -369,6 +374,12 @@ export function createNodeShapeUtil<Props extends object>(
 		override canEdit(): boolean {
 			return def.canEdit ?? false
 		}
+
+		// Only where the node has one: the select tool selects a node that takes clicks later, as the button comes up.
+		override onClick = def.onClick && ((shape: TLBaseBoxShape) => {
+			const { shiftKey, ctrlKey, altKey } = this.editor.inputs
+			if (!shiftKey && !ctrlKey && !altKey) def.onClick!({ editor: this.editor, shape: shape as unknown as TLShape })
+		})
 
 		override onDoubleClick(shape: TLBaseBoxShape) {
 			// A partial that changes nothing is how a double-click handler tells the select tool it was

@@ -1,3 +1,4 @@
+import { atom } from '@lifeboard/canvas'
 import { acceptProposal, getOperation, openProposals, registerOperation, runForAgent, setBoardBridge, type BoardBridge, type OperationContext } from '@lifeboard/node-kit'
 import { registerTreeSource, replaceTreeDefs } from '@lifeboard/skill-tree'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -187,5 +188,26 @@ describe('Practice for the agent', () => {
 		await data('practice.unlog', { entries: [practiceLog.all()[0]!.id] })
 		expect((await acceptProposal(openProposals().at(-1)!.id, null)).ok).toBe(true)
 		expect(practiceLog.all()).toEqual([])
+	})
+	it('gives logged sets the length their exercise has now, once accepted', async () => {
+		const exercise = { id: 'cards/mirror', name: 'Mirror', skill: 'pass', uses: [], do: '', minutes: 2, show: null, results: { missed: '', got: '', clean: '', effortless: '' } }
+		const mirror = atom('mirror', exercise)
+		registerTreeSource({ id: 'test-exercises', exercises: () => [mirror.get()] })
+		await data('practice.log', { minutes: 6, sets: ['Classic Pass: effortless x3'] })
+		// A set of an exercise that is gone keeps its own.
+		const gone = { id: 'old', kind: 'session' as const, at: 1, day: '2026-01-20', minutes: 2, note: '', items: [{ nodeId: 'grip', name: 'Grip', kind: 'set' as const, grade: 'clean' as const, minutes: 2, exercise: 'cards/gone' }] }
+		practiceLog.put(gone)
+		expect(await error('practice.recount')).toContain('already')
+
+		mirror.set({ ...exercise, minutes: 3 })
+		expect(await data('practice.read', { skill: 'pass' })).toMatchObject({ xp: 48, rank: 'Iron' })
+		expect(await error('practice.recount', { skills: ['grip'] })).toContain('already')
+		await data('practice.recount')
+		const proposal = openProposals().at(-1)!
+		expect(proposal.changes).toEqual(['Classic Pass: 3 sets at 3 min instead of 2, 48 to 59 XP, Iron to Bronze'])
+		expect(await data('practice.read', { skill: 'pass' })).toMatchObject({ xp: 48 })
+		expect((await acceptProposal(proposal.id, null)).ok).toBe(true)
+		expect(await data('practice.read', { skill: 'pass' })).toMatchObject({ xp: 59, rank: 'Bronze' })
+		expect(practiceLog.one('old')).toEqual(gone)
 	})
 })

@@ -7,7 +7,7 @@ import { exercisesOf } from './exercises'
 import { AREA_RANKS, GRADE_NAMES, GRADES, rankOf, sayQuiz, saySet, STOOD_RANKS, towardsNext, type LogEntry, type LogItem, type Stood } from './rules'
 import { keptPractice, lostPractice, movePractice, type Kept } from './move'
 import { openSkill } from './session'
-import { aboutOf, areaOf, branchOf, conditionsOf, fields, freshOf, missingFor, nodeName, practisedSkills, rankedIn, recordOf, skillInfo, skillLabel, standingOfSkills, stoodLabel, testOf, testWriter, today, treesToPractise, xpOf } from './skills'
+import { aboutOf, areaOf, branchOf, conditionsOf, fields, freshOf, missingFor, nodeName, practisedSkills, rankedIn, recordOf, recordsBy, skillInfo, skillLabel, standingOfSkills, stoodLabel, testOf, testWriter, today, treesToPractise, xpOf, xpToday } from './skills'
 import { editSkill, notesOf, practiceFields, practiceLog, practiceNotes, putInList, settings, skillNotes, skillsIn } from './store'
 
 /** Practice for the agent: it reads where you stand, writes down what you say you did, and proposes tests and drills. */
@@ -166,6 +166,42 @@ function planUnlog({ days, skills, entries }: { days?: readonly string[]; skills
 		.sort((a, b) => a.entry.day.localeCompare(b.entry.day) || a.entry.at - b.entry.at)
 	if (!cuts.length) return 'Nothing in the log matches.'
 	return { cuts, said: cuts.map(({ entry, left }) => sayCut(entry, left)) }
+}
+
+/**
+ * A set keeps the minutes its exercise had when it was logged, so an exercise changed later moves no rank
+ * by itself. This gives the sets the minutes it has now, and says what that does to each skill.
+ */
+function planRecount(skills: readonly string[] = []): { entries: LogEntry[]; said: string[] } | string {
+	const only = new Set<string>()
+	for (const asked of skills) {
+		const nodeId = findSkill(asked)
+		if (!nodeId) return noSkill(asked)
+		only.add(nodeId)
+	}
+	const changed = new Map<string, { sets: number; was: Set<number>; now: Set<number> }>()
+	const recounted = practiceLog.all().map((entry): LogEntry => {
+		const items = entry.items.map((item) => {
+			if (item.kind !== 'set' || (only.size && !only.has(item.nodeId))) return item
+			// One logged without naming its exercise took the length of the skill's first.
+			const exercises = exercisesOf(item.nodeId)
+			const now = (item.exercise ? exercises.find((e) => e.id === item.exercise) : exercises[0])?.minutes
+			if (!now || now === item.minutes) return item
+			const told = changed.get(item.nodeId) ?? { sets: 0, was: new Set(), now: new Set() }
+			changed.set(item.nodeId, { sets: told.sets + 1, was: told.was.add(item.minutes ?? settings().rules.setMinutes), now: told.now.add(now) })
+			return { ...item, minutes: now }
+		})
+		return items.some((item, i) => item !== entry.items[i]) ? { ...entry, items } : entry
+	})
+	if (!changed.size) return 'Every set has the length of its exercise already.'
+	const after = recordsBy(settings().rules, recounted)
+	const minutes = (of: Set<number>) => [...of].sort((a, b) => a - b).join(' and ')
+	const said = [...changed].map(([id, { sets, was, now }]) => {
+		const [from, to] = [xpOf(id), after.has(id) ? xpToday(after.get(id)!) : 0]
+		const [had, has] = [rankOf(from, settings().rules), rankOf(to, settings().rules)]
+		return `${nodeName(id)}: ${sets} ${sets === 1 ? 'set' : 'sets'} at ${minutes(now)} min instead of ${minutes(was)}, ${Math.round(from)} to ${Math.round(to)} XP, ${had === has ? `still ${RANKS[has]}` : `${RANKS[had]} to ${RANKS[has]}`}`
+	})
+	return { entries: recounted.filter((e, i) => e !== practiceLog.all()[i]), said }
 }
 
 /** "2026-12-27, 20 min: Classic Pass (3 sets), Shuffle", and what stays of the entry. */
@@ -383,6 +419,23 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 			practiceLog.remove(...plan.cuts.filter((c) => !c.left.length).map((c) => c.entry.id))
 			const touched = new Set(plan.cuts.flatMap(({ entry, left }) => entry.items.filter((i) => !left.includes(i)).map((i) => i.nodeId)))
 			return ok({ deleted: plan.said, skills: [...touched].filter((id) => skillInfo(id)).map(brief) })
+		},
+	}),
+	defineOperation({
+		id: 'practice.recount',
+		title: 'Give logged sets their exercise’s new length',
+		description:
+			'A logged set keeps the minutes its exercise had that day, and earns XP by them. After an exercise’s minutes were changed because they were wrong, this gives the sets already logged the new ones and works their XP out again. Not when the exercise got longer or shorter from now on: then the old sets were right. A set whose exercise is gone keeps its own. The user sees the XP and rank of each skill before and after, and accepts or rejects it.',
+		params: { skills: { type: 'string[]', description: 'Only these skills, by name or node id. Every skill when left out.' } },
+		propose: (_ctx, { skills }) => {
+			const plan = planRecount(skills)
+			return typeof plan === 'string' ? { refuse: plan } : { title: 'Recalculate logged sets', changes: plan.said }
+		},
+		run: async (_ctx, { skills }) => {
+			const plan = planRecount(skills)
+			if (typeof plan === 'string') return fail(plan)
+			practiceLog.put(...plan.entries)
+			return ok({ recalculated: plan.said })
 		},
 	}),
 	defineOperation({

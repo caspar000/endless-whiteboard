@@ -143,7 +143,7 @@ test('a tree turns into hexagons and back without a shape moving, and its nodes 
 	expect(inPicture[0]).toBe('image')
 	expect(await coloursExported(page)).toBeGreaterThan(200)
 
-	// Close up: a double-click opens the skill, as on a bubble.
+	// Close up: a click opens the skill, as on a bubble.
 	await page.evaluate(() => {
 		type E = { getCurrentPageShapes(): { id: string; props: { name?: string } }[]; select(id: string): void; selectNone(): void; zoomToSelection(): void }
 		const { editor } = window as unknown as { editor: E }
@@ -159,7 +159,7 @@ test('a tree turns into hexagons and back without a shape moving, and its nodes 
 	// As a hand would: the canvas learns from a move that the ⌘ of ⌘K is up again.
 	await page.mouse.move(x, y)
 	await page.waitForTimeout(300)
-	await page.mouse.dblclick(x, y)
+	await page.mouse.click(x, y)
 	await expect(page.getByRole('dialog', { name: 'Node 0 0' })).toBeVisible()
 	await page.getByRole('dialog', { name: 'Node 0 0' }).getByRole('button', { name: /^Close/ }).click()
 

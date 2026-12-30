@@ -294,6 +294,7 @@ export const syllabusOperations: readonly RegisteredOperation[] = [
 			'YAML with any of add, change and remove, each holding any of syllabi, entries, exercises and modules. add and change take lists of maps, and change only the fields given. remove takes lists of ids.',
 			'A syllabus: id, name, goal, state (active|paused|notStarted), and in change order (entry ids that go first). An entry or a work: id, in (the syllabus or syllabi it is listed on, or the entry it is a work of; a new one here moves it), title, kind, medium, cover, url, tags (node ids it teaches), core, childRule, and in add children. Exercises and modules are as in skill.import.',
 			'Deleting an entry takes its works and ticks and takes it off every syllabus. Deleting a syllabus takes the entries only it lists, the skill trees made from it alone, and with the last syllabus of a goal its exercises and modules. Add keep: true under remove to keep those trees, exercises and modules.',
+			'Sets already logged keep the minutes their exercise had then: practice.recount gives them the new ones, when the old were a mistake.',
 			'Refused while a skill waits for an entry that would go: change the tree first. Put everything that belongs together in one call.',
 		].join(' '),
 		params: { changes: { type: 'string', description: 'The changes, as YAML.', required: true } },

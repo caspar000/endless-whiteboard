@@ -14,7 +14,7 @@ export interface ExtensionWindow {
 	id: string
 	/** The name on its frame, from what it was opened with. Read through atoms, so it may change. */
 	title: (params: WindowParams) => string
-	/** `side` sits at the right beside what you were doing; `wide` covers most of the app, for reading. */
+	/** `side` is a panel at the right, which the board makes room for; `wide` covers most of the app, for reading. */
 	size: 'side' | 'wide'
 	Component: ComponentType<ExtensionWindowProps>
 	/** Drawn on its bar while it is minimised: a running timer. */

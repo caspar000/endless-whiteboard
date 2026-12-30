@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areaStanding, DEFAULT_RULES as rules, knownOn, rankOf, readLog, saySet, stateOf, stepsOn, xpOn, type Grade, type LogEntry, type LogItem, type Rank } from './rules'
+import { areaStanding, DEFAULT_RULES as rules, gradeOf, knownOn, rankOf, readLog, saySet, stateOf, stepsOn, xpOn, type Grade, type LogEntry, type LogItem, type Rank } from './rules'
 
 let n = 0
 /** Under five minutes, so no momentum unless a test asks for it. */
@@ -215,4 +215,43 @@ it('keeps a skill open from Bronze on', () => {
 	expect(stateOf(undefined, true)).toBe('available')
 	expect(stateOf(of([sets('2026-01-01', 'got')]), false)).toBe('learning')
 	expect(stateOf(of([before('2026-01-01', 'bronze')]), false)).toBe('unlocked')
+})
+
+describe('counted sets', () => {
+	const counted = (did: number, missed = 0, size = 10, more: Partial<LogItem> = {}): Partial<LogItem> => ({ grade: gradeOf({ did, missed }, false, rules), minutes: 1.5, count: { unit: 'reps', did, missed, of: size }, ...more })
+	const gained = (stood: LogItem['stood'], ...items: Partial<LogItem>[]) => {
+		const { sets } = of([before('2026-01-01', stood), entry('2026-01-01', items)])
+		return sets.reduce((sum, s) => sum + s.to - s.from, 0)
+	}
+
+	it('go by the share that was good', () => {
+		const grade = (did: number, missed: number) => gradeOf({ did, missed }, false, rules)
+		expect([grade(10, 0), grade(9, 1), grade(8, 2), grade(5, 5), grade(4, 6), grade(0, 3)]).toEqual(['clean', 'clean', 'got', 'got', 'missed', 'missed'])
+		expect(gradeOf({ did: 10, missed: 0 }, true, rules)).toBe('effortless')
+		expect(gradeOf({ did: 8, missed: 2 }, true, rules)).toBe('got')
+	})
+
+	it('are worth a whole set when they are as long as one, and less or more by the rep', () => {
+		expect(gained('silver', counted(10))).toBeCloseTo(10)
+		expect(gained('silver', counted(5))).toBeCloseTo(5)
+		expect(gained('silver', counted(8, 2))).toBeCloseTo(6.4 + 0.2 * rules.xp[2]![0]!)
+		expect(gained('silver', counted(10, 0, 10, { grade: 'effortless' }))).toBeCloseTo(14)
+	})
+
+	it('come to the same however the reps are cut into sets, but for what a clean set adds', () => {
+		const halves = gained('silver', counted(5), counted(5))
+		expect(halves).toBeCloseTo(gained('silver', counted(10)))
+		const many = gained('silver', ...Array.from({ length: 6 }, () => counted(5)))
+		expect(many).toBeCloseTo(10 * (1 + 0.75 + 0.5))
+	})
+
+	it('pay a quarter for good reps in a set the rank has outgrown', () => {
+		expect(gained('gold', counted(8, 2))).toBeCloseTo(8 * 0.8 * 0.25)
+		expect(gained('gold', counted(10))).toBeCloseTo(10)
+	})
+
+	it('that warm up earn nothing and use up nothing', () => {
+		expect(gained('silver', counted(10, 0, 10, { warmup: true }))).toBe(0)
+		expect(gained('silver', counted(10, 0, 10, { warmup: true }), counted(10))).toBeCloseTo(10)
+	})
 })

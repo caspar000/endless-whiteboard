@@ -1544,3 +1544,435 @@ label.lb-prac-form {
 		transition: none;
 	}
 }
+
+/* Sets that are counted (Sets.tsx), as in docs/practice-sets-mockup.html. */
+.lb-prac-sr {
+	position: absolute;
+	overflow: hidden;
+	width: 1px;
+	height: 1px;
+	clip-path: inset(50%);
+}
+.lb-prac-num {
+	display: inline-flex;
+	align-items: center;
+	border: 1px solid var(--lb-border-strong);
+	border-radius: 9px;
+	background: var(--lb-surface);
+}
+.lb-prac-num:focus-within {
+	border-color: var(--lb-accent);
+}
+.lb-prac-num button {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text-dim);
+	cursor: pointer;
+}
+.lb-prac-num button:hover:not(:disabled) {
+	color: var(--lb-text);
+}
+.lb-prac-num button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+.lb-prac .lb-prac-num input {
+	width: 44px;
+	padding: 0;
+	border: 0;
+	outline: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+.lb-prac-num small {
+	color: var(--lb-text-dim);
+}
+.lb-prac-rounds {
+	display: grid;
+	flex: none;
+	gap: 14px;
+}
+.lb-prac-rounds > table {
+	display: block;
+	overflow-x: auto;
+	border-collapse: collapse;
+}
+.lb-prac-rounds th {
+	padding: 0 8px 4px 0;
+	color: var(--lb-text-dim);
+	font-size: 12px;
+	font-weight: 500;
+	text-align: left;
+	white-space: nowrap;
+}
+.lb-prac-rounds th button {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 0 12px 0 0;
+	border: 0;
+	background: none;
+	color: var(--lb-text);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+}
+.lb-prac-rounds td {
+	padding: 0 8px 6px 0;
+}
+.lb-prac-cell {
+	display: grid;
+	min-width: 104px;
+	padding: 7px 11px;
+	border: 1px dashed var(--lb-border-strong);
+	border-radius: 9px;
+	background: none;
+	color: var(--lb-text-dim);
+	font: inherit;
+	line-height: 1.3;
+	text-align: left;
+	white-space: nowrap;
+}
+.lb-prac-cell b {
+	font-weight: 600;
+}
+.lb-prac-cell small {
+	font-size: 12px;
+}
+.lb-prac-cell[aria-current] {
+	border: 1px solid var(--lb-accent);
+	color: var(--lb-text);
+}
+.lb-prac-cell:is(.missed, .got, .clean, .effortless, .warmup) {
+	border: 1px solid var(--lb-border);
+	background: var(--lb-surface-2);
+	color: var(--lb-text);
+}
+.lb-prac-cell:is(.clean, .effortless) {
+	border-color: var(--rank);
+	background: color-mix(in srgb, var(--rank) 26%, transparent);
+}
+.lb-prac-cell:not(:disabled) {
+	cursor: pointer;
+}
+.lb-prac-felt {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 12px;
+}
+.lb-prac-now {
+	display: grid;
+	gap: 12px;
+	padding: 14px 16px;
+	border: 1px solid var(--lb-border);
+	border-radius: 14px;
+}
+.lb-prac-now > header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: start;
+	justify-content: space-between;
+	gap: 8px 16px;
+}
+.lb-prac-now h4 {
+	font-size: 17px;
+}
+.lb-prac-now__fields {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: 10px 18px;
+}
+.lb-prac-pips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+}
+.lb-prac-pips i {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	box-sizing: border-box;
+	border: 1.5px dashed var(--lb-border-strong);
+	border-radius: 50%;
+	color: var(--lb-text-dim);
+	font-size: 12px;
+	font-style: normal;
+}
+.lb-prac-pips .hit {
+	border: 0;
+	background: var(--rank);
+	color: #101014;
+}
+.lb-prac-pips .miss {
+	border-style: solid;
+	background: var(--lb-surface-2);
+}
+.lb-prac-pips .cur {
+	border: 2px solid var(--lb-accent);
+	color: var(--lb-text);
+}
+.lb-prac-pads {
+	display: grid;
+	grid-template-columns: 1fr 1.5fr;
+	gap: 10px;
+}
+.lb-prac-pads button {
+	min-height: 76px;
+	border: 1px solid var(--lb-border-strong);
+	border-radius: 14px;
+	background: var(--lb-surface-2);
+	color: inherit;
+	font: inherit;
+	font-size: 18px;
+	font-weight: 600;
+	touch-action: manipulation;
+	cursor: pointer;
+	transition: transform 80ms;
+}
+.lb-prac-pads button:hover {
+	border-color: var(--lb-accent);
+}
+.lb-prac-pads button:active {
+	transform: scale(0.98);
+}
+.lb-prac-pads .good {
+	border-color: var(--rank);
+	background: color-mix(in srgb, var(--rank) 26%, transparent);
+}
+.lb-prac-pads kbd {
+	margin-left: 6px;
+	color: var(--lb-text-dim);
+	font: 12px ui-monospace, monospace;
+}
+.lb-prac-bar i u {
+	position: absolute;
+	inset: 0 0 0 auto;
+	background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--lb-surface) 65%, transparent) 0 5px, transparent 5px 10px);
+}
+.lb-prac-rest {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.lb-prac-rest b {
+	font-size: 18px;
+	font-variant-numeric: tabular-nums;
+}
+.lb-prac-rest__bar {
+	flex: 1;
+	overflow: hidden;
+	height: 6px;
+	border-radius: 3px;
+	background: var(--lb-border);
+}
+.lb-prac-rest__bar i {
+	display: block;
+	height: 100%;
+	background: var(--lb-accent);
+}
+.lb-prac-list {
+	display: grid;
+	gap: 12px;
+}
+.lb-prac-list > section {
+	display: grid;
+	gap: 10px;
+	padding: 14px 16px;
+	border: 1px solid var(--lb-border);
+	border-radius: 14px;
+}
+.lb-prac-list > section[aria-current] {
+	border-color: var(--lb-border-strong);
+}
+.lb-prac-list h4 {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 6px;
+	font-size: 15px;
+}
+.lb-prac-list h4 span {
+	font-weight: 400;
+}
+.lb-prac-list table {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+.lb-prac-list th {
+	padding: 0 8px 4px 0;
+	color: var(--lb-text-dim);
+	font-size: 12px;
+	font-weight: 500;
+	text-align: left;
+}
+.lb-prac-list td {
+	padding: 5px 8px 5px 0;
+	border-top: 1px solid var(--lb-border);
+	white-space: nowrap;
+}
+.lb-prac-list tr.done td {
+	background: color-mix(in srgb, var(--rank) 9%, transparent);
+}
+.lb-prac-list td:first-child {
+	padding-left: 6px;
+}
+.lb-prac-list td:last-child {
+	text-align: right;
+}
+.lb-prac-list__ticks {
+	display: inline-flex;
+	gap: 6px;
+}
+.lb-prac-list__ticks button {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 1.5px solid var(--lb-border-strong);
+	border-radius: 9px;
+	background: var(--lb-surface);
+	color: var(--lb-text-dim);
+	cursor: pointer;
+}
+.lb-prac-list__ticks button[aria-pressed='true'] {
+	border-color: var(--rank);
+	background: var(--rank);
+	color: #101014;
+}
+@media (max-width: 767px) {
+	.lb-prac-now {
+		padding: 12px;
+	}
+	.lb-prac-now__fields .lb-prac-big {
+		flex: 1;
+	}
+	.lb-prac-num button {
+		width: 38px;
+		height: 40px;
+	}
+	.lb-prac-list > section {
+		overflow-x: auto;
+		padding: 12px;
+	}
+	.lb-prac-list .lb-prac-num button {
+		display: none;
+	}
+	.lb-prac .lb-prac-list .lb-prac-num input {
+		width: 48px;
+		height: 36px;
+	}
+	.lb-prac-pads button {
+		min-height: 88px;
+	}
+	.lb-prac-pads kbd {
+		display: none;
+	}
+}
+.lb-prac-steps li {
+	flex-wrap: wrap;
+}
+.lb-prac-steps li > .lb-prac-editor {
+	display: grid;
+	flex: 1 0 100%;
+	gap: 14px;
+	margin: 4px 0 10px;
+	padding: 14px 16px;
+	border: 1px solid var(--lb-border);
+	border-radius: 14px;
+}
+.lb-prac-steps .lb-prac-editor :is(span, div) {
+	font-size: 13px;
+}
+.lb-prac-editor section {
+	display: grid;
+	gap: 10px;
+}
+.lb-prac-editor h4 {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.lb-prac-editor__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 24px;
+}
+.lb-prac-editor__values,
+.lb-prac-editor__value {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.lb-prac-editor__value {
+	flex-wrap: nowrap;
+	gap: 0;
+}
+.lb-prac-editor__chip {
+	display: inline-flex;
+	align-items: center;
+	padding-left: 12px;
+	border: 1px solid var(--lb-border);
+	border-radius: 9px;
+	background: var(--lb-surface-2);
+}
+.lb-prac-editor__sets {
+	overflow-x: auto;
+}
+.lb-prac-editor table {
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+.lb-prac-editor th {
+	padding: 0 14px 4px 0;
+	color: var(--lb-text-dim);
+	font-size: 12px;
+	font-weight: 500;
+	text-align: left;
+	white-space: nowrap;
+}
+.lb-prac-editor td {
+	padding: 4px 14px 4px 0;
+	white-space: nowrap;
+}
+.lb-prac-form__count {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 8px;
+}
+.lb-prac-form__items li:has(.lb-prac-form__count) {
+	flex-wrap: wrap;
+	padding: 6px 0;
+}
+.lb-prac .lb-prac-form__items li > .lb-prac-form__count {
+	flex: 1 0 100%;
+	order: 1;
+}
+.lb-prac-form__value {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.lb-prac .lb-prac-form__count label {
+	display: inline-flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 6px;
+}

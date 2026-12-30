@@ -1,6 +1,6 @@
 import { getTreeDefs, setTicked, treeGraph } from '@lifeboard/skill-tree'
 import { nodeName, skillInfo } from './skills'
-import { editSkill, practiceLog, practiceNotes, practiceRoutines, practiceSkills, skillNotes, type SkillNotes } from './store'
+import { editSkill, practiceCounts, practiceLog, practiceNotes, practiceRoutines, practiceSkills, skillNotes, type SkillNotes } from './store'
 
 /**
  * Practice is kept under a skill's id. When a tree is rebuilt and a skill comes back under another id, or
@@ -76,9 +76,14 @@ export function movePractice(moves: ReadonlyMap<string, string>): void {
 			}))
 	)
 	practiceNotes.put(...practiceNotes.all().filter((n) => moves.has(n.nodeId)).map((n) => ({ ...n, nodeId: to(n.nodeId) })))
-	practiceRoutines.put(...practiceRoutines.all().filter((r) => touched(r.steps.map((s) => s.nodeId))).map((r) => ({ ...r, steps: r.steps.map((s) => ({ ...s, nodeId: to(s.nodeId) })) })))
+	practiceRoutines.put(...practiceRoutines.all().filter((r) => touched(r.steps.flatMap((s) => [s.nodeId, ...(s.with ?? []).map((t) => t.nodeId)]))).map((r) => ({ ...r, steps: r.steps.map((s) => ({ ...s, nodeId: to(s.nodeId), ...(s.with ? { with: s.with.map((t) => ({ ...t, nodeId: to(t.nodeId) })) } : {}) })) })))
 	const { nodes } = treeGraph(getTreeDefs())
 	for (const [from, next] of moves) {
+		const count = practiceCounts.one(from)
+		if (count) {
+			if (!practiceCounts.one(next)) practiceCounts.put({ ...count, id: next })
+			practiceCounts.remove(from)
+		}
 		const old = practiceSkills.one(from)
 		if (old) {
 			editSkill(next, carried(old, skillNotes(next)))

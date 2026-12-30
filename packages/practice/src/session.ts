@@ -3,11 +3,11 @@ import { closeWindow, newRecordId, openWindow, type WindowParams } from '@lifebo
 import type { OnBoard } from '@lifeboard/skill-tree'
 import { dayOf } from './days'
 import { nextTests, toAssess, type Tested } from './assess'
-import { exerciseFor } from './exercises'
+import { aimOf, exercisesIn, kindOf, planOf, plainSet, turnsOf, withPlan } from './exercises'
 import { oneSet } from './plan'
-import type { AreaStanding, Grade, LogEntry, LogItem, Rank, SetResult, SkillState } from './rules'
+import { gradeOf, type AreaStanding, type Counted, type Grade, type LogEntry, type LogItem, type Rank, type SetResult, type SkillState } from './rules'
 import { areaOf, nodeName, practisedSkills, rankedIn, recordOf, skillState, standingOfSkills } from './skills'
-import { editSettings, practiceLog, type Step } from './store'
+import { editSettings, practiceLog, settings, type Step } from './store'
 
 export const SESSION_WINDOW = 'practice.session'
 export const REVIEW_WINDOW = 'practice.review'
@@ -17,6 +17,19 @@ export const SKILL_WINDOW = 'practice.skill'
 /** What a session or a review opened from a board is opened with: only that board's skills are picked for it. */
 export const forBoard = (board?: OnBoard): WindowParams => (board ? { board: board.id, name: board.name, roots: board.roots } : {})
 export const boardOf = ({ board, name, roots }: WindowParams): OnBoard | undefined => (board && roots ? { id: board, name: name ?? '', roots } : undefined)
+
+/** One exercise of one set, done or being counted. */
+export interface Done {
+	step: number
+	set: number
+	/** Which of the exercises done in turn. */
+	turn: number
+	item: LogItem
+	/** Rep by rep, in order: `1` a good one, `0` a miss. */
+	tries?: string
+	/** Still being counted. */
+	open?: boolean
+}
 
 /**
  * The session going on. Each set is in the log as soon as it is graded, under one entry, so a closed tab
@@ -33,8 +46,8 @@ export interface Session {
 	spent: number[]
 	/** When the timer was started, ms, or null while paused. */
 	since: number | null
-	/** What was done, in order, and in which step. */
-	done: { step: number; item: LogItem }[]
+	/** What was done, in order, and where. */
+	done: Done[]
 	note: string
 	/** Finds out what is left: the monthly check-up, or an assessment of an area, whose next tests depend on the last. */
 	check?: { area: string; skills: Tested[]; baseline: Rank | null }
@@ -56,7 +69,7 @@ function load(): Session | null {
 	try {
 		const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { at: number; session: Session } | null
 		// Paused: whoever comes back starts the timer.
-		return saved && Date.now() - saved.at < STALE && Array.isArray(saved.session?.done) && saved.session.before?.areas ? { ...saved.session, since: null } : null
+		return saved && Date.now() - saved.at < STALE && Array.isArray(saved.session?.done) && saved.session.done.every((d) => typeof d.set === 'number') && saved.session.before?.areas ? { ...saved.session, since: null } : null
 	} catch {
 		return null
 	}
@@ -132,8 +145,33 @@ export function goToStep(at: number): void {
 	write(next)
 }
 
-/** The sets done in a step so far, and how each went. */
-export const gradesIn = (s: Session, step: number): Grade[] => s.done.flatMap((d) => (d.step === step && d.item.grade ? [d.item.grade] : []))
+export const doneAt = (s: Session, step: number, set: number, turn: number): Done | undefined => s.done.find((d) => d.step === step && d.set === set && d.turn === turn)
+
+/** How many sets of a step are done, every exercise of them. */
+export function setsDone(s: Session, at: number): number {
+	const step = s.steps[at]!
+	const turns = turnsOf(step).length
+	const ends = s.done.filter((d) => d.step === at && !d.open)
+	return [...new Set(ends.map((d) => d.set))].filter((set) => ends.filter((d) => d.set === set).length >= turns).length
+}
+
+/** Where a step is: the first exercise of the first set still to do. Past the last set it stands at one more. */
+export function placeIn(s: Session, at: number): { set: number; turn: number } {
+	const step = s.steps[at]!
+	const turns = turnsOf(step).length
+	for (let set = 0; ; set++) {
+		for (let turn = 0; turn < turns; turn++) {
+			const done = doneAt(s, at, set, turn)
+			if (!done || done.open) return { set, turn }
+		}
+	}
+}
+
+/** Changes the step it is at: its sets, or how it is counted. */
+export function editStep(patch: (step: Step) => Step): void {
+	const s = session.get()
+	if (s && !s.over) set({ ...s, steps: s.steps.map((step, i) => (i === s.at ? patch(step) : step)) })
+}
 export const recalledIn = (s: Session, step: number): 'fine' | 'shaky' | undefined => s.done.filter((d) => d.step === step).at(-1)?.item.how
 
 function put(done: Session['done']): Session | null {
@@ -145,44 +183,135 @@ function put(done: Session['done']): Session | null {
 	return next
 }
 
-/** A set of the step it is at. The log says what it earned: the result is what it made of it. */
-export function addSet(grade: Grade): SetResult | undefined {
+/** What the log made of something done. */
+export function resultOf(s: Session, done: Done): SetResult | undefined {
+	const before = s.done.slice(0, s.done.indexOf(done)).filter((d) => d.item.kind === 'set' && d.item.nodeId === done.item.nodeId).length
+	return setsOf(s, done.item.nodeId)[before]
+}
+
+interface Place {
+	set: number
+	turn: number
+}
+
+/** Writes one exercise of a set of the step it is at, over what was there. */
+function keep(place: Place, said: Partial<LogItem>, more: Pick<Done, 'tries' | 'open'> = {}): SetResult | undefined {
 	const s = session.get()
 	const step = s?.steps[s.at]
+	const had = s && doneAt(s, s.at, place.set, place.turn)
 	// A test is one set, taken as it comes.
-	if (!s || step?.kind !== 'sets' || (s.check && gradesIn(s, s.at).length)) return undefined
-	const { id, uses, minutes } = exerciseFor(step)
-	const item: LogItem = { nodeId: step.nodeId, name: nodeName(step.nodeId), kind: 'set', grade, minutes, ...(id ? { exercise: id } : {}), ...(uses.length ? { uses: [...uses] } : {}), ...(s.check ? { check: true } : {}) }
-	const next = put([...s.done, { step: s.at, item }])
-	if (next?.check) lookFurther(next)
-	return recordOf(step.nodeId)?.sets[0]
+	if (!s || s.over || step?.kind !== 'sets' || (s.check && s.done.some((d) => d.step === s.at && !d.open))) return undefined
+	const exercise = exercisesIn(step)[place.turn]
+	if (!exercise) return undefined
+	const { id, uses, minutes, skill } = exercise
+	const item: LogItem = {
+		nodeId: skill,
+		name: nodeName(skill),
+		kind: 'set',
+		minutes,
+		...(id ? { exercise: id } : {}),
+		...(uses.length ? { uses: [...uses] } : {}),
+		...(s.check ? { check: true } : {}),
+		...(planOf(step)[place.set]?.kind === 'warmup' ? { warmup: true } : {}),
+		...said,
+	}
+	const done: Done = { step: s.at, ...place, item, ...more }
+	const next = put(had ? s.done.map((d) => (d === had ? done : d)) : [...s.done, done])
+	if (next?.check && !done.open) lookFurther(next)
+	const now = session.get()
+	return now ? resultOf(now, done) : undefined
+}
+
+/** A whole piece of the step it is at, judged. The log says what it earned: the result is what it made of it. */
+export function addSet(grade: Grade, place?: Place): SetResult | undefined {
+	const s = session.get()
+	return s ? keep(place ?? placeIn(s, s.at), { grade }) : undefined
+}
+
+export interface CountSaid {
+	did: number
+	missed: number
+	effortless?: boolean
+	values?: Record<string, number>
+	tries?: string
+	/** More of the same set is coming. */
+	open?: boolean
+}
+
+/** A set that was counted. One with nothing in it is taken out again. */
+export function countSet(place: Place, { did, missed, effortless = false, values = {}, tries, open }: CountSaid): SetResult | undefined {
+	const s = session.get()
+	const step = s?.steps[s.at]
+	const count = step && exercisesIn(step)[place.turn]?.count
+	if (!s || !count) return undefined
+	if (did + missed <= 0) {
+		put(s.done.filter((d) => d !== doneAt(s, s.at, place.set, place.turn)))
+		return undefined
+	}
+	const counted: Counted = { unit: count.unit, did, missed, of: count.of }
+	return keep(place, { grade: gradeOf(counted, effortless, settings().rules), count: counted, ...(Object.keys(values).length ? { values } : {}) }, { ...(tries ? { tries } : {}), ...(open ? { open } : {}) })
+}
+
+/** One good rep or one miss. The set ends at as many as it asks for, but for one that goes on as long as you can. */
+export function countRep(place: Place, good: boolean, values: Record<string, number> = {}): SetResult | undefined {
+	const s = session.get()
+	const step = s?.steps[s.at]
+	if (!s || !step) return undefined
+	const planned = planOf(step)[place.set] ?? plainSet(step)
+	const exercise = exercisesIn(step)[place.turn]
+	if (!exercise?.count) return undefined
+	const tries = (doneAt(s, s.at, place.set, place.turn)?.tries ?? '') + (good ? '1' : '0')
+	const did = [...tries].filter((t) => t === '1').length
+	return countSet(place, { did, missed: tries.length - did, values, tries, open: kindOf(planned, place.turn) === 'max' || tries.length < aimOf(exercise, planned.of[place.turn] ?? 0) })
+}
+
+/** Ends a set that was being counted, short or not. */
+export function endSet(place: Place): void {
+	const s = session.get()
+	if (s) put(s.done.map((d) => (d.step === s.at && d.set === place.set && d.turn === place.turn ? { ...d, open: false } : d)))
+}
+
+/** One set more in the step it is at, like its last, or one fewer when that one isn't begun. */
+export function moreSets(by: 1 | -1): void {
+	const s = session.get()
+	if (!s) return
+	editStep((step) => {
+		const plan = planOf(step)
+		if (by === 1) return withPlan(step, [...plan, plan.at(-1) ?? plainSet(step)])
+		return plan.length > 1 && !s.done.some((d) => d.step === s.at && d.set >= plan.length - 1) ? withPlan(step, plan.slice(0, -1)) : step
+	})
 }
 
 /** An assessment goes on by what it has found: more tests at the end, or the rank that holds. */
 function lookFurther(s: Session): void {
 	const check = s.check
-	if (!check?.area || s.done.length < s.steps.length) return
+	if (!check?.area || s.done.filter((d) => !d.open).length < s.steps.length) return
 	const next = nextTests(check.skills, gradesOf(s))
 	if ('baseline' in next) set({ ...s, check: { ...check, baseline: next.baseline } })
 	else set({ ...s, steps: [...s.steps, ...next.test.map(oneSet)], spent: [...spentNow(s), ...next.test.map(() => 0)], since: s.since === null ? null : Date.now() })
 }
 
 /** How each skill's last set went. */
-export const gradesOf = (s: Session): Map<string, Grade> => new Map(s.done.flatMap(({ item }) => (item.grade ? [[item.nodeId, item.grade] as const] : [])))
+export const gradesOf = (s: Session): Map<string, Grade> => new Map(s.done.flatMap(({ item }) => (item.grade && !item.warmup ? [[item.nodeId, item.grade] as const] : [])))
 
 /** Something known, said from memory. */
 export function addRecall(how: 'fine' | 'shaky'): void {
 	const s = session.get()
 	const step = s?.steps[s.at]
-	if (s && step?.kind === 'recall') put([...s.done.filter((d) => d.step !== s.at), { step: s.at, item: { nodeId: step.nodeId, name: nodeName(step.nodeId), kind: 'recall', how } }])
+	if (s && step?.kind === 'recall') put([...s.done.filter((d) => d.step !== s.at), { step: s.at, set: 0, turn: 0, item: { nodeId: step.nodeId, name: nodeName(step.nodeId), kind: 'recall', how } }])
 }
 
-/** Takes back the last thing done in the step it is at. */
+/** Takes back the last thing done in the step it is at: a rep, or a set. */
 export function undo(): void {
 	const s = session.get()
-	const last = s?.done.map((d) => d.step).lastIndexOf(s.at) ?? -1
+	const last = s?.done.filter((d) => d.step === s.at).at(-1)
 	// An assessment's next tests follow from the last one, so there it stands.
-	if (s && last >= 0 && !s.check?.area) put(s.done.filter((_, i) => i !== last))
+	if (!s || !last || s.check?.area) return
+	if (last.tries && last.tries.length > 1) {
+		const tries = last.tries.slice(0, -1)
+		const did = [...tries].filter((t) => t === '1').length
+		countSet(last, { did, missed: tries.length - did, tries, open: true, ...(last.item.values ? { values: last.item.values } : {}) })
+	} else put(s.done.filter((d) => d !== last))
 }
 
 export function setNote(note: string): void {
@@ -227,7 +356,7 @@ export const setsOf = (s: Session, nodeId: string): SetResult[] => (recordOf(nod
 export const gains = (s: Session): { nodeId: string; from: number; to: number; sets: number }[] =>
 	[...new Set(s.done.flatMap((d) => (d.item.kind === 'set' ? [d.item.nodeId] : [])))].flatMap((nodeId) => {
 		const sets = setsOf(s, nodeId)
-		return sets.length ? [{ nodeId, from: sets[0]!.from, to: sets.at(-1)!.to, sets: sets.length }] : []
+		return sets.length ? [{ nodeId, from: sets[0]!.from, to: sets.at(-1)!.to, sets: sets.filter((r) => !r.warmup).length }] : []
 	})
 
 /** Skills that came in reach or opened since it began, without those it had sets of. */

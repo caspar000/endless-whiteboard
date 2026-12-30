@@ -40,6 +40,11 @@ const GROUPS: readonly { name: string; about?: string; settings: readonly Settin
 		],
 	},
 	{
+		name: 'Counted sets',
+		about: 'What part of a set makes it Clean or Got it, and how its XP is shared out between the reps and doing it clean.',
+		settings: [one('cleanShare', 'Good reps for Clean', true), one('gotShare', 'Good reps for Got it', true), one('repShare', 'Of the XP of a clean set that is for its reps', true), one('loose', 'What reps earn where the rank asks for a better set', true)],
+	},
+	{
 		name: 'Fading',
 		settings: [
 			one('freeDays', 'Days before anything fades'),

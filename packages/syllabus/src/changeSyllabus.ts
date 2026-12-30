@@ -272,7 +272,7 @@ export function planSyllabusChange(source: string): SyllabusPlan | { errors: str
 			if (old && same(exerciseDoc(old), exerciseDoc(next))) continue
 			exercises.set(id, next)
 			putExercises.push(next)
-			lines.push(`${old ? 'Change' : 'Add'} the exercise ${next.name || id} of ${nodeName(next.skill)}${old && old.do === next.do ? '' : `: ${next.do}`}`)
+			lines.push(`${old ? 'Change' : 'Add'} the exercise ${next.name || id} of ${nodeName(next.skill)}${old && old.do === next.do ? '' : `: ${next.do}`}${old && same(old.count, next.count) ? '' : next.count ? `, counted, ${next.count.of} ${next.count.unit} a set` : old ? ', judged as a whole' : ''}`)
 		}
 	}
 	for (const which of ['add', 'change'] as const) {
@@ -283,7 +283,7 @@ export function planSyllabusChange(source: string): SyllabusPlan | { errors: str
 			errors.push(...problems.map((p) => p.replace(/^Module 1/, at)))
 			if (!read) continue
 			checkNodes(read.skills, at)
-			for (const step of read.routine) if ('exercise' in step && !exercises.has(step.exercise)) errors.push(`${at}: there is no exercise ${step.exercise}`)
+			for (const step of read.routine) for (const asked of 'exercise' in step ? [step.exercise, ...(step.with ?? [])] : []) if (!exercises.has(asked)) errors.push(`${at}: there is no exercise ${asked}`)
 			const next: KeptModule = { ...read, order: old?.order ?? last(modules.values()) + 1, draft: old?.draft ?? '' }
 			if (old && same(moduleDoc(old), moduleDoc(next))) continue
 			modules.set(id, next)

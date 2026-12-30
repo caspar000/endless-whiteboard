@@ -4,12 +4,14 @@ import { RANKS, treesOf, useOnBoard, type OnBoard } from '@lifeboard/skill-tree'
 import { ChevronDown, ChevronUp, History, Pencil, Play, Plus, Timer } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { checkDue, longAway, toCheck } from './assess'
+import { sayDone } from './counting'
 import { dayOf, daysBetween, sayAgo, sayDay } from './days'
 import { EntryForm } from './EntryForm'
+import { exerciseFor, stepOf } from './exercises'
 import { startFree } from './free'
 import { FieldSelect, IconButton, RankCounts, Remove, SetBefore, SkillMark, SkillPicker, SkillRow } from './parts'
 import { leftLongest } from './plan'
-import { AREA_RANKS, GRADE_NAMES, GRADES, sayQuiz, sayTries, sayXp, type LogEntry, type LogItem, type SkillState } from './rules'
+import { AREA_RANKS, GRADE_NAMES, GRADES, sayCount, sayQuiz, sayTries, sayXp, type LogEntry, type LogItem, type SkillState } from './rules'
 import { endPause, pauseNow } from './pauses'
 import { forBoard, getSession, openSkill, REVIEW_WINDOW, SESSION_WINDOW, startAssessment, startCheckUp } from './session'
 import { SkillPanel } from './SkillPanel'
@@ -486,10 +488,14 @@ function entryName({ items }: LogEntry): string {
 /** A skill's sets in an entry: how many of each answer, and what they came to. */
 function saySets(entry: LogEntry, nodeId: string): string {
 	const sets = entry.items.filter((i) => i.kind === 'set' && i.nodeId === nodeId)
-	const said = [...GRADES].reverse().flatMap((grade) => {
-		const n = sets.filter((i) => i.grade === grade).length
-		return n ? [n > 1 ? `${GRADE_NAMES[grade]} × ${n}` : GRADE_NAMES[grade]] : []
-	})
+	const counted = sets.filter((i) => i.count)
+	const said = [
+		...counted.map((i) => [sayDone(i, exerciseFor({ ...stepOf(nodeId), exercise: i.exercise ?? '' }), sayCount), ...(i.warmup ? ['warm-up'] : i.grade === 'effortless' ? ['effortless'] : [])].join(' ')),
+		...[...GRADES].reverse().flatMap((grade) => {
+			const n = sets.filter((i) => i.grade === grade && !i.count).length
+			return n ? [n > 1 ? `${GRADE_NAMES[grade]} × ${n}` : GRADE_NAMES[grade]] : []
+		}),
+	]
 	const earned = (recordOf(nodeId)?.sets ?? []).filter((r) => r.entryId === entry.id).reduce((sum, r) => sum + r.to - r.from, 0)
 	return `${said.join(', ')}, +${sayXp(earned)}`
 }
@@ -525,7 +531,7 @@ function EntryItem({ item, entry }: { item: LogItem; entry: LogEntry }) {
 					return sayTries(item.tries)
 			}
 		},
-		[item, entry.id]
+		[item, entry]
 	)
 	const name = nodeName(item.nodeId)
 	return (

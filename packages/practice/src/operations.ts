@@ -3,12 +3,13 @@ import { getTreeDef, getTreeDefs, RANKS, treeGraph } from '@lifeboard/skill-tree
 import { beforeItem, isThatFar, lockedBefore, setBefore } from './before'
 import { blankDraft, problemWith } from './entryDraft'
 import { isDay } from './days'
-import { exercisesOf } from './exercises'
-import { AREA_RANKS, GRADE_NAMES, GRADES, rankOf, sayQuiz, saySet, STOOD_RANKS, towardsNext, type LogEntry, type LogItem, type Stood } from './rules'
+import { exerciseFor, exercisesOf, stepOf } from './exercises'
+import { AREA_RANKS, GRADE_NAMES, GRADES, gradeOf, rankOf, sayQuiz, saySet, STOOD_RANKS, towardsNext, type Counted, type LogEntry, type LogItem, type Stood } from './rules'
 import { keptPractice, lostPractice, movePractice, type Kept } from './move'
+import { findTurn, readRoutine, routineYaml, sayStep, sayValue } from './routineYaml'
 import { openSkill } from './session'
 import { aboutOf, areaOf, branchOf, conditionsOf, fields, freshOf, missingFor, nodeName, practisedSkills, rankedIn, recordOf, recordsBy, skillInfo, skillLabel, standingOfSkills, stoodLabel, testOf, testWriter, today, treesToPractise, xpOf, xpToday } from './skills'
-import { editSkill, notesOf, practiceFields, practiceLog, practiceNotes, putInList, settings, skillNotes, skillsIn } from './store'
+import { editSkill, notesOf, practiceCounts, practiceFields, practiceLog, practiceNotes, practiceRoutines, putInList, settings, skillNotes, skillsIn, type Routine } from './store'
 
 /** Practice for the agent: it reads where you stand, writes down what you say you did, and proposes tests and drills. */
 
@@ -179,27 +180,31 @@ function planRecount(skills: readonly string[] = []): { entries: LogEntry[]; sai
 		if (!nodeId) return noSkill(asked)
 		only.add(nodeId)
 	}
-	const changed = new Map<string, { sets: number; was: Set<number>; now: Set<number> }>()
+	const changed = new Map<string, { sets: number; was: Set<string>; now: Set<string> }>()
 	const recounted = practiceLog.all().map((entry): LogEntry => {
 		const items = entry.items.map((item) => {
 			if (item.kind !== 'set' || (only.size && !only.has(item.nodeId))) return item
 			// One logged without naming its exercise took the length of the skill's first.
 			const exercises = exercisesOf(item.nodeId)
-			const now = (item.exercise ? exercises.find((e) => e.id === item.exercise) : exercises[0])?.minutes
-			if (!now || now === item.minutes) return item
-			const told = changed.get(item.nodeId) ?? { sets: 0, was: new Set(), now: new Set() }
-			changed.set(item.nodeId, { sets: told.sets + 1, was: told.was.add(item.minutes ?? settings().rules.setMinutes), now: told.now.add(now) })
-			return { ...item, minutes: now }
+			const its = item.exercise ? exercises.find((e) => e.id === item.exercise) : exercises[0]
+			if (!its) return item
+			const { minutes, count } = exerciseFor({ ...stepOf(item.nodeId), exercise: its.id })
+			const of = item.count && count?.unit === item.count.unit ? count.of : item.count?.of
+			if (minutes === item.minutes && of === item.count?.of) return item
+			const told = changed.get(item.nodeId) ?? { sets: 0, was: new Set<string>(), now: new Set<string>() }
+			const say = (min: number, size?: number) => `${min} min${size === undefined || of === item.count?.of ? '' : ` and a normal set of ${size}`}`
+			changed.set(item.nodeId, { sets: told.sets + 1, was: told.was.add(say(item.minutes ?? settings().rules.setMinutes, item.count?.of)), now: told.now.add(say(minutes, of)) })
+			return { ...item, minutes, ...(item.count && of ? { count: { ...item.count, of } } : {}) }
 		})
 		return items.some((item, i) => item !== entry.items[i]) ? { ...entry, items } : entry
 	})
 	if (!changed.size) return 'Every set has the length of its exercise already.'
 	const after = recordsBy(settings().rules, recounted)
-	const minutes = (of: Set<number>) => [...of].sort((a, b) => a - b).join(' and ')
+	const each = (of: Set<string>) => [...of].sort((a, b) => parseFloat(a) - parseFloat(b)).join(', ')
 	const said = [...changed].map(([id, { sets, was, now }]) => {
 		const [from, to] = [xpOf(id), after.has(id) ? xpToday(after.get(id)!) : 0]
 		const [had, has] = [rankOf(from, settings().rules), rankOf(to, settings().rules)]
-		return `${nodeName(id)}: ${sets} ${sets === 1 ? 'set' : 'sets'} at ${minutes(now)} min instead of ${minutes(was)}, ${Math.round(from)} to ${Math.round(to)} XP, ${had === has ? `still ${RANKS[has]}` : `${RANKS[had]} to ${RANKS[has]}`}`
+		return `${nodeName(id)}: ${sets} ${sets === 1 ? 'set' : 'sets'} at ${each(now)} instead of ${each(was)}, ${Math.round(from)} to ${Math.round(to)} XP, ${had === has ? `still ${RANKS[has]}` : `${RANKS[had]} to ${RANKS[has]}`}`
 	})
 	return { entries: recounted.filter((e, i) => e !== practiceLog.all()[i]), said }
 }
@@ -216,6 +221,78 @@ function sayCut(entry: LogEntry, left: readonly LogItem[]): string {
 	const rest = left.length ? `. ${[...new Set(left.map((i) => i.name))].join(', ')} and its ${Math.round(entry.minutes)} minutes stay` : entry.note ? `. Its note goes too: ${entry.note}` : ''
 	return `${entry.day}, ${Math.round(entry.minutes)} min: ${names || 'no skills'}${rest}`
 }
+
+const SET_HELP = '"skill: clean", "skill: 8/10", "skill: 5 weight=60", "skill: 10/10 effortless x3" or "skill: warmup 10"'
+
+/** A line such as `Back Squat: 5/5 weight=60 effortless x3`, as the sets it says. Or why it can't be read. */
+function readSets(line: string): LogItem[] | string {
+	const at = line.lastIndexOf(':')
+	const asked = line.slice(0, at)
+	const turn = at < 0 ? undefined : findTurn(asked)
+	const nodeId = turn?.nodeId ?? (at < 0 ? undefined : findSkill(asked))
+	if (at < 0) return `"${line}" isn't ${SET_HELP}.`
+	if (!nodeId) return noSkill(asked)
+	if (skillInfo(nodeId)?.type !== 'physical') return `${nodeName(nodeId)} isn't graded in sets. Leave it in skills.`
+	const exercise = exerciseFor({ ...stepOf(nodeId), exercise: turn?.exercise ?? '' })
+	const values: Record<string, number> = {}
+	let [times, said, warmup, effortless] = [1, null as Pick<Counted, 'did' | 'missed'> | null, false, false]
+	let grade = GRADES.find((g) => GRADE_NAMES[g].toLowerCase() === line.slice(at + 1).trim().toLowerCase())
+	for (const word of grade ? [] : line.slice(at + 1).trim().toLowerCase().split(/\s+/).filter(Boolean)) {
+		const value = /^([\p{L}_-]+)=(-?\d+(?:\.\d+)?)$/u.exec(word)
+		const count = /^(\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?$/.exec(word)
+		const more = /^[x×](\d+)$/.exec(word)
+		if (value) values[value[1]!] = Number(value[2])
+		else if (more) times = Math.min(50, Math.max(1, Number(more[1])))
+		else if (count && !said) said = { did: Number(count[1]), missed: Math.max(0, Number(count[2] ?? count[1]) - Number(count[1])) }
+		else if (/^warm-?up$/.test(word)) warmup = true
+		else if (word === 'effortless') effortless = true
+		else if (GRADES.some((g) => g === word)) grade = GRADES.find((g) => g === word)
+		else if (word !== 'it') return `"${line}" isn't ${SET_HELP}.`
+	}
+	if (said && said.did + said.missed > 0) grade = gradeOf(said, effortless, settings().rules)
+	else grade ??= effortless ? 'effortless' : undefined
+	if (!grade) return `"${line}" isn't ${SET_HELP}.`
+	const item: LogItem = {
+		nodeId,
+		name: nodeName(nodeId),
+		kind: 'set',
+		grade,
+		minutes: exercise.minutes,
+		...(exercise.id && exercisesOf(nodeId).length === 1 || (exercise.id && asked.trim().toLowerCase() === exercise.name.toLowerCase()) ? { exercise: exercise.id } : {}),
+		...(said ? { count: { ...said, unit: exercise.count?.unit ?? 'reps', of: exercise.count?.of ?? 10 } } : {}),
+		...(Object.keys(values).length ? { values } : {}),
+		...(warmup ? { warmup: true } : {}),
+	}
+	return Array.from({ length: times }, () => item)
+}
+
+/** A saved routine by its name or id. */
+function findRoutine(asked: string): Routine | string {
+	const want = asked.trim().toLowerCase()
+	const all = practiceRoutines.all()
+	const found = all.filter((r) => r.id === asked.trim() || r.name.toLowerCase() === want)
+	return found.length === 1 ? found[0]! : found.length ? `Several routines are called "${asked}": ${found.map((r) => r.id).join(', ')}. Give the id.` : `No routine "${asked}". Saved: ${all.map((r) => r.name).join(', ') || 'none yet'}.`
+}
+
+/** What a call asks of the saved routines, or why it can't be done. */
+function planRoutine({ routine, yaml, remove }: { routine?: string; yaml?: string; remove?: boolean }) {
+	const old = routine ? findRoutine(routine) : undefined
+	if (typeof old === 'string') return old
+	if (remove) return old ? { old, title: `Delete the routine ${old.name}`, changes: old.steps.map(sayStep) } : 'Say which routine to delete.'
+	if (!yaml) return 'Give the routine as YAML, or remove.'
+	const next = readRoutine(yaml)
+	if (Array.isArray(next)) return next.join('\n')
+	const had = new Set(old?.steps.map(sayStep))
+	const will = next.steps.map(sayStep)
+	const changes = [
+		...(old && old.name !== next.name ? [`Call it ${next.name}`] : []),
+		...will.map((line) => (old && !had.has(line) ? `New: ${line}` : line)),
+		...[...had].filter((line) => !will.includes(line)).map((line) => `Out: ${line}`),
+		...next.counts.map((c) => `Count ${allNames().get(c.id) ?? nodeName(c.id)} ${c.unit ? `in ${c.unit}, ${c.of} a normal set` : 'as a whole piece'}${c.values.length ? `, with ${c.values.map(sayValue).join(' and ')}` : ''}, in every routine`),
+	]
+	return { old, next, title: old ? `Change the routine ${old.name}` : `Save the routine ${next.name}`, changes }
+}
+const allNames = () => new Map([...practisedSkills().keys()].flatMap((id) => exercisesOf(id).map((e) => [e.id, e.name || nodeName(id)] as const)))
 
 const SKILL = { type: 'string', description: 'The skill, by name or node id.', required: true } as const
 
@@ -285,7 +362,10 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 					: {
 							test: testOf(info.nodeId),
 							...(by === 'claude' ? { testFrom: from || 'made up' } : {}),
-							exercises: exercisesOf(info.nodeId).map((e) => ({ name: e.name, do: e.do, minutes: e.minutes })),
+							exercises: exercisesOf(info.nodeId).map((e) => {
+								const { count, values } = exerciseFor({ ...stepOf(info.nodeId), exercise: e.id })
+								return { id: e.id, name: e.name, do: e.do, minutes: e.minutes, ...(count ? { count: `${count.of} ${count.unit}` } : {}), ...(values.length ? { values: values.map(sayValue) } : {}) }
+							}),
 							...(notes.drill ? { drill: { steps: notes.drill.steps, from: notes.drill.from || (notes.drill.by === 'claude' ? 'made up' : '') } } : {}),
 						}),
 				results: info.type === 'theory' ? (record?.quizzes ?? []).slice(0, 10).map((q) => `${q.day}: ${sayQuiz(q)}`) : (record?.sets ?? []).slice(0, 10).map((r) => `${r.day}: ${saySet(r, settings().rules)}, +${Math.round(r.to - r.from)} XP`),
@@ -304,7 +384,7 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 			read: { type: 'string[]', description: 'Theory skills whose pages they read, by name or node id.' },
 			sets: {
 				type: 'string[]',
-				description: `One line for each set, as "skill: grade", e.g. "Classic Pass: clean". missed: it didn't come off. got: it worked, with rough spots. clean: it went as it should all the way. effortless: the same without thinking about it. Only when the user said how it went. These earn XP. "Classic Pass: clean x3" is three sets.`,
+				description: `One line for each set, as "skill: grade", e.g. "Classic Pass: clean". missed: it didn't come off. got: it worked, with rough spots. clean: it went as it should all the way. effortless: the same without thinking about it. Only when the user said how it went. These earn XP. "Classic Pass: clean x3" is three sets. When they counted, give the count: "Classic Pass: 8/10" is eight good ones of ten, and "Back Squat: 5 weight=60" five at 60 kg. A count decides the grade by itself. Add effortless only when they said so, and warmup for a set that only got them ready. An exercise's name works too.`,
 			},
 			note: { type: 'string', description: 'What they said about it, in their own words.' },
 			day: { type: 'string', description: 'The day, YYYY-MM-DD. Today when left out.' },
@@ -313,15 +393,10 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 			const items: LogItem[] = []
 			const named = new Set<string>()
 			for (const line of args.sets ?? []) {
-				const match = /^(.*):\s*([a-z ]+?)\s*(?:[x×]\s*(\d+))?\s*$/i.exec(line)
-				const grade = GRADES.find((g) => g === match?.[2]?.toLowerCase() || GRADE_NAMES[g].toLowerCase() === match?.[2]?.toLowerCase())
-				if (!match || !grade) return fail(`"${line}" isn't "skill: missed", "skill: got", "skill: clean" or "skill: effortless".`)
-				const nodeId = findSkill(match[1]!)
-				if (!nodeId) return fail(noSkill(match[1]!))
-				if (skillInfo(nodeId)?.type !== 'physical') return fail(`${nodeName(nodeId)} isn't graded in sets. Leave it in skills.`)
-				named.add(nodeId)
-				const minutes = exercisesOf(nodeId)[0]?.minutes ?? settings().rules.setMinutes
-				for (let i = 0; i < Math.min(50, Math.max(1, Number(match[3] ?? 1))); i++) items.push({ nodeId, name: nodeName(nodeId), kind: 'set', grade, minutes })
+				const read = readSets(line)
+				if (typeof read === 'string') return fail(read)
+				named.add(read[0]!.nodeId)
+				items.push(...read)
 			}
 			for (const asked of args.read ?? []) {
 				const nodeId = findSkill(asked)
@@ -425,7 +500,7 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 		id: 'practice.recount',
 		title: 'Give logged sets their exercise’s new length',
 		description:
-			'A logged set keeps the minutes its exercise had that day, and earns XP by them. After an exercise’s minutes were changed because they were wrong, this gives the sets already logged the new ones and works their XP out again. Not when the exercise got longer or shorter from now on: then the old sets were right. A set whose exercise is gone keeps its own. The user sees the XP and rank of each skill before and after, and accepts or rejects it.',
+			'A logged set keeps the minutes its exercise had that day, and how many reps a normal set of it was, and earns XP by them. After an exercise’s minutes or count were changed because they were wrong, this gives the sets already logged the new ones and works their XP out again. Not when the exercise got longer or shorter from now on: then the old sets were right. A set whose exercise is gone keeps its own. The user sees the XP and rank of each skill before and after, and accepts or rejects it.',
 		params: { skills: { type: 'string[]', description: 'Only these skills, by name or node id. Every skill when left out.' } },
 		propose: (_ctx, { skills }) => {
 			const plan = planRecount(skills)
@@ -436,6 +511,52 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 			if (typeof plan === 'string') return fail(plan)
 			practiceLog.put(...plan.entries)
 			return ok({ recalculated: plan.said })
+		},
+	}),
+	defineOperation({
+		id: 'practice.routine.read',
+		title: 'Read the saved routines',
+		description: 'The user’s own practice routines, each as the YAML practice.routine.change takes. Routines a syllabus suggests are not among them: those are its modules (skill.syllabus.read).',
+		params: { routine: { type: 'string', description: 'One routine, by name or id. All of them when left out.' } },
+		readOnly: true,
+		run: async (_ctx, { routine }) => {
+			const one = routine ? findRoutine(routine) : undefined
+			if (typeof one === 'string') return fail(one)
+			return ok({ routines: (one ? [one] : practiceRoutines.all()).map((r) => ({ id: r.id, yaml: routineYaml(r) })) })
+		},
+	}),
+	defineOperation({
+		id: 'practice.routine.change',
+		title: 'Make or change a routine',
+		description: [
+			'Saves a practice routine of the user’s own: a new one, or one they have (routine) written again in full, or deletes one. They see every step and accept or reject it. Read an existing one first with practice.routine.read.',
+			'YAML with name and steps. A step is one of: { exercise, sets, minutes }, { recall: a theory skill, minutes }, { revise: how many skills left longest, minutes }.',
+			'exercise is the name or id of an exercise or of a skill (practice.read shows them). sets is how many, or a list with a line for each: "10", "warmup 10", "max" for as many as they can, "5 weight=60" with a value to fill in.',
+			'with: [names] does more exercises in turn in every set, a circuit or superset; a set line then has a part for each: "5 weight=60 + 12". rest: seconds between sets. each: true counts rep by rep.',
+			'count: "10 reps", "45 seconds" or "400 metres" is a normal set of the exercise, and "whole" judges it as one piece. values: ["weight kg"] is what else to fill in. Both are for the exercise wherever it is practised, so leave them out unless they should change.',
+		].join(' '),
+		params: {
+			routine: { type: 'string', description: 'The routine to change or delete, by name or id. Leave it out for a new one.' },
+			yaml: { type: 'string', description: 'The whole routine.' },
+			remove: { type: 'boolean', description: 'Delete it instead.' },
+		},
+		propose: (_ctx, args) => {
+			const plan = planRoutine(args)
+			return typeof plan === 'string' ? { refuse: plan } : { title: plan.title, changes: plan.changes }
+		},
+		run: async (_ctx, args) => {
+			const plan = planRoutine(args)
+			if (typeof plan === 'string') return fail(plan)
+			const { old, next } = plan
+			if (!next) {
+				practiceRoutines.remove(old!.id)
+				return ok({ deleted: old!.name })
+			}
+			practiceCounts.put(...next.counts)
+			const id = old?.id ?? newRecordId()
+			const first = next.steps.find((s) => s.nodeId)?.nodeId
+			practiceRoutines.put({ id, name: next.name, field: old?.field ?? (first ? (practisedSkills().get(first)?.field ?? '') : ''), steps: next.steps })
+			return ok({ saved: id, name: next.name })
 		},
 	}),
 	defineOperation({

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { practiceOperations } from './operations'
 import { setBefore } from './before'
 import { checkDay, rankNow, skillState, standing, testOf, testWriter } from './skills'
-import { practiceFields, practiceLog, practiceSkills, skillNotes } from './store'
+import { practiceCounts, practiceFields, practiceLog, practiceRoutines, practiceSkills, skillNotes } from './store'
 
 const node = (nodeId: string, name: string, requires: string, kind = 'skill') => ({ nodeId, name, kind, icon: '', sector: '', ring: '', requires })
 registerTreeSource({ id: 'practice', standing })
@@ -29,6 +29,8 @@ beforeEach(() => {
 	checkDay()
 	practiceLog.replace({})
 	practiceSkills.replace({})
+	practiceRoutines.replace({})
+	practiceCounts.replace({})
 	replaceTreeDefs({
 		cards: {
 			treeId: 'cards',
@@ -49,8 +51,8 @@ describe('Practice for the agent', () => {
 
 	it('refuses what it cannot place, and writes nothing', async () => {
 		expect(await error('practice.log', { minutes: 5, skills: ['pass thing'] })).toContain('Close: Classic Pass')
-		expect(await error('practice.log', { minutes: 5, sets: ['Classic Pass: 11'] })).toContain('skill: effortless')
-		expect(await error('practice.log', { minutes: 5, sets: ['Classic Pass'] })).toContain('skill: effortless')
+		expect(await error('practice.log', { minutes: 5, sets: ['Classic Pass: great'] })).toContain('skill: clean')
+		expect(await error('practice.log', { minutes: 5, sets: ['Classic Pass'] })).toContain('skill: clean')
 		expect(await error('practice.log', { minutes: 5, skills: ['Classic Pass'], day: 'yesterday' })).toContain('YYYY-MM-DD')
 		expect(practiceLog.all()).toEqual([])
 	})
@@ -204,10 +206,45 @@ describe('Practice for the agent', () => {
 		expect(await error('practice.recount', { skills: ['grip'] })).toContain('already')
 		await data('practice.recount')
 		const proposal = openProposals().at(-1)!
-		expect(proposal.changes).toEqual(['Classic Pass: 3 sets at 3 min instead of 2, 48 to 59 XP, Iron to Bronze'])
+		expect(proposal.changes).toEqual(['Classic Pass: 3 sets at 3 min instead of 2 min, 48 to 59 XP, Iron to Bronze'])
 		expect(await data('practice.read', { skill: 'pass' })).toMatchObject({ xp: 48 })
 		expect((await acceptProposal(proposal.id, null)).ok).toBe(true)
 		expect(await data('practice.read', { skill: 'pass' })).toMatchObject({ xp: 59, rank: 'Bronze' })
 		expect(practiceLog.one('old')).toEqual(gone)
+	})
+})
+
+describe('Counted sets for the agent', () => {
+	const YAML = 'name: Hands\nsteps:\n  - { exercise: Classic Pass, count: 8 reps, values: [weight kg], sets: [warmup 4, 8 weight=5 + 3, max], with: [Mechanic’s Grip], rest: 90, minutes: 12 }\n  - { revise: 2, minutes: 4 }\n'
+	const accept = async () => {
+		for (const p of openProposals()) await acceptProposal(p.id, null)
+	}
+
+	it('logs reps with what they were done with', async () => {
+		await data('practice.log', { minutes: 5, sets: ['Classic Pass: 8/10 weight=60', 'Classic Pass: warmup 5'] })
+		expect(practiceLog.all()[0]!.items).toMatchObject([
+			{ kind: 'set', grade: 'got', count: { unit: 'reps', did: 8, missed: 2 }, values: { weight: 60 } },
+			{ kind: 'set', warmup: true, count: { did: 5, missed: 0 } },
+		])
+	})
+
+	it('saves a routine once accepted, and reads it back as it was written', async () => {
+		await data('practice.routine.change', { yaml: YAML })
+		expect(practiceRoutines.all()).toEqual([])
+		await accept()
+		const [routine] = practiceRoutines.all()
+		expect(routine).toMatchObject({ name: 'Hands', steps: [{ nodeId: 'pass', sets: 3, with: [{ nodeId: 'grip' }], rest: 90, plan: [{ kind: 'warmup', of: [4, 0] }, { kind: 'normal', of: [8, 3], values: [{ weight: 5 }, {}] }, { kind: 'max' }] }, { kind: 'revise', sets: 2 }] })
+		expect(practiceCounts.all()[0]).toMatchObject({ unit: 'reps', of: 8, values: [{ name: 'weight', unit: 'kg' }] })
+
+		const read = ((await data('practice.routine.read')).routines as { yaml: string }[])[0]!.yaml
+		await data('practice.routine.change', { routine: 'hands', yaml: read.replace('name: Hands', 'name: Hands again') })
+		await accept()
+		expect(practiceRoutines.all()).toMatchObject([{ id: routine!.id, name: 'Hands again', steps: routine!.steps }])
+	})
+
+	it('says all that is wrong with a routine', async () => {
+		const said = await error('practice.routine.change', { yaml: 'name: X\nsteps:\n  - { exercise: Nothing }\n  - { exercise: Classic Pass, sets: [many] }\n' })
+		expect(said).toContain('"Nothing"')
+		expect(said).toContain('"many"')
 	})
 })

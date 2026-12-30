@@ -88,14 +88,34 @@ describe('exercises and modules in a syllabus', () => {
 	})
 })
 
+describe('how an exercise is counted', () => {
+	const COUNTED = FILE.replace('minutes: 2\n', 'minutes: 2\n    count: 10 reps\n    values: [weight kg]\n    measure: ring-out\n').replace('sets: 3, minutes: 6', 'sets: 3, minutes: 6, plan: ["warmup 5", "10 weight=20 + 1", max], with: [play-song], rest: 60')
+
+	it('is read, checked and written out again', () => {
+		const doc = read(COUNTED)
+		expect(doc.exercises[0]).toMatchObject({ count: { unit: 'reps', of: 10 }, values: [{ name: 'weight', unit: 'kg' }], measure: 'ring-out' })
+		expect(doc.modules[0]!.routine[1]).toMatchObject({ with: ['guitar/play-song'], rest: 60, plan: ['warmup 5', '10 weight=20 + 1', 'max'] })
+		keepTeaching(doc, 'guitar', '')
+		expect(read(JSON.stringify({ ...(parse(COUNTED) as object), ...teachingDoc('guitar') }))).toEqual(doc)
+	})
+
+	it('is refused when it can’t be meant', () => {
+		expect(errors(COUNTED.replace('10 reps', 'many reps'))).toContain('Exercise 1')
+		expect(errors(COUNTED.replace('with: [play-song]', 'with: [sing]'))).toContain('"sing"')
+		expect(errors(COUNTED.replace('"warmup 5"', '"gently"'))).toContain('gently')
+	})
+})
+
 describe('the guide to making a skill tree', () => {
-	const [skill, exercise, file] = [...guide.matchAll(/```yaml\n([\s\S]*?)```/g)].map((m) => parse(m[1]!) as unknown)
+	const [skill, exercise, counted, file] = [...guide.matchAll(/```yaml\n([\s\S]*?)```/g)].map((m) => parse(m[1]!) as unknown)
 
 	it('has examples that import, each skill with what it is', () => {
 		const nodes = [{ id: 'root', kind: 'root' }, { id: 'balance-line', requires: [{ node: ['root'] }] }, ...(skill as object[])]
 		const doc = read(stringify({ goal: 'drawing', tree: { id: 'drawing', nodes }, exercises: exercise }))
 		expect(doc.trees[0]!.nodes[2]).toMatchObject({ name: 'Contrapposto', about: expect.stringContaining('weight on one leg') as string, source: expect.stringContaining('Vilppu') as string })
 		expect(doc.exercises[0]!.results.effortless).not.toBe('')
+		const pull = { ...(counted as Record<string, unknown>[])[0], skill: 'contrapposto' }
+		expect(read(stringify({ goal: 'drawing', tree: { id: 'drawing', nodes }, exercises: [pull] })).exercises[0]).toMatchObject({ count: { unit: 'reps', of: 6 }, measure: 'pull-up' })
 		expect(read(stringify(file)).trees[0]!.nodes.map((n) => n.kind)).toEqual(['root', 'pillar', 'skill'])
 	})
 

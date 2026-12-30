@@ -14,7 +14,7 @@ import { noteNodeDefinition } from './definition'
  */
 export const markdownNoteExtension: Extension = {
 	id: 'lifeboard.note-markdown',
-	name: 'Markdown notes',
+	name: 'Markdown Notes',
 	description: 'Prose notes written in markdown — headings, lists, tasks, images and inline expressions.',
 	details: [
 		'Adds the note: a card you write prose in. It is markdown all the way down — headings, lists, task boxes, links, quotes and images — and what you type is what is stored, so a note is portable text rather than a proprietary blob.',

@@ -60,7 +60,7 @@ export function RankingSettings() {
 			/>
 			<p className="lb-rank-settings__hint">One per line, top first. “× 3” after a name is its weight, used when weighted shuffle is on (1 to 5; 1 when left out).</p>
 
-			<h4 className="lb-rank-settings__heading">Your rankings</h4>
+			<h4 className="lb-rank-settings__heading">Your Rankings</h4>
 			{all.length === 0 ? (
 				<p className="lb-rank-settings__hint">None yet. Add a Ranking Tiers card from the dock or ⌘K, and choose what it ranks.</p>
 			) : (

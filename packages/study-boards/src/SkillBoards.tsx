@@ -18,7 +18,7 @@ export function SkillBoards({ nodeId }: { nodeId: string }) {
 	}
 	return (
 		<section>
-			<h4>Slides and mind maps</h4>
+			<h4>Slides and Mind Maps</h4>
 			{boards.map((board) => {
 				const Icon = board.kind === 'map' ? Network : Presentation
 				return (

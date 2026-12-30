@@ -4,6 +4,7 @@ import {
 	setExtensionEnabled,
 	subscribeToNodeDefinitions,
 	type NodeToolbarIcon,
+	titleCase,
 } from '@lifeboard/node-kit'
 import { ChevronLeft, Puzzle } from 'lucide-react'
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
@@ -182,18 +183,18 @@ export function ExtensionDetail({ id, onBack }: { id: string; onBack: () => void
 			  */}
 			{ext.settings && (
 				<section className="lb-settings">
-					<h2>{ext.settings.title}</h2>
+					<h2>{titleCase(ext.settings.title)}</h2>
 					<ext.settings.Component />
 				</section>
 			)}
 
 			{groups.length > 0 && (
 				<section className="lb-settings">
-					<h2>What it adds</h2>
+					<h2>What It Adds</h2>
 					<div className="lb-appearance__card">
 						{groups.map((group) => (
 							<div className="lb-extpage__group" key={group.title}>
-								<div className="lb-extpage__grouptitle">{group.title}</div>
+								<div className="lb-extpage__grouptitle">{titleCase(group.title)}</div>
 								<ul className="lb-extpage__items">
 									{group.items.map((item) => (
 										<li className="lb-extpage__item" key={item.label}>

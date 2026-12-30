@@ -1,3 +1,4 @@
+import { titleCase } from '@lifeboard/node-kit'
 import { MousePointer2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -81,7 +82,7 @@ export function Cursor({ x, y, shown = true }: { x: number; y: number; shown?: b
 export function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<section className="lb-help__section">
-			<h2>{title}</h2>
+			<h2>{titleCase(title)}</h2>
 			{children}
 		</section>
 	)

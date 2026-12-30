@@ -20,7 +20,7 @@ export function SkillSources({ nodeId }: { nodeId: string }) {
 	const shown = all ? places : places.slice(0, 6)
 	return (
 		<section className="lb-lib-skill">
-			<h4>Where to learn it</h4>
+			<h4>Where to Learn It</h4>
 			{shown.map((place) => {
 				const source = place.sourceId ? librarySources.one(place.sourceId) : undefined
 				if (editing === place.id && source) return <EditPlace key={place.id} source={source} place={place} onDone={() => setEditing('')} />

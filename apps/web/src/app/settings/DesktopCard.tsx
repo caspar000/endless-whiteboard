@@ -16,7 +16,7 @@ export function DesktopCard() {
 
 	return (
 		<section className="lb-settings">
-			<h2>On this Mac</h2>
+			<h2>On This Mac</h2>
 			<div className="lb-appearance__card">
 				<CaptureShortcut values={values} onChange={(captureShortcut) => change({ captureShortcut })} />
 				<Toggle

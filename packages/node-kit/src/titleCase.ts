@@ -3,6 +3,9 @@ const SMALL = new Set('a an and as at but by for from in into nor of on or per t
 /** Of a page or a part, which stay as they are: "p. 4", "ch. 12". */
 const SHORT = /^\(?(p|pp|ch|vol|no|ed|vs|etc)\.$/
 
+/** After a number they stay as they are: "5 km Run". */
+const UNITS = new Set('mm cm m km mi g kg lb s min h ml l'.split(' '))
+
 /**
  * A name in title case, for showing it: "Lifts and turnovers" is "Lifts and Turnovers", and "One-handed
  * cuts" is "One-Handed Cuts". It only raises first letters, so "WERM", "L-X" and "iPad" stay as they are.
@@ -20,6 +23,7 @@ export function titleCase(name: string): string {
 			const first = i === 0 || /[:.!?]$/.test(before)
 			if (i === 0 && word.endsWith(':')) return word
 			if (SHORT.test(word) || bare !== bare.toLowerCase()) return word
+			if (UNITS.has(bare) && /^[\d.,]+$/.test(before)) return word
 			// "The in-jog" starts a word of its own with it; "ten-to-twenty" doesn't.
 			const opens = /[^\s]/.test(words[i + 1] ?? '') && !/[^\s]/.test(words[i - 1] ?? '')
 			if (!first && !opens && i !== last && SMALL.has(bare)) return word

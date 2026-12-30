@@ -13,7 +13,7 @@ export function ListSettings() {
 	const [confirming, setConfirming] = useState<string | null>(null)
 	return (
 		<div className="lb-rank-settings">
-			<h4 className="lb-rank-settings__heading">Your lists</h4>
+			<h4 className="lb-rank-settings__heading">Your Lists</h4>
 			{all.length === 0 ? (
 				<p className="lb-rank-settings__hint">None yet. Add a List card from the dock or ⌘K, and choose or make one.</p>
 			) : (

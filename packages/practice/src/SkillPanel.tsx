@@ -129,7 +129,7 @@ function Branch({ nodeId }: { nodeId: string }) {
 			)}
 			{conditions.length > 0 && (
 				<>
-					<h4>What it asks for</h4>
+					<h4>What It Asks For</h4>
 					<ul>
 						{conditions.map((c, i) => (
 							<li key={i}>
@@ -148,7 +148,7 @@ function Branch({ nodeId }: { nodeId: string }) {
 						{unlocked} of {skills.length} {skills.length === 1 ? 'skill' : 'skills'} unlocked
 					</h4>
 					<progress max={skills.length} value={unlocked} aria-label="Skills unlocked" />
-					{inReach.length > 0 && <h4>In reach now</h4>}
+					{inReach.length > 0 && <h4>In Reach Now</h4>}
 					<Some ids={inReach} />
 				</>
 			)}
@@ -256,7 +256,7 @@ function Progress({ nodeId }: { nodeId: string }) {
 			</details>
 			{sets.length > 0 && (
 				<section>
-					<h4>Last sets</h4>
+					<h4>Last Sets</h4>
 					<table className="lb-prac-results">
 						<tbody>
 							{sets.slice(0, all ? 30 : 5).map((set, i) => (
@@ -298,7 +298,7 @@ function Exercises({ nodeId, practised }: { nodeId: string; practised: boolean }
 	return (
 		<section>
 			<div className="lb-prac-title">
-				<h4>{exercises.length ? 'Exercises' : 'Practise it'}</h4>
+				<h4>{exercises.length ? 'Exercises' : 'Practise It'}</h4>
 				{practised && (
 					<button type="button" className="lb-btn lb-btn--primary lb-btn--icon" onClick={() => startSession(stepsFor(nodeId), nodeName(nodeId))}>
 						<Play size={14} aria-hidden="true" /> Start practice
@@ -400,7 +400,7 @@ function ByHand({ nodeId, type }: { nodeId: string; type: SkillInfo['type'] }) {
 		<section className="lb-prac-now">
 			<div className="lb-prac-now__line">
 				<div>
-					<h4>{ticked ? `Done ${sayOn(ticked, today())}` : type === 'theory' ? 'Something to know' : 'Something to show people'}</h4>
+					<h4>{ticked ? `Done ${sayOn(ticked, today())}` : type === 'theory' ? 'Something to Know' : 'Something to Show People'}</h4>
 					<p>{ticked ? 'You marked this one yourself.' : 'It earns no XP. Mark it done when you have done what its test asks.'}</p>
 				</div>
 				<button type="button" className={`lb-btn${ticked ? '' : ' lb-btn--primary'}`} onClick={() => setTicked(treeId, nodeId, ticked ? '' : dayOf())}>
@@ -436,7 +436,7 @@ function About({ nodeId }: { nodeId: string }) {
 function Test({ nodeId, type }: { nodeId: string; type: SkillInfo['type'] }) {
 	const { test, own, by, from } = useValue('lifeboard:practice-test', () => ({ test: testOf(nodeId), own: !!skillNotes(nodeId).test, ...testWriter(nodeId) }), [nodeId])
 	return (
-		<Words label="Test" heading={type === 'physical' ? 'What it asks for' : 'The test'} text={test} by={by} from={from} onSave={(text) => editSkill(nodeId, { test: text, testBy: 'you', testFrom: '' })}>
+		<Words label="Test" heading={type === 'physical' ? 'What It Asks For' : 'The Test'} text={test} by={by} from={from} onSave={(text) => editSkill(nodeId, { test: text, testBy: 'you', testFrom: '' })}>
 			{own && (
 				<button type="button" className="lb-prac-link" onClick={() => editSkill(nodeId, { test: '', testBy: 'you', testFrom: '' })}>
 					Use the tree’s
@@ -650,7 +650,7 @@ function Notes({ nodeId }: { nodeId: string }) {
 
 	return (
 		<section>
-			<h4>Notes, photos and videos</h4>
+			<h4>Notes, Photos and Videos</h4>
 			<div className="lb-prac-jot">
 				<textarea rows={2} aria-label="New note" placeholder="What did you notice?" value={text} onChange={(e) => setText(e.target.value)} />
 				<div className="lb-prac-actions">
@@ -782,7 +782,7 @@ function InTree({ nodeId }: { nodeId: string }) {
 	const { from, to } = useValue('lifeboard:practice-around', () => around(nodeId), [nodeId])
 	return (
 		<section>
-			{from.length > 0 && <h4>Builds on</h4>}
+			{from.length > 0 && <h4>Builds On</h4>}
 			<Some ids={from} />
 			{to.length > 0 && <h4>Opens</h4>}
 			<Some ids={to} />

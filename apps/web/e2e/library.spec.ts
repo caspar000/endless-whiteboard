@@ -174,13 +174,13 @@ test('a book on a board goes in the Library without its file being uploaded agai
 
 	// From the Library beside the board, which lists the other.
 	await panel.getByRole('button', { name: 'All sources' }).click()
-	await expect(panel.getByRole('heading', { name: 'Books on this board' })).toBeVisible()
+	await expect(panel.getByRole('heading', { name: 'Books on This Board' })).toBeVisible()
 	await shot(page, 'library-board-books')
 	await panel.getByRole('button', { name: /^Add first book/i }).click()
 	await expect(panel.getByRole('textbox', { name: 'Title' })).toHaveValue(/first book/i)
 	await panel.getByRole('button', { name: 'All sources' }).click()
 	await expect(panel.locator('.lb-lib-source')).toHaveCount(2)
-	await expect(panel.getByRole('heading', { name: 'Books on this board' })).toHaveCount(0)
+	await expect(panel.getByRole('heading', { name: 'Books on This Board' })).toHaveCount(0)
 	await panel.getByRole('button', { name: /first book/i }).click()
 	await panel.getByRole('button', { name: 'Open', exact: true }).click()
 	await expect(page.locator('.lb-window--wide .lb-reader__body')).toContainText('Leaf 1', { timeout: 20_000 })

@@ -29,7 +29,7 @@ export const feedsExtension: Extension = {
 	author: 'Lifeboard',
 	nodes: [defineNode(feedNodeDefinition)],
 	commands: feedCommands,
-	settings: { title: 'Sources and categories', Component: FeedSettings },
+	settings: { title: 'Sources and Categories', Component: FeedSettings },
 	hooks: {
 		// A board with a feed card gets its own copy of the feeds from before boards had their own (DARK-14).
 		// Its cards set to a category stay on the board's copy of it, with no undo step: nobody changed them.

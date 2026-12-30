@@ -129,9 +129,9 @@ export function LinkPreviewInspector({
 	}
 
 	return (
-		<div className="lb-linkinspector" role="dialog" aria-label="Link preview" onKeyDown={onKeyDown} onPaste={onPaste}>
+		<div className="lb-linkinspector" role="dialog" aria-label="Link Preview" onKeyDown={onKeyDown} onPaste={onPaste}>
 			<div className="lb-linkinspector__head">
-				<h2>Link preview</h2>
+				<h2>Link Preview</h2>
 				<button type="button" className="lb-linkinspector__close" aria-label="Close" onClick={close}>
 					<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
 						<path d="M4 4l8 8M12 4l-8 8" />

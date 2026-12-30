@@ -45,7 +45,7 @@ describe('grouping chats by day', () => {
 			NOW
 		)
 
-		expect(groups.map((g) => g.label)).toEqual(['Today', 'Last 7 days', 'Earlier'])
+		expect(groups.map((g) => g.label)).toEqual(['Today', 'Last 7 Days', 'Earlier'])
 	})
 
 	it('keeps the order it was given, so the newest-first list stays newest-first', () => {

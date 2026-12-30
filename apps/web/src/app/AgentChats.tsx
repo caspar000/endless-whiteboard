@@ -17,7 +17,7 @@ function bucketFor(updatedAt: number, now: number): string {
 	const startOfToday = new Date(now).setHours(0, 0, 0, 0)
 	if (updatedAt >= startOfToday) return 'Today'
 	if (updatedAt >= startOfToday - day) return 'Yesterday'
-	if (updatedAt >= startOfToday - 7 * day) return 'Last 7 days'
+	if (updatedAt >= startOfToday - 7 * day) return 'Last 7 Days'
 	return 'Earlier'
 }
 

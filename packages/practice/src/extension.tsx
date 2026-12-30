@@ -106,7 +106,7 @@ export const practiceExtension: Extension = {
 	stores: [practiceLog, practiceSkills, practiceNotes, practiceRoutines, practiceFields, practiceSettings, practicePauses, practiceCounts],
 	windows: [
 		{ id: SKILL_WINDOW, title: ({ nodeId }) => nodeName(nodeId ?? ''), size: 'side', Component: SkillWindow, agentContext: ({ nodeId }) => skillContext(nodeId ?? '') },
-		{ id: NOTE_WINDOW, title: () => 'Save as a note', size: 'side', Component: NoteWindow },
+		{ id: NOTE_WINDOW, title: () => 'Save as a Note', size: 'side', Component: NoteWindow },
 		{ id: REVIEW_WINDOW, title: () => 'Review', size: 'wide', Component: ReviewWindow },
 		{
 			id: SESSION_WINDOW,
@@ -129,7 +129,7 @@ export const practiceExtension: Extension = {
 		},
 		{
 			id: FREE_WINDOW,
-			title: () => 'Free practice',
+			title: () => 'Free Practice',
 			size: 'side',
 			Component: FreeWindow,
 			Minimised: () => (
@@ -161,7 +161,7 @@ export const practiceExtension: Extension = {
 	],
 	commands,
 	operations: [...practiceOperations],
-	settings: { title: 'Trees and rules', Component: () => (
+	settings: { title: 'Trees and Rules', Component: () => (
 		<Suspense fallback={<p className="lb-settings__hint">Loading…</p>}>
 			<Settings />
 		</Suspense>

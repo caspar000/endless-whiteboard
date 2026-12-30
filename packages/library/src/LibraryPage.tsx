@@ -151,7 +151,7 @@ function Add({ onFiles, onAdded, onProblem }: { onFiles: (files: readonly File[]
 	)
 }
 
-const GROUPS: Record<SourceKind, string> = { book: 'Books', paper: 'On paper', video: 'Videos', article: 'Articles' }
+const GROUPS: Record<SourceKind, string> = { book: 'Books', paper: 'On Paper', video: 'Videos', article: 'Articles' }
 
 /** A board's sources: put there, lying there as a book, or teaching one of its skills. */
 const sourcesOn = ({ id, roots, editor }: Beside): Source[] => {
@@ -187,7 +187,7 @@ function BoardBooks({ board, boards, onAdded }: { board?: Beside; boards: readon
 	}
 	return (
 		<section>
-			<h2>{board ? 'Books on this board' : 'Books on your open boards'}</h2>
+			<h2>{board ? 'Books on This Board' : 'Books on Your Open Boards'}</h2>
 			{books.map((found) => {
 				const title = found.book.title || found.book.fileName
 				return (
@@ -283,7 +283,7 @@ function Missing({ onAdded, roots }: { onAdded: (id: string) => void; roots: str
 		<>
 			{books.length > 0 && (
 				<section>
-					<h2>{roots ? 'Cited for these skills' : 'Cited in your syllabi'}</h2>
+					<h2>{roots ? 'Cited for These Skills' : 'Cited in Your Syllabi'}</h2>
 					{(all ? books : books.slice(0, 8)).map(({ name, count }) => (
 						<div key={name} className="lb-lib-missing">
 							<span>
@@ -392,7 +392,7 @@ function Detail({ source, onBack, board, boards, onOpenBoard }: { source: Source
 
 			{book && (
 				<section>
-					<h2>How it is cited</h2>
+					<h2>How It Is Cited</h2>
 					<Field label="Other names for it in your syllabi, with commas between" value={source.names.join(', ')} onChange={(text) => editSource(source.id, { names: text.split(',').map((n) => n.trim()).filter(Boolean) })} />
 					{source.kind === 'book' && source.format === 'pdf' && <Pages source={source} />}
 				</section>
@@ -417,7 +417,7 @@ function Detail({ source, onBack, board, boards, onOpenBoard }: { source: Source
 			{board
 				? source.boards.includes(board.id) && (
 						<section>
-							<h2>On this board</h2>
+							<h2>On This Board</h2>
 							<p className="lb-lib-dim">{places.length ? 'You put it here. It stays in this list without, for the skills it teaches.' : 'You put it here.'}</p>
 							<div className="lb-lib-actions">
 								<button type="button" className="lb-btn" onClick={() => putOnBoard(source.id, board.id, false)}>
@@ -428,7 +428,7 @@ function Detail({ source, onBack, board, boards, onOpenBoard }: { source: Source
 					)
 				: boards.some((b) => source.boards.includes(b.id)) && (
 						<section>
-							<h2>On your boards</h2>
+							<h2>On Your Boards</h2>
 							{boards
 								.filter((b) => source.boards.includes(b.id))
 								.map((b) => (

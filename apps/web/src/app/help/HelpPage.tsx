@@ -1,3 +1,4 @@
+import { titleCase } from '@lifeboard/node-kit'
 import { useEffect, useRef } from 'react'
 import { HELP_GROUPS, HELP_SECTIONS, sectionFor } from './sections'
 
@@ -45,7 +46,7 @@ export function HelpPage({
 					if (!inGroup.length) return null
 					return (
 						<div className="lb-rail__group" key={group}>
-							<div className="lb-rail__title">{group}</div>
+							<div className="lb-rail__title">{titleCase(group)}</div>
 							{inGroup.map((s) => (
 								<button
 									key={s.id}
@@ -58,7 +59,7 @@ export function HelpPage({
 									<span className="lb-rail__icon" aria-hidden="true">
 										{s.icon}
 									</span>
-									<span>{s.label}</span>
+									<span>{titleCase(s.label)}</span>
 								</button>
 							))}
 						</div>
@@ -72,7 +73,7 @@ export function HelpPage({
 				    showing a configuration nobody chose. */}
 				<div className="lb-help__page" key={active.id}>
 					<header className="lb-home__header">
-						<h1>{active.title}</h1>
+						<h1>{titleCase(active.title)}</h1>
 					</header>
 					<p className="lb-help__lede">{active.lede}</p>
 					<Body go={onSection} />

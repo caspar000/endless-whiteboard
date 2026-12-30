@@ -1,5 +1,5 @@
 import { useValue } from '@lifeboard/canvas'
-import { newRecordId } from '@lifeboard/node-kit'
+import { newRecordId, titleCase } from '@lifeboard/node-kit'
 import { dayOf, Remove } from '@lifeboard/practice'
 import '@lifeboard/practice/practice.css'
 import { useState } from 'react'
@@ -20,8 +20,8 @@ export default function CharacterSettings() {
 	const now: Settings = useValue('lifeboard:character-settings', settings, [])
 	return (
 		<div className="lb-prac lb-prac-settings lb-char-settings">
-			<section className="lb-appearance__card" role="group" aria-label="About you">
-				<h3>About you</h3>
+			<section className="lb-appearance__card" role="group" aria-label="About You">
+				<h3>About You</h3>
 				<p className="lb-settings__hint">Only used to compare your results with people like you. It stays in your vault.</p>
 				<div>
 					<span>Sex, for which table to use</span>
@@ -60,13 +60,13 @@ function OwnMeasures() {
 	const [unit, setUnit] = useState('')
 	const [lower, setLower] = useState(false)
 	return (
-		<section className="lb-appearance__card" role="group" aria-label="Your own measures">
-			<h3>Your own measures</h3>
+		<section className="lb-appearance__card" role="group" aria-label="Your Own Measures">
+			<h3>Your Own Measures</h3>
 			<p className="lb-settings__hint">For what the app has no table for. It keeps a history and gives no score. Choose it on the page of an attribute.</p>
 			{own.map((m) => (
 				<div key={m.id} className="lb-prac-title">
 					<span>
-						{m.name}
+						{titleCase(m.name)}
 						{m.unit && `, ${m.unit}`}
 					</span>
 					<span className="lb-prac-dim">{m.results === 1 ? '1 result' : `${m.results} results`}</span>

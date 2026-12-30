@@ -58,7 +58,7 @@ export function AgentsPanel({ onSkill, onChat }: { onSkill: (id: string) => void
 	return (
 		<>
 			<section className="lb-settings">
-				<h2>What an agent may do</h2>
+				<h2>What an Agent May Do</h2>
 				<p className="lb-settings__hint">
 					Everything an agent does goes into the board’s undo history, one step per action, so you can take
 					back its work the way you take back your own. Deleting a board can’t be undone, so that asks you
@@ -85,7 +85,7 @@ export function AgentsPanel({ onSkill, onChat }: { onSkill: (id: string) => void
 			<AgentSkills onOpen={onSkill} onChat={onChat} />
 
 			<section className="lb-settings">
-				<h2>The agent in the panel</h2>
+				<h2>The Agent in the Panel</h2>
 				{host ? (
 					<PanelAgents host={host} />
 				) : (
@@ -97,7 +97,7 @@ export function AgentsPanel({ onSkill, onChat }: { onSkill: (id: string) => void
 			</section>
 
 			<section className="lb-settings">
-				<h2>An agent of your own</h2>
+				<h2>An Agent of Your Own</h2>
 				<p className="lb-settings__hint">
 					Lets a coding agent you run on this machine work on your boards through Lifeboard’s MCP server. Start
 					the server, paste the token it prints, and switch this on.

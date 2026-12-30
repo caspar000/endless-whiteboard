@@ -125,7 +125,7 @@ function Chooser({ gone, onChoose }: { gone: boolean; onChoose: (listId: string)
 			{gone && <strong>This list was deleted. Choose another.</strong>}
 			{offered.length > 0 && (
 				<section>
-					<h4>Ready-made</h4>
+					<h4>Ready-Made</h4>
 					{offered.map((list) => (
 						<button key={list.id} type="button" className="lb-lists__offer" onClick={() => onChoose(takeServerList(list).listId)}>
 							<strong>{list.name}</strong>
@@ -152,7 +152,7 @@ function Chooser({ gone, onChoose }: { gone: boolean; onChoose: (listId: string)
 				</section>
 			)}
 			<section>
-				<h4>Make your own</h4>
+				<h4>Make Your Own</h4>
 				<div className="lb-lists__pair">
 					<label>
 						Name

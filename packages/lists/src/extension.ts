@@ -31,6 +31,6 @@ export const listsExtension: Extension = {
 	author: 'Lifeboard',
 	nodes: [defineNode(listNodeDefinition)],
 	fileImports: [listFileImport],
-	settings: { title: 'Your lists', Component: ListSettings },
+	settings: { title: 'Your Lists', Component: ListSettings },
 	usedFiles: () => Object.values(savedLists.get()).flatMap((list) => fileOf(list.from) ?? []),
 }

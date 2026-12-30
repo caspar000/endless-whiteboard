@@ -68,7 +68,7 @@ export default function PracticeSettings() {
 	return (
 		<div className="lb-prac lb-prac-settings">
 			<section className="lb-appearance__card" role="group" aria-label="Trees you practise">
-				<h3>Trees you practise</h3>
+				<h3>Trees You Practise</h3>
 				{all.map((field) => (
 					<div key={field.id} className="lb-prac-title">
 						<span>{field.name}</span>

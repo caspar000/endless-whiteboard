@@ -2,7 +2,7 @@ import { atom, computed } from '@lifeboard/canvas'
 import { titleCase } from '@lifeboard/node-kit'
 import { AGGREGATE_KINDS, asksForTick, getTreeDef, getTreeDefs, grownFrom, liveTreeDefs, parentsOf, parseRequirements, reachFrom, RANKS, treeGraph, treeStatus, type NodeDef, type NodeStanding } from '@lifeboard/skill-tree'
 import { dayOf, daysBetween, type Day } from './days'
-import { AREA_RANKS, areaStanding, BRONZE, knownOn, rankOf, readLog, sayStood, stateOf, stepsOn, towardsNext, xpOn, type AreaStanding, type LogEntry, type Rank, type Rules, type SkillRecord, type SkillState, type Stood } from './rules'
+import { AREA_RANKS, areaStanding, BRONZE, DIAMOND, knownOn, rankOf, readLog, sayStood, stateOf, stepsOn, towardsNext, xpOn, type AreaStanding, type LogEntry, type Rank, type Rules, type SkillRecord, type SkillState, type Stood } from './rules'
 import { practiceFields, practiceLog, practicePauses, practiceSkills, settings, skillNotes, type SkillType, type WrittenBy } from './store'
 
 /**
@@ -281,6 +281,61 @@ export const rankedIn = (area: string): readonly string[] => ranked.get().get(ar
 
 /** How an area stands, or any other lot of skills: those that have a rank count. */
 export const standingOfSkills = (nodeIds: readonly string[]): AreaStanding => areaStanding(nodeIds.map(rankNow), settings().rules)
+
+/** How far everything that grows from some nodes is, themselves included and each skill once: what another extension reads a score from. */
+export interface HowFar extends AreaStanding {
+	/** How far it is to the next rank, 0 to 1. */
+	within: number
+	/** Skills it goes by. */
+	skills: number
+	/** Skills never practised, which are among those at Iron. */
+	untouched: number
+	/** Whether any of them has been practised. */
+	begun: boolean
+	/** It has only things to know, so `counts` are those not known and those known. */
+	theory: boolean
+}
+
+export function howFar(...nodeIds: string[]): HowFar | null {
+	const all = nodeIds.length ? skillsInView(nodeIds.join('\n')) : []
+	const ranked = all.filter((s) => s.type === 'physical')
+	const theory = !ranked.length
+	const ids = (theory ? all.filter((s) => s.type === 'theory') : ranked).map((s) => s.nodeId)
+	if (!ids.length) return null
+	const { rules } = settings()
+	const known = ids.filter(isOpen).length
+	// Something known is worth as much as a skill at Diamond, and something unknown as little as one at Iron.
+	const standing = theory ? areaStanding(ids.map((_, i) => (i < known ? DIAMOND : 0)), rules) : standingOfSkills(ids)
+	const untouched = ids.filter((id) => !isOpen(id) && !recordOf(id)?.xp).length
+	const [from = 0, to = 100] = [rules.areas[standing.rank] ?? rules.areas.at(-1), rules.areas[standing.rank + 1]]
+	return {
+		...standing,
+		counts: theory ? [ids.length - known, known] : standing.counts,
+		within: Math.min(1, Math.max(0, (standing.score - from) / Math.max(1, to - from))),
+		skills: ids.length,
+		untouched,
+		begun: untouched < ids.length,
+		theory,
+	}
+}
+
+/** What can stand for a whole area: each tree you practise, then its branches. */
+export function areasToPick(): { nodeId: string; name: string; note: string }[] {
+	const graph = treeGraph(getTreeDefs())
+	const seen = new Set<string>()
+	return [
+		...fields().flatMap(({ id, name }) => {
+			const nodeId = graph.rootOf.get(id)
+			return nodeId ? [{ nodeId, name, note: 'The whole tree' }] : []
+		}),
+		...[...practised.get().values()].flatMap(({ nodeId, field }) => {
+			const area = areaOf(nodeId)
+			if (!area || seen.has(area)) return []
+			seen.add(area)
+			return [{ nodeId: area, name: nodeName(area), note: `An area of ${getTreeDef(field)?.name || field}` }]
+		}),
+	]
+}
 
 export const testOf = (nodeId: string): string => skillNotes(nodeId).test || treeTest(treeGraph(getTreeDefs()).nodes.get(nodeId)?.def.requires ?? '')
 

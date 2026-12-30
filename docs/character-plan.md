@@ -1,6 +1,6 @@
 # New sets and the character page
 
-Agreed with the user in five rounds of questions on 2026-12-30. Part 1 was built the same day, part 2 follows. Two parts: sets that are logged rep by rep, then a page that shows how the user stands in every area of life they want to track.
+Agreed with the user in five rounds of questions on 2026-12-30. Both parts were built the same day. Two parts: sets that are logged rep by rep, then a page that shows how the user stands in every area of life they want to track.
 
 Pictures: `docs/practice-sets-mockup.html` for the sets, `docs/character-mockup/prototype.html` for the page.
 
@@ -135,6 +135,18 @@ Read the character, add and correct results, connect trees, and change attribute
 6. **The tables.** Published norms for the first measures: main lifts, push-ups and pull-ups, running, jump, reaction time, body fat, muscle for height, chess. A measure with no trustworthy table falls back to the tree or shows only its history.
 
 Parts 1 to 3 are one pull request into `develop`, 4 to 6 another. Each new thing reaches the command palette, Help and the README. A release waits for the user's word and a server backup, since practice data gets new fields.
+
+# As built
+
+Where the build had to choose something the plan left open:
+
+- A languages result doesn't fade. It says what level you have, not what you did on a day.
+- A tree connected to the whole of an attribute made of parts stands in for each part that has nothing of its own.
+- Attributes made of parts show the curve of one part at a time. An average of six parts has no place on a curve of real people.
+- No source gives numbers for people who don't do a thing, so there is one curve and it names who is in it. For body fat, reaction time and jumps those are ordinary adults.
+- Chess on a site and Human Benchmark take the percentile the site shows you, because neither publishes a table that can be checked.
+- Someone who hasn't given a date of birth is compared with people of 30, and the page says so.
+- Core strength and the attributes without a table (flexibility, agility, balance, coordination and most of the mental ones) go by trees alone.
 
 # Later
 

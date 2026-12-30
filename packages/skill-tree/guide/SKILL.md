@@ -130,7 +130,7 @@ Don't use time alone as the difference. "Clean" is a better result, not a longer
 **Count it** when a set is made of things that each come off or don't: reps, throws, catches, seconds held, metres run. Give the exercise `count: 10 reps` (or `45 seconds`, `400 metres`), which is a normal set of it, and each good one earns XP. Nine of ten good is Clean and half is Got it, so the results say what a good rep looks like and what makes the set effortless. Leave `count` out when the set is judged as one piece, such as a drawing, a song or a routine.
 
 - `values: [weight kg]` is what else to fill in with each set. Give it only when the number matters for the skill.
-- `measure` says which exercise it is for comparing results, whatever its name in this tree: `back-squat`, `bench-press`, `deadlift`, `overhead-press`, `barbell-row`, `pull-up`, `push-up`, `run-5k`. Only when it is exactly that.
+- `measure` says which exercise it is for comparing results, whatever its name in this tree. The Character page can then count its sets as results. Use `back-squat`, `bench-press`, `deadlift`, `overhead-press`, `barbell-row`, `barbell-curl`, `pull-up`, `dip`, `push-up` or `sit-up` with a count in reps (and a `weight kg` value for the lifts), `run-mile`, `run-5k`, `run-10k`, `run-half`, `run-marathon` or `sprint-100m` with a `time min` or `time s` value, and `vertical-jump` with a `height cm` value. Only when it is exactly that exercise.
 
 Show a clip only from a video you checked, with times you know from its chapters or captions. Never guess them.
 

@@ -15,6 +15,7 @@ import { loadCardLayouts } from './app/cardLayouts'
 import { loadSkillIndex } from './app/skillIndex'
 import { loadFeeds } from './app/feeds'
 import { loadCollections } from './app/collections'
+import { characterExtension } from '@lifeboard/character'
 import { fieldsExtension } from '@lifeboard/fields'
 import { journalExtension } from '@lifeboard/journal'
 import { libraryExtension } from '@lifeboard/library'
@@ -43,6 +44,7 @@ registerShippedExtensions()
 // types.
 registerExtension(journalExtension)
 registerExtension(practiceExtension)
+registerExtension(characterExtension)
 registerExtension(libraryExtension)
 registerExtension(recallExtension)
 registerExtension(fieldsExtension)

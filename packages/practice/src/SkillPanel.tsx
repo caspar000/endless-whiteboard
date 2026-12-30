@@ -317,7 +317,7 @@ function ExerciseCard({ exercise, practised }: { exercise: Exercise; practised: 
 	return (
 		<details className="lb-prac-exercise">
 			<summary>
-				<b>{exercise.name}</b> <span className="lb-prac-dim">{Math.round(exercise.minutes * 10) / 10} min a set</span>
+				<b>{exercise.name}</b> <span className="lb-prac-dim">{Math.round(exercise.minutes * 10) / 10} min a set{exercise.count ? `, ${exercise.count.of} ${exercise.count.unit}` : ''}</span>
 			</summary>
 			{exercise.show && <Show show={exercise.show} />}
 			<p>{exercise.do}</p>

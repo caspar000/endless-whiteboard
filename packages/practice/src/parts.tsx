@@ -7,7 +7,7 @@ import { fitting, setBefore, stoodOptions } from './before'
 import { Gem } from './Gem'
 import { AREA_RANKS, BRONZE, towardsNext, type Stood } from './rules'
 import { openSkill } from './session'
-import { areaOf, branchOf, chooseField, currentField, fields, freshOf, nodeName, practisedSkills, rankedIn, rankNow, recordOf, skillInfo, skillLabel, skillState, standingOfSkills, stoodLabel, xpOf } from './skills'
+import { areaOf, areasToPick, branchOf, chooseField, currentField, fields, freshOf, nodeName, practisedSkills, rankedIn, rankNow, recordOf, skillInfo, skillLabel, skillState, standingOfSkills, stoodLabel, xpOf } from './skills'
 import { settings } from './store'
 
 /** The small parts Practice's page and windows share. */
@@ -119,8 +119,8 @@ export function SkillRow({ nodeId, note, children, onOpen = openSkill }: { nodeI
 	)
 }
 
-/** Finds a practised skill by name and hands it over. With `roots`, only one that grows from them. */
-export function SkillPicker({ label, onPick, skip = [], roots = '' }: { label: string; onPick: (nodeId: string) => void; skip?: readonly string[]; roots?: string }) {
+/** Finds a practised skill by name and hands it over. With `roots`, only one that grows from them. With `areas`, whole trees and areas too. */
+export function SkillPicker({ label, onPick, skip = [], roots = '', areas = false }: { label: string; onPick: (nodeId: string) => void; skip?: readonly string[]; roots?: string; areas?: boolean }) {
 	const [query, setQuery] = useState('')
 	const listId = useId()
 	const found = useValue(
@@ -129,13 +129,16 @@ export function SkillPicker({ label, onPick, skip = [], roots = '' }: { label: s
 			const want = query.trim().toLowerCase()
 			if (!want) return []
 			const at = (name: string) => name.toLowerCase().indexOf(want)
-			return [...practisedSkills().values()]
-				.filter((s) => at(s.name) >= 0 && !skip.includes(s.nodeId) && (!roots || grownFrom(roots).has(s.nodeId)))
-				.sort((a, b) => at(a.name) - at(b.name))
-				.slice(0, 8)
-				.map((s) => ({ ...s, area: nodeName(areaOf(s.nodeId)) }))
+			const find = <T extends { nodeId: string; name: string }>(all: readonly T[]) => all.filter((s) => at(s.name) >= 0 && !skip.includes(s.nodeId)).sort((a, b) => at(a.name) - at(b.name))
+			const whole = areas ? find(areasToPick()) : []
+			return [
+				...whole,
+				...find([...practisedSkills().values()])
+					.filter((s) => (!roots || grownFrom(roots).has(s.nodeId)) && !whole.some((w) => w.nodeId === s.nodeId))
+					.map((s) => ({ nodeId: s.nodeId, name: s.name, note: nodeName(areaOf(s.nodeId)) })),
+			].slice(0, 8)
 		},
-		[query, skip, roots]
+		[query, skip, roots, areas]
 	)
 	const pick = (nodeId: string) => {
 		onPick(nodeId)
@@ -169,11 +172,11 @@ export function SkillPicker({ label, onPick, skip = [], roots = '' }: { label: s
 							<button type="button" onClick={() => pick(s.nodeId)}>
 								<SkillMark nodeId={s.nodeId} size={20} />
 								<span>{s.name}</span>
-								<small>{s.area}</small>
+								<small>{s.note}</small>
 							</button>
 						</li>
 					))}
-					{!found.length && <li className="lb-prac-dim">No skill by that name in the trees you practise.</li>}
+					{!found.length && <li className="lb-prac-dim">{areas ? 'Nothing' : 'No skill'} by that name in the trees you practise.</li>}
 				</ul>
 			)}
 		</div>

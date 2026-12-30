@@ -1,0 +1,154 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Practice sets, mock-up</title>
+<style>
+:root{--bg:#ebebee;--surface:#fff;--s2:#f1f1f4;--border:#e0e0e5;--strong:#c9c9d1;--text:#1c1c1f;--dim:#5c5c66;--faint:#85858f;--accent:#3b5bdb;--tint:rgb(59 91 219/12%);--danger:#c92a2a;
+--iron:#8a8f99;--bronze:#c27f4a;--silver:#a9b6c4;--gold:#dba526}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:#d9d9de;color:var(--text);font:14px/1.45 -apple-system,system-ui,sans-serif;display:grid;gap:32px;justify-content:center}
+h2,h3,h4,p,ol,ul{margin:0;padding:0}button,input{font:inherit;color:inherit}svg{flex:none}
+.wide{width:1200px;background:var(--bg);padding:12px}.phone{width:390px;height:800px}.phones{display:flex;gap:28px}
+.win{background:var(--surface);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 2px rgb(20 22 40/6%),0 4px 12px rgb(20 22 40/6%)}
+.phone .win{height:100%}
+.head{display:flex;align-items:center;gap:10px;padding:13px 20px;border-bottom:1px solid var(--border);font-weight:600;font-size:15px}.head span{margin-left:auto;color:var(--dim);font-weight:400;font-size:13px}
+.steps{display:flex;gap:6px;padding:12px 20px;border-bottom:1px solid var(--border);list-style:none}.steps li{flex:1;border-top:3px solid var(--border);padding-top:6px;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.steps .on{border-color:var(--rank);color:var(--text);font-weight:600}.steps .done{border-color:var(--faint)}
+.phone .steps{padding-inline:14px}.phone .steps li:not(.on){flex:0 0 16px;color:transparent}
+.scroll{flex:1;padding:18px 20px;display:flex;flex-direction:column;gap:16px}.phone .scroll{padding:14px;gap:12px}
+.task{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start}
+.video{aspect-ratio:16/9;border:1px solid var(--border);border-radius:10px;background:var(--s2);display:grid;place-content:center;justify-items:center;gap:6px;font-size:13px}.phone .video{aspect-ratio:auto;height:112px}
+.play{width:42px;height:42px;border:2px solid;border-radius:50%;display:grid;place-items:center}
+h3{font-size:24px;line-height:1.2}.phone h3{font-size:21px}h4{font-weight:500;color:var(--dim)}.dim{color:var(--dim)}.sm{font-size:13px}
+.link{text-decoration:underline;text-underline-offset:3px;font-size:13px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{font-size:12px;font-weight:500;color:var(--dim);text-align:left;padding:0 8px 6px}td{padding:7px 8px;border-top:1px solid var(--border)}td:first-child,th:first-child{padding-left:12px}tr.now td{background:var(--tint)}tr.now td:first-child{border-radius:10px 0 0 10px}tr.now td:last-child{border-radius:0 10px 10px 0}
+.num{display:inline-flex;align-items:center;border:1px solid var(--strong);border-radius:9px;background:var(--surface);overflow:hidden}.num button{border:0;background:none;width:34px;height:36px;font-size:18px;color:var(--dim)}.num b{min-width:34px;text-align:center;font-size:17px}
+.big .num button{width:46px;height:50px;font-size:22px}.big .num b{min-width:52px;font-size:25px}
+.tick{width:34px;height:34px;border-radius:9px;border:1.5px solid var(--strong);background:var(--surface);display:inline-grid;place-items:center}.tick.on{background:var(--rank);border-color:var(--rank);color:#101014}.tick.go{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 10px;font-size:13px;background:var(--s2);white-space:nowrap}.chip.good{background:color-mix(in srgb,var(--rank) 45%,white)}.chip.ask{background:none;border:1px dashed var(--strong);color:var(--dim)}
+.btn{border:1px solid var(--border);background:var(--s2);border-radius:9px;padding:8px 13px;font-size:13px;white-space:nowrap}.btn.p{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}.btn.l{padding:11px 18px;font-size:14px}.btn.g{background:none;color:var(--dim);border-color:transparent}
+.dock{border-top:1px solid var(--border);padding:12px 20px;display:grid;gap:8px}.phone .dock{padding:10px 14px}
+.row{display:flex;align-items:center;gap:10px}.grow{flex:1}.xp{font-size:22px;font-weight:700}
+.bar{flex:1;height:14px;border-radius:7px;background:var(--border);overflow:hidden}.bar i{display:block;height:100%;border-radius:7px;background:var(--rank)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;padding:2px;background:var(--surface)}.seg span{padding:5px 12px;border-radius:7px;font-size:13px;color:var(--dim);white-space:nowrap}.seg .on{background:var(--tint);color:var(--accent);font-weight:600}
+.pips{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}.pips i{aspect-ratio:1;border-radius:50%;border:1.5px dashed var(--strong);display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--faint)}.pips .hit{border:0;background:var(--rank);color:#101014}.pips .miss{border:1.5px solid var(--danger);color:var(--danger)}.pips .cur{border:2px solid var(--accent);color:var(--accent);font-weight:700}
+.pair{display:grid;grid-template-columns:1fr 1.5fr;gap:10px}.pad{height:112px;border-radius:16px;border:1px solid var(--strong);background:var(--s2);font-size:20px;font-weight:600;display:grid;place-content:center;justify-items:center}.pad small{font-weight:400;font-size:12px;color:var(--dim)}.pad.yes{background:var(--accent);border-color:var(--accent);color:#fff}.pad.yes small{color:#dfe5ff}
+.sets{display:flex;gap:8px}.sets div{flex:1;border:1px solid var(--border);border-radius:10px;padding:7px 10px;font-size:12px;color:var(--dim)}.sets b{display:block;color:var(--text);font-size:14px}.sets .on{border-color:var(--accent);background:var(--tint)}
+.circ td,.circ th{text-align:center}.circ td:first-child,.circ th:first-child{text-align:left}.circ td{height:58px}.cell{display:inline-block;min-width:104px;padding:7px 10px;border-radius:9px;line-height:1.25}.cell small{display:block;color:var(--dim);font-size:12px}.cell.done{background:color-mix(in srgb,var(--rank) 35%,white)}.cell.now{outline:2px solid var(--accent);background:var(--tint);font-weight:600}.cell.todo{color:var(--dim)}
+.now-box{border:1px solid var(--border);border-radius:14px;padding:16px 18px;display:flex;align-items:end;gap:24px}
+.f label,.lab{display:block;font-size:12px;color:var(--dim);margin-bottom:5px}
+.card{border:1px solid var(--border);border-radius:14px;padding:12px}.card td{padding:5px 4px}.card th{padding:0 4px 4px}.card td:first-child,.card th:first-child{padding-left:4px}.card .tick{width:30px;height:30px}
+.letter{width:24px;height:24px;border-radius:7px;background:var(--tint);color:var(--accent);font-weight:700;font-size:12px;display:inline-grid;place-items:center;flex:none}
+.log{display:grid;gap:0;font-size:13px}.log div{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--border)}.log b{font-weight:600}
+.edit{display:grid;grid-template-columns:330px 1fr}.edit>aside{border-right:1px solid var(--border);padding:16px 12px;display:grid;gap:6px;align-content:start}.blk{border-radius:10px;padding:9px 12px;display:flex;gap:10px;align-items:center}.blk.on{background:var(--tint)}.blk b{display:block}.blk small{color:var(--dim)}
+.edit>div{padding:18px 22px;display:grid;gap:18px;align-content:start}.fields{display:flex;gap:26px;flex-wrap:wrap;align-items:end}.in{border:1px solid var(--strong);border-radius:9px;padding:7px 11px;background:var(--surface);display:inline-flex;gap:8px;min-width:70px;align-items:center}
+.ex{border:1px solid var(--border);border-radius:14px;padding:14px 16px;display:grid;gap:14px}.ex td{padding:5px 8px}.ex .in{padding:4px 10px;min-width:58px}
+
+.board{width:1200px;height:760px;position:relative;background:#fbfbfc;border-radius:8px;overflow:hidden}.board .win{position:absolute;right:12px;top:12px;bottom:12px;width:390px}.board>svg{position:absolute;left:0;top:0}
+.sec{padding:16px 20px;display:grid;gap:8px}.sec+.sec{border-top:1px solid var(--border)}.sec h5{margin:0;font-size:14px}
+.scale{position:relative;height:16px;border-radius:8px;background:var(--border);margin-top:4px}.scale i{position:absolute;inset:0 auto 0 0;border-radius:8px;background:var(--text)}.scale u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--surface)}
+.ticks{position:relative;height:34px;font-size:12px;color:var(--dim)}.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.3}.ticks b{display:block;color:var(--text)}
+.lv{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:8px;background:var(--text);color:#fff;font-weight:700;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stats div{background:var(--s2);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--dim)}.stats b{display:block;font-size:19px;color:var(--text)}
+</style></head><body><script>
+const G='M16 1.5l12.6 7.25v14.5L16 30.5 3.4 23.25V8.75z',M=['M9 16h14','M9 19l7-6 7 6','M9 16l7-6 7 6M9 23l7-6 7 6','M16 8l2.4 5 5.4.7-4 3.8 1 5.5-4.8-2.7-4.8 2.7 1-5.5-4-3.8 5.4-.7z','M16 7l7 9-7 9-7-9zM16 7v18'],C=['#8a8f99','#c27f4a','#a9b6c4','#dba526','#45b8a8','#6c8cff']
+const gem=(r,s=26)=>`<svg width="${s}" height="${s}" viewBox="0 0 32 32"><path d="${G}" fill="${C[r]}"/><path d="${M[r]}" fill="none" stroke="#101014" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`
+const ic=(d,s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`
+const ok=ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),no=ic('<path d="M7 7l10 10M17 7L7 17"/>',12),star=ic('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.700l5.9-.8z"/>',13),undo=ic('<path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3"/>'),clock=ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',15)
+const num=(v)=>`<span class="num"><button>−</button><b>${v}</b><button>+</button></span>`
+const steps=(a,on)=>`<ol class="steps">${a.map((s,i)=>`<li class="${i==on?'on':i<on?'done':''}">${s}</li>`).join('')}</ol>`
+const video=(t,s)=>`<div class="video"><span class="play">${ic('<path d="M8 5.500l10 6.500-10 6.500z"/>',18)}</span><b>${t}</b><span class="dim">${s}</span></div>`
+const dock=(r,xp,why,w,to,foot)=>`<div class="dock"><div class="row"><span class="xp">${xp} XP</span><span class="dim sm">${why}</span></div><div class="row">${gem(r)}<div class="bar"><i style="width:${w}%"></i></div>${gem(r+1)}</div><div class="row"><span class="dim sm">${to}</span><span class="grow"></span>${foot}</div></div>`
+const tick=(k='')=>`<span class="tick ${k}">${k?ok:''}</span>`
+const flow=['Basic Opening','Basic Aerial','Fan Transfer','Beginner Flow']
+
+const hx=(x,y,r)=>[...Array(6)].map((_,i)=>{const a=Math.PI/3*i;return (x+r*Math.cos(a)).toFixed(1)+','+(y+r*Math.sin(a)).toFixed(1)}).join(' ')
+const node=(x,y,n,rank,st,o={})=>{const lock=rank<0,l=n.split('|'),r=o.r??62;return `<g opacity="${lock?.5:1}"><polygon points="${hx(x,y,r)}" fill="${o.fill??(lock?'#fff':`color-mix(in srgb,${C[rank]} 26%,white)`)}" stroke="${o.stroke??(lock?'#c9c9d1':C[rank])}" stroke-width="${o.sel?5:3.5}"/>${o.sel?`<polygon points="${hx(x,y,r+6)}" fill="none" stroke="#3b5bdb" stroke-width="2"/>`:''}${l.map((t,i)=>`<text x="${x}" y="${y-2+(i-(l.length-1)/2)*16}" text-anchor="middle" font-size="${o.fs??13}" font-weight="650" fill="${o.ink??'#1c1c1f'}">${t}</text>`).join('')}<text x="${x}" y="${y+(l.length>1?28:20)}" text-anchor="middle" font-size="11" fill="${o.ink??'#5c5c66'}">${o.sub??(lock?'Locked':['Iron','Bronze','Silver','Gold','Platinum','Diamond'][rank])}</text>${st===undefined?'':`<rect x="${x-29}" y="${y+r*.866-13}" width="58" height="24" rx="8" fill="#1c1c1f"/><g transform="translate(${x-22},${y+r*.866-9})" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 4v8M6 2v12M6 8h8M14 2v12M17 4v8"/></g><text x="${x+14}" y="${y+r*.866+4.500}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${st}</text>`}</g>`}
+const ln=(a,b,c)=>`<path d="M${a}L${b}" stroke="${c}" stroke-width="9" opacity=".35" fill="none"/>`
+const strength=`<div class="board" id="tree"><svg width="800" height="760" font-family="-apple-system,system-ui,sans-serif">
+${ln('390,380','390,205','#2674f5')}${ln('390,205','260,130','#2674f5')}${ln('390,205','520,130','#2674f5')}${ln('390,205','650,205','#2674f5')}${ln('390,380','235,455','#16a34a')}${ln('235,455','110,385','#16a34a')}${ln('235,455','110,545','#16a34a')}${ln('110,385','110,230','#16a34a')}${ln('235,455','235,580','#16a34a')}${ln('390,380','545,455','#d97706')}${ln('545,455','675,385','#d97706')}${ln('545,455','675,550','#d97706')}${ln('545,455','545,640','#d97706')}
+${node(390,380,'Strength|Training',0,undefined,{r:84,fill:'#14242b',stroke:'#14242b',ink:'#fff',fs:17,sub:'Apprentice'})}
+${node(390,205,'Squat',0,undefined,{fill:'#2674f5',stroke:'#2674f5',ink:'#fff',sub:'Adept'})}${node(235,455,'Pull',0,undefined,{fill:'#16a34a',stroke:'#16a34a',ink:'#fff',sub:'Apprentice'})}${node(545,455,'Hinge',0,undefined,{fill:'#d97706',stroke:'#d97706',ink:'#fff',sub:'Apprentice'})}
+${node(260,130,'Goblet|Squat',4)}${node(520,130,'Back Squat',3,1,{sel:1})}${node(650,205,'Front|Squat',2,1)}
+${node(110,385,'Pull-up',4)}${node(110,230,'Weighted|Pull-up',2,2)}${node(110,545,'Tuck Front|Lever',1)}${node(235,640,'Muscle-up',-1)}
+${node(675,385,'Deadlift',2,2)}${node(675,550,'Romanian|Deadlift',1,1)}${node(545,640,'Kettlebell|Swing',0)}</svg>
+<div class="win" style="--rank:var(--gold)"><div class="head" style="font-size:16px;font-weight:700">Back Squat<span>−&nbsp;&nbsp;✕</span></div>
+<div class="sec"><div class="row"><h5 class="grow">Mastery</h5><span class="dim sm">how well you do it</span></div><div class="row"><span class="xp">512 XP</span><span class="dim sm">388 XP to Platinum</span></div><div class="row">${gem(3)}<div class="bar"><i style="width:22.4%"></i></div>${gem(4)}</div></div>
+<div class="sec"><div class="row"><h5 class="grow">Strength</h5><span class="dim sm">how much you can lift</span></div><div class="row"><span class="lv">1</span><span class="xp">122 kg</span><span class="dim sm">estimated max, 1.6 × your weight</span></div>
+<div class="scale"><i style="width:${122.5/230*100}%"></i>${[97.5,136.5,175.5,214.5].map(k=>`<u style="left:${k/230*100}%"></u>`).join('')}</div><div class="ticks">${[[1,98],[2,137],[3,176],[4,215]].map(([n,k])=>`<span style="left:${k/230*100}%"><b>${n}</b>${k} kg</span>`).join('')}</div><span class="dim sm">14 kg more to level 2</span></div>
+<div class="sec"><div class="row"><h5 class="grow">Estimated max</h5><span class="dim sm">last 3 months</span></div><svg viewBox="0 0 350 92" width="100%" fill="none"><path d="M0 14H350M0 74H350" stroke="#e0e0e5"/><path d="M4 70L48 66 92 58 136 60 180 44 224 40 268 32 344 16" stroke="#1c1c1f" stroke-width="2.500"/><circle cx="344" cy="16" r="4.500" fill="#1c1c1f"/><g fill="#5c5c66" font-size="11" font-family="-apple-system,system-ui"><text x="0" y="10">122 kg</text><text x="0" y="88">104 kg</text></g></svg></div>
+<div class="sec"><h5>Bests</h5><div class="log" style="margin-top:-4px"><div style="border:0"><span class="dim grow">Heaviest</span><b>110 kg × 2</b></div><div><span class="dim grow">Best estimated max</span><b>105 kg × 5</b></div><div><span class="dim grow">Most in one session</span><b>2,340 kg</b></div></div></div></div></div>
+<div class="phones"><div class="phone" id="sum" style="height:690px"><div class="win"><div class="head">Session<span>42 min</span></div><div class="scroll" style="gap:16px"><h3>Leg day</h3><div class="stats"><div><b>4,455 kg</b>lifted</div><div><b>9</b>sets</div><div><b>1</b>new best</div></div>
+<div><b>Mastery</b><div class="log" style="margin-top:4px"><div>${gem(3,22)}<span class="grow">Back Squat</span><b>+31 XP</b></div><div>${gem(1,22)}<span class="grow">Romanian Deadlift</span><b>+34 XP</b></div><div>${gem(4,22)}<span class="grow">Goblet Squat</span><span class="dim">Clean earns nothing here</span><b>0 XP</b></div></div></div>
+<div><b>Strength</b><div class="log" style="margin-top:4px"><div><span class="lv">1</span><span class="grow">Back Squat<br><span class="dim">105 kg × 5, a new best</span></span><b>118 → 122 kg</b></div><div><span class="lv">1</span><span class="grow">Romanian Deadlift</span><span class="dim">114 kg, no change</span></div></div></div>
+<div class="card row"><span class="grow">All three squat sets went to plan. Try <b>107.5 kg</b> next time?</span><button class="btn">Set it</button></div></div><div class="dock"><button class="btn p l">Done</button></div></div></div></div>`
+document.body.innerHTML=`
+<div class="wide" id="count"><div class="win" style="--rank:var(--silver)"><div class="head">Practising<span>6:12 of 20 min</span></div>${steps(flow,1)}
+<div class="scroll"><div class="task">${video('Basic Aerial','0:42 to 1:15')}<div style="display:grid;gap:10px"><div><h3>Basic Aerial</h3><h4>Ten in a row</h4></div><p>Swing the other handle up, push forward and down a little for speed, and keep your hand open so the handle lands in your palm.</p>
+<div class="row"><span class="seg"><span class="on">Each set</span><span>Each rep</span><span>Freely</span></span><span class="grow"></span><span class="dim sm">Best before today: 9 of 10</span></div>
+<table><tr><th>Set</th><th>Last time</th><th>Landed</th><th>Result</th><th></th></tr>
+<tr><td>1</td><td class="dim">7 of 10</td><td><b>8</b> of 10</td><td><span class="chip">Got it</span></td><td align="right">${tick('on')}</td></tr>
+<tr><td>2</td><td class="dim">8 of 10</td><td><b>10</b> of 10</td><td><span class="chip good">Clean</span> <span class="chip ask">${star} Felt effortless?</span></td><td align="right">${tick('on')}</td></tr>
+<tr class="now"><td>3</td><td class="dim">6 of 10</td><td>${num(8)} <span class="dim">of 10</span></td><td class="dim">Got it</td><td align="right">${tick('go')}</td></tr></table>
+<div><button class="btn">Add a set</button></div></div></div></div>
+${dock(2,'264','Clean 10 × 0.75 for set 2 × 1.65 rested','45.6','Silver. 136 XP to Gold','<button class="btn g">End session</button><button class="btn l">Next exercise</button>')}</div></div>
+
+<div class="phones">
+<div class="phone" id="reps"><div class="win" style="--rank:var(--silver)"><div class="head">Practising<span>8:40 of 20 min</span></div>${steps(flow,1)}
+<div class="scroll"><div><h3>Basic Aerial</h3><h4>Ten in a row</h4></div>${video('Basic Aerial','0:42 to 1:15')}
+<div class="sets"><div><b>8 of 10</b>Set 1, Got it</div><div><b>10 of 10</b>Set 2, Clean</div><div class="on"><b>6 of 8</b>Set 3, now</div></div>
+<div class="pips">${[1,1,0,1,1,0,1,1].map((h,i)=>`<i class="${h?'hit':'miss'}">${h?i+1:no}</i>`).join('')}<i class="cur">9</i><i>10</i></div>
+<div class="row sm"><span>6 landed, 2 missed, 2 to go</span><span class="grow"></span><span class="dim">Best run 2</span></div>
+<div class="pair" style="margin-top:auto"><button class="pad">Missed<small>key 1</small></button><button class="pad yes">Landed<small>key 2</small></button></div>
+<div class="row"><button class="btn">${undo.replace('width="16" height="16"','width="13" height="13"')} Undo rep</button><button class="btn">End set here</button></div></div>
+${dock(2,'264','Rested 6 days, so it pays more','45.6','136 XP to Gold','<button class="btn">Next exercise</button>')}</div></div>
+
+<div class="phone" id="free"><div class="win" style="--rank:var(--bronze)"><div class="head">Free practice<span>14:05</span></div>
+<div class="scroll"><p class="dim sm">No plan and no target. Pick what you're doing and log it as it comes.</p>
+<div class="row" style="flex-wrap:wrap;gap:6px"><span class="chip">Basic Aerial</span><span class="chip" style="background:var(--tint);color:var(--accent);font-weight:600">Fan Transfer</span><span class="chip">Helix</span><span class="chip ask">+ Skill</span></div>
+<div><h3>Fan Transfer</h3><span class="dim sm">7 of 11 landed so far</span></div>
+<div class="pair"><button class="pad" style="height:88px">Missed</button><button class="pad yes" style="height:88px">Landed</button></div>
+<div class="row"><button class="btn">Log a whole set</button><button class="btn">Close as a set</button></div>
+<div class="log" style="margin-top:4px"><span class="lab">Logged today</span>
+<div>${gem(1,20)}<b>Fan Transfer</b><span class="dim">11 reps, open</span><span class="grow"></span><span>7 landed</span></div>
+<div>${gem(2,20)}<b>Basic Aerial</b><span class="dim">set</span><span class="grow"></span><span>9 of 10</span><span class="chip" style="background:#d5dce4">Clean</span></div>
+<div>${gem(0,20)}<b>Helix</b><span class="dim">4 reps</span><span class="grow"></span><span>1 of 4</span><span class="chip">Missed</span></div>
+<div>${gem(2,20)}<b>Basic Aerial</b><span class="dim">set</span><span class="grow"></span><span>7 of 10</span><span class="chip">Got it</span></div></div></div>
+${dock(1,'92','Fan Transfer','42','58 XP to Silver','<button class="btn p">Finish</button>')}</div></div>
+
+<div class="phone" id="list"><div class="win" style="--rank:var(--bronze)"><div class="head">Pull day<span>24:10</span></div>
+<div class="scroll" style="overflow:hidden">
+<div class="card"><div class="row"><span class="letter">A</span><b class="grow">Weighted Pull-up</b><span class="dim sm">rest 2:00</span></div>
+<table style="margin-top:8px"><tr><th>Set</th><th>Last time</th><th>kg</th><th>Reps</th><th></th></tr>
+<tr><td class="dim">Warm-up</td><td class="dim">0 kg × 6</td><td>0</td><td>6</td><td align="right"><span class="tick" style="background:var(--s2)">${ok}</span></td></tr>
+<tr><td>1</td><td class="dim">10 kg × 6</td><td>10</td><td>7</td><td align="right">${tick('on')}</td></tr>
+<tr class="now"><td>2</td><td class="dim">10 kg × 6</td><td><span class="in" style="padding:3px 9px;min-width:46px">10</span></td><td><span class="in" style="padding:3px 9px;min-width:46px">7</span></td><td align="right">${tick('go')}</td></tr>
+<tr><td>3</td><td class="dim">10 kg × 5</td><td class="dim">10</td><td class="dim">6</td><td align="right">${tick()}</td></tr></table>
+<div class="row" style="margin-top:6px"><button class="btn" style="padding:5px 10px">Add a set</button></div></div>
+<div class="card"><div class="row"><span class="letter">B</span><b class="grow">Rows and push-ups</b><span class="dim sm">3 rounds</span></div>
+<table style="margin-top:8px"><tr><th>Round</th><th>Ring rows</th><th>Push-ups</th><th></th></tr>
+${[1,2,3].map(n=>`<tr class="dim"><td>${n}</td><td>10 reps</td><td>15 reps</td><td align="right">${tick()}</td></tr>`).join('')}</table></div>
+<div class="card"><div class="row"><span class="letter">C</span><b class="grow">Front Lever, Tucked</b><span class="dim sm">3 × 12 s hold</span></div></div></div>
+<div class="dock"><div class="row"><span style="color:var(--accent)">${clock}</span><b style="font-size:18px">1:24</b><span class="dim sm">rest</span><div class="bar" style="height:6px;--rank:var(--accent)"><i style="width:30%"></i></div><button class="btn">+15 s</button><button class="btn">Skip</button></div><div class="row"><span class="seg"><span>One at a time</span><span class="on">Whole list</span></span><span class="grow"></span><button class="btn p">Finish</button></div></div></div></div>
+</div>
+
+<div class="wide" id="circuit"><div class="win" style="--rank:var(--bronze)"><div class="head">Practising<span>18:30 of 45 min</span></div>${steps(['Warm-up','Pull-ups and dips','Front Lever, Tucked','Gesture Drawing'],1)}
+<div class="scroll"><div class="row"><div class="grow"><h3>Pull-ups and dips</h3><h4>Circuit, 4 rounds. Rest 90 seconds after each round.</h4></div><span class="seg"><span class="on">Each set</span><span>Each rep</span><span>Freely</span></span></div>
+<table class="circ"><tr><th style="width:330px"></th><th>Round 1</th><th>Round 2</th><th>Round 3</th><th>Round 4</th></tr>
+<tr><td><div class="row"><span class="letter">1</span>${gem(1)}<div><b>Weighted Pull-up</b><div class="dim sm">6 reps, 10 kg</div></div></div></td><td><span class="cell done" style="background:var(--s2)">6 × 0 kg<small>Warm-up</small></span></td><td><span class="cell done">6 × 10 kg<small>Clean</small></span></td><td><span class="cell now">6 × 10 kg<small>Now</small></span></td><td><span class="cell todo">Max × 7.5 kg</span></td></tr>
+<tr><td><div class="row"><span class="letter">2</span>${gem(2)}<div><b>Ring Dip</b><div class="dim sm">10 reps</div></div></div></td><td><span class="cell done">10<small>Effortless</small></span></td><td><span class="cell done">8<small>Got it</small></span></td><td><span class="cell todo">10</span></td><td><span class="cell todo">10</span></td></tr>
+<tr><td><div class="row"><span class="letter">3</span>${gem(0)}<div><b>Hollow Hold</b><div class="dim sm">30 seconds</div></div></div></td><td><span class="cell done">30 s<small>Clean</small></span></td><td><span class="cell done">24 s<small>Got it</small></span></td><td><span class="cell todo">30 s</span></td><td><span class="cell todo">30 s</span></td></tr></table>
+<div class="now-box big"><div style="min-width:220px"><span class="lab">Round 3, 1 of 3</span><h3>Weighted Pull-up</h3><span class="dim sm">Last time in round 3: 5 × 10 kg</span></div><div class="f"><label>Reps</label>${num(6)}</div><div class="f"><label>Weight, kg</label>${num(10)}</div><span class="grow"></span><button class="btn">${star} Two or more left</button><button class="btn p l">Log and go to Ring Dip</button></div></div>
+${dock(1,'118','Clean 10. Warm-ups earn nothing','68','Bronze. 32 XP to Silver','<button class="btn g">End session</button><button class="btn l">Next exercise</button>')}</div></div>
+
+<div class="wide" id="editor"><div class="win"><div class="head">Edit routine: Pull day<span>about 45 min</span></div><div class="edit"><aside>
+<div class="blk"><span class="letter">A</span><div><b>Warm-up</b><small>1 set, logged freely</small></div></div>
+<div class="blk on"><span class="letter">B</span><div><b>Pull-ups and dips</b><small>Circuit of 3, 4 rounds</small></div></div>
+<div class="blk"><span class="letter">C</span><div><b>Front Lever, Tucked</b><small>3 sets of 12 seconds</small></div></div>
+<div class="blk"><span class="letter">D</span><div><b>Gesture Drawing</b><small>1 whole piece, 20 min</small></div></div>
+<div class="row" style="padding:8px 4px"><button class="btn">Add an exercise</button><button class="btn">Add a circuit</button></div></aside>
+<div><div class="fields"><div><span class="lab">A set is</span><span class="seg"><span>One exercise</span><span class="on">A circuit</span></span></div><div class="f"><label>Rounds</label>${num(4)}</div><div><span class="lab">Log</span><span class="seg"><span class="on">Each set</span><span>Each rep</span><span>Freely</span></span></div><div><span class="lab">Rest after a round</span><span class="in">90 <span class="dim">s</span></span></div></div>
+<div class="ex"><div class="row"><span class="letter">1</span>${gem(1)}<b style="font-size:16px">Weighted Pull-up</b><span class="dim sm">trains Vertical Pull</span><span class="grow"></span><span class="link">Leave out</span></div>
+<div class="fields"><div><span class="lab">Counts</span><span class="seg"><span class="on">Reps</span><span>Seconds</span><span>Whole piece</span></span></div><div><span class="lab">Also records</span><div class="row" style="gap:6px"><span class="chip" style="padding:7px 12px">Weight, kg ${no}</span><span class="chip" style="padding:7px 12px">Tempo ${no}</span><span class="chip ask" style="padding:6px 12px">+ Add your own</span></div></div></div>
+<table><tr><th>Round</th><th>Kind</th><th>Reps</th><th>Weight, kg</th><th>Tempo</th></tr>
+${[['1','Warm-up',6,0],['2','Normal',6,10],['3','Normal',6,10],['4','To failure','Max',7.5]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td><span class="in">${r[2]}</span></td><td><span class="in">${r[3]}</span></td><td><span class="in">3-1-1</span></td></tr>`).join('')}</table>
+<div class="row sm" style="flex-wrap:wrap"><span class="dim">Result</span><span class="chip">Missed: under 3</span><span class="chip">Got it: 3 to 5</span><span class="chip">Clean: all 6</span><span class="chip">Effortless: Clean, and you say so</span><span class="link">Change</span></div></div>
+<div class="ex" style="padding-block:11px"><div class="row"><span class="letter">2</span>${gem(2)}<b style="font-size:16px">Ring Dip</b><span class="dim sm">10 reps</span><span class="grow"></span><span class="link">Edit</span></div></div>
+<div class="ex" style="padding-block:11px"><div class="row"><span class="letter">3</span>${gem(0)}<b style="font-size:16px">Hollow Hold</b><span class="dim sm">30 seconds</span><span class="grow"></span><span class="link">Edit</span></div></div>
+<div class="row"><button class="btn">Add to the circuit</button><span class="grow"></span><button class="btn">Save</button><button class="btn p l">Start</button></div></div></div></div></div>`+strength
+</script></body></html>

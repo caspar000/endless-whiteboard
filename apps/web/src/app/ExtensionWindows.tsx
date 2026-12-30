@@ -12,6 +12,7 @@ import {
 } from '@lifeboard/node-kit'
 import { Maximize2, Minus, Sparkles, X } from 'lucide-react'
 import { Suspense, useEffect, useRef, useSyncExternalStore, type KeyboardEvent } from 'react'
+import { AgentResizeDivider, type AgentDivider } from './agentPanelWidth'
 import { ProposalsBar, proposalsWindow } from './Proposals'
 
 /** The app's own windows, in the same frames. */
@@ -23,12 +24,20 @@ function close(window: ExtensionWindow, open: OpenWindow): void {
 	closeWindow(open.id)
 }
 
+/** Whether the window in front is a panel at the right, which the board and the chrome make room for. */
+export function useSideWindow(): boolean {
+	const disabled = useSyncExternalStore(subscribeToNodeDefinitions, getDisabledExtensions)
+	return useValue('lifeboard:side-window', () => frontOf(getOpenWindows())?.size === 'side', [disabled])
+}
+
+const frontOf = (open: readonly OpenWindow[]): ExtensionWindow | undefined => open.flatMap((o) => (o.minimised ? [] : (getExtensionWindow(o.id) ?? []))).at(-1)
+
 /**
  * The windows extensions have open (`Extension.windows`), floating over whatever is on screen. They are
  * the shell's, not a board's, so moving between boards and pages leaves them where they were. A minimised
  * one stays mounted, so what it was showing is as it was left; its bar sits at the bottom of the window.
  */
-export function ExtensionWindows({ onAsk }: { /** Opens the agent beside a window it is told about. */ onAsk?: () => void }) {
+export function ExtensionWindows({ onAsk, divider }: { /** Opens the agent beside a window it is told about. */ onAsk?: () => void; /** Drags the width of a panel at the right, when it is the only one there. */ divider?: AgentDivider }) {
 	const open = useValue('lifeboard:open-windows', () => getOpenWindows(), [])
 	// Switching an extension off takes its windows off screen.
 	useSyncExternalStore(subscribeToNodeDefinitions, getDisabledExtensions)
@@ -38,6 +47,7 @@ export function ExtensionWindows({ onAsk }: { /** Opens the agent beside a windo
 	})
 	// The window that lists them says it already.
 	const proposed = useValue('lifeboard:any-proposals', () => proposals.all().length > 0, []) && !open.some((o) => o.id === proposalsWindow.id)
+	const wideInFront = frontOf(open)?.size === 'wide'
 	const minimised = shown.filter(({ open: o }) => o.minimised)
 	return (
 		<>
@@ -45,7 +55,7 @@ export function ExtensionWindows({ onAsk }: { /** Opens the agent beside a windo
 			{[...shown]
 				.sort((a, b) => a.open.id.localeCompare(b.open.id))
 				.map(({ open: o, window }) => (
-					<Frame key={o.id} open={o} window={window} depth={shown.findIndex((s) => s.open.id === o.id)} onAsk={window.agentContext && onAsk} />
+					<Frame key={o.id} open={o} window={window} depth={shown.findIndex((s) => s.open.id === o.id)} onAsk={window.agentContext && onAsk} divider={divider} behind={wideInFront && window.size === 'side'} />
 				))}
 			{(minimised.length > 0 || proposed) && (
 				<div className="lb-window-bars">
@@ -74,7 +84,17 @@ function WindowTitle({ window, open }: { window: ExtensionWindow; open: OpenWind
 	return <>{useValue('lifeboard:window-title', () => window.title(open.params), [window, open.params])}</>
 }
 
-function Frame({ open, window, depth, onAsk }: { open: OpenWindow; window: ExtensionWindow; depth: number; onAsk?: (() => void) | undefined }) {
+interface FrameProps {
+	open: OpenWindow
+	window: ExtensionWindow
+	depth: number
+	/** A panel with a wide window over it, which is not as tall. */
+	behind: boolean
+	onAsk?: (() => void) | undefined
+	divider?: AgentDivider | undefined
+}
+
+function Frame({ open, window, depth, behind, onAsk, divider }: FrameProps) {
 	const frame = useRef<HTMLElement>(null)
 	const body = useRef<HTMLDivElement>(null)
 	const { id, params, minimised } = open
@@ -106,11 +126,12 @@ function Frame({ open, window, depth, onAsk }: { open: OpenWindow; window: Exten
 			tabIndex={-1}
 			role="dialog"
 			aria-label={window.title(params)}
-			className={`lb-window lb-window--${window.size} lb-float`}
+			className={`lb-window lb-window--${window.size} lb-float${behind ? ' lb-window--behind' : ''}`}
 			style={{ zIndex: 200 + depth }}
 			hidden={minimised}
 			onKeyDown={onKeyDown}
 		>
+			{window.size === 'side' && divider && <AgentResizeDivider {...divider} label="Resize panel" />}
 			<header className="lb-window__head">
 				<h2>
 					<WindowTitle window={window} open={open} />

@@ -9,7 +9,7 @@ import { leftLongest } from './plan'
 import { endPause, pauseNow, startPause } from './pauses'
 import { finish, getSession, leaveSession, openSkill, NOTE_WINDOW, REVIEW_WINDOW, SESSION_WINDOW, SKILL_WINDOW, startAssessment, startCheckUp } from './session'
 import { areaOf, fields, nodeName, skillInfo, skillsInView } from './skills'
-import { practiceFields, practiceLog, practiceNotes, practicePauses, practiceRoutines, practiceSettings, practiceSkills } from './store'
+import { practiceCounts, practiceFields, practiceLog, practiceNotes, practicePauses, practiceRoutines, practiceSettings, practiceSkills } from './store'
 
 export const PRACTICE_EXTENSION_ID = 'lifeboard.practice'
 export const PRACTICE_PAGE_ID = 'practice'
@@ -93,7 +93,8 @@ export const practiceExtension: Extension = {
 	description: 'Practise the skills on your trees: graded sets that earn XP and ranks, ready-made routines, one log, and notes and recordings for each skill.',
 	details: [
 		'Choose a skill tree and Practice keeps a log for it. After each set you say how it went, from Missed to Effortless, and it earns XP that carries the skill from Iron to Diamond. Bronze opens the skills that grow from it. Each branch of the tree is an area with a rank of its own, from Novice to Master.',
-		'A syllabus can bring exercises, with what to do and what to watch, and routines made of them. Start one as it is, or save it as your own and change it. Free practice needs no routine: say afterwards which skills you used.',
+		'An exercise can be counted in reps, seconds or metres. Then you say how many were good, after each set or rep by rep, and each good one earns XP. A set can also hold a weight or anything else you want to keep. Warm-ups earn nothing, a max set goes on as long as you can, and several exercises can be done in turn as a circuit.',
+		'A syllabus can bring exercises, with what to do and what to watch, and routines made of them. Start one as it is, or save it as your own and change every set of it. Free practice needs no routine: count reps as you go, or say afterwards which skills you used.',
 		'Where a skill stands is worked out from the log, so correcting an entry corrects the skill. After a month without practice a skill begins to lose XP, never below Bronze, and it comes back faster than it was earned. A monthly check-up finds out which skills still hold. Nothing here sends reminders, and a missed day costs nothing.',
 		'A tree you are already in the middle of doesn’t start from nothing. Set what you know, in the Skills list or a skill’s window, or tell the agent. The log keeps it as learnt before.',
 		'A board with a skill tree has a Learning button at its top right. It opens Practice beside the board for the skills of that tree alone, and the sessions and reviews started there pick from those. The log is one log, whichever board you practise from.',
@@ -102,7 +103,7 @@ export const practiceExtension: Extension = {
 	nodes: [],
 	pages: [{ id: PRACTICE_PAGE_ID, label: 'Practice', icon: Dumbbell, group: LEARNING, Component: Page, agentContext: () => 'page: Practice' }],
 	panels: [panel],
-	stores: [practiceLog, practiceSkills, practiceNotes, practiceRoutines, practiceFields, practiceSettings, practicePauses],
+	stores: [practiceLog, practiceSkills, practiceNotes, practiceRoutines, practiceFields, practiceSettings, practicePauses, practiceCounts],
 	windows: [
 		{ id: SKILL_WINDOW, title: ({ nodeId }) => nodeName(nodeId ?? ''), size: 'side', Component: SkillWindow, agentContext: ({ nodeId }) => skillContext(nodeId ?? '') },
 		{ id: NOTE_WINDOW, title: () => 'Save as a note', size: 'side', Component: NoteWindow },

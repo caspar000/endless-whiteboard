@@ -316,9 +316,13 @@ function AddToBoardItems() {
 	)
 }
 
+/** What the panels at the right cover, a skill's or the agent's: they lie over the board and its menu. */
+const coveredByPanels = (): number =>
+	Math.max(0, ...[...document.querySelectorAll('.lb-window--side:not([hidden]), .lb-side-panel--open')].map((panel) => window.innerWidth - panel.getBoundingClientRect().left))
+
 export const nodeComponents: TLComponents = {
 	ContextMenu: (props) => (
-		<DefaultContextMenu {...props}>
+		<DefaultContextMenu {...props} coveredRight={coveredByPanels}>
 			<PropertiesMenuItem />
 			<ExtensionActionItems />
 			<AddToBoardItems />

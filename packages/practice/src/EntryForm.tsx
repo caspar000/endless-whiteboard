@@ -1,10 +1,12 @@
+import { useValue } from '@lifeboard/canvas'
 import { Select } from '@lifeboard/node-kit'
 import { RANKS } from '@lifeboard/skill-tree'
 import { useState } from 'react'
 import { dayOf } from './days'
 import { blankDraft, draftOf, keepDraft, problemWith, type EntryDraft } from './entryDraft'
-import { exercisesOf } from './exercises'
-import { GRADE_NAMES, GRADES, sayTries, type LogEntry, type LogItem } from './rules'
+import { exerciseFor, exercisesOf, stepOf } from './exercises'
+import { LEAST_VALUE, NumberField, stepIn, stepOfValue } from './NumberField'
+import { GRADE_NAMES, gradeOf, GRADES, sayTries, type LogEntry, type LogItem } from './rules'
 import { SkillMark, SkillPicker, StoodSelect, Choice, Remove } from './parts'
 import { nodeName, skillInfo } from './skills'
 import { settings } from './store'
@@ -52,7 +54,7 @@ export function EntryFields({ draft, onChange, withTime = true }: { draft: Entry
 }
 
 /** How a skill was used: graded, which earns XP, or only used. */
-const WENT = [['free', 'Used it'], ...GRADES.map((g) => [g, GRADE_NAMES[g]] as const)] as const
+const WENT = [['free', 'Used it'], ...GRADES.map((g) => [g, GRADE_NAMES[g]] as const), ['count', 'Count it']] as const
 
 function HowItWent({ item, onChange }: { item: LogItem; onChange: (item: LogItem) => void }) {
 	const plain = { work: 'Drill', tier: 'Tier test', cards: 'Flashcards', cold: sayTries(item.tries), testout: sayTries(item.tries), moved: `Moved to ${RANKS[item.to ?? 1]}` }[item.kind as string]
@@ -87,6 +89,7 @@ function HowItWent({ item, onChange }: { item: LogItem; onChange: (item: LogItem
 			/>
 		)
 	}
+	if (item.kind === 'set' && item.count) return <Counts item={item} count={item.count} onChange={onChange} />
 	if (skillInfo(item.nodeId)?.type === 'performance') return <small className="lb-prac-dim">Used it</small>
 	return (
 		<Select
@@ -95,6 +98,11 @@ function HowItWent({ item, onChange }: { item: LogItem; onChange: (item: LogItem
 			value={item.kind === 'set' ? (item.grade ?? 'got') : 'free'}
 			onChange={(value) => {
 				const grade = GRADES.find((g) => g === value)
+				if (value === 'count') {
+					const { id, count, minutes } = exerciseFor({ ...stepOf(item.nodeId, exercisesOf(item.nodeId)[0]) })
+					const { unit, of } = count ?? { unit: 'reps' as const, of: 10 }
+					return onChange({ ...base, kind: 'set', minutes, grade: 'clean', count: { unit, of, did: of, missed: 0 }, ...(id ? { exercise: id } : {}) })
+				}
 				onChange(grade ? { minutes: exercisesOf(item.nodeId)[0]?.minutes ?? settings().rules.setMinutes, ...(item.kind === 'set' ? item : base), kind: 'set', grade } : { ...base, kind: 'free' })
 			}}
 		>
@@ -104,6 +112,41 @@ function HowItWent({ item, onChange }: { item: LogItem; onChange: (item: LogItem
 				</option>
 			))}
 		</Select>
+	)
+}
+
+/** A set that was counted: how many were good, of how many. */
+function Counts({ item, count, onChange }: { item: LogItem; count: NonNullable<LogItem['count']>; onChange: (item: LogItem) => void }) {
+	const { rules } = settings()
+	const set = (did: number, all: number, effortless = item.grade === 'effortless') => {
+		const next = { ...count, did, missed: Math.max(0, all - did) }
+		onChange({ ...item, count: next, grade: gradeOf(next, effortless, rules) })
+	}
+	/** What the exercise asks to be filled in, and anything the set has beside. */
+	const asked = useValue('lifeboard:practice-entry-values', () => exerciseFor({ ...stepOf(item.nodeId), exercise: item.exercise ?? '' }).values, [item.nodeId, item.exercise])
+	const values = [...asked, ...Object.keys(item.values ?? {}).flatMap((name) => (asked.some((v) => v.name === name) ? [] : [{ name, unit: '' }]))]
+	const all = count.did + count.missed
+	const step = stepIn(count.unit)
+	const good = item.grade === 'clean' || item.grade === 'effortless'
+	return (
+		<span className="lb-prac-form__count">
+			<NumberField label={`good ${count.unit}`} value={count.did} step={step} onChange={(did) => set(did, Math.max(did, all))} />
+			<span className="lb-prac-dim">of</span>
+			<NumberField label={`${count.unit} tried`} value={all} least={Math.max(1, count.did)} step={step} onChange={(n) => set(count.did, n)} />
+			{values.map(({ name, unit }) => (
+				<span key={name} className="lb-prac-form__value">
+					<NumberField label={name} value={item.values?.[name] ?? 0} least={LEAST_VALUE} step={stepOfValue(unit)} onChange={(v) => onChange({ ...item, values: { ...item.values, [name]: v } })} />
+					<span className="lb-prac-dim">{unit || name}</span>
+				</span>
+			))}
+			{good ? (
+				<label className="lb-prac-switch">
+					<input type="checkbox" checked={item.grade === 'effortless'} onChange={(e) => set(count.did, all, e.target.checked)} /> Effortless
+				</label>
+			) : (
+				<span className="lb-prac-dim">{GRADE_NAMES[item.grade ?? 'got']}</span>
+			)}
+		</span>
 	)
 }
 

@@ -12,6 +12,7 @@ import { settings } from './store'
 export function Summary({ session }: { session: Session }) {
 	const { won, areas, now, rules } = useValue('lifeboard:practice-summary', () => ({ won: gains(session), areas: areasIn(session), now: opened(session), rules: settings().rules }), [session])
 	const recalled = session.done.filter((d) => d.item.kind === 'recall').map((d) => d.item)
+	const lifted = session.done.reduce((sum, { item }) => sum + (item.warmup || item.count?.unit !== 'reps' ? 0 : Math.max(0, item.values?.weight ?? 0) * item.count.did), 0)
 	const used = [...new Set(session.done.flatMap((d) => d.item.uses ?? []))].filter((id) => !won.some((g) => g.nodeId === id))
 	const minutes = Math.round(session.spent.reduce((a, b) => a + b, 0) / 60)
 	const nothing = !session.done.length && !session.note.trim()
@@ -34,6 +35,7 @@ export function Summary({ session }: { session: Session }) {
 					})}
 				</ul>
 			)}
+			{lifted > 0 && <p className="lb-prac-dim">{Math.round(lifted).toLocaleString()} kg lifted in all</p>}
 			{recalled.map((item) => (
 				<SkillRow key={item.nodeId} nodeId={item.nodeId} note={item.how === 'fine' ? 'Known' : 'Not all of it'} />
 			))}

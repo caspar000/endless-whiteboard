@@ -17,6 +17,7 @@
     "@lifeboard/lists": "workspace:*",
     "@lifeboard/book-reader": "workspace:*",
     "@lifeboard/canvas": "workspace:*",
+    "@lifeboard/character": "workspace:*",
     "@lifeboard/canvas-sync": "workspace:*",
     "@lifeboard/dice": "workspace:*",
     "@lifeboard/feeds": "workspace:*",

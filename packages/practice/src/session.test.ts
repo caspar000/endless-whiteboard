@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerTreeSource, replaceTreeDefs } from '@lifeboard/skill-tree'
-import { areasIn, addRecall, addSet, addSteps, boardOf, finish, forBoard, gains, getSession, goToStep, leaveSession, moveDown, opened, setRunning, startAssessment, startSession, undo } from './session'
-import { stepsFor } from './exercises'
+import { areasIn, addRecall, addSet, addSteps, boardOf, countRep, countSet, endSet, finish, forBoard, gains, getSession, goToStep, leaveSession, moveDown, moreSets, opened, placeIn, setRunning, setsDone, startAssessment, startSession, undo } from './session'
+import { stepOf, stepsFor } from './exercises'
 import { checkDay, missingFor, rankNow, skillsInView, skillState, standing, typeFromTest, xpOf } from './skills'
 import { DEFAULT_RULES } from './rules'
-import { practiceFields, practiceLog, putInList, readRules, skillsIn, moveInList } from './store'
+import { practiceCounts, practiceFields, practiceLog, putInList, readRules, skillsIn, moveInList } from './store'
 
 const node = (nodeId: string, requires: string, kind = 'skill') => ({ nodeId, name: nodeId.toUpperCase(), kind, icon: '', sector: '', ring: '', requires })
 
@@ -17,6 +17,7 @@ beforeEach(() => {
 	checkDay()
 	leaveSession()
 	practiceLog.replace({})
+	practiceCounts.replace({})
 	replaceTreeDefs({
 		cards: {
 			treeId: 'cards',
@@ -167,4 +168,66 @@ it('rules hold together whatever was stored', () => {
 	const odd = readRules({ floors: [7, 60, 20, 'x'], full: 1, freeDays: 400, fadeDays: 10, masterTop: 0.9, masterHigh: 0.2 })
 	expect(odd.floors).toEqual([0, 60, 61, 400, 900, 1800])
 	expect(odd).toMatchObject({ full: 1801, freeDays: 400, fadeDays: 401, masterTop: 0.9, masterHigh: 0.9 })
+})
+
+describe('counting in a session', () => {
+	const at = (set: number, turn = 0) => ({ set, turn })
+	const items = () => practiceLog.all()[0]?.items ?? []
+	beforeEach(() => practiceCounts.put({ id: 'grip', unit: 'reps', of: 5, values: [] }, { id: 'break', unit: 'seconds', of: 30, values: [] }))
+
+	it('writes a set over itself when it is corrected, and takes an empty one out', () => {
+		startSession([stepOf('grip')])
+		countSet(at(0), { did: 5, missed: 0, values: { weight: 20 } })
+		expect(items()).toMatchObject([{ grade: 'clean', count: { did: 5, missed: 0, of: 5, unit: 'reps' }, values: { weight: 20 } }])
+		countSet(at(0), { did: 3, missed: 2 })
+		expect(items()).toMatchObject([{ grade: 'got', count: { did: 3, missed: 2 } }])
+		countSet(at(0), { did: 0, missed: 0 })
+		expect(practiceLog.all()).toEqual([])
+	})
+
+	it('counts rep by rep: in the log at once, one set until it is full, and back a rep at a time', () => {
+		startSession([stepOf('grip')])
+		for (const good of [true, true, false, true]) countRep(at(0), good)
+		expect(items()).toMatchObject([{ count: { did: 3, missed: 1 } }])
+		expect(placeIn(getSession()!, 0)).toEqual(at(0))
+		undo()
+		expect(items()).toMatchObject([{ count: { did: 2, missed: 1 } }])
+		countRep(at(0), true)
+		countRep(at(0), true)
+		expect([placeIn(getSession()!, 0), setsDone(getSession()!, 0)]).toEqual([at(1), 1])
+		countRep(at(1), true)
+		endSet(at(1))
+		expect([placeIn(getSession()!, 0), setsDone(getSession()!, 0)]).toEqual([at(2), 2])
+	})
+
+	it('goes round a circuit, and a set is done when all of it is', () => {
+		startSession([{ ...stepOf('grip', undefined, 2), with: [{ nodeId: 'break', exercise: '' }] }])
+		countSet(at(0, 0), { did: 5, missed: 0 })
+		expect([placeIn(getSession()!, 0), setsDone(getSession()!, 0)]).toEqual([at(0, 1), 0])
+		countSet(at(0, 1), { did: 30, missed: 0 })
+		expect([placeIn(getSession()!, 0), setsDone(getSession()!, 0)]).toEqual([at(1, 0), 1])
+		expect(items().map((i) => [i.nodeId, i.count?.unit])).toEqual([
+			['grip', 'reps'],
+			['break', 'seconds'],
+		])
+	})
+
+	it('goes on as long as it can in a max set, and warms up for nothing', () => {
+		startSession([{ ...stepOf('grip'), sets: 2, plan: [{ kind: 'warmup', of: [0], values: [{}] }, { kind: 'max', of: [0], values: [{}] }] }])
+		expect(countSet(at(0), { did: 5, missed: 0 })).toMatchObject({ warmup: true, from: 0, to: 0 })
+		for (let i = 0; i < 9; i++) countRep(at(1), true)
+		expect(placeIn(getSession()!, 0)).toEqual(at(1))
+		endSet(at(1))
+		expect(setsDone(getSession()!, 0)).toBe(2)
+		expect(xpOf('grip')).toBeCloseTo(9 * 1.6 + 2)
+	})
+
+	it('adds a set, and leaves one out only when it isn’t begun', () => {
+		startSession([stepOf('grip', undefined, 1)])
+		moreSets(1)
+		expect(getSession()!.steps[0]!.sets).toBe(2)
+		countSet(at(1), { did: 5, missed: 0 })
+		moreSets(-1)
+		expect(getSession()!.steps[0]!.sets).toBe(2)
+	})
 })

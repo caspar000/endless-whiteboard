@@ -80,6 +80,7 @@ export {
 	DefaultContextMenuContent,
 	TldrawUiMenuGroup,
 	TldrawUiMenuItem,
+	openContextMenu,
 } from './lib/ui/components/ContextMenu'
 export {
 	useTldrawUiComponents,

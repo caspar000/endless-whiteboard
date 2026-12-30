@@ -1,4 +1,4 @@
-import { RANKS } from '@lifeboard/skill-tree'
+import { RANKS, type CountUnit } from '@lifeboard/skill-tree'
 import { daysBetween, type Day } from './days'
 
 /**
@@ -30,6 +30,13 @@ export interface Rules {
 	full: number
 	/** XP for a set, by rank and then by grade. */
 	xp: readonly (readonly number[])[]
+	/** In a set that is counted: the share of a clean set's XP that is for its reps, and the rest for being clean. */
+	repShare: number
+	/** What reps are worth in a set that wasn't good enough for its rank. */
+	loose: number
+	/** The shares of a set's reps that make it clean, and got. */
+	cleanShare: number
+	gotShare: number
 	/** What the first, second and later sets of a skill on one day count for. The last holds for the rest. */
 	repeats: readonly number[]
 	/** How much each doubling of the days since a skill was practised adds, and the most a rested set counts for. */
@@ -69,6 +76,10 @@ export const DEFAULT_RULES: Rules = {
 		[0, 0, 0, 14],
 		[0, 0, 0, 14],
 	],
+	repShare: 0.8,
+	loose: 0.25,
+	cleanShare: 0.9,
+	gotShare: 0.5,
 	repeats: [1, 0.75, 0.5, 0.25, 0.1],
 	rest: 0.25,
 	restMost: 2,
@@ -118,6 +129,16 @@ export type ItemKind =
 export type Stood = 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond' | 'unlocked' | 'solid' | 'mastered' | number
 export const STOOD_RANKS = ['bronze', 'silver', 'gold', 'platinum', 'diamond'] as const
 
+/** What was counted in a set. */
+export interface Counted {
+	unit: CountUnit
+	/** The good ones, and the ones that failed or were left out. */
+	did: number
+	missed: number
+	/** A normal set of the exercise when it was logged, which the XP goes by. */
+	of: number
+}
+
 export interface LogItem {
 	nodeId: string
 	/** The skill's name then, for an entry whose tree has gone since. */
@@ -125,6 +146,12 @@ export interface LogItem {
 	kind: ItemKind
 	/** For a set. */
 	grade?: Grade
+	/** For a set that was counted, whose grade follows from it. */
+	count?: Counted
+	/** What else was filled in, by name: `{ weight: 60 }`. */
+	values?: Record<string, number>
+	/** It got you ready: practised, and worth no XP. */
+	warmup?: boolean
 	/** The exercise a set was of, when it was one a syllabus has. */
 	exercise?: string
 	/** How long a set of it takes. */
@@ -165,11 +192,14 @@ export interface SetResult {
 	entryId: string
 	day: Day
 	grade: Grade
+	count: Counted | null
+	values: Readonly<Record<string, number>>
+	warmup: boolean
 	exercise: string
 	/** XP before it and after it. */
 	from: number
 	to: number
-	/** What the table gives for the grade at that rank, and what it was multiplied by. */
+	/** What the set is worth at that rank, and what it was multiplied by. */
 	base: number
 	repeat: number
 	rest: number
@@ -309,6 +339,42 @@ export interface FoldContext {
 	ticked?: Readonly<Record<string, Day>>
 }
 
+/** How a counted set went. Doing it without thinking is not in the count: that is yours to say. */
+export const gradeOf = ({ did, missed }: Pick<Counted, 'did' | 'missed'>, effortless: boolean, { cleanShare, gotShare }: Rules): Grade => {
+	const share = did / Math.max(1e-9, did + missed)
+	return share >= cleanShare ? (effortless ? 'effortless' : 'clean') : share >= gotShare ? 'got' : 'missed'
+}
+
+/**
+ * What a counted set is worth at a rank before anything multiplies it. Each good rep pays, and a clean set
+ * pays something on top, in full once it is as long as a normal one. A rank that has outgrown "Got it" pays
+ * for reps in full only in a set that still earns there.
+ */
+export function worthOf({ did, missed, of }: Counted, grade: Grade, rank: Rank, rules: Rules): number {
+	const row = rules.xp[rank]!
+	const [, , clean, effortless] = rules.xp[0]! as [number, number, number, number]
+	const nth = GRADES.indexOf(grade)
+	const reps = (clean * rules.repShare * did) / of + (row[0]! * missed) / of
+	if (!row[1] && !row[nth]) return reps * rules.loose
+	const whole = Math.min(1, did / of)
+	return reps + (nth >= 2 ? clean * (1 - rules.repShare) * whole : 0) + (nth === 3 ? (effortless - clean) * whole : 0)
+}
+
+/** What part of its XP is left for practice that starts after `from` normal sets of the day and is `size` of them long. */
+function repeated(from: number, size: number, { repeats }: Rules): number {
+	const last = repeats.length - 1
+	let sum = 0
+	let at = from
+	const end = from + size
+	while (end - at > 1e-9) {
+		const nth = Math.floor(at + 1e-9)
+		const upTo = nth >= last ? end : Math.min(end, nth + 1)
+		sum += (upTo - at) * (repeats[Math.min(nth, last)] ?? 1)
+		at = upTo
+	}
+	return size > 1e-9 ? sum / size : 1
+}
+
 const inOrder = (a: LogEntry, b: LogEntry) => (a.day === b.day ? a.at - b.at : a.day < b.day ? -1 : 1)
 
 /** Nine of ten clean was a pass. */
@@ -323,7 +389,7 @@ export function readLog(entries: readonly LogEntry[], { rules, pauses = [], tick
 		return record
 	}
 	const steps = stepsByDay(entries, [], rules, pauses)
-	/** The sets of each skill so far on the day being read, and when it was practised before that day. */
+	/** The normal sets of each skill so far on the day being read, and when it was practised before that day. */
 	let today: Day | '' = ''
 	let done = new Map<string, { sets: number; before: Day | '' }>()
 
@@ -342,8 +408,16 @@ export function readLog(entries: readonly LogEntry[], { rules, pauses = [], tick
 
 	const readSet = (record: SkillRecord, item: LogItem, entry: LogEntry) => {
 		const grade = item.grade ?? 'got'
+		const { count = null, values = {}, warmup = false } = item
 		const so = done.get(item.nodeId) ?? { sets: 0, before: record.lastDay }
-		done.set(item.nodeId, { ...so, sets: so.sets + 1 })
+		if (warmup) {
+			done.set(item.nodeId, so)
+			visit(record, entry.day)
+			record.sets.unshift({ entryId: entry.id, day: entry.day, grade, count, values, warmup, exercise: item.exercise ?? '', from: record.xp, to: record.xp, base: 0, repeat: 1, rest: 1, momentum: 1, length: 1, recovery: 1, held: null })
+			return
+		}
+		const size = count ? (count.did + count.missed) / count.of : 1
+		done.set(item.nodeId, { ...so, sets: so.sets + size })
 		let held: boolean | null = null
 		if (item.check && record.from && record.open && daysAway(record.from, entry.day, pauses) >= rules.freeDays) {
 			held = grade === 'clean' || grade === 'effortless'
@@ -354,8 +428,8 @@ export function readLog(entries: readonly LogEntry[], { rules, pauses = [], tick
 		visit(record, entry.day)
 		const from = record.xp
 		const rank = rankOf(from, rules)
-		const base = rules.xp[rank]?.[GRADES.indexOf(grade)] ?? 0
-		const repeat = rank < BRONZE ? 1 : (rules.repeats[Math.min(so.sets, rules.repeats.length - 1)] ?? 1)
+		const base = count ? worthOf(count, grade, rank, rules) : (rules.xp[rank]?.[GRADES.indexOf(grade)] ?? 0)
+		const repeat = rank < BRONZE ? 1 : repeated(so.sets, size, rules)
 		const rest = so.before ? within(1 + rules.rest * Math.log2(Math.max(1, daysBetween(so.before, entry.day))), 1, Math.max(1, rules.restMost)) : 1
 		const momentum = 1 + rules.step * (steps.get(entry.day) ?? 0)
 		const length = Math.sqrt((item.minutes || rules.setMinutes) / rules.setMinutes)
@@ -365,7 +439,7 @@ export function readLog(entries: readonly LogEntry[], { rules, pauses = [], tick
 		const gained = lost ? (earned * rules.recovery <= lost ? earned * rules.recovery : lost + earned - lost / rules.recovery) : earned
 		record.xp = Math.min(rules.full, from + gained)
 		record.best = Math.max(record.best, record.xp)
-		record.sets.unshift({ entryId: entry.id, day: entry.day, grade, exercise: item.exercise ?? '', from, to: record.xp, base, repeat, rest, momentum, length, recovery: lost ? rules.recovery : 1, held })
+		record.sets.unshift({ entryId: entry.id, day: entry.day, grade, count, values, warmup, exercise: item.exercise ?? '', from, to: record.xp, base, repeat, rest, momentum, length, recovery: lost ? rules.recovery : 1, held })
 	}
 
 	/** A tick by hand is read among the entries, at the start of its day. */
@@ -481,13 +555,20 @@ export const sayXp = (xp: number): string => `${Math.round(xp).toLocaleString()}
 
 const times = (n: number) => `× ${Math.round(n * 100) / 100}`
 
+const UNIT = { reps: '', seconds: ' s', metres: ' m' }
+/** `8 of 10`, `45 s`, and how many of what: `12`. */
+export const sayCount = ({ unit, did, missed }: Pick<Counted, 'unit' | 'did' | 'missed'>): string => (missed ? `${did} of ${did + missed}${UNIT[unit]}` : unit === 'reps' ? `${did} ${did === 1 ? 'rep' : 'reps'}` : `${did}${UNIT[unit]}`)
+/** `weight 60`. The unit is the exercise's to know. */
+export const sayValues = (values: Readonly<Record<string, number>>): string[] => Object.entries(values).map(([name, value]) => `${name} ${value}`)
+
 /** What a set's XP was made of: `Clean 10 × 1.66 rested × 1.15 momentum`. */
 export function saySet(set: SetResult, rules: Rules): string {
 	const rank = rankOf(set.from, rules)
-	const name = GRADE_NAMES[set.grade]
+	const name = [...(set.count ? [sayCount(set.count)] : []), ...sayValues(set.values), set.warmup ? 'warm-up' : GRADE_NAMES[set.grade]].join(', ')
+	if (set.warmup) return name
 	if (!set.base) return `${name} earns nothing at ${RANKS[rank]}`
 	return [
-		`${name} ${set.base}`,
+		`${name} ${Math.round(set.base * 10) / 10}`,
 		...(set.repeat !== 1 ? [`${times(set.repeat)} for a repeat`] : []),
 		...(set.rest > 1.005 ? [`${times(set.rest)} rested`] : []),
 		...(set.momentum > 1 ? [`${times(set.momentum)} momentum`] : []),

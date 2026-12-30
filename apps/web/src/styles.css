@@ -863,7 +863,8 @@ button.lb-select.lb-select:focus-visible {
  * edge, the agent button (or panel) on the right, and inside the board the dock and the dice tray.
  *
  * Two properties say how much of each side the chrome takes, and everything that has to move aside
- * reads them: `--fl-left` (the open sidebar) and `--fl-right` (the open agent panel). Both stay 0
+ * reads them: `--fl-left` (the open sidebar) and `--fl-right` (the panels open at the right: the agent's
+ * or a board's, `--fl-panel`, and left of it an extension's window, a skill's say). All stay 0
  * under 1024px, where the sidebar and the panel cover the board rather than push things aside.
  */
 
@@ -881,7 +882,8 @@ button.lb-select.lb-select:focus-visible {
 
 .lb-shell {
 	--fl-left: 0px;
-	--fl-right: 0px;
+	--fl-panel: 0px;
+	--fl-right: var(--fl-panel);
 	/* Where the page views (home, settings, help) start: clear of the sidebar, or of the round button
 	   that reopens it. On the right, clear of the agent where it shows. */
 	--fl-page-left: calc(var(--fl-edge) * 2 + 44px);
@@ -903,7 +905,11 @@ button.lb-select.lb-select:focus-visible {
 		--fl-tabs-left: calc(var(--fl-edge) * 2 + var(--fl-sidebar-w));
 	}
 	.lb-shell--side-open {
-		--fl-right: calc(var(--fl-edge) + var(--lb-agent-width, var(--fl-agent-w)));
+		--fl-panel: calc(var(--fl-edge) + var(--lb-agent-width, var(--fl-agent-w)));
+		--fl-page-right: var(--fl-right);
+	}
+	.lb-shell--window-open {
+		--fl-right: calc(var(--fl-panel) + var(--fl-edge) + var(--lb-window-width, var(--fl-agent-w)));
 		--fl-page-right: var(--fl-right);
 	}
 }
@@ -2177,7 +2183,7 @@ div.lb-sidebar__moves {
 /* --------------------------------------------------------- extension windows */
 /*
  * Windows extensions open over the app (app/ExtensionWindows.tsx): a practice session, a book. Above the
- * sidebar and the agent, below ⌘K. `side` stands at the right, beside the agent panel when that is open;
+ * sidebar and the agent, below ⌘K. `side` is a panel like the agent's, left of that when both are open;
  * `wide` covers most of the app. On a phone either is the whole screen.
  */
 .lb-window {
@@ -2201,8 +2207,30 @@ div.lb-sidebar__moves {
 	}
 }
 .lb-window--side {
-	right: calc(var(--fl-right) + var(--fl-edge));
-	width: min(440px, calc(100vw - 2 * var(--fl-edge)));
+	top: var(--fl-edge);
+	right: calc(var(--fl-panel) + var(--fl-edge));
+	width: min(var(--lb-window-width, var(--fl-agent-w)), calc(100vw - 2 * var(--fl-edge)));
+	animation-name: lb-window-side-in;
+}
+/* From the edge of the window, as the agent's panel comes. With that open it would cross it. */
+@keyframes lb-window-side-in {
+	from {
+		opacity: 0;
+		transform: translateX(calc(100% + var(--fl-edge) * 2));
+	}
+}
+.lb-shell--side-open .lb-window--side {
+	animation-name: lb-window-in;
+}
+.lb-window--behind {
+	visibility: hidden;
+}
+.lb-window--side .lb-window__head {
+	padding: 12px 10px 12px 20px;
+}
+.lb-window--side .lb-window__head h2 {
+	font-size: 16px;
+	font-weight: 700;
 }
 .lb-window--wide {
 	left: calc(var(--fl-left) + var(--fl-edge));

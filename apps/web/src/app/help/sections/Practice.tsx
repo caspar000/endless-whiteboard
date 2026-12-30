@@ -47,6 +47,21 @@ export function Practice({ go }: SectionProps) {
 				</p>
 			</Section>
 
+			<Section title="Sets you count">
+				<p>
+					An exercise can be counted in reps, seconds or metres. Then you say how many were good, and that
+					decides the answer: nine of ten is Clean, half is Got it. Each good one earns XP. Set the number after
+					the set, or choose <em>Each rep</em> and press Landed or Missed as you go. After a Clean set you can
+					still call it Effortless.
+				</p>
+				<p>
+					A set can hold a weight or anything else you want to keep, and starts with what you did last time.
+					Warm-ups earn nothing, a max set goes on as long as you can, and a circuit takes several exercises in
+					turn. Choose all of this for each set with <em>Edit sets</em> in a routine. The session shows one set at
+					a time or the whole list.
+				</p>
+			</Section>
+
 			<Section title="Routines">
 				<p>
 					<strong>Practise</strong> (⌘K → <em>Practise</em>) shows the routines a syllabus came with, for the
@@ -72,7 +87,7 @@ export function Practice({ go }: SectionProps) {
 			<Section title="Areas">
 				<p>
 					Each branch of a tree is an area with a rank from the average of its skills: Novice, Apprentice,
-					Journeyman, Adept, Expert and Master. Double-click the branch on a board to see it, with what is in
+					Journeyman, Adept, Expert and Master. Click the branch on a board to see it, with what is in
 					reach now.
 				</p>
 			</Section>
@@ -126,7 +141,7 @@ export function Practice({ go }: SectionProps) {
 
 			<Section title="A skill">
 				<p>
-					Double-click a node of a tree on a board, or use ⌘K → <em>Open a skill to practise</em>. Its window
+					Click a node of a tree on a board, or use ⌘K → <em>Open a skill to practise</em>. Its window
 					opens on the right with its rank and XP, its exercises, where to learn it, its flashcards, the skills
 					around it, and your own notes, photos and videos. You can edit the description and the test. A skill
 					with no exercise of its own is practised by its test.
@@ -171,7 +186,8 @@ export function Practice({ go }: SectionProps) {
 					Everything you do goes into one log (⌘K → <em>Open the practice log</em>). Add practice you did away
 					from the app with <em>Add practice</em>, on the day you did it. You can edit or delete any entry,
 					and the skills in it are worked out again from what is left. The agent can delete entries too, by day or
-					by skill, once you accept its list of them.
+					by skill, once you accept its list of them. A set keeps the length its exercise had when you logged it. If
+					that length was wrong, ask the agent to recalculate your sets: it shows what would change first.
 				</p>
 			</Section>
 		</>

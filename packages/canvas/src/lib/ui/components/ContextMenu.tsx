@@ -26,8 +26,10 @@ import { Kbd } from './primitives/Kbd'
 export const DefaultContextMenu = function DefaultContextMenu({
 	canvas,
 	children,
+	coveredRight,
 }: TLUiContextMenuProps) {
 	const editor = useEditor()
+	const [covered, setCovered] = useState(0)
 
 	const contextTLUiMenuSchema = useContextMenuSchema()
 
@@ -40,6 +42,7 @@ export const DefaultContextMenu = function DefaultContextMenu({
 					editor.setSelectedShapes([])
 				}
 			} else {
+				setCovered(coveredRight?.() ?? 0)
 				if (editor.getCurrentToolId() !== 'select') editor.setCurrentTool('select')
 				// Weird route: selecting locked shapes on long press
 				if (editor.getInstanceState().isCoarsePointer) {
@@ -68,7 +71,7 @@ export const DefaultContextMenu = function DefaultContextMenu({
 				}
 			}
 		},
-		[editor]
+		[editor, coveredRight]
 	)
 
 	const container = useContainer()
@@ -125,14 +128,28 @@ export const DefaultContextMenu = function DefaultContextMenu({
 				<_ContextMenu.Content
 					className="tlui-menu scrollable"
 					alignOffset={-4}
-					collisionPadding={4}
+					collisionPadding={{ top: 4, bottom: 4, left: 4, right: covered + 4 }}
 					onContextMenu={preventDefault}
+					onCloseAutoFocus={(e) => {
+						// Edit was picked: the keys are for the shape, not for what had them before the menu.
+						if (!editor.getEditingShapeId()) return
+						e.preventDefault()
+						if (!container.contains(document.activeElement)) container.focus()
+					}}
 				>
 					{children ?? <DefaultContextMenuContent />}
 				</_ContextMenu.Content>
 			</_ContextMenu.Portal>
 		</_ContextMenu.Root>
 	)
+}
+
+/** Opens the context menu where the pointer is, as a right-click there would. @public */
+export function openContextMenu(editor: Editor): void {
+	const { x, y } = editor.inputs.currentScreenPoint
+	const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 })
+	// After the press that asked for it has run its course, so the menu doesn't take it for its own.
+	setTimeout(() => editor.getContainer().querySelector('.tl-canvas')?.dispatchEvent(event))
 }
 
 /** The standard context menu items, from the menu schema and `overrides`. @public */

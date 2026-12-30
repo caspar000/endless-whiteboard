@@ -35,6 +35,7 @@
 		"@lifeboard/node-kit": "workspace:*",
 		"@lifeboard/skill-tree": "workspace:*",
 		"lucide-react": "^1.28.0",
-		"react-markdown": "^10.1.0"
+		"react-markdown": "^10.1.0",
+		"yaml": "^2.9.1"
 	}
 }

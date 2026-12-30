@@ -27,6 +27,7 @@ import {
 	GalleryHorizontalEnd,
 	Hexagon,
 	Presentation,
+	UserRound,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { SectionProps } from './kit'
@@ -45,6 +46,7 @@ import { Learning } from './sections/Learning'
 import { Library } from './sections/Library'
 import { Overview } from './sections/Overview'
 import { Phone } from './sections/Phone'
+import { Character } from './sections/Character'
 import { Practice } from './sections/Practice'
 import { Properties } from './sections/Properties'
 import { Randomizer } from './sections/Randomizer'
@@ -246,10 +248,19 @@ export const HELP_SECTIONS: HelpSection[] = [
 		id: 'practice',
 		label: 'Practice',
 		title: 'Practise the skills on your trees',
-		lede: 'Cold tests, timed sessions and one log for the skills on a skill tree, with your notes and recordings beside each one.',
+		lede: 'Graded and counted sets, timed sessions and one log for the skills on a skill tree, with your notes and recordings beside each one.',
 		group: 'Extensions',
 		icon: <Dumbbell size={15} />,
 		Component: Practice,
+	},
+	{
+		id: 'character',
+		label: 'Character',
+		title: 'Where you stand, as a character sheet',
+		lede: 'Each area of your life as a letter from E to SSS, worked out from your results and your skill trees.',
+		group: 'Extensions',
+		icon: <UserRound size={15} />,
+		Component: Character,
 	},
 	{
 		id: 'library',

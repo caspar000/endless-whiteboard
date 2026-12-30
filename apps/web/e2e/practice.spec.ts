@@ -297,8 +297,8 @@ test('a review is put together when asked for, and an area is assessed after a l
 	await expect(advanced.getByRole('button', { name: 'Use the usual numbers' })).toBeVisible()
 })
 
-/** Double-clicks a node of the tree by where it is, as the canvas takes the pointer over it. */
-async function openByDoubleClick(page: Page, name: string | RegExp): Promise<void> {
+/** Clicks a node of the tree by where it is, as the canvas takes the pointer over it. */
+async function clickNode(page: Page, name: string | RegExp, clicks: 1 | 2 = 1): Promise<void> {
 	const node = page.locator('.lb-skillnode').filter({ hasText: name })
 	await expect(node).toBeVisible()
 	await page.waitForTimeout(800)
@@ -307,12 +307,12 @@ async function openByDoubleClick(page: Page, name: string | RegExp): Promise<voi
 	// As a hand would: the canvas learns from a move that the ⌘ of ⌘K is up again.
 	await page.mouse.move(x, y)
 	await page.waitForTimeout(300)
-	await page.mouse.dblclick(x, y)
+	await page.mouse.click(x, y, { clickCount: clicks })
 }
 
-test('a double-click opens a skill beside the board, and what a branch holds', async ({ page }) => {
+test('a click opens a skill beside the board, and what a branch holds', async ({ page }) => {
 	await boardWithCards(page)
-	await openByDoubleClick(page, "Mechanic's Grip")
+	await clickNode(page, "Mechanic's Grip")
 	const skill = page.getByRole('dialog', { name: "Mechanic's Grip" })
 	await expect(skill).toContainText('In front of a mirror, ten tries with no flash')
 	await expect(page.locator('.lb-skill-editor')).toHaveCount(0)
@@ -321,12 +321,66 @@ test('a double-click opens a skill beside the board, and what a branch holds', a
 	await skill.getByRole('button', { name: 'Save' }).click()
 	await expect(skill).toContainText('How the deck sits in the left hand.')
 	await shot(page, 'practice-opened')
+	// A panel as tall as the agent's, with the corner buttons moved beside it and not under it.
+	const panel = page.locator('.lb-window--side')
+	const button = page.getByRole('button', { name: 'Open agent panel' })
+	await expect.poll(async () => (await button.boundingBox())!.x + (await button.boundingBox())!.width).toBeLessThanOrEqual((await panel.boundingBox())!.x)
+	expect((await panel.boundingBox())!.y).toBe((await button.boundingBox())!.y)
+	await button.click()
+	const agent = page.locator('.lb-agent-panel')
+	await expect.poll(async () => (await panel.boundingBox())!.x + (await panel.boundingBox())!.width).toBeLessThanOrEqual((await agent.boundingBox())!.x)
+	await page.waitForTimeout(400)
+	await shot(page, 'practice-beside-agent')
+	await page.getByRole('button', { name: 'Close agent panel' }).click()
+
+	// Closed and clicked again while the node is still selected, it opens again.
+	await skill.getByRole('button', { name: /^Close/ }).click()
+	await expect(skill).toBeHidden()
+	await clickNode(page, "Mechanic's Grip")
+	await expect(skill).toBeVisible()
+
+	// With Shift held a click is about the selection.
+	await page.keyboard.press('Escape')
+	await page.keyboard.down('Shift')
+	await clickNode(page, 'First Show')
+	await page.keyboard.up('Shift')
+	await expect(page.locator('.lb-window')).toHaveCount(0)
+
+	// A double-click opens the menu a right-click does, for the node under it, and leaves no window.
+	await clickNode(page, 'Little-Finger Break', 2)
+	const menu = page.getByRole('menu')
+	await expect(menu.getByRole('menuitem', { name: 'Open skill' })).toBeVisible()
+	await expect(page.locator('.lb-window')).toHaveCount(0)
+	await page.waitForTimeout(600)
+	await expect(menu).toBeVisible()
+	await expect(page.locator('.lb-skill-editor')).toHaveCount(0)
+	await shot(page, 'practice-node-menu')
+	await page.keyboard.press('Escape')
+	await expect(menu).toBeHidden()
+
+	// With another skill open beside the board, that one stays, and the menu opens clear of it.
+	await clickNode(page, "Mechanic's Grip")
+	await expect(skill).toBeVisible()
+	await clickNode(page, 'First Show', 2)
+	await expect(menu).toBeVisible()
+	// By its class: an open menu hides everything else from roles.
+	const beside = page.locator('.lb-window')
+	await expect(beside).toContainText("Mechanic's Grip")
+	await shot(page, 'practice-node-menu-beside')
+	const [menuBox, skillBox] = [(await menu.boundingBox())!, (await beside.boundingBox())!]
+	expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(skillBox.x)
+	// Edit takes the keys, not the window.
+	await menu.getByRole('menuitem', { name: 'Edit', exact: true }).click()
+	const editor = page.locator('.lb-skill-editor')
+	await expect(editor).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(editor).toHaveCount(0)
+	await expect(skill).toBeVisible()
 
 	// The middle has nothing to tick by hand: it says what grows from it instead.
-	await page.keyboard.press('Escape')
-	await openByDoubleClick(page, 'First Show')
+	await clickNode(page, 'First Show')
 	await expect(page.getByRole('dialog', { name: 'First Show' })).toBeVisible()
-	await openByDoubleClick(page, /^Cards/)
+	await clickNode(page, /^Cards/)
 	const middle = page.getByRole('dialog', { name: 'Cards', exact: true })
 	await expect(middle).toContainText('0 of 3 skills unlocked')
 	await expect(middle.locator('.lb-prac-branch')).toContainText("Mechanic's Grip")
@@ -351,12 +405,13 @@ test('a node keeps its shape while it is edited', async ({ page }) => {
 	expect(after.height).toBeCloseTo(before.height, 0)
 	expect(after.width).toBeCloseTo(before.width, 0)
 
-	// With Practice off there is no window to open, so a double-click edits.
+	// With Practice off there is no window to open, and the menu is still there.
 	const board = boardUrl(page)
 	await page.goto('/#/settings/extensions/lifeboard.practice')
 	await page.getByLabel('Enable Practice').uncheck()
 	await page.goto(board)
-	await openByDoubleClick(page, "Mechanic's Grip")
+	await clickNode(page, "Mechanic's Grip", 2)
+	await page.getByRole('menuitem', { name: 'Edit', exact: true }).click()
 	await expect(page.locator('.lb-skill-editor')).toBeVisible()
 	await expect(page.locator('.lb-window')).toHaveCount(0)
 })
@@ -406,4 +461,119 @@ test('a tree can start in the middle, with what was learnt before set and taken 
 	await page.getByRole('button', { name: 'Delete entry' }).click()
 	await page.goto(board)
 	await expect(captionOf(page, 'Swing Cut')).toHaveText('')
+})
+
+const COUNTED = `goal: gym
+name: Gym
+tracks:
+  - { id: basics, name: Gym, items: [ { id: hang, title: The hang, tags: [pull] } ] }
+tree:
+  id: gym
+  name: Gym
+  nodes:
+    - { id: root, name: Gym, kind: root }
+    - { id: pull, name: Weighted Pull-up, requires: [ { node: [root] }, { manual: "Six with no swing" } ] }
+    - { id: dip, name: Ring Dip, requires: [ { node: [root] }, { manual: "Ten below the elbow" } ] }
+exercises:
+  - { id: pull-up, name: Heavy pull-up, skill: pull, do: "From a dead hang to the chin over the bar.", count: 6 reps, values: [weight kg] }
+  - { id: ring-dip, name: Ring dip, skill: dip, do: "Down until the shoulder is below the elbow.", count: 10 reps }
+modules:
+  - { id: day, title: Pull Day, skills: [pull, dip], routine: [ { exercise: pull-up, minutes: 15, plan: ["warmup 6", "6 weight=10 + 10", "max weight=5 + 10"], with: [ring-dip], rest: 90 }, { exercise: ring-dip, sets: 2, minutes: 6 } ] }
+`
+
+test('sets are planned, counted one by one, rep by rep or in a list, and free practice counts too', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' })
+	await gotoFresh(page)
+	await skipFirstRunDemo(page)
+	await createBoard(page, 'Gym board')
+	await openBoard(page, 'Gym board')
+	await page.evaluate((text) => navigator.clipboard.writeText(text), COUNTED)
+	await command(page, 'Import syllabus YAML from the clipboard')
+	await page.getByRole('alertdialog', { name: 'Imported syllabus draft' }).getByRole('button', { name: 'Confirm' }).click()
+	await command(page, 'Make a skill tree', 'Gym')
+	await command(page, 'Open Practice')
+	await page.locator('.lb-prac-choose__tree').click()
+	await page.getByRole('combobox', { name: 'Add a skill to work on' }).fill('pull')
+	await page.keyboard.press('Enter')
+
+	// The routine the syllabus plans, with every set of it open to change.
+	await page.getByRole('button', { name: 'Practise', exact: true }).click()
+	const plan = page.getByRole('dialog', { name: 'Practise' })
+	await plan.getByRole('button', { name: /^Pull Day/ }).click()
+	const first = plan.locator('.lb-prac-steps li').first()
+	await expect(first).toContainText('Weighted Pull-Up and Ring Dip')
+	await expect(first).toContainText('3 rounds')
+	await first.getByRole('button', { name: 'Edit sets' }).click()
+	await expect(first.locator('tbody tr')).toHaveCount(3)
+	await expect(first.getByRole('textbox', { name: 'reps of set 2' }).first()).toHaveValue('6')
+	await shot(page, 'practice-editor')
+	await first.getByRole('button', { name: 'Leave out set 1' }).click()
+	await expect(first).toContainText('2 rounds')
+	await pick(first.getByRole('combobox', { name: 'Kind of set 2' }), 'Normal')
+	await first.getByRole('button', { name: 'Close' }).click()
+	await plan.getByRole('button', { name: 'Start', exact: true }).click()
+
+	// Round by round: the pull-up with its weight, then the dips.
+	const running = page.locator('.lb-window')
+	const now = running.getByRole('region', { name: 'The set you are on' })
+	await expect(now.getByRole('textbox', { name: 'weight' })).toHaveValue('10')
+	await shot(page, 'practice-circuit')
+	await now.getByRole('button', { name: 'Log set' }).click()
+	await expect(running.locator('.lb-prac-circuit')).toContainText('6 at 10 kg')
+	await expect(now).toContainText('Ring dip')
+	await now.getByRole('textbox', { name: 'good reps' }).fill('8')
+	await now.getByRole('button', { name: 'Log set' }).click()
+	await expect(running.getByRole('timer', { name: 'Rest' })).toBeVisible()
+	await expect(running.locator('.lb-prac-circuit')).toContainText('8 of 10')
+	await shot(page, 'practice-rest')
+	await running.getByRole('button', { name: 'Skip' }).click()
+
+	// The dips alone, each rep as it happens.
+	await running.getByRole('button', { name: 'Next exercise' }).click()
+	await now.getByRole('radio', { name: 'Each rep' }).or(now.getByRole('button', { name: 'Each rep' })).click()
+	for (const pad of [/^Landed/, /^Landed/, /^Missed/, /^Landed/]) await now.getByRole('button', { name: pad }).click()
+	await expect(now.getByRole('img', { name: '3 landed, 1 missed' })).toBeVisible()
+	await shot(page, 'practice-reps')
+	await now.getByRole('button', { name: 'Undo rep' }).click()
+	await expect(now.getByRole('img', { name: '2 landed, 1 missed' })).toBeVisible()
+	await now.getByRole('button', { name: 'End set here' }).click()
+
+	// All of it at once.
+	await running.getByRole('radio', { name: 'Whole list' }).or(running.getByRole('button', { name: 'Whole list' })).click()
+	await expect(running.locator('.lb-prac-list section')).toHaveCount(2)
+	await running.locator('.lb-prac-list section').last().getByRole('button', { name: 'Set 2 done' }).click()
+	await shot(page, 'practice-list')
+	await page.setViewportSize({ width: 390, height: 844 })
+	await shot(page, 'practice-list-phone')
+	await running.getByRole('radio', { name: 'One at a time' }).or(running.getByRole('button', { name: 'One at a time' })).click()
+	await shot(page, 'practice-one-phone')
+	await page.setViewportSize({ width: 1280, height: 720 })
+	await running.getByRole('button', { name: 'End session' }).or(running.getByRole('button', { name: 'Finish' })).first().click()
+	await expect(running).toContainText('60 kg lifted in all')
+	await shot(page, 'practice-counted-summary')
+	await running.getByRole('button', { name: 'Done' }).click()
+
+	// Free practice counts by the same two buttons.
+	await page.getByRole('button', { name: 'Free practice' }).click()
+	const free = page.getByRole('dialog', { name: 'Free practice' })
+	await free.getByRole('combobox', { name: 'Count the reps of a skill' }).fill('ring')
+	await page.keyboard.press('Enter')
+	for (const pad of ['Landed', 'Landed', 'Missed']) await free.getByRole('button', { name: pad }).click()
+	await expect(free).toContainText('2 of 3 landed in this set')
+	await free.getByRole('button', { name: 'Close the set' }).click()
+	await free.getByRole('button', { name: 'Landed' }).click()
+	await expect(free.locator('.lb-prac-form__count')).toHaveCount(2)
+	await shot(page, 'practice-free-count')
+	await free.getByRole('button', { name: 'Stop and log' }).click()
+	await command(page, 'Open the practice log')
+	await expect(page.locator('.lb-prac-entry').first()).toContainText('2 of 3')
+	await shot(page, 'practice-counted-log')
+	const session = page.locator('.lb-prac-entry').last()
+	await expect(session).toContainText('6 reps at 10 kg')
+	await session.getByRole('button', { name: 'Edit' }).first().click()
+	await expect(page.getByRole('textbox', { name: 'weight' })).toHaveValue('10')
+	await shot(page, 'practice-counted-edit')
+	await page.getByRole('textbox', { name: 'weight' }).fill('12.5')
+	await page.getByRole('button', { name: 'Save', exact: true }).click()
+	await expect(session).toContainText('6 reps at 12.5 kg')
 })

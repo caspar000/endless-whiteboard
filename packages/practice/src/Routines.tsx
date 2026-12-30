@@ -3,11 +3,13 @@ import type { OnBoard } from '@lifeboard/skill-tree'
 import { ChevronDown, ChevronUp, Minus, Plus, Replace } from 'lucide-react'
 import { useState } from 'react'
 import { sayAgo } from './days'
-import { exerciseFor, modulesInView, stepsFor, stepsOfModule } from './exercises'
+import { sayAim } from './counting'
+import { aimOf, exerciseFor, exercisesIn, kindOf, modulesInView, planOf, stepsFor, stepsOfModule, turnsOf, withPlan } from './exercises'
 import { FieldSelect, IconButton, Remove, RankCounts, SkillMark, SkillPicker, SkillRow } from './parts'
 import { filled, minutesOf, picksFor } from './plan'
 import { startSession } from './session'
 import { awayFrom, currentField, isOpen, nodeName, skillInfo, skillLabel, skillsInView, skillState, standingOfSkills } from './skills'
+import { StepEditor } from './StepEditor'
 import { newRecordId, practiceRoutines, skillsIn, type Step } from './store'
 
 /**
@@ -63,6 +65,8 @@ export function Routines({ chosen: asked, board }: { chosen?: string; board?: On
 	/** Swapped out of a step that revises. */
 	const [out, setOut] = useState<readonly string[]>([])
 	const [name, setName] = useState<string | null>(null)
+	/** The step whose sets are open. */
+	const [open, setOpen] = useState<number | null>(null)
 	const { skills, picks } = useValue('lifeboard:practice-picks', () => ({ skills: skillsInView(roots), picks: picksFor(steps, skillsInView(roots), out) }), [roots, steps, out])
 	const offer = all.find((o) => o.key === chosen)
 	const saved = practiceRoutines.one(chosen)
@@ -72,9 +76,17 @@ export function Routines({ chosen: asked, board }: { chosen?: string; board?: On
 		setSteps([...from.suggested, ...from.yours].find((o) => o.key === key)?.steps ?? [])
 		setOut([])
 		setName(null)
+		setOpen(null)
 	}
 	const change = (at: number, patch: Partial<Step>) => setSteps(steps.map((s, i) => (i === at ? { ...s, ...patch } : s)))
+	/** One set more or fewer, or for a step that revises one skill. */
+	const more = (step: Step, by: 1 | -1): Partial<Step> => {
+		const minutes = Math.max(1, Math.round((step.minutes * (step.sets + by)) / step.sets))
+		if (!step.plan) return { sets: step.sets + by, minutes }
+		return { ...withPlan(step, by > 0 ? [...step.plan, step.plan.at(-1)!] : step.plan.slice(0, -1)), minutes }
+	}
 	const move = (at: number, by: number) => {
+		setOpen(null)
 		const next = [...steps]
 		next.splice(at + by, 0, ...next.splice(at, 1))
 		setSteps(next)
@@ -130,11 +142,11 @@ export function Routines({ chosen: asked, board }: { chosen?: string; board?: On
 								</>
 							)}
 							<span className="lb-prac-steps__min">
-								<IconButton label={step.kind === 'revise' ? 'One skill fewer' : 'One set fewer'} disabled={step.sets <= 1} onClick={() => change(at, { sets: step.sets - 1, minutes: Math.max(1, Math.round((step.minutes * (step.sets - 1)) / step.sets)) })}>
+								<IconButton label={step.kind === 'revise' ? 'One skill fewer' : 'One set fewer'} disabled={step.sets <= 1} onClick={() => change(at, more(step, -1))}>
 									<Minus size={14} aria-hidden="true" />
 								</IconButton>
-								{step.sets} {step.kind === 'revise' ? (step.sets === 1 ? 'skill' : 'skills') : step.sets === 1 ? 'set' : 'sets'}
-								<IconButton label={step.kind === 'revise' ? 'One skill more' : 'One set more'} onClick={() => change(at, { sets: step.sets + 1, minutes: Math.max(1, Math.round((step.minutes * (step.sets + 1)) / step.sets)) })}>
+								{step.sets} {step.kind === 'revise' ? (step.sets === 1 ? 'skill' : 'skills') : step.with ? (step.sets === 1 ? 'round' : 'rounds') : step.sets === 1 ? 'set' : 'sets'}
+								<IconButton label={step.kind === 'revise' ? 'One skill more' : 'One set more'} onClick={() => change(at, more(step, 1))}>
 									<Plus size={14} aria-hidden="true" />
 								</IconButton>
 							</span>
@@ -148,8 +160,18 @@ export function Routines({ chosen: asked, board }: { chosen?: string; board?: On
 								<IconButton label="Move down" disabled={at === steps.length - 1} onClick={() => move(at, 1)}>
 									<ChevronDown size={15} aria-hidden="true" />
 								</IconButton>
-								<Remove label="Leave out" onClick={() => setSteps(steps.filter((_, i) => i !== at))} />
+								<Remove label="Leave out" onClick={() => {
+										setOpen(null)
+										setSteps(steps.filter((_, i) => i !== at))
+									}}
+								/>
 							</span>
+							{step.kind === 'sets' && (
+								<button type="button" className="lb-prac-link lb-prac-steps__edit" aria-expanded={open === at} onClick={() => setOpen(open === at ? null : at)}>
+									{open === at ? 'Close' : 'Edit sets'}
+								</button>
+							)}
+							{open === at && step.kind === 'sets' && <StepEditor step={step} roots={roots} onChange={(next) => setSteps(steps.map((s, i) => (i === at ? next : s)))} />}
 						</li>
 					))}
 				</ol>
@@ -208,12 +230,21 @@ export function Routines({ chosen: asked, board }: { chosen?: string; board?: On
 	)
 }
 
+/** What the sets of a step ask for, once: `6, 6 at 10 kg, max`. Nothing for whole pieces. */
+function saySets(step: Step): string {
+	const exercises = exercisesIn(step)
+	if (!exercises.some((e) => e.count)) return ''
+	const said = planOf(step).map(({ kind, of, values }) => `${kind === 'warmup' ? 'warm-up ' : ''}${exercises.map((exercise, i) => sayAim({ kind: kindOf({ kind, of, values }, i), exercise, aim: aimOf(exercise, of[i] ?? 0), values: values[i] ?? {} }).toLowerCase()).join(' + ')}`)
+	return new Set(said).size === 1 ? `${said[0]} each` : said.join(', ')
+}
+
 function What({ step }: { step: Step }) {
-	const { name, label } = useValue('lifeboard:practice-step-what', () => ({ name: exerciseFor(step).name, label: skillLabel(step.nodeId) }), [step])
+	const { name, label, sets } = useValue('lifeboard:practice-step-what', () => ({ name: exerciseFor(step).name, label: skillLabel(step.nodeId), sets: step.kind === 'sets' ? saySets(step) : '' }), [step])
+	const all = [...new Set(turnsOf(step).map((t) => nodeName(t.nodeId)))].join(' and ')
 	return (
 		<div>
-			<b>{nodeName(step.nodeId)}</b>
-			<span>{[step.kind === 'recall' ? 'From memory' : name !== nodeName(step.nodeId) && name, label].filter(Boolean).join(', ')}</span>
+			<b>{all}</b>
+			<span>{[step.kind === 'recall' ? 'From memory' : !step.with && name !== nodeName(step.nodeId) && name, sets, !step.with && label].filter(Boolean).join(', ')}</span>
 		</div>
 	)
 }

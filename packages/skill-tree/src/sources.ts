@@ -131,6 +131,21 @@ export interface ExerciseShow {
 	title: string
 }
 
+export const COUNT_UNITS = ['reps', 'seconds', 'metres'] as const
+export type CountUnit = (typeof COUNT_UNITS)[number]
+
+/** What a set of an exercise is counted in, and how many a normal set has. */
+export interface ExerciseCount {
+	unit: CountUnit
+	of: number
+}
+
+/** Something else to fill in with each set: `{ name: 'weight', unit: 'kg' }`. */
+export interface ExerciseValue {
+	name: string
+	unit: string
+}
+
 /** Something to do to get better at a skill, as a syllabus writes it. */
 export interface Exercise {
 	id: string
@@ -142,13 +157,28 @@ export interface Exercise {
 	do: string
 	/** How long one set takes. */
 	minutes: number
+	/** Without one it is a whole piece, judged rather than counted. */
+	count?: ExerciseCount | null
+	values?: readonly ExerciseValue[]
+	/** What a set of it is a result of, for whoever compares results: `back-squat`. */
+	measure?: string
 	show: ExerciseShow | null
 	/** What each answer means for it. '' where it says nothing. */
 	results: { missed: string; got: string; clean: string; effortless: string }
 }
 
 export type RoutineStep =
-	| { exercise: string; sets: number; minutes: number }
+	| {
+			exercise: string
+			sets: number
+			minutes: number
+			/** Each set as `parseSetLine` reads it, where they aren't all as the exercise says. */
+			plan?: readonly string[]
+			/** Exercises done in turn with it in every set. */
+			with?: readonly string[]
+			/** Seconds between sets. */
+			rest?: number
+	  }
 	/** So many skills left longest, picked when the routine starts. */
 	| { revise: number; minutes: number }
 

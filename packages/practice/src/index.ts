@@ -34,11 +34,12 @@ if (getSession()) {
 }
 
 export { practiceExtension } from './extension'
-export { dayOf, daysBetween, sayAgo, sayDay, sayOn, type Day } from './days'
+export { dayOf, daysBetween, isDay, sayAgo, sayDay, sayOn, type Day } from './days'
 export { findSkill, skillChoices } from './operations'
+export { NumberField } from './NumberField'
 export { Choice, IconButton, Remove, SkillMark, SkillPicker, SkillRow } from './parts'
-export { sayQuiz, type SkillRecord } from './rules'
+export { AREA_RANKS, sayQuiz, type LogEntry, type LogItem, type SkillRecord } from './rules'
 export { openSkill } from './session'
-export { aboutOf, chooseField, missingFor, nodeName, practisedSkills, rankedIn, recordOf, skillInfo, skillLabel, skillState, today } from './skills'
+export { aboutOf, areasToPick, chooseField, howFar, missingFor, nodeName, practisedSkills, rankedIn, recordOf, skillInfo, skillLabel, skillState, today, type HowFar } from './skills'
 export { editSkill, practiceFields, practiceLog, skillNotes, type WrittenBy } from './store'
 export { registerTheory, type TheoryPart } from './theory'

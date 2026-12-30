@@ -5,6 +5,8 @@ import { createContext, useContext, type ComponentType, type ReactNode } from 'r
 export interface TLUiContextMenuProps {
 	canvas?: ReactNode
 	children?: ReactNode
+	/** How much of the window's right side is covered as the menu opens, in px. The menu keeps clear of it. */
+	coveredRight?: () => number
 }
 
 /** What the `KeyboardShortcutsDialog` slot gets. @public */

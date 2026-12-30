@@ -32,14 +32,18 @@ export {
 export {
 	allExercises,
 	allModules,
+	COUNT_UNITS,
 	openNode,
 	registerTreeSource,
 	standingOf,
 	type TreeMaker,
 	type ConditionStatus,
 	type Evidence,
+	type CountUnit,
 	type Exercise,
+	type ExerciseCount,
 	type ExerciseShow,
+	type ExerciseValue,
 	type Module,
 	type RoutineStep,
 	type RequirementContext,
@@ -49,6 +53,7 @@ export {
 	type TreeSource,
 	type NodeStanding,
 } from './sources'
+export { parseSetLine, saySetLine, SET_KINDS, type SetKind, type SetLine } from './setLine'
 export { GEM, GEM_MARKS, RANK_COLOURS, RANKS } from './ranks'
 export { grownFrom, LEARNING, rootsOn, treesOf, useOnBoard, type OnBoard } from './onBoard'
 export { registerSkillPart, skillParts, type SkillPart } from './skillParts'

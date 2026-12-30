@@ -127,6 +127,11 @@ Say which video and which second a claim comes from. What you saw in stills and 
 
 Don't use time alone as the difference. "Clean" is a better result, not a longer set.
 
+**Count it** when a set is made of things that each come off or don't: reps, throws, catches, seconds held, metres run. Give the exercise `count: 10 reps` (or `45 seconds`, `400 metres`), which is a normal set of it, and each good one earns XP. Nine of ten good is Clean and half is Got it, so the results say what a good rep looks like and what makes the set effortless. Leave `count` out when the set is judged as one piece, such as a drawing, a song or a routine.
+
+- `values: [weight kg]` is what else to fill in with each set. Give it only when the number matters for the skill.
+- `measure` says which exercise it is for comparing results, whatever its name in this tree. The Character page can then count its sets as results. Use `back-squat`, `bench-press`, `deadlift`, `overhead-press`, `barbell-row`, `barbell-curl`, `pull-up`, `dip`, `push-up` or `sit-up` with a count in reps (and a `weight kg` value for the lifts), `run-mile`, `run-5k`, `run-10k`, `run-half`, `run-marathon` or `sprint-100m` with a `time min` or `time s` value, and `vertical-jump` with a `height cm` value. Only when it is exactly that exercise.
+
 Show a clip only from a video you checked, with times you know from its chapters or captions. Never guess them.
 
 **Example**
@@ -153,6 +158,20 @@ Show a clip only from a video you checked, with times you know from its chapters
     effortless: "All five read and match, and you never stopped to work out the tilt"
 ```
 
+A counted one, in a tree of strength:
+
+```yaml
+- id: pull-up-weighted
+  name: Weighted pull-up
+  skill: weighted-pull-up
+  do: "From a dead hang until the chin is over the bar, down under control."
+  minutes: 3
+  count: 6 reps
+  values: [weight kg]
+  measure: pull-up
+  results: { clean: "Every rep from a dead hang to the chin over the bar" }
+```
+
 ## Locks
 
 - `node` is what a skill grows from. It draws the line. Give one, or two where paths really meet.
@@ -169,6 +188,7 @@ A module is five to eight skills that are good to learn together, with a routine
 
 - Take the skills from two or three areas, so a session has some variety.
 - Start with a `revise` step for old skills, then three to five exercises, hardest in the middle, and end with something whole that uses them.
+- A step can plan each set of a counted exercise with `plan`, a line for each: `"warmup 5"`, `"6 weight=10"`, `"max"`. `with: [other-exercise]` does others in turn in every set, as a circuit, and a line then has a part for each: `"6 weight=10 + 12"`. `rest: 90` is the seconds between sets. Never write a weight the user has to grow into: they start from what they did last time.
 - Make the first module only from skills that are open on the first day, and let each one after it build on those before.
 - A few for the start of the tree are enough. The user makes their own later.
 
@@ -203,7 +223,7 @@ You have no files there. The user approves each stop.
 - **A new tree.** `library.find` and `library.read` to read the sources, `field.start` to begin, then `field.read` for what the stop wants and `field.write` for it: first the areas with what they hold, then the skills of one area. Write one step of difficulty in each call, so a long area doesn't have to fit in one.
 - **A tree or syllabus from videos.** See Working from videos. `skill.syllabus.read` with `videos: true` lists every video with the skills it is there for.
 - **A tree that exists.** `skill.tree.read` one area at a time with `under`, then `skill.tree.change` with everything that belongs together in one call. `practice.teach` writes a description, a test or a drill for one skill.
-- **Exercises and modules.** `skill.import` with a `goal` that is the tree's id, `exercises` and `modules`, and no `tree`, once the skills are in the tree. It replaces the exercises that goal had, so send all of them each time. For one or a few, use `skill.syllabus.change`, which leaves the rest alone.
+- **Exercises and modules.** `skill.import` with a `goal` that is the tree's id, `exercises` and `modules`, and no `tree`, once the skills are in the tree. It replaces the exercises that goal had, so send all of them each time. For one or a few, use `skill.syllabus.change`, which leaves the rest alone. Sets already logged keep the minutes their exercise had. When those were a mistake, `practice.recount` gives them the new ones.
 - **After a rebuild, clear up.** Wait until the user has accepted the new tree, then:
   1. `skill.syllabus.read` with nothing. Its `leftovers` are entries no syllabus lists, and entries, exercises and modules for skills that are gone. Read a syllabus by name to see the entries of the old one.
   2. `skill.syllabus.change` in one call: tag what still teaches something with the new skills, and delete the rest. Deleting a whole syllabus also deletes the tree made from it, its exercises and its modules, unless you add `keep: true`. Entries can hold ticks, and the user sees how many would go, so say which books you mean to delete and why.

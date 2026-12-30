@@ -1,5 +1,5 @@
 import { extensionStore, type StoreRecord } from '@lifeboard/node-kit'
-import { isMap, list, qualify, slug, text, type DocTree, type Exercise, type ExerciseShow, type Module, type RoutineStep } from '@lifeboard/skill-tree'
+import { COUNT_UNITS, isMap, list, parseSetLine, qualify, slug, text, type DocTree, type Exercise, type ExerciseCount, type ExerciseShow, type ExerciseValue, type Module, type RoutineStep } from '@lifeboard/skill-tree'
 
 /**
  * The `exercises:` and `modules:` of a syllabus (docs/practice-xp-plan.md): what to do for a skill, what
@@ -27,9 +27,18 @@ const readShow = (v: unknown): ExerciseShow | null =>
 const readStep = (v: unknown): RoutineStep[] => {
 	if (!isMap(v)) return []
 	const minutes = Math.max(1, num(v.minutes, 3))
-	if (str(v.exercise)) return [{ exercise: str(v.exercise), sets: Math.max(1, Math.round(num(v.sets, 3))), minutes }]
+	if (str(v.exercise)) return [{ exercise: str(v.exercise), sets: Math.max(1, Math.round(num(v.sets, 3))), minutes, ...(strs(v.plan).length ? { plan: strs(v.plan) } : {}), ...(strs(v.with).length ? { with: strs(v.with) } : {}), ...(num(v.rest, 0) > 0 ? { rest: num(v.rest, 0) } : {}) }]
 	return num(v.revise, 0) >= 1 ? [{ revise: Math.round(num(v.revise, 1)), minutes }] : []
 }
+
+const readCount = (v: unknown): ExerciseCount | null => {
+	const unit = isMap(v) && COUNT_UNITS.find((u) => u === v.unit)
+	return isMap(v) && unit ? { unit, of: Math.max(1, num(v.of, 10)) } : null
+}
+const readValues = (v: unknown): ExerciseValue[] => (Array.isArray(v) ? v.flatMap((x) => (isMap(x) && str(x.name) ? [{ name: str(x.name), unit: str(x.unit) }] : [])) : [])
+
+/** The parts of an exercise only some have, left out where there is nothing. */
+const more = (count: ExerciseCount | null, values: readonly ExerciseValue[], measure: string): Pick<Exercise, 'count' | 'values' | 'measure'> => ({ ...(count ? { count } : {}), ...(values.length ? { values } : {}), ...(measure ? { measure } : {}) })
 
 export const syllabusExercises = extensionStore<KeptExercise>('ext.syllabus.exercises', (r) => {
 	if (!str(r.skill)) return null
@@ -45,6 +54,7 @@ export const syllabusExercises = extensionStore<KeptExercise>('ext.syllabus.exer
 		minutes: Math.max(0.1, num(r.minutes, 1.5)),
 		show: readShow(r.show),
 		results: { missed: str(results.missed), got: str(results.got), clean: str(results.clean), effortless: str(results.effortless) },
+		...more(readCount(r.count), readValues(r.values), str(r.measure)),
 	}
 })
 
@@ -92,6 +102,23 @@ function parseShow(value: unknown, path: string, errors: string[]): ExerciseShow
 	return { url, from: from ?? 0, to: to ?? 0, page, picture, title: text(value.title) }
 }
 
+/** `10`, `10 reps`, `45 seconds` or `400 metres`. */
+function parseCount(value: unknown, path: string, errors: string[]): ExerciseCount | null {
+	if (value === undefined || value === null || value === '') return null
+	const [, of, word] = /^(\d+(?:\.\d+)?)\s*([a-z]*)$/i.exec(text(value)) ?? []
+	const unit = COUNT_UNITS.find((u) => u === (word?.toLowerCase() || 'reps'))
+	if (Number(of) > 0 && unit) return { unit, of: Number(of) }
+	errors.push(`${path}: count is how many a normal set has, such as "10", "45 seconds" or "400 metres"`)
+	return null
+}
+
+/** `weight kg`: a name and what it is in. */
+const parseValues = (value: unknown): ExerciseValue[] =>
+	list(value).map((said) => {
+		const at = said.lastIndexOf(' ')
+		return at < 0 ? { name: said, unit: '' } : { name: said.slice(0, at).trim().replace(/\s+/g, '-'), unit: said.slice(at + 1) }
+	})
+
 export interface Teaching {
 	exercises: Exercise[]
 	modules: Module[]
@@ -128,6 +155,7 @@ export function parseTeaching(raw: Record<string, unknown>, goal: string, treeId
 			minutes,
 			show: parseShow(value.show, path, errors),
 			results: { missed: text(results.missed), got: text(results.got), clean: text(results.clean), effortless: text(results.effortless) },
+			...more(parseCount(value.count, path, errors), parseValues(value.values), text(value.measure)),
 		})
 	}
 	const known = new Set(exercises.map((e) => e.id))
@@ -147,10 +175,17 @@ export function parseTeaching(raw: Record<string, unknown>, goal: string, treeId
 			const minutes = Number(step.minutes)
 			if (!(minutes >= 1)) errors.push(`${at}: a step needs its minutes`)
 			if (text(step.exercise)) {
-				const id = qualify(goal, slug(text(step.exercise)))
-				// Without exercises of its own the file may name another's.
-				if (known.size && id.startsWith(`${goal}/`) && !known.has(id)) errors.push(`${at}: there is no exercise "${text(step.exercise)}"`)
-				routine.push({ exercise: id, sets: Math.max(1, Math.round(Number(step.sets) || 3)), minutes })
+				const find = (asked: string): string => {
+					const id = qualify(goal, slug(asked))
+					// Without exercises of its own the file may name another's.
+					if (known.size && id.startsWith(`${goal}/`) && !known.has(id)) errors.push(`${at}: there is no exercise "${asked}"`)
+					return id
+				}
+				const plan = Array.isArray(step.plan) ? step.plan.map(text) : []
+				for (const line of plan) if (!parseSetLine(line)) errors.push(`${at}: "${line}" isn't a set such as "10", "warmup 10", "max" or "5 weight=60"`)
+				const turns = list(step.with).map(find)
+				const rest = Number(step.rest) || 0
+				routine.push({ exercise: find(text(step.exercise)), sets: plan.length || Math.max(1, Math.round(Number(step.sets) || 3)), minutes, ...(plan.length ? { plan } : {}), ...(turns.length ? { with: turns } : {}), ...(rest > 0 ? { rest } : {}) })
 			} else if (Number(step.revise) >= 1) routine.push({ revise: Math.round(Number(step.revise)), minutes })
 			else errors.push(`${at}: a step names an exercise, or how many skills to revise`)
 		}
@@ -211,7 +246,7 @@ const said = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o
 
 /** An exercise and a module as a document writes them, ids in full. */
 export const exerciseDoc = (e: Exercise): Record<string, unknown> => ({
-	...said({ id: e.id, name: e.name, skill: e.skill, uses: e.uses, do: e.do, minutes: e.minutes }),
+	...said({ id: e.id, name: e.name, skill: e.skill, uses: e.uses, do: e.do, minutes: e.minutes, count: e.count ? `${e.count.of} ${e.count.unit}` : '', values: (e.values ?? []).map((v) => `${v.name} ${v.unit}`.trim()), measure: e.measure ?? '' }),
 	...(e.show ? { show: said({ ...e.show, from: e.show.from ? clock(e.show.from) : '', to: e.show.to ? clock(e.show.to) : '' }) } : {}),
 	...(Object.values(e.results).some(Boolean) ? { results: said(e.results) } : {}),
 })

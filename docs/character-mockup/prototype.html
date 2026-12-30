@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Character page prototype</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{--ink:var(--foreground,#1c1c1f);--dim:var(--muted-foreground,#5c5c66);--line:var(--border,#d9d9df);--soft:var(--secondary,#f1f1f4);--hue:var(--chart-1,#3b5bdb)}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:14px/1.45 var(--font-sans,system-ui,sans-serif)}h2,h3,p{margin:0}h2{font-size:22px}h3{font-size:15px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}button:focus-visible{outline:2px solid var(--hue);outline-offset:2px;border-radius:6px}
+.dim{color:var(--dim)}.sm{font-size:13px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grow{flex:1}
+.set{padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--line);gap:10px 22px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:2px}.seg button{padding:4px 10px;border-radius:7px;font-size:13px;color:var(--dim)}.seg .on{background:var(--soft);color:var(--ink);font-weight:600}
+.top{display:grid;grid-template-columns:200px 1fr;gap:18px}.fig{border:1.5px dashed var(--line);border-radius:14px;display:grid;place-content:center;text-align:center;padding:14px;min-height:340px}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--ink);font-size:12.5px}svg .d{fill:var(--dim)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}.card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:2px}.card:hover,.at:hover{background:var(--soft)}
+.big{font-size:30px;font-weight:700;line-height:1.1}.at{display:grid;grid-template-columns:26px 150px 1fr 34px 34px;gap:10px;align-items:center;padding:7px 6px;border-top:1px solid var(--line)}.at .name{font-weight:500}
+.star{font-size:17px;line-height:1;color:var(--dim)}.star.on{color:var(--ink)}.bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;border-radius:4px;background:var(--hue)}
+.num{font-variant-numeric:tabular-nums;text-align:right}.l{font-weight:700;text-align:right}.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}.two li{padding:4px 0}ul{margin:4px 0 0;padding-left:18px}
+@media(max-width:560px){svg text{font-size:14px}.top,.two{grid-template-columns:1fr}.fig{min-height:110px}.at{grid-template-columns:24px 112px 1fr 28px 28px;gap:7px}}
+</style></head><body><main id="app"></main><script>
+// Example numbers only. A = [score 0-100 or null, how it is scored, primary sources, secondary sources, parts]
+const A={
+'Muscular strength':[66,'r','Weights, kettlebells','Calisthenics',{Chest:58,Back:72,Shoulders:61,Arms:64,Core:69,Legs:72}],
+'Muscular endurance':[50,'r','Calisthenics, kettlebells','Swimming, kendo'],
+'Cardio':[38,'r','Running, biking, swimming','Kettlebells, kendo'],
+'Power':[52,'r','Kettlebells, jumps','Kendo'],'Speed':[36,'r','Sprints','Kendo'],
+'Flexibility':[40,'t','Mobility tree','Kettlebells'],'Agility':[42,'t','Kendo footwork','Running'],'Balance':[46,'t','Calisthenics tree','Kendo'],
+'Coordination':[78,'t','Balisong, cardistry','Kendo, drums'],'Reaction time':[null,'r','Reaction test','Kendo'],
+'Body composition':[32,'r','Smart scale','',{'Body fat':22,'Muscle for your height':42}],
+'Focus':[56,'t','Meditation, 20 minutes','Kendo'],'Visualization':[null,'t','Blindfold chess, picturing the board','Drawing from imagination'],
+'Knowledge':[47,'t','Theory modules, books',''],'Reasoning':[42,'t','Critical thinking tree','Chess analysis'],'Strategy':[36,'r','Chess',''],
+'Languages':[63,'t','Language trees',''],'Creativity':[35,'t','Composing, inventing combos','Drawing']}
+A.Reasoning[3]='Maths'
+const K=Object.keys(A),V={'My pillars':{Physical:K.slice(0,11),Mental:K.slice(11),Practical:[]},
+'D&D':{Strength:[K[0],K[3],K[10]],Dexterity:[K[4],K[5],K[6],K[7],K[8],K[9]],Constitution:[K[1],K[2]],Intelligence:[K[13],K[14],K[15],K[16]],Wisdom:[K[11],K[12]],Charisma:['Creativity']}}
+const S={view:'My pillars',all:1,mode:'equal',zero:0,g:null,a:null,star:new Set(['Muscular strength','Coordination','Focus'])}
+const letter=v=>v==null?'–':[[97,'SSS'],[90,'SS'],[80,'S'],[65,'A'],[50,'B'],[35,'C'],[20,'D'],[0,'E']].find(l=>v>=l[0])[1]
+const val=k=>A[k][0]??(S.zero?0:null)
+const avg=ks=>{let n=0,w=0;for(const k of ks){const v=val(k),x=S.mode=='star'&&S.star.has(k)?2:1;if(v!=null){n+=v*x;w+=x}}return w?n/w:null}
+const esc=s=>s.replace(/&/g,'&amp;')
+function radar(pts){const n=pts.length,cx=250,cy=172,R=122,p=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]},P=(i,r)=>p(i,r).map(v=>v.toFixed(1)).join()
+const ring=r=>`<polygon points="${pts.map((_,i)=>P(i,R*r/100)).join(' ')}" fill="none" stroke="var(--line)"/>`,known=pts.map((q,i)=>[q,i]).filter(([q])=>q[1]!=null)
+return `<svg viewBox="0 0 500 350" role="img" aria-label="Chart of your scores">${[20,50,80,100].map(ring).join('')}${pts.map((q,i)=>`<path d="M${cx},${cy}L${P(i,R)}" stroke="var(--line)" ${q[1]==null?'stroke-dasharray="3 4"':''}/>`).join('')}
+<polygon points="${known.map(([q,i])=>P(i,R*q[1]/100)).join(' ')}" fill="var(--hue)" fill-opacity=".16" stroke="var(--hue)" stroke-width="2" stroke-linejoin="round"/>
+${known.map(([q,i])=>`<circle cx="${p(i,R*q[1]/100)[0]}" cy="${p(i,R*q[1]/100)[1]}" r="4" fill="var(--hue)"/>`).join('')}
+${pts.map((q,i)=>{const c=Math.cos(-Math.PI/2+i*2*Math.PI/n),[x,y]=p(i,R+13+(n>12&&Math.abs(c)<.12?17:0));return `<text x="${x}" y="${y+4}" text-anchor="${Math.abs(c)<.12?'middle':c>0?'start':'end'}" data-go="${esc(q[0])}" style="cursor:pointer" ${q[1]==null?'class="d"':''}>${esc(q[0])} <tspan font-weight="700">${letter(q[1])}</tspan></text>`}).join('')}</svg>`}
+function bell(v){const X=z=>30+(z+4)*62,Y=d=>150-d*300,f=(z,m)=>Math.exp(-((z-m)**2)/2)/2.507,zs=[...Array(81)].map((_,i)=>-4+i*.1),L=m=>zs.map(z=>`${X(z).toFixed(1)},${Y(f(z,m)).toFixed(1)}`).join(' ')
+const pc=[[0,1],[20,20],[35,50],[50,80],[65,95],[80,99],[90,99.9],[100,99.99]];let i=pc.findIndex(q=>v<=q[0]);i=Math.max(1,i);const[a,b]=[pc[i-1],pc[i]],pct=a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0])
+const cdf=z=>{let s=0;for(let x=-6;x<z;x+=.01)s+=f(x,0)*.01;return s};let z=-4;while(cdf(z)<pct/100&&z<4)z+=.02
+return `<svg viewBox="0 0 560 196" role="img" aria-label="Where you stand"><polyline points="${L(-1.3)}" fill="none" stroke="var(--dim)" stroke-width="2" stroke-dasharray="5 4"/><polyline points="${L(0)}" fill="none" stroke="var(--hue)" stroke-width="2"/><path d="M30,150H526" stroke="var(--line)"/>
+<path d="M${X(z)},150V14" stroke="var(--ink)" stroke-width="2"/><text x="${X(z)+7}" y="20" font-weight="700">You</text><text x="${X(-2.2)}" y="42" text-anchor="end" class="d">Everyone</text><text x="${Math.max(X(.9)+10,z<3?X(z)+10:0)}" y="62">People who do it</text>
+${[['D',-.84],['C',0],['B',.84],['A',1.64],['S',2.33],['SS',3.09]].map(([l,q])=>`<path d="M${X(q)},150v5" stroke="var(--dim)"/><text x="${X(q)}" y="169" text-anchor="middle" class="d">${l}</text>`).join('')}</svg><p>Better than ${pct.toFixed(0)}% of people who do it, and ${(q=>q>99?q.toFixed(1):q.toFixed(0))(Math.min(99.9,cdf(z+1.3)*100))}% of everyone.</p>`}
+function tree(v){const r=['Not started','Iron','Bronze','Silver','Gold','Platinum','Diamond'],c=r.map((_,i)=>Math.max(0,Math.round(16*Math.exp(-((i-v/15.500)**2)/3)))),m=Math.max(...c)
+return `<svg viewBox="0 0 560 186" role="img" aria-label="Skills by rank">${c.map((n,i)=>{const h=n/m*120,x=36+i*70;return `<path d="M${x},150v${-Math.max(h-4,0)}q0,-4 4,-4h44q4,0 4,4V150z" fill="var(--hue)" ${n?'':'opacity="0"'}/><text x="${x+26}" y="${142-h}" text-anchor="middle">${n}</text><text x="${x+26}" y="168" text-anchor="middle" class="d" style="font-size:11.5px">${r[i]}</text>`}).join('')}<path d="M14,150H546" stroke="var(--line)"/></svg><p>Skills in the tree at each rank. The letter is an estimate: an area at Master is S.</p>`}
+const seg=(k,o)=>`<span class="seg">${o.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]==v}" class="${S[k]==v?'on':''}">${esc(t)}</button>`).join('')}</span>`
+const back=(t,k)=>`<button data-back="${k}" class="dim" style="margin-bottom:8px">← ${esc(t)}</button>`
+function draw(){const G=V[S.view];let h=`<div class="row set">${S.a?'':`<span class="row">View ${seg('view',[['My pillars','My pillars'],['D&D','D&D']])}</span>`}<span class="row">Average ${seg('mode',[['equal','All count the same'],['star','★ counts double']])}</span><span class="row">Empty ones ${seg('zero',[[0,'Skipped'],[1,'Count as 0']])}</span></div>`
+if(S.a){const a=A[S.a],v=val(S.a);h+=back(S.g||'Character','a')+`<div class="row"><h2>${S.a}</h2><span class="big">${letter(v)}</span><span class="dim">${v==null?'No data yet':v+' of 100'+(a[1]=='t'?', estimate':'')}</span></div><div style="margin:14px 0">${v?a[1]=='r'?bell(v):tree(v):'<p class="dim">Nothing logged yet. The chart appears with the first result.</p>'}</div><div class="two"><div><h3>What feeds it</h3><ul><li>Mainly: ${a[2]}</li>${a[3]?`<li>A little: ${a[3]}</li>`:''}</ul></div>${a[4]?`<div><h3>Made of</h3>${Object.entries(a[4]).map(([n,x])=>`<div class="at" style="grid-template-columns:minmax(80px,150px) 1fr 30px 30px"><span>${n}</span><span class="bar"><i style="width:${x}%"></i></span><span class="num">${x}</span><span class="l">${letter(x)}</span></div>`).join('')}</div>`:''}</div>`}
+else if(S.g){const ks=G[S.g],m=avg(ks);h+=back('Character','g')+`<div class="row"><h2>${S.g}</h2><span class="big">${letter(m)}</span><span class="dim">${m==null?'Empty':m.toFixed(0)+' of 100'}</span></div>`
+h+=!ks.length?'<p class="dim" style="margin-top:12px">Empty. You add the attributes yourself.</p>':(ks.length>2?`<div style="max-width:520px;margin:auto">${radar(ks.map(k=>[k,val(k)]))}</div>`:'')+ks.map(k=>`<div class="at"><button class="star ${S.star.has(k)?'on':''}" data-star="${k}" aria-label="Focus on ${k}" aria-pressed="${S.star.has(k)}">${S.star.has(k)?'★':'☆'}</button><button class="name" data-go="${k}">${k}</button><span class="bar"><i style="width:${val(k)||0}%"></i></span><span class="num">${val(k)??''}</span><span class="l">${letter(val(k))}</span></div>`).join('')}
+else{const pts=S.all?Object.values(G).flat().map(k=>[k,val(k)]):Object.entries(G).map(([g,ks])=>[g,avg(ks)])
+h+=`<div class="top"><div class="fig dim">Space for the<br>3D figure</div><div><div class="row">${seg('all',[[1,'Every attribute'],[0,S.view=='D&D'?'Six abilities':'Pillars']])}</div>${radar(pts)}</div></div><div class="cards">${Object.entries(G).map(([g,ks])=>{const m=avg(ks);return `<button class="card" data-go="${g}"><span>${g}</span><span class="big">${letter(m)}</span><span class="dim sm">${m==null?ks.length?'No data yet':'Empty, yours to fill in':m.toFixed(0)+' of 100'}</span></button>`}).join('')}</div>`}
+app.innerHTML=h+'<p class="dim sm" style="margin-top:16px">Example numbers, not yours.</p>'}
+document.onclick=e=>{const t=e.target.closest('[data-k],[data-back],[data-star],[data-go]');if(!t)return;const d=t.dataset
+if(d.k){S[d.k]=isNaN(d.v)?d.v:+d.v;if(d.k=='view')S.g=null}else if(d.back)S[d.back]=null;else if(d.star)S.star.has(d.star)?S.star.delete(d.star):S.star.add(d.star);else if(A[d.go])S.a=d.go;else S.g=d.go
+draw()}
+draw()
+</script></body></html>

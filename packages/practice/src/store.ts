@@ -1,6 +1,7 @@
 import { extensionStore, newRecordId, type StoreRecord } from '@lifeboard/node-kit'
+import { COUNT_UNITS, SET_KINDS, type CountUnit, type SetKind, type ExerciseValue } from '@lifeboard/skill-tree'
 import { isDay, type Day } from './days'
-import { BRONZE, DEFAULT_RULES, DIAMOND, GRADES, STOOD_RANKS, type LogEntry, type LogItem, type Pause, type Rank, type Rules, type Stood } from './rules'
+import { BRONZE, DEFAULT_RULES, DIAMOND, GRADES, STOOD_RANKS, type Counted, type LogEntry, type LogItem, type Pause, type Rank, type Rules, type Stood } from './rules'
 
 /**
  * What Practice keeps, each a store the app saves to the vault record by record (`Extension.stores`).
@@ -19,11 +20,22 @@ const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((s): s is str
 const readStood = (v: unknown): Stood =>
 	STOOD_RANKS.find((r) => r === v) ?? (v === 'solid' || v === 'mastered' ? v : typeof v === 'number' && v >= 1 ? Math.min(200, Math.round(v)) : 'unlocked')
 
+const amount = (v: unknown): number => Math.min(1e5, Math.max(0, num(v, 0)))
+const readCount = (v: unknown): Counted | null => {
+	if (!v || typeof v !== 'object') return null
+	const r = v as Record<string, unknown>
+	const unit = COUNT_UNITS.find((u) => u === r.unit)
+	return unit ? { unit, did: amount(r.did), missed: amount(r.missed), of: Math.max(1, amount(r.of)) } : null
+}
+const readValues = (v: unknown): Record<string, number> => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter((e): e is [string, number] => !!e[0] && typeof e[1] === 'number' && Number.isFinite(e[1]))) : {})
+
 /** Entries from before there were ranks are read as they were written: what they come to is `readLog`'s to say. */
 function readItem(r: Record<string, unknown>): LogItem | null {
 	const kind = KINDS.find((k) => k === r.kind)
 	if (!str(r.nodeId) || !kind) return null
 	const uses = ids(r.uses)
+	const count = readCount(r.count)
+	const values = readValues(r.values)
 	return {
 		nodeId: str(r.nodeId),
 		name: str(r.name),
@@ -35,6 +47,9 @@ function readItem(r: Record<string, unknown>): LogItem | null {
 					...(str(r.exercise) ? { exercise: str(r.exercise) } : {}),
 					...(uses.length ? { uses } : {}),
 					...(r.check === true ? { check: true } : {}),
+					...(count ? { count } : {}),
+					...(Object.keys(values).length ? { values } : {}),
+					...(r.warmup === true ? { warmup: true } : {}),
 				}
 			: {}),
 		...(kind === 'moved' ? { to: Math.min(DIAMOND, Math.max(BRONZE, Math.round(num(r.to, BRONZE)))) as Rank } : {}),
@@ -200,6 +215,21 @@ export const notesOf = (nodeId: string): PracticeNote[] =>
 
 /* -------------------------------------------------------------------------------------------- routines */
 
+/** One set of a step. */
+export interface PlanSet {
+	kind: SetKind
+	/** How many of each exercise in turn. 0 goes by the exercise, and is all a whole piece has. */
+	of: number[]
+	/** What to fill in for each exercise in turn, by name. Without one it starts as it was last time. */
+	values: Record<string, number>[]
+}
+
+/** An exercise done in turn with the step's own, in every set. */
+export interface Turn {
+	nodeId: string
+	exercise: string
+}
+
 /** One part of a routine: sets of a skill, something known said from memory, or skills left longest, picked as it starts. */
 export interface Step {
 	kind: 'sets' | 'recall' | 'revise'
@@ -211,6 +241,14 @@ export interface Step {
 	sets: number
 	/** For the whole of it. */
 	minutes: number
+	/** Each set, as many as `sets`, when they aren't all as the exercise says. */
+	plan?: PlanSet[]
+	/** Exercises done in turn with it: a circuit. */
+	with?: Turn[]
+	/** Seconds between sets. */
+	rest?: number
+	/** Counted rep by rep. */
+	each?: boolean
 }
 
 export interface Routine extends StoreRecord {
@@ -218,6 +256,23 @@ export interface Routine extends StoreRecord {
 	/** The field it was made in, by its tree. */
 	field: string
 	steps: Step[]
+}
+
+const readPlan = (v: unknown, turns: number): PlanSet[] =>
+	list(v)
+		.slice(0, 50)
+		.map((s) => ({
+			kind: SET_KINDS.find((k) => k === s.kind) ?? 'normal',
+			of: Array.from({ length: turns }, (_, i) => amount(Array.isArray(s.of) ? s.of[i] : 0)),
+			values: Array.from({ length: turns }, (_, i) => readValues(Array.isArray(s.values) ? s.values[i] : null)),
+		}))
+
+/** The parts of a step only some have. */
+function readMore(s: Record<string, unknown>): Pick<Step, 'plan' | 'with' | 'rest' | 'each'> {
+	const turns = list(s.with).flatMap((t) => (str(t.nodeId) ? [{ nodeId: str(t.nodeId), exercise: str(t.exercise) }] : []))
+	const plan = readPlan(s.plan, turns.length + 1)
+	const rest = Math.min(3600, Math.round(amount(s.rest)))
+	return { ...(plan.length ? { plan } : {}), ...(turns.length ? { with: turns } : {}), ...(rest ? { rest } : {}), ...(s.each === true ? { each: true } : {}) }
 }
 
 /** The kinds a routine saved before there were exercises can hold, all of them now sets of the skill. */
@@ -230,8 +285,28 @@ export const practiceRoutines = extensionStore<Routine>('ext.practice.routines',
 	steps: list(r.steps).flatMap((s): Step[] => {
 		const kind = OLD_STEPS.includes(str(s.kind)) ? 'sets' : (['sets', 'recall', 'revise'] as const).find((k) => k === s.kind)
 		if (!kind || (kind !== 'revise' && !str(s.nodeId))) return []
-		return [{ kind, nodeId: str(s.nodeId), exercise: str(s.exercise), sets: Math.min(20, Math.max(1, Math.round(num(s.sets, s.kind === 'cold' || s.kind === 'testout' ? 1 : 3)))), minutes: Math.max(1, num(s.minutes, 2)) }]
+		const more = kind === 'sets' ? readMore(s) : {}
+		return [{ kind, nodeId: str(s.nodeId), exercise: str(s.exercise), sets: more.plan?.length ?? Math.min(50, Math.max(1, Math.round(num(s.sets, s.kind === 'cold' || s.kind === 'testout' ? 1 : 3)))), minutes: Math.max(1, num(s.minutes, 2)), ...more }]
 	}),
+}))
+
+/* ------------------------------------------------------------------------------------ your own counts */
+
+/** How you count an exercise, over what its syllabus says. */
+export interface OwnCount extends StoreRecord {
+	/** The exercise id, or the node id of a skill without one. */
+	id: string
+	/** '' for a whole piece. */
+	unit: CountUnit | ''
+	of: number
+	values: ExerciseValue[]
+}
+
+export const practiceCounts = extensionStore<OwnCount>('ext.practice.counts', (r) => ({
+	id: str(r.id),
+	unit: COUNT_UNITS.find((u) => u === r.unit) ?? '',
+	of: Math.max(1, amount(r.of) || 10),
+	values: list(r.values).flatMap((v) => (str(v.name) ? [{ name: str(v.name), unit: str(v.unit) }] : [])),
 }))
 
 /* ------------------------------------------------------------------------------- fields and settings */
@@ -255,6 +330,8 @@ export interface Settings extends StoreRecord {
 	moveOn: boolean
 	/** The day the monthly check-up was last done or put off, or ''. */
 	checked: Day | ''
+	/** The whole list of sets rather than one at a time. */
+	asList: boolean
 }
 
 /** So many numbers, each within bounds, from what was stored or the usual ones. */
@@ -276,6 +353,10 @@ export function readRules(raw: unknown): Rules {
 		floors,
 		full: Math.max(floors.at(-1)! + 1, clamp(r.full, d.full, 1, 1e7)),
 		xp: d.xp.map((usual, i) => row(table[i], usual, 0, 1e4)),
+		repShare: clamp(r.repShare, d.repShare, 0, 1),
+		loose: clamp(r.loose, d.loose, 0, 1),
+		cleanShare: clamp(r.cleanShare, d.cleanShare, 0, 1),
+		gotShare: Math.min(clamp(r.cleanShare, d.cleanShare, 0, 1), clamp(r.gotShare, d.gotShare, 0, 1)),
 		repeats: row(r.repeats, d.repeats, 0, 10),
 		rest: clamp(r.rest, d.rest, 0, 10),
 		restMost: clamp(r.restMost, d.restMost, 1, 100),
@@ -296,9 +377,9 @@ export function readRules(raw: unknown): Rules {
 	}
 }
 
-const NEW_SETTINGS: Settings = { id: 'settings', rules: DEFAULT_RULES, moveOn: false, checked: '' }
+const NEW_SETTINGS: Settings = { id: 'settings', rules: DEFAULT_RULES, moveOn: false, checked: '', asList: false }
 
-export const practiceSettings = extensionStore<Settings>('ext.practice.settings', (r) => ({ id: 'settings', rules: readRules(r.rules), moveOn: r.moveOn === true, checked: isDay(r.checked) ? r.checked : '' }))
+export const practiceSettings = extensionStore<Settings>('ext.practice.settings', (r) => ({ id: 'settings', rules: readRules(r.rules), moveOn: r.moveOn === true, checked: isDay(r.checked) ? r.checked : '', asList: r.asList === true }))
 
 export const settings = (): Settings => practiceSettings.one('settings') ?? NEW_SETTINGS
 export const editSettings = (patch: Partial<Omit<Settings, 'id'>>): void => practiceSettings.put({ ...settings(), ...patch })

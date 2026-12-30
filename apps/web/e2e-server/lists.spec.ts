@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { pick } from '../e2e/helpers'
 
 /** A list someone makes is a record in the vault and a file beside it: another device of the vault has both. */
 
@@ -27,7 +28,7 @@ test('a list made on one device is on another, items and all', async ({ browser 
 	await addList(desk)
 	const made = desk.locator('.lb-lists')
 	await made.getByLabel('Name').fill('To see')
-	await made.getByLabel('They are').selectOption('films')
+	await pick(made.getByLabel('They are'), 'films')
 	await made.getByLabel('Items, one on each line').fill('Mirror — Andrei Tarkovsky — 1975\nLate Spring — Yasujirō Ozu — 1949')
 	await made.getByRole('button', { name: 'Make the list' }).click()
 	await expect(made.getByText('2 films')).toBeVisible()
@@ -44,7 +45,7 @@ test('a list made on one device is on another, items and all', async ({ browser 
 	const laptop = await device(browser)
 	await addList(laptop)
 	const taken = laptop.locator('.lb-lists')
-	await taken.getByLabel('One you have').selectOption({ label: 'To see' })
+	await pick(taken.getByLabel('One you have'), { label: 'To see' })
 	await expect(taken.getByText('2 films')).toBeVisible()
 	await expect(taken.getByText('Late Spring')).toBeVisible()
 })

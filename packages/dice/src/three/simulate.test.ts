@@ -117,7 +117,8 @@ describe('simulateThrow', () => {
 		 * drawn before any of this ran, so a slightly leaning die still shows the right value.
 		 */
 		expect(result.settled.every((face) => face >= 0)).toBe(true)
-	})
+		// GitHub's runners take over eight seconds for this, past Vitest's default limit of five.
+	}, 60_000)
 
 	it('is repeatable for a given source of randomness', () => {
 		// What makes a failure here reproducible, and what would let a roll be replayed later.

@@ -10,7 +10,7 @@ A skill tree shows everything there is to get good at in a field. Someone looks 
 The model for this guide is the art tree: 31 areas such as Line, Gesture and Anatomy, each with 49 to 136 skills that run from the first exercise a beginner can do to work of your own. Three rules matter more than the rest:
 
 1. **An area is a part of the ability**, never a chapter, a book, a course or a stage.
-2. **A node is one skill that keeps getting better with practice**, never a drill, a test, a lesson or a piece of advice.
+2. **A node is one skill that keeps getting better with practice, with one exercise of its own**, never a test, a lesson or a piece of advice.
 3. **Inside an area the skills get harder**, from the simplest to the hardest there are.
 
 ## Two scales, and what they ask of a tree
@@ -23,8 +23,8 @@ Nobody writes either into a tree. They are earned. They do decide what a tree mu
 
 - **Every skill must make sense at every rank.** Someone at Iron and someone at Diamond both do it, and you could tell them apart by watching.
 - **Difficulty is a property of the skill, and rank is a property of the person.** A simple skill can be taken to Diamond and a hard one can stay at Iron for a year. Never call a skill, a step or a node "Novice" or "Gold", and never make "Chaplin 1, 2, 3" where one skill getting better is meant.
-- **An area without hard skills makes Master cheap.** Five easy skills can be mastered in a few weeks. Give an area its whole range, and keep the last two steps below at more than a fifth of it. Otherwise 80% of the area can be reached without them.
-- **Every skill weighs the same in its area.** Ten small variations of one thing count ten times. Fold them together.
+- **An area without hard skills makes Master cheap.** Five easy skills can be mastered in a few weeks. Give an area its whole range. If the sources stop before the hard skills, say which books or people would cover them.
+- **Every skill weighs the same in its area. That is never a reason to fold skills together or to invent one.** How many skills an area has and how fast its rank moves are not your concern. The user wants every separate thing there is to practise, each under its own name.
 
 ## What counts as a skill
 
@@ -33,23 +33,32 @@ A node has to pass all of these:
 - You can say "I am getting better at this" for months, and mean something you can see or measure.
 - Missed, Got it, Clean and Effortless each describe a different result of one set.
 - It comes back, in harder skills or in real work. Nobody finishes it once and moves on.
-- There could be a second exercise for it. If the only way to describe it is one exercise, it is that exercise.
-- It is one thing. If two halves of it improve apart, it is two skills. If two skills always improve together, they are one.
+- It has one exercise. A second way to practise it is a second skill.
+- It is one thing. If two halves of it improve apart, it is two skills.
 
 | Not a node | Why | Where it goes |
 |---|---|---|
-| Ten Boxes a Day, Slow Changes With a Metronome | A drill | An exercise of Freehand Boxes, of Chord Changes |
-| Beginner Test, Thirty Seconds of Flow, First Gig | A test or a milestone | An exercise of the skill it shows, such as Linking Tricks |
+| Ten Boxes a Day, Slow Changes With a Metronome | The name of a drill | The exercise of a node named for the ability: Freehand Boxes, Chord Changes |
+| Beginner Test, Thirty Seconds of Flow, First Gig | A test or a milestone | An entry in the list (`tracks`), tagged with the skills it shows |
 | Week One, Module 3, Chapter 5, Level 2 | Part of a course | A module, or the order of the list |
 | The Balisong Manual, Lessons From Bridgman | A source | The source line of each skill it teaches |
 | Practise Every Day, Mistakes Are Normal | Advice | One line of a description or an exercise |
 | Buy a Trainer, Set Up the Desk | Done once | The description of the first skill that needs it |
-| The Same, Faster. With the Left Hand | A higher standard of the same skill | What Clean and Effortless mean, or a second exercise |
+| The Same, Faster. The Same, With Fewer Mistakes | A higher standard of the same skill | What Clean and Effortless mean |
 | History of the Knife, Names of the Pieces | Something to know | A `theory` node if skills depend on it, otherwise leave it out |
 
 Good nodes, from different fields: Contrapposto, Cross Contour, Lost Edges, Barre Chords, Muting Unused Strings, Wrist Pass, Catching Blind, Knight Outposts, Rook Endings a Pawn Up, Reading a Room.
 
-A named technique is a skill when it has a mechanic of its own. A trick that is two known tricks in a row is an exercise for linking them.
+A named technique is a skill when it has a mechanic of its own. So is a combination that people name and practise as one thing.
+
+### Don't fold
+
+**Anything that can be practised by itself, and is a different approach to the skill it grows from, is a node of its own.** Blind Contour, Quick Contour and The Long Contour are three skills under Contour Drawing, not three exercises of it. So are a trick in the other hand, a chord in another position and a drawing made from memory instead of from life, when people practise them apart.
+
+- One skill with one exercise is easy to find and easy to practise, and its rank means one thing. Three ways of practising behind one name hide which of them is weak.
+- Fold two into one only when they are a very close pair: the same act with the same method, under two names or in two books. Be careful even then. If you are unsure, keep both.
+- A smaller tree, a faster rank, a share of a step and a rule in this guide are never reasons to fold. If a check can only be passed by folding or by inventing a skill, the check is wrong. Say so and leave the skills alone.
+- What has no practice of its own does go into another node: advice into a description, and a fact into a `theory` node or a card.
 
 **Theory** is for knowledge that a skill can't be done well without. It is known or not, by a quiz, and has no rank, so it never counts towards an area's. Keep it to a few nodes in an area.
 
@@ -80,7 +89,7 @@ Inside an area, sort the skills by the kind of task they ask for. The same five 
 
 - The steps are for you, to spread the difficulty and to find gaps. They are not nodes, and nobody passes a test to go from one to the next.
 - A step is a kind of task, not a level that matches across areas. Hard Cases in one area may be easier than Whole Tasks in another.
-- The shares are a guide. Don't invent skills to fill one. An empty step means you haven't found those skills yet, or the area is too narrow.
+- The shares are what trees tend to look like, not a target. Never invent, fold or move a skill to reach one. An empty step means you haven't found those skills yet, or the area is too narrow.
 - Beginners' books stop after Whole Tasks. If the last two steps are thin, the sources are missing something. Say which books or people would cover it.
 
 ## Working from sources
@@ -118,7 +127,7 @@ Say which video and which second a claim comes from. What you saw in stills and 
 - Start with what to do. A line that starts with Read, Watch, Study, Know, Explain or Learn about makes the node theory.
 - "In front of people" or "for a friend" makes it something performed, which is ticked once and has no rank.
 
-**Exercise.** At least one for each skill, better two or three from the middle steps on. One set takes one to five minutes for a movement or a short task, longer for a piece of work. Write what each answer means so that two people would press the same button:
+**Exercise.** One for each skill. If a second one would be another way to practise, make it a skill of its own (see Don't fold). One set takes one to five minutes for a movement or a short task, longer for a piece of work. Write what each answer means so that two people would press the same button:
 
 - *Missed*: it didn't come off.
 - *Got it*: it worked, with faults you can name.
@@ -201,7 +210,7 @@ A module is five to eight skills that are good to learn together, with a routine
 5. **Exercises**, then modules.
 6. **Report** in a few lines: how many areas and skills, what is yours, where sources disagree, what no source covers.
 
-Rebuilding a tree that exists: start from the areas again rather than sorting old nodes into new places. Then go through every old node and decide whether it stays, becomes an exercise, merges with another or goes. Keep the id of each skill that stays, because its XP is stored under it. An import adds and changes nodes and never takes one out, so list the ids that go, and remove them with `skill.tree.change` or give the new tree a goal of its own. What pointed at them stays behind, so clear up afterwards (see below).
+Rebuilding a tree that exists: start from the areas again rather than sorting old nodes into new places. Then go through every old node and decide whether it stays or goes. Anything that is practised by itself stays a skill. Merge two only when they are a very close pair. Keep the id of each skill that stays, because its XP is stored under it. An import adds and changes nodes and never takes one out, so list the ids that go, and remove them with `skill.tree.change` or give the new tree a goal of its own. What pointed at them stays behind, so clear up afterwards (see below).
 
 ## Check before you hand over
 
@@ -210,7 +219,8 @@ Rebuilding a tree that exists: start from the areas again rather than sorting ol
 - [ ] Read only the names, area by area. Each one completes "I am getting better at …".
 - [ ] No name holds a count, a time, a level, an author, or the word test, drill, exercise, module or lesson, unless the field itself uses it.
 - [ ] Pick five skills at random and describe Iron and Diamond for each. If you can't, it isn't a skill.
-- [ ] Each area has skills in every step, and more than a fifth in the last two.
+- [ ] Each area has skills in every step. Where the last two are thin, the report names the sources that would fill them. No skill was invented, folded or moved to fill a step.
+- [ ] Every skill has one exercise. No node holds two ways of practising behind one name, and nothing that is practised by itself was made an exercise of another skill.
 - [ ] Someone who knows nothing can start in every area, or the reason they can't is a real one.
 - [ ] No long single chains, no circles, no locks that only keep an order.
 - [ ] Every skill has a description, what it asks for and a source, or is marked as yours.

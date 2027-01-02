@@ -4,7 +4,7 @@ import { beforeItem, isThatFar, lockedBefore, setBefore } from './before'
 import { blankDraft, problemWith } from './entryDraft'
 import { isDay } from './days'
 import { exerciseFor, exercisesOf, stepOf } from './exercises'
-import { AREA_RANKS, GRADE_NAMES, GRADES, gradeOf, rankOf, sayQuiz, saySet, STOOD_RANKS, towardsNext, type Counted, type LogEntry, type LogItem, type Stood } from './rules'
+import { AREA_RANKS, GRADE_NAMES, GRADES, gradeOf, rankOf, sayQuiz, saySet, STOOD_RANKS, tally, towardsNext, withReps, type Counted, type LogEntry, type LogItem, type Stood } from './rules'
 import { keptPractice, lostPractice, movePractice, type Kept } from './move'
 import { findTurn, readRoutine, routineYaml, sayStep, sayValue } from './routineYaml'
 import { openSkill } from './session'
@@ -222,7 +222,7 @@ function sayCut(entry: LogEntry, left: readonly LogItem[]): string {
 	return `${entry.day}, ${Math.round(entry.minutes)} min: ${names || 'no skills'}${rest}`
 }
 
-const SET_HELP = '"skill: clean", "skill: 8/10", "skill: 5 weight=60", "skill: 10/10 effortless x3" or "skill: warmup 10"'
+const SET_HELP = '"skill: clean", "skill: 8/10", "skill: missed=1 got=3 clean=6", "skill: 5 weight=60", "skill: 10/10 effortless x3" or "skill: warmup 10"'
 
 /** A line such as `Back Squat: 5/5 weight=60 effortless x3`, as the sets it says. Or why it can't be read. */
 function readSets(line: string): LogItem[] | string {
@@ -235,13 +235,15 @@ function readSets(line: string): LogItem[] | string {
 	if (skillInfo(nodeId)?.type !== 'physical') return `${nodeName(nodeId)} isn't graded in sets. Leave it in skills.`
 	const exercise = exerciseFor({ ...stepOf(nodeId), exercise: turn?.exercise ?? '' })
 	const values: Record<string, number> = {}
-	let [times, said, warmup, effortless] = [1, null as Pick<Counted, 'did' | 'missed'> | null, false, false]
+	let [times, said, warmup, effortless] = [1, null as Pick<Counted, 'did' | 'missed' | 'reps'> | null, false, false]
 	let grade = GRADES.find((g) => GRADE_NAMES[g].toLowerCase() === line.slice(at + 1).trim().toLowerCase())
 	for (const word of grade ? [] : line.slice(at + 1).trim().toLowerCase().split(/\s+/).filter(Boolean)) {
 		const value = /^([\p{L}_-]+)=(-?\d+(?:\.\d+)?)$/u.exec(word)
 		const count = /^(\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?$/.exec(word)
 		const more = /^[x×](\d+)$/.exec(word)
-		if (value) values[value[1]!] = Number(value[2])
+		const judged = value && GRADES.find((g) => g === value[1])
+		if (judged) said = tally(withReps(said?.reps ?? '', judged, Number(value[2])))
+		else if (value) values[value[1]!] = Number(value[2])
 		else if (more) times = Math.min(50, Math.max(1, Number(more[1])))
 		else if (count && !said) said = { did: Number(count[1]), missed: Math.max(0, Number(count[2] ?? count[1]) - Number(count[1])) }
 		else if (/^warm-?up$/.test(word)) warmup = true
@@ -259,7 +261,7 @@ function readSets(line: string): LogItem[] | string {
 		grade,
 		minutes: exercise.minutes,
 		...(exercise.id && exercisesOf(nodeId).length === 1 || (exercise.id && asked.trim().toLowerCase() === exercise.name.toLowerCase()) ? { exercise: exercise.id } : {}),
-		...(said ? { count: { ...said, unit: exercise.count?.unit ?? 'reps', of: exercise.count?.of ?? 10 } } : {}),
+		...(said ? { count: { ...said, ...(said.reps && exercise.count?.unit !== 'reps' ? { unit: 'reps' as const, of: 10 } : { unit: exercise.count?.unit ?? 'reps', of: exercise.count?.of ?? 10 }) } } : {}),
 		...(Object.keys(values).length ? { values } : {}),
 		...(warmup ? { warmup: true } : {}),
 	}
@@ -384,7 +386,7 @@ export const practiceOperations: readonly RegisteredOperation[] = [
 			read: { type: 'string[]', description: 'Theory skills whose pages they read, by name or node id.' },
 			sets: {
 				type: 'string[]',
-				description: `One line for each set, as "skill: grade", e.g. "Classic Pass: clean". missed: it didn't come off. got: it worked, with rough spots. clean: it went as it should all the way. effortless: the same without thinking about it. Only when the user said how it went. These earn XP. "Classic Pass: clean x3" is three sets. When they counted, give the count: "Classic Pass: 8/10" is eight good ones of ten, and "Back Squat: 5 weight=60" five at 60 kg. A count decides the grade by itself. Add effortless only when they said so, and warmup for a set that only got them ready. An exercise's name works too.`,
+				description: `One line for each set, as "skill: grade", e.g. "Classic Pass: clean". missed: it didn't come off. got: it worked, with rough spots. clean: it went as it should all the way. effortless: the same without thinking about it. Only when the user said how it went. These earn XP. "Classic Pass: clean x3" is three sets. When they counted, give the count: "Classic Pass: 8/10" is eight good ones of ten, and "Back Squat: 5 weight=60" five at 60 kg. When they said how the reps went one by one, give how many went each way: "Classic Pass: missed=1 got=3 clean=5 effortless=1". Each rep then earns by its own grade. A count decides the grade by itself. Add effortless only when they said so, and warmup for a set that only got them ready. An exercise's name works too.`,
 			},
 			note: { type: 'string', description: 'What they said about it, in their own words.' },
 			day: { type: 'string', description: 'The day, YYYY-MM-DD. Today when left out.' },

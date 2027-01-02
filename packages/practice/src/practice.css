@@ -1042,6 +1042,9 @@ label.lb-prac-form {
 	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 8px;
 }
+.lb-prac-free .lb-prac-answers {
+	grid-template-columns: 1fr 1fr;
+}
 .lb-prac-answers button {
 	display: flex;
 	flex-direction: column;
@@ -1053,6 +1056,7 @@ label.lb-prac-form {
 	color: inherit;
 	font: inherit;
 	text-align: left;
+	touch-action: manipulation;
 	cursor: pointer;
 	transition:
 		transform 120ms,
@@ -1711,51 +1715,25 @@ label.lb-prac-form {
 	font-size: 12px;
 	font-style: normal;
 }
-.lb-prac-pips .hit {
-	border: 0;
+.lb-prac-pips :is(.missed, .got, .clean, .effortless) {
+	border-style: solid;
+}
+.lb-prac-pips .missed {
+	background: var(--lb-surface-2);
+}
+.lb-prac-pips .got {
+	border-color: var(--rank);
+	background: color-mix(in srgb, var(--rank) 22%, transparent);
+	color: var(--lb-text);
+}
+.lb-prac-pips :is(.clean, .effortless) {
+	border-color: var(--rank);
 	background: var(--rank);
 	color: #101014;
-}
-.lb-prac-pips .miss {
-	border-style: solid;
-	background: var(--lb-surface-2);
 }
 .lb-prac-pips .cur {
 	border: 2px solid var(--lb-accent);
 	color: var(--lb-text);
-}
-.lb-prac-pads {
-	display: grid;
-	grid-template-columns: 1fr 1.5fr;
-	gap: 10px;
-}
-.lb-prac-pads button {
-	min-height: 76px;
-	border: 1px solid var(--lb-border-strong);
-	border-radius: 14px;
-	background: var(--lb-surface-2);
-	color: inherit;
-	font: inherit;
-	font-size: 18px;
-	font-weight: 600;
-	touch-action: manipulation;
-	cursor: pointer;
-	transition: transform 80ms;
-}
-.lb-prac-pads button:hover {
-	border-color: var(--lb-accent);
-}
-.lb-prac-pads button:active {
-	transform: scale(0.98);
-}
-.lb-prac-pads .good {
-	border-color: var(--rank);
-	background: color-mix(in srgb, var(--rank) 26%, transparent);
-}
-.lb-prac-pads kbd {
-	margin-left: 6px;
-	color: var(--lb-text-dim);
-	font: 12px ui-monospace, monospace;
 }
 .lb-prac-bar i u {
 	position: absolute;
@@ -1877,12 +1855,6 @@ label.lb-prac-form {
 		width: 48px;
 		height: 36px;
 	}
-	.lb-prac-pads button {
-		min-height: 88px;
-	}
-	.lb-prac-pads kbd {
-		display: none;
-	}
 }
 .lb-prac-steps li {
 	flex-wrap: wrap;
@@ -1965,6 +1937,7 @@ label.lb-prac-form {
 	flex: 1 0 100%;
 	order: 1;
 }
+.lb-prac-form__count .lb-prac-repcount,
 .lb-prac-form__value {
 	display: inline-flex;
 	align-items: center;

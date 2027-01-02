@@ -5,8 +5,10 @@ import { useEffect, useState } from 'react'
 import { clock } from './days'
 import { EntryFields } from './EntryForm'
 import { keepDraft, problemWith } from './entryDraft'
+import { exerciseFor, exercisesOf, stepOf } from './exercises'
 import { free, FREE_WINDOW, freeRep, fresh, minutesIn, secondsIn } from './free'
-import { Choice, SkillPicker } from './parts'
+import { Answers, Choice, SkillPicker } from './parts'
+import { repsOf, sayReps } from './rules'
 import { nodeName, skillInfo } from './skills'
 import './practice.css'
 
@@ -54,17 +56,10 @@ export default function FreeWindow() {
 				<SkillPicker label={counts.length ? 'Count another skill' : 'Count the reps of a skill'} skip={counts} onPick={(skill) => skillInfo(skill)?.type === 'physical' && free.set({ ...now, skill, open: false })} />
 				{now.skill && (
 					<>
-						<div className="lb-prac-pads">
-							<button type="button" onClick={() => freeRep(false)}>
-								Missed
-							</button>
-							<button type="button" className="good" onClick={() => freeRep(true)}>
-								Landed
-							</button>
-						</div>
+						<Answers label="How did that rep go?" results={exerciseFor(stepOf(now.skill, exercisesOf(now.skill)[0])).results} onAnswer={freeRep} />
 						<div className="lb-prac-actions">
 							<span className="lb-prac-dim" aria-live="polite">
-								{going ? `${going.did} of ${going.did + going.missed} landed in this set` : 'The next rep starts a set'}
+								{going ? `This set: ${sayReps(repsOf(going))}` : 'The next rep starts a set'}
 							</span>
 							{going && (
 								<button type="button" className="lb-btn" onClick={() => free.set({ ...now, open: false })}>

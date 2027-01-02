@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areaStanding, DEFAULT_RULES as rules, gradeOf, knownOn, rankOf, readLog, saySet, stateOf, stepsOn, xpOn, type Grade, type LogEntry, type LogItem, type Rank } from './rules'
+import { areaStanding, DEFAULT_RULES as rules, gradeOf, knownOn, rankOf, readLog, repsOf, sayCount, saySet, stateOf, stepsOn, tally, withReps, xpOn, type Grade, type LogEntry, type LogItem, type Rank } from './rules'
 
 let n = 0
 /** Under five minutes, so no momentum unless a test asks for it. */
@@ -248,6 +248,33 @@ describe('counted sets', () => {
 	it('pay a quarter for good reps in a set the rank has outgrown', () => {
 		expect(gained('gold', counted(8, 2))).toBeCloseTo(8 * 0.8 * 0.25)
 		expect(gained('gold', counted(10))).toBeCloseTo(10)
+	})
+
+	describe('judged rep by rep', () => {
+		const judged = (reps: string): Partial<LogItem> => {
+			const count = { unit: 'reps' as const, of: 10, ...tally(reps) }
+			return { grade: gradeOf(count, false, rules), minutes: 1.5, count }
+		}
+
+		it('go by the answer nine of ten reps reached, or half of them for Got it', () => {
+			const grade = (reps: string) => judged(reps).grade
+			expect([grade('3333333332'), grade('3333322222'), grade('2222222220'), grade('2222222211'), grade('1111111111'), grade('1111100000'), grade('3333000000')]).toEqual(['effortless', 'clean', 'clean', 'got', 'got', 'got', 'missed'])
+		})
+
+		it('pay each rep by its own answer, and ten alike as much as a whole set', () => {
+			for (const grade of [0, 1, 2, 3]) expect(gained('silver', judged(String(grade).repeat(10)))).toBeCloseTo(rules.xp[2]![grade]!)
+			expect(gained('silver', judged('0112223'))).toBeCloseTo(2 * 0.6 + 3 * 1 + 1.4)
+		})
+
+		it('pay a quarter for the reps a rank has outgrown, and the others in full', () => {
+			expect(gained('gold', judged('1122'))).toBeCloseTo(2 * 0.6 * 0.25 + 2)
+		})
+
+		it('can be corrected, and read from a set that was only counted', () => {
+			expect([withReps('0213', 'clean', 3), withReps('2123', 'clean', 1), withReps('2', 'clean', 0)]).toEqual(['021322', '213', ''])
+			expect([repsOf({ did: 2, missed: 1 }), repsOf({ did: 2, missed: 1, reps: '103' })]).toEqual(['220', '103'])
+			expect(sayCount({ unit: 'reps', ...tally('01123') })).toBe('4 of 5 (2 got it, 1 clean, 1 effortless)')
+		})
 	})
 
 	it('that warm up earn nothing and use up nothing', () => {

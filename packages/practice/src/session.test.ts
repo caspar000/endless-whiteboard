@@ -187,15 +187,15 @@ describe('counting in a session', () => {
 
 	it('counts rep by rep: in the log at once, one set until it is full, and back a rep at a time', () => {
 		startSession([stepOf('grip')])
-		for (const good of [true, true, false, true]) countRep(at(0), good)
-		expect(items()).toMatchObject([{ count: { did: 3, missed: 1 } }])
+		for (const grade of ['clean', 'got', 'missed', 'effortless'] as const) countRep(at(0), grade)
+		expect(items()).toMatchObject([{ count: { did: 3, missed: 1, reps: '2103' } }])
 		expect(placeIn(getSession()!, 0)).toEqual(at(0))
 		undo()
-		expect(items()).toMatchObject([{ count: { did: 2, missed: 1 } }])
-		countRep(at(0), true)
-		countRep(at(0), true)
+		expect(items()).toMatchObject([{ count: { did: 2, missed: 1, reps: '210' } }])
+		countRep(at(0), 'clean')
+		countRep(at(0), 'clean')
 		expect([placeIn(getSession()!, 0), setsDone(getSession()!, 0)]).toEqual([at(1), 1])
-		countRep(at(1), true)
+		countRep(at(1), 'clean')
 		endSet(at(1))
 		expect([placeIn(getSession()!, 0), setsDone(getSession()!, 0)]).toEqual([at(2), 2])
 	})
@@ -215,11 +215,11 @@ describe('counting in a session', () => {
 	it('goes on as long as it can in a max set, and warms up for nothing', () => {
 		startSession([{ ...stepOf('grip'), sets: 2, plan: [{ kind: 'warmup', of: [0], values: [{}] }, { kind: 'max', of: [0], values: [{}] }] }])
 		expect(countSet(at(0), { did: 5, missed: 0 })).toMatchObject({ warmup: true, from: 0, to: 0 })
-		for (let i = 0; i < 9; i++) countRep(at(1), true)
+		for (let i = 0; i < 9; i++) countRep(at(1), 'clean')
 		expect(placeIn(getSession()!, 0)).toEqual(at(1))
 		endSet(at(1))
 		expect(setsDone(getSession()!, 0)).toBe(2)
-		expect(xpOf('grip')).toBeCloseTo(9 * 1.6 + 2)
+		expect(xpOf('grip')).toBeCloseTo(9 * 2)
 	})
 
 	it('adds a set, and leaves one out only when it isn’t begun', () => {

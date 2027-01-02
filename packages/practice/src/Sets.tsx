@@ -5,14 +5,14 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { countAs, missedOf, sayAim, sayDone, slotsOf, type Slot } from './counting'
 import { turnsOf } from './exercises'
 import { NumberField, LEAST_VALUE, stepIn, stepOfValue } from './NumberField'
-import { Choice, SkillMark } from './parts'
-import { GRADE_NAMES, GRADES, type Grade, type SetResult } from './rules'
+import { Answers, Choice, RepCounts, SkillMark } from './parts'
+import { GRADE_NAMES, GRADES, sayReps, tally, type Grade, type SetResult } from './rules'
 import { addSet, countRep, countSet, editStep, endSet, getSession, goToStep, moreSets, openSkill, placeIn, resultOf, undo, type Done, type Session } from './session'
 import { nodeName } from './skills'
 import type { Step } from './store'
 
-/** Told of each set or rep as it is logged, so it can be seen and heard. */
-export type Kept = (kept: { nodeId: string; result: SetResult | undefined; from: HTMLElement | null; whole: boolean }) => void
+/** Told of each set or rep as it is logged, so it can be seen and heard. `rep` is how a single one went. */
+export type Kept = (kept: { nodeId: string; result: SetResult | undefined; from: HTMLElement | null; whole: boolean; rep?: Grade }) => void
 
 const ROUND = { normal: '', warmup: 'Warm-up', max: 'Max' }
 
@@ -82,7 +82,7 @@ export function Sets({ session, step, onKept }: { session: Session; step: Step; 
 					))}
 				</tbody>
 			</table>
-			{lastSlot && !edited && last!.item.grade === 'clean' && (
+			{lastSlot && !edited && last!.item.grade === 'clean' && !last!.item.count!.reps && (
 				<p className="lb-prac-felt">
 					<button type="button" className="lb-btn lb-btn--icon" onClick={(e) => onKept({ nodeId: lastSlot.exercise.skill, result: sayEffortless(session, lastSlot), from: e.currentTarget, whole: true })}>
 						<Star size={14} aria-hidden="true" /> That one felt effortless
@@ -124,7 +124,7 @@ const keyOf = (s: Pick<Slot, 'step' | 'set' | 'turn'>): string => `${s.step}.${s
 /** The same set, said to have been done without thinking. */
 function sayEffortless(session: Session, { set, turn, done }: Slot): SetResult | undefined {
 	const { count, values, grade } = done!.item
-	return count && countSet({ set, turn }, { did: count.did, missed: count.missed, effortless: grade !== 'effortless', values, ...(done!.tries ? { tries: done!.tries } : {}) })
+	return count && countSet({ set, turn }, { did: count.did, missed: count.missed, effortless: grade !== 'effortless', values })
 }
 
 function Cell({ slot, now, onEdit }: { slot: Slot; now: boolean; onEdit: () => void }) {
@@ -138,32 +138,34 @@ function Cell({ slot, now, onEdit }: { slot: Slot; now: boolean; onEdit: () => v
 	)
 }
 
-/** The set being done: its numbers to fill in, two buttons to count it by, or four answers for a whole piece. */
+/** The set being done: its numbers to fill in, or the four answers, for each rep or for a whole piece. */
 function Now({ slot, step, circuit, editing, onKept, onLeave }: { slot: Slot; step: Step; circuit: boolean; editing: boolean; onKept: Kept; onLeave: () => void }) {
 	const { exercise, aim, done, set, turn, kind } = slot
 	const { count } = exercise
 	const [did, setDid] = useState(slot.did)
 	const [values, setValues] = useState(slot.values)
 	const byRep = !!step.each && !editing && count?.unit === 'reps'
-	const tries = done?.tries ?? ''
-	const landed = [...tries].filter((t) => t === '1').length
+	const reps = done?.item.count?.reps ?? ''
+	/** Reps judged already, being corrected. */
+	const [judged, setJudged] = useState(byRep ? '' : reps)
 	const nodeId = exercise.skill
 	const root = useRef<HTMLElement>(null)
 
 	const log = useCallback(
 		(from: HTMLElement | null) => {
 			const grade = done?.item.grade
-			onKept({ nodeId, result: countSet({ set, turn }, { did, missed: missedOf(did, slot), values, effortless: grade === 'effortless' }), from, whole: true })
+			onKept({ nodeId, result: countSet({ set, turn }, reps ? { ...tally(judged), values } : { did, missed: missedOf(did, slot), values, effortless: grade === 'effortless' }), from, whole: true })
 		},
-		[nodeId, did, values, set, turn, slot, done, onKept]
+		[nodeId, did, reps, judged, values, set, turn, slot, done, onKept]
 	)
-	const rep = useCallback(
-		(good: boolean, from: HTMLElement | null) => {
-			const result = countRep({ set, turn }, good, values)
+	const answer = useCallback(
+		(grade: Grade, from: HTMLElement | null) => {
+			if (!byRep) return onKept({ nodeId, result: addSet(grade, { set, turn }), from, whole: true })
+			const result = countRep({ set, turn }, grade, values)
 			const s = getSession()
-			onKept({ nodeId, result, from, whole: !s?.done.some((d) => d.step === s.at && d.set === set && d.turn === turn && d.open) })
+			onKept({ nodeId, result, from, rep: grade, whole: !s?.done.some((d) => d.step === s.at && d.set === set && d.turn === turn && d.open) })
 		},
-		[nodeId, set, turn, values, onKept]
+		[byRep, nodeId, set, turn, values, onKept]
 	)
 	// The next set may be below the fold.
 	useLayoutEffect(() => {
@@ -173,16 +175,17 @@ function Now({ slot, step, circuit, editing, onKept, onLeave }: { slot: Slot; st
 	useLayoutEffect(() => {
 		const frame = root.current?.closest<HTMLElement>('.lb-window')
 		const onKey = (e: KeyboardEvent) => {
-			if (e.metaKey || e.ctrlKey || e.altKey || !count) return
-			if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, button, [role="dialog"]') && !(byRep && /^[12]$/.test(e.key))) return
-			if (byRep ? e.key !== '1' && e.key !== '2' : e.key !== 'Enter') return
+			if (e.metaKey || e.ctrlKey || e.altKey) return
+			const grade = byRep || !count ? GRADES[Number(e.key) - 1] : undefined
+			if (e.target instanceof HTMLElement && e.target.closest(`input, textarea, select${grade ? '' : ', button, a, summary'}`)) return
+			if (!grade && (byRep || !count || e.key !== 'Enter')) return
 			e.preventDefault()
-			if (byRep) rep(e.key === '2', null)
+			if (grade) answer(grade, null)
 			else log(null)
 		}
 		frame?.addEventListener('keydown', onKey)
 		return () => frame?.removeEventListener('keydown', onKey)
-	}, [byRep, count, log, rep])
+	}, [byRep, count, log, answer])
 
 	return (
 		<section ref={root} className="lb-prac-now" aria-label="The set you are on">
@@ -195,37 +198,27 @@ function Now({ slot, step, circuit, editing, onKept, onLeave }: { slot: Slot; st
 				{!editing && <Ways step={step} slot={slot} />}
 			</header>
 			{!count ? (
-				<div className="lb-prac-answers" role="group" aria-label="How did it go?">
-					{GRADES.map((grade: Grade) => (
-						<button key={grade} type="button" onClick={(e) => onKept({ nodeId, result: addSet(grade, { set, turn }), from: e.currentTarget, whole: true })}>
-							<b>{GRADE_NAMES[grade]}</b>
-							<small>{exercise.results[grade]}</small>
-						</button>
-					))}
-				</div>
+				<Answers label="How did it go?" results={exercise.results} keys onAnswer={answer} />
 			) : (
 				<>
 					{byRep && (
 						<>
-							<div className="lb-prac-pips" role="img" aria-label={`${landed} landed, ${tries.length - landed} missed`}>
-								{Array.from({ length: Math.min(60, Math.max(kind === 'max' ? 0 : aim, tries.length + (kind === 'max' ? 1 : 0))) }, (_, i) => (
-									<i key={i} className={tries[i] === '1' ? 'hit' : tries[i] === '0' ? 'miss' : i === tries.length ? 'cur' : undefined}>
-										{tries[i] === '0' ? <X size={11} aria-hidden="true" /> : i + 1}
-									</i>
-								))}
+							<div className="lb-prac-pips" role="img" aria-label={sayReps(reps) || 'No reps yet'}>
+								{Array.from({ length: Math.min(60, Math.max(kind === 'max' ? 0 : aim, reps.length + (kind === 'max' ? 1 : 0))) }, (_, i) => {
+									const grade = GRADES[Number(reps[i])]
+									return (
+										<i key={i} className={grade ?? (i === reps.length ? 'cur' : undefined)} title={grade && GRADE_NAMES[grade]}>
+											{grade === 'missed' ? <X size={11} aria-hidden="true" /> : grade === 'effortless' ? <Star size={12} fill="currentcolor" aria-hidden="true" /> : i + 1}
+										</i>
+									)
+								})}
 							</div>
-							<div className="lb-prac-pads">
-								<button type="button" onClick={(e) => rep(false, e.currentTarget)}>
-									Missed <kbd>1</kbd>
-								</button>
-								<button type="button" className="good" onClick={(e) => rep(true, e.currentTarget)}>
-									Landed <kbd>2</kbd>
-								</button>
-							</div>
+							<Answers label="How did that rep go?" results={exercise.results} keys onAnswer={answer} />
 						</>
 					)}
 					<div className="lb-prac-now__fields">
-						{!byRep && (
+						{!byRep && reps && <RepCounts reps={judged} onChange={setJudged} />}
+						{!byRep && !reps && (
 							<div>
 								<span className="lb-prac-label">
 									{count.unit === 'reps' ? 'Good reps' : count.unit === 'seconds' ? 'Seconds' : 'Metres'}
@@ -247,25 +240,24 @@ function Now({ slot, step, circuit, editing, onKept, onLeave }: { slot: Slot; st
 							</button>
 						)}
 						{byRep ? (
-							tries && (
-								<>
-									<button type="button" className="lb-btn lb-btn--icon" onClick={undo}>
-										<Undo2 size={14} aria-hidden="true" /> Undo rep
-									</button>
-									<button
-										type="button"
-										className="lb-btn"
-										onClick={(e) => {
-											endSet({ set, turn })
-											const s = getSession()
-											const ended = s?.done.find((d: Done) => d.step === s.at && d.set === set && d.turn === turn)
-											onKept({ nodeId, result: s && ended ? resultOf(s, ended) : undefined, from: e.currentTarget, whole: true })
-										}}
-									>
-										End set here
-									</button>
-								</>
-							)
+							<>
+								<button type="button" className="lb-btn lb-btn--icon" disabled={!reps} onClick={undo}>
+									<Undo2 size={14} aria-hidden="true" /> Undo rep
+								</button>
+								<button
+									type="button"
+									className="lb-btn"
+									disabled={!reps}
+									onClick={(e) => {
+										endSet({ set, turn })
+										const s = getSession()
+										const ended = s?.done.find((d: Done) => d.step === s.at && d.set === set && d.turn === turn)
+										onKept({ nodeId, result: s && ended ? resultOf(s, ended) : undefined, from: e.currentTarget, whole: true })
+									}}
+								>
+									End set here
+								</button>
+							</>
 						) : (
 							<button type="button" className="lb-btn lb-btn--primary lb-prac-big" onClick={(e) => log(e.currentTarget)}>
 								{editing ? 'Save' : 'Log set'}
@@ -352,9 +344,10 @@ function ListRow({ slot, onKept }: { slot: Slot; onKept: Kept }) {
 	const [values, setValues] = useState<Record<string, number>>({})
 	const all = { ...slot.values, ...values }
 	const grade = done && !done.open ? done.item.grade : undefined
+	const reps = done?.item.count?.reps
 	const log = (from: HTMLElement | null, effortless: boolean, now = did, with_ = all) => {
 		if (getSession()?.at !== slot.step) goToStep(slot.step)
-		onKept({ nodeId: exercise.skill, result: countSet({ set, turn }, { did: now, missed: missedOf(now, slot), values: with_, effortless }), from, whole: true })
+		onKept({ nodeId: exercise.skill, result: countSet({ set, turn }, reps ? { ...tally(reps), values: with_ } : { did: now, missed: missedOf(now, slot), values: with_, effortless }), from, whole: true })
 	}
 	const change = (now: number, with_: Record<string, number>) => {
 		setDid(now)
@@ -372,7 +365,9 @@ function ListRow({ slot, onKept }: { slot: Slot; onKept: Kept }) {
 				</td>
 			))}
 			<td>
-				{exercise.count ? (
+				{reps ? (
+					<span title={sayReps(reps)}>{sayDone({ count: done.item.count! }, exercise)}</span>
+				) : exercise.count ? (
 					<>
 						<NumberField label={`${exercise.count.unit} of set ${set + 1}`} value={did} step={stepIn(exercise.count.unit)} onChange={(v) => change(v, values)} /> {kind !== 'max' && <span className="lb-prac-dim">of {aim}</span>}
 					</>
@@ -400,7 +395,7 @@ function ListRow({ slot, onKept }: { slot: Slot; onKept: Kept }) {
 			<td>
 				{exercise.count && (
 					<span className="lb-prac-list__ticks">
-						{(grade === 'clean' || grade === 'effortless') && !done!.item.warmup && (
+						{(grade === 'clean' || grade === 'effortless') && !reps && !done!.item.warmup && (
 							<button type="button" aria-label={`Set ${set + 1} felt effortless`} aria-pressed={grade === 'effortless'} title="Felt effortless" onClick={(e) => log(e.currentTarget, grade !== 'effortless')}>
 								<Star size={15} fill={grade === 'effortless' ? 'currentcolor' : 'none'} aria-hidden="true" />
 							</button>

@@ -51,8 +51,12 @@ export function Practice({ go }: SectionProps) {
 				<p>
 					An exercise can be counted in reps, seconds or metres. Then you say how many were good, and that
 					decides the answer: nine of ten is Clean, half is Got it. Each good one earns XP. Set the number after
-					the set, or choose <em>Each rep</em> and press Landed or Missed as you go. After a Clean set you can
-					still call it Effortless.
+					the set. After a Clean one you can still call it Effortless.
+				</p>
+				<p>
+					Or choose <em>Each rep</em> and give every rep one of the four answers as you go, by button or with
+					the number keys. Each rep then earns by its own answer, so a clean rep pays more than one you just
+					got. The set is Clean when nine of ten reps were clean or better. Click a finished set to correct it.
 				</p>
 				<p>
 					A set can hold a weight or anything else you want to keep, and starts with what you did last time.

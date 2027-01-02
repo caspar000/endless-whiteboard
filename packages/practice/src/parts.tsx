@@ -5,7 +5,8 @@ import { Search, X } from 'lucide-react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { fitting, setBefore, stoodOptions } from './before'
 import { Gem } from './Gem'
-import { AREA_RANKS, BRONZE, towardsNext, type Stood } from './rules'
+import { NumberField } from './NumberField'
+import { AREA_RANKS, BRONZE, GRADE_NAMES, GRADES, repsAs, towardsNext, withReps, type Grade, type Stood } from './rules'
 import { openSkill } from './session'
 import { areaOf, areasToPick, branchOf, chooseField, currentField, fields, freshOf, nodeName, practisedSkills, rankedIn, rankNow, recordOf, skillInfo, skillLabel, skillState, standingOfSkills, stoodLabel, xpOf } from './skills'
 import { settings } from './store'
@@ -274,3 +275,29 @@ export function Some({ ids }: { ids: readonly string[] }) {
 		</>
 	)
 }
+
+/** The four answers, each with what it means here. */
+export function Answers({ label, results, keys, onAnswer }: { label: string; results: Record<Grade, string>; /** The number keys press them. */ keys?: boolean; onAnswer: (grade: Grade, from: HTMLElement) => void }) {
+	return (
+		<div className="lb-prac-answers" role="group" aria-label={label}>
+			{GRADES.map((grade, i) => (
+				<button key={grade} type="button" onClick={(e) => onAnswer(grade, e.currentTarget)}>
+					<b>
+						{GRADE_NAMES[grade]}
+						{keys && <kbd>{i + 1}</kbd>}
+					</b>
+					<small>{results[grade]}</small>
+				</button>
+			))}
+		</div>
+	)
+}
+
+/** Reps judged one by one, to correct: how many went each way. */
+export const RepCounts = ({ reps, onChange }: { reps: string; onChange: (reps: string) => void }) =>
+	GRADES.map((grade) => (
+		<div key={grade} className="lb-prac-repcount">
+			<span className="lb-prac-label">{GRADE_NAMES[grade]}</span>
+			<NumberField label={`${GRADE_NAMES[grade]} reps`} value={repsAs(reps, grade)} onChange={(n) => onChange(withReps(reps, grade, n))} />
+		</div>
+	))

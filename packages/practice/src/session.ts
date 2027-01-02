@@ -5,7 +5,7 @@ import { dayOf } from './days'
 import { nextTests, toAssess, type Tested } from './assess'
 import { aimOf, exercisesIn, kindOf, planOf, plainSet, turnsOf, withPlan } from './exercises'
 import { oneSet } from './plan'
-import { gradeOf, type AreaStanding, type Counted, type Grade, type LogEntry, type LogItem, type Rank, type SetResult, type SkillState } from './rules'
+import { gradeOf, GRADES, repsOf, tally, type AreaStanding, type Counted, type Grade, type LogEntry, type LogItem, type Rank, type SetResult, type SkillState } from './rules'
 import { areaOf, nodeName, practisedSkills, rankedIn, recordOf, skillState, standingOfSkills } from './skills'
 import { editSettings, practiceLog, settings, type Step } from './store'
 
@@ -25,8 +25,6 @@ export interface Done {
 	/** Which of the exercises done in turn. */
 	turn: number
 	item: LogItem
-	/** Rep by rep, in order: `1` a good one, `0` a miss. */
-	tries?: string
 	/** Still being counted. */
 	open?: boolean
 }
@@ -195,7 +193,7 @@ interface Place {
 }
 
 /** Writes one exercise of a set of the step it is at, over what was there. */
-function keep(place: Place, said: Partial<LogItem>, more: Pick<Done, 'tries' | 'open'> = {}): SetResult | undefined {
+function keep(place: Place, said: Partial<LogItem>, more: Pick<Done, 'open'> = {}): SetResult | undefined {
 	const s = session.get()
 	const step = s?.steps[s.at]
 	const had = s && doneAt(s, s.at, place.set, place.turn)
@@ -233,13 +231,14 @@ export interface CountSaid {
 	missed: number
 	effortless?: boolean
 	values?: Record<string, number>
-	tries?: string
+	/** Each rep, when they were judged one by one. */
+	reps?: string
 	/** More of the same set is coming. */
 	open?: boolean
 }
 
 /** A set that was counted. One with nothing in it is taken out again. */
-export function countSet(place: Place, { did, missed, effortless = false, values = {}, tries, open }: CountSaid): SetResult | undefined {
+export function countSet(place: Place, { did, missed, effortless = false, values = {}, reps, open }: CountSaid): SetResult | undefined {
 	const s = session.get()
 	const step = s?.steps[s.at]
 	const count = step && exercisesIn(step)[place.turn]?.count
@@ -248,21 +247,21 @@ export function countSet(place: Place, { did, missed, effortless = false, values
 		put(s.done.filter((d) => d !== doneAt(s, s.at, place.set, place.turn)))
 		return undefined
 	}
-	const counted: Counted = { unit: count.unit, did, missed, of: count.of }
-	return keep(place, { grade: gradeOf(counted, effortless, settings().rules), count: counted, ...(Object.keys(values).length ? { values } : {}) }, { ...(tries ? { tries } : {}), ...(open ? { open } : {}) })
+	const counted: Counted = { unit: count.unit, did, missed, of: count.of, ...(reps ? { reps } : {}) }
+	return keep(place, { grade: gradeOf(counted, effortless, settings().rules), count: counted, ...(Object.keys(values).length ? { values } : {}) }, open ? { open } : {})
 }
 
-/** One good rep or one miss. The set ends at as many as it asks for, but for one that goes on as long as you can. */
-export function countRep(place: Place, good: boolean, values: Record<string, number> = {}): SetResult | undefined {
+/** One rep, judged. The set ends at as many as it asks for, but for one that goes on as long as you can. */
+export function countRep(place: Place, grade: Grade, values: Record<string, number> = {}): SetResult | undefined {
 	const s = session.get()
 	const step = s?.steps[s.at]
 	if (!s || !step) return undefined
 	const planned = planOf(step)[place.set] ?? plainSet(step)
 	const exercise = exercisesIn(step)[place.turn]
 	if (!exercise?.count) return undefined
-	const tries = (doneAt(s, s.at, place.set, place.turn)?.tries ?? '') + (good ? '1' : '0')
-	const did = [...tries].filter((t) => t === '1').length
-	return countSet(place, { did, missed: tries.length - did, values, tries, open: kindOf(planned, place.turn) === 'max' || tries.length < aimOf(exercise, planned.of[place.turn] ?? 0) })
+	const had = doneAt(s, s.at, place.set, place.turn)?.item.count
+	const reps = (had ? repsOf(had) : '') + GRADES.indexOf(grade)
+	return countSet(place, { ...tally(reps), values, open: kindOf(planned, place.turn) === 'max' || reps.length < aimOf(exercise, planned.of[place.turn] ?? 0) })
 }
 
 /** Ends a set that was being counted, short or not. */
@@ -307,11 +306,9 @@ export function undo(): void {
 	const last = s?.done.filter((d) => d.step === s.at).at(-1)
 	// An assessment's next tests follow from the last one, so there it stands.
 	if (!s || !last || s.check?.area) return
-	if (last.tries && last.tries.length > 1) {
-		const tries = last.tries.slice(0, -1)
-		const did = [...tries].filter((t) => t === '1').length
-		countSet(last, { did, missed: tries.length - did, tries, open: true, ...(last.item.values ? { values: last.item.values } : {}) })
-	} else put(s.done.filter((d) => d !== last))
+	const reps = last.item.count?.reps ?? ''
+	if (reps.length > 1) countSet(last, { ...tally(reps.slice(0, -1)), open: true, ...(last.item.values ? { values: last.item.values } : {}) })
+	else put(s.done.filter((d) => d !== last))
 }
 
 export function setNote(note: string): void {

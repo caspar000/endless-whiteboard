@@ -228,6 +228,11 @@ describe('Counted sets for the agent', () => {
 		])
 	})
 
+	it('logs how each rep went', async () => {
+		await data('practice.log', { minutes: 5, sets: ['Classic Pass: missed=1 got=3 clean=5 effortless=1 weight=60'] })
+		expect(practiceLog.all()[0]!.items).toMatchObject([{ grade: 'got', count: { unit: 'reps', did: 9, missed: 1, reps: '0111222223' }, values: { weight: 60 } }])
+	})
+
 	it('saves a routine once accepted, and reads it back as it was written', async () => {
 		await data('practice.routine.change', { yaml: YAML })
 		expect(practiceRoutines.all()).toEqual([])

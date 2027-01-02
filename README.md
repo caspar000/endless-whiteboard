@@ -181,7 +181,7 @@ asks for a tick by hand, and the text of the tick is its test. The log is the on
 changed number corrects everything, and nothing is ticked in the tree. The tree hears how a skill stands
 through `TreeSource.standing`, and draws it on every board. A set is graded Missed, Got it, Clean or
 Effortless and earns XP. An exercise with a `count` (reps, seconds or metres) is counted instead: each good rep pays, the share
-of good ones gives the grade (`worthOf` and `gradeOf` in `rules.ts`), and a set can hold values such as a weight. Its sets can be warm-ups, go on
+of good ones gives the grade (`worthOf` and `gradeOf` in `rules.ts`), reps judged one by one (`Counted.reps`) each pay by their own grade, and a set can hold values such as a weight. Its sets can be warm-ups, go on
 to the most you can do, or take several exercises in turn, planned per step (`Step.plan`, `Step.with`). XP carries a skill from Iron to Diamond, and Bronze opens what grows from it. After a
 month without practice it loses XP slowly, never below Bronze. The rules, their reasons and every number are in
 `docs/practice-xp-plan.md`, and the numbers are settings. Exercises and routines are written in a syllabus

@@ -20,6 +20,7 @@ felt optional.
 - Export one `Extension` (`packages/node-kit/src/extensions.ts` has the type). Fill in `description`
   **and** `details`: the card in Settings → Extensions shows the first, the extension's own page shows
   the second, and a missing `details` leaves that page thin.
+- Its name and every title it shows are in title case (`AGENTS.md`, *Titles*).
 - Node types need their `shape-types.ts` side-effect module imported from the package barrel, or
   tldraw's schema never learns the type.
 - **The GPU layer draws a node type by default** (README, *Shapes are drawn two ways*): zoomed out

@@ -1,3 +1,4 @@
+import { titleCase } from '@lifeboard/node-kit'
 import {
 	MessageSquare,
 	BookOpen,
@@ -252,7 +253,7 @@ export function Overview({ go }: SectionProps) {
 					{IDEAS.map((idea, i) => (
 						<button key={idea.to} className="lb-help__idea" onClick={() => go(idea.to)}>
 							<span className="lb-help__ideanum">{i + 1}</span>
-							<span className="lb-help__ideatitle">{idea.title}</span>
+							<span className="lb-help__ideatitle">{titleCase(idea.title)}</span>
 							<span className="lb-help__ideabody">{idea.body}</span>
 						</button>
 					))}
@@ -298,7 +299,7 @@ export function Overview({ go }: SectionProps) {
 				</p>
 				<div className="lb-help__facts">
 					<div className="lb-help__fact">
-						<h3>Boards and tabs</h3>
+						<h3>Boards and Tabs</h3>
 						<p>
 							Boards are separate documents, listed under All Boards and opened as tabs across the
 							top. The tabs stay there on every page, Settings and Help included, with All Boards as
@@ -325,7 +326,7 @@ export function Overview({ go }: SectionProps) {
 						</p>
 					</div>
 					<div className="lb-help__fact">
-						<h3>Where boards live</h3>
+						<h3>Where Boards Live</h3>
 						<p>
 							In this browser, or on your own server if you have one (see Server), where every device
 							you log in from sees the same board. Settings has the export that makes a backup file,
@@ -347,14 +348,14 @@ export function Overview({ go }: SectionProps) {
 						</p>
 					</div>
 					<div className="lb-help__fact">
-						<h3>The grid</h3>
+						<h3>The Grid</h3>
 						<p>
 							Snapping and the dotted paper are set once for the app, in Settings → Canvas. Hold{' '}
 							<kbd className="lb-kbd">⌘</kbd> while dragging to ignore the grid for one move.
 						</p>
 					</div>
 					<div className="lb-help__fact">
-						<h3>Big boards get ready as you look</h3>
+						<h3>Big Boards Get Ready as You Look</h3>
 						<p>
 							Zoomed out over thousands of shapes, the board hands them to the graphics card to draw,
 							a batch at a time, starting with what is around the screen. Until that’s done, “Preparing
@@ -364,7 +365,7 @@ export function Overview({ go }: SectionProps) {
 						</p>
 					</div>
 					<div className="lb-help__fact">
-						<h3>Undo has no button</h3>
+						<h3>Undo Has No Button</h3>
 						<p>
 							<kbd className="lb-kbd">⌘Z</kbd> and <kbd className="lb-kbd">⇧⌘Z</kbd>, deliberately.
 							One user action is one step back, including a configuration change made in a panel.

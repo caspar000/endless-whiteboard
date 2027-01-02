@@ -153,7 +153,7 @@ export function ServerPanel() {
 				</tbody>
 			</table>
 
-			<h2>Create an account</h2>
+			<h2>Create an Account</h2>
 			<CreateAccount vaults={vaults} run={run} />
 
 			<h2>Vaults</h2>

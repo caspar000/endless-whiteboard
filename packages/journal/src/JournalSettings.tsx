@@ -4,7 +4,7 @@ import './daily.css'
 
 const SECTIONS: { tab: PageTab; title: string }[] = [
 	{ tab: 'areas', title: 'Areas' },
-	{ tab: 'week', title: 'Week cycles' },
+	{ tab: 'week', title: 'Week Cycles' },
 	{ tab: 'numbers', title: 'Numbers' },
 ]
 

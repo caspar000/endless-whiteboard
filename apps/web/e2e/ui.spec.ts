@@ -1879,16 +1879,16 @@ test.describe('extensions', () => {
 		// One card per extension the composition root ships (`apps/web/src/extensions.ts`). Deliberately
 		// a literal: this number is *supposed* to change when an extension is added, because "Settings
 		// lists every extension this build has" is the thing being asserted.
-		await expect(page.locator('.lb-extmarket__card')).toHaveCount(18)
+		await expect(page.locator('.lb-extmarket__card')).toHaveCount(19)
 
 		// The card is the way in — the switch alone can't answer "what is this?".
-		await page.getByRole('button', { name: 'Markdown notes', exact: true }).click()
+		await page.getByRole('button', { name: 'Markdown Notes', exact: true }).click()
 		await expect(page).toHaveURL(/#\/settings\/extensions\/lifeboard\.note-markdown$/)
-		await expect(page.getByRole('heading', { level: 1, name: 'Markdown notes' })).toBeVisible()
+		await expect(page.getByRole('heading', { level: 1, name: 'Markdown Notes' })).toBeVisible()
 		// Derived from the manifest, not written twice: the node type it contributes.
 		await expect(page.locator('.lb-extpage__item', { hasText: 'Note' })).toHaveCount(1)
 
-		await page.getByRole('checkbox', { name: 'Enable Markdown notes' }).uncheck()
+		await page.getByRole('checkbox', { name: 'Enable Markdown Notes' }).uncheck()
 
 		// The point of the switch: the tool leaves every creation surface — including the node picker,
 		// which reads the *visible* definitions rather than all of them.
@@ -1903,7 +1903,7 @@ test.describe('extensions', () => {
 		await page.reload()
 		await backToList(page)
 		await openSettings(page, 'Extensions')
-		const card = page.locator('.lb-extmarket__card', { hasText: 'Markdown notes' })
+		const card = page.locator('.lb-extmarket__card', { hasText: 'Markdown Notes' })
 		await expect(card).toHaveAttribute('data-off', 'true')
 
 		await card.getByRole('checkbox').check()
@@ -1921,7 +1921,7 @@ test.describe('extensions', () => {
 
 		await page.getByRole('button', { name: 'All extensions' }).click()
 		await expect(page).toHaveURL(/#\/settings\/extensions$/)
-		await expect(page.locator('.lb-extmarket__card')).toHaveCount(18)
+		await expect(page.locator('.lb-extmarket__card')).toHaveCount(19)
 
 		// A link from a build that had an extension this one doesn't must not render a blank page.
 		await page.goto('/#/settings/extensions/someone.else')

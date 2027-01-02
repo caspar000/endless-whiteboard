@@ -158,28 +158,28 @@ export function Properties({ go }: SectionProps) {
 				</p>
 				<div className="lb-help__facts">
 					<div className="lb-help__fact">
-						<h3>Tags are not special</h3>
+						<h3>Tags Are Not Special</h3>
 						<p>
 							A multi-select is a list of options, drawn as chips. Each option's colour comes from
 							its own text, so the same tag is the same colour on every board with nothing to set up.
 						</p>
 					</div>
 					<div className="lb-help__fact">
-						<h3>A status is not a select</h3>
+						<h3>A Status Is Not a Select</h3>
 						<p>
 							Its colour comes from the stage — To-do, In progress, Done — not from the label. Two
 							boards spelling "finished" differently still agree about what finished means.
 						</p>
 					</div>
 					<div className="lb-help__fact">
-						<h3>Money belongs to the card</h3>
+						<h3>Money Belongs to the Card</h3>
 						<p>
 							Currency is per shape, not per property: one board can hold ₾ and $ on the same Price.
 							A total then reports each currency separately unless you give a table a rate.
 						</p>
 					</div>
 					<div className="lb-help__fact">
-						<h3>Progress is a number</h3>
+						<h3>Progress Is a Number</h3>
 						<p>
 							Drawn as a bar because a bar survives zooming out, but it averages and filters exactly
 							like the plain number it is.

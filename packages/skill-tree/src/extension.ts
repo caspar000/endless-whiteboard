@@ -38,7 +38,7 @@ function tickable(shape: { type: string; props?: unknown }): { treeId: string; n
  */
 export const skillTreeExtension: Extension = {
 	id: SKILL_TREE_EXTENSION,
-	name: 'Skill trees',
+	name: 'Skill Trees',
 	description: 'Constellations of skill nodes that light up as you meet what each one asks for. Trees live in your vault and any board can show a view of one.',
 	details: [
 		'A skill tree is a constellation of skill nodes. Each node says what it requires: other nodes unlocked first, a tick by hand, or whatever another extension teaches it (the syllabus adds items done and works ticked). A node is locked until its prerequisites are, in reach once they are, and lit when its requirement is met; after that, more evidence fills its ring toward Bronze, Silver and Gold.',
@@ -78,7 +78,7 @@ export const skillTreeExtension: Extension = {
 			},
 		},
 	],
-	settings: { title: 'Skill trees', Component: TreeSettings },
+	settings: { title: 'Skill Trees', Component: TreeSettings },
 	underlays: [{ id: 'lifeboard.skill-tree.hexagons', Component: HexGround }],
 	overlays: [
 		{ id: 'lifeboard.skill-tree.territories', Component: HexNames },
@@ -99,7 +99,7 @@ export const skillTreeExtension: Extension = {
 	agentSkills: [
 		{
 			id: 'skill-trees',
-			name: 'Skill trees',
+			name: 'Skill Trees',
 			when: 'Make, extend, rebuild or review a skill tree from books, courses or videos.',
 			icon: Network,
 			// The same file is the repository's skill (.claude/skills/skill-tree). Its first lines are for that only.

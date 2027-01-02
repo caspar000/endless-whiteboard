@@ -90,5 +90,5 @@ export const journalExtension: Extension = {
 	pages: [{ id: JOURNAL_PAGE_ID, aliases: ['daily'], label: 'Journal', icon: CalendarDays, count: () => new Date().getDate(), Component: JournalScreen }],
 	usedFiles: () => [...pagePhotoHashes(Object.values(dailyPages.get())), ...sheetHashes(Object.values(journalSheets.get()))],
 	commands,
-	settings: { title: 'Areas, cycles and numbers', Component: JournalSettingsPanel },
+	settings: { title: 'Areas, Cycles and Numbers', Component: JournalSettingsPanel },
 }

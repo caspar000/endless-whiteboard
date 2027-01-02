@@ -143,7 +143,7 @@ export function WeekList(nav: SheetNav) {
 			open: `Open · due ${WEEKDAYS[setup.reviewDay]}`,
 		}
 	})
-	return <ReviewList section="week" title="Weekly reviews" unit="week" current={weekOf(now)} index={weekTabs(plans, monthOfWeek(weekOf(now)))} rows={rows} {...nav} />
+	return <ReviewList section="week" title="Weekly Reviews" unit="week" current={weekOf(now)} index={weekTabs(plans, monthOfWeek(weekOf(now)))} rows={rows} {...nav} />
 }
 
 /** Every month's review, newest first. */
@@ -171,5 +171,5 @@ export function MonthList(nav: SheetNav) {
 			open: 'Open',
 		}
 	})
-	return <ReviewList section="month" title="Monthly reviews" unit="month" current={monthOf(now)} index={monthTabs(months, now)} rows={rows} {...nav} />
+	return <ReviewList section="month" title="Monthly Reviews" unit="month" current={monthOf(now)} index={monthTabs(months, now)} rows={rows} {...nav} />
 }

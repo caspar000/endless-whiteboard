@@ -15,6 +15,7 @@ describe('titleCase', () => {
 		['Eleven-foot shot (p. 58)', 'Eleven-Foot Shot (p. 58)'],
 		['cutlerylover: basic fanning', 'cutlerylover: Basic Fanning'],
 		['Warming up', 'Warming Up'],
+		['5 km run', '5 km Run'],
 		['The in-jog and the step', 'The In-Jog and the Step'],
 	])('%s', (name, titled) => expect(titleCase(name)).toBe(titled))
 

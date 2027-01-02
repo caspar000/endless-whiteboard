@@ -75,7 +75,7 @@ export function LifeScreen({ at, onAt, onNavigate }: SheetNav) {
 	)
 	const words = (
 		<div className="lb-life__words">
-			<h2 className="lb-nb__title">Your life in weeks</h2>
+			<h2 className="lb-nb__title">Your Life in Weeks</h2>
 			<p>A box for every week of a 90-year life, a row to a year. The ones you have lived are filled in.</p>
 			<label className="lb-life__born">
 				<span>Born</span>

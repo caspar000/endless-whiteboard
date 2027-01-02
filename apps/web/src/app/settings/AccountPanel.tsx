@@ -174,7 +174,7 @@ export function AccountPanel({ hasServer }: { hasServer: boolean }) {
 			</form>
 			<LogOut />
 
-			<h2>{isOwner ? 'Your vault' : me.vault.name}</h2>
+			<h2>{isOwner ? 'Your Vault' : me.vault.name}</h2>
 			<p className="lb-settings__hint">
 				Everyone in a vault sees and edits all of its boards. Its owners also add and remove people.
 			</p>
@@ -254,7 +254,7 @@ export function AccountPanel({ hasServer }: { hasServer: boolean }) {
 					<p className="lb-settings__hint">
 						Removing someone deletes their account. What they made stays, credited to “a former member”.
 					</p>
-					<h2>Add someone</h2>
+					<h2>Add Someone</h2>
 					<p className="lb-settings__hint">
 						Make the account here and give them the password. They’ll choose their own when they first log in.
 					</p>

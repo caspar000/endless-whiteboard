@@ -25,7 +25,7 @@ import { persistDisabledExtensions } from '../../extensions'
  * "will my notes disappear?" is the first question a toggle like this raises.
  */
 export function ExtensionsPanel({ onOpen }: { onOpen: (id: string) => void }) {
-	const extensions = getExtensions()
+	const extensions = [...getExtensions()].sort((a, b) => a.name.localeCompare(b.name))
 	// Subscribes to the registry's own store, so the switches re-render on toggle (including one
 	// made elsewhere, e.g. the command palette). The snapshot is the live disabled set — a stable
 	// reference between changes, which is what useSyncExternalStore requires.

@@ -621,7 +621,7 @@ test.describe('help', () => {
 		await gotoFresh(page)
 		await skipFirstRunDemo(page)
 		await clickInSidebar(page, 'Help')
-		await page.getByRole('button', { name: 'Tables & views', exact: true }).click()
+		await page.getByRole('button', { name: 'Tables & Views', exact: true }).click()
 		await expect(page.getByRole('heading', { level: 1, name: 'Views of the board' })).toBeVisible()
 		for (const view of ['a table', 'one big number', 'a kanban', 'a calendar']) {
 			await expect(page.locator('.lb-help__page')).toContainText(view)

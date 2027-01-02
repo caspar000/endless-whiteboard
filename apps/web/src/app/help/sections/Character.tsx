@@ -29,7 +29,7 @@ export function Character({ go }: SectionProps) {
 					you save. The page names the table and the people in it.
 				</p>
 				<p>
-					An attribute takes the best of its results, so one sport is enough for Cardio. Muscular strength is
+					An attribute takes the best of its results, so one sport is enough for Cardio. Muscular Strength is
 					the average of chest, back, shoulders, arms, core and legs, leaving out those with nothing yet.
 				</p>
 				<p>
@@ -68,7 +68,7 @@ export function Character({ go }: SectionProps) {
 				<p>
 					The pencil at the top (⌘K → <em>Change the groups and attributes of Character</em>) lets you add,
 					rename, move and remove attributes and groups. Practical starts empty, because what belongs there is
-					yours to say. A <strong>view</strong> groups the same attributes another way: My pillars and D&amp;D
+					yours to say. A <strong>view</strong> groups the same attributes another way: My Pillars and D&amp;D
 					are there, and you can copy one to make your own.
 				</p>
 				<p>

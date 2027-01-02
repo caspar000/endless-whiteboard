@@ -102,7 +102,7 @@ function PutDialog({ box, cardId, close }: { box: Editor; cardId: TLShapeId; clo
 			<div className="lb-zcite__scrim" onClick={close} />
 			<div className="lb-zcite__panel" role="dialog" aria-modal="true" aria-labelledby="lb-zput-title">
 				<div className="lb-zcite__head">
-					<h2 id="lb-zput-title">Put on a board</h2>
+					<h2 id="lb-zput-title">Put on a Board</h2>
 					<button type="button" className="lb-zcite__close" aria-label="Close" onClick={close}>
 						<X aria-hidden="true" />
 					</button>

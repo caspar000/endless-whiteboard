@@ -70,7 +70,7 @@ export const recallExtension: Extension = {
 			Component: lazy(() => import('./QuizWindow')),
 			agentContext: ({ nodeId }) => `quiz: ${nodeName(nodeId ?? '')} (${nodeId}), ${getQuiz()?.checked ? 'checked, recall.answers has the answers' : 'still being answered, so don’t give answers away'}`,
 		},
-		{ id: NEW_WINDOW, title: () => 'New flashcard', size: 'side', Component: lazy(() => import('./NewCardWindow')) },
+		{ id: NEW_WINDOW, title: () => 'New Flashcard', size: 'side', Component: lazy(() => import('./NewCardWindow')) },
 	],
 	answers: [
 		{

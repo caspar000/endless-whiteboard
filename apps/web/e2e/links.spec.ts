@@ -134,7 +134,7 @@ test.describe('link cards', () => {
 		await expect.poll(async () => await countShapes(page, 'bookmark')).toBe(1)
 
 		await doubleClickCard(page)
-		const inspector = page.getByRole('dialog', { name: 'Link preview' })
+		const inspector = page.getByRole('dialog', { name: 'Link Preview' })
 		await expect(inspector).toBeVisible()
 		await inspector.getByRole('textbox', { name: 'Title' }).fill('The plan')
 		await expect(page.locator('.lb-linkcard__title')).toHaveText('The plan')
@@ -166,7 +166,7 @@ test.describe('link cards', () => {
 		await dropCard(page, 'https://example.com/page')
 
 		await doubleClickCard(page)
-		const inspector = page.getByRole('dialog', { name: 'Link preview' })
+		const inspector = page.getByRole('dialog', { name: 'Link Preview' })
 		// Typed the way people do, without the scheme.
 		await inspector.getByRole('textbox', { name: 'URL' }).fill('example.org/elsewhere')
 		await page.keyboard.press('Enter')
@@ -187,7 +187,7 @@ test.describe('link cards', () => {
 		await expect(page.locator('.lb-linkcard__image')).toHaveCount(0)
 
 		await doubleClickCard(page)
-		await expect(page.getByRole('dialog', { name: 'Link preview' })).toBeVisible()
+		await expect(page.getByRole('dialog', { name: 'Link Preview' })).toBeVisible()
 		// Made in the page, so the test carries no binary fixture (as assets.spec.ts does).
 		await page.evaluate(async () => {
 			const canvas = document.createElement('canvas')

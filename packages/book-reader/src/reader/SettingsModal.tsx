@@ -1,4 +1,4 @@
-import { Select } from '@lifeboard/node-kit'
+import { Select, titleCase } from '@lifeboard/node-kit'
 import { Highlighter, LayoutTemplate, Palette, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -120,7 +120,7 @@ export function SettingsModal({
 
 				<div className="lb-modal__main">
 					<header className="lb-modal__bar">
-						<h3 className="lb-modal__title">{title}</h3>
+						<h3 className="lb-modal__title">{titleCase(title)}</h3>
 						<button type="button" className="lb-modal__close" onClick={onClose} aria-label="Close">
 							<X size={16} aria-hidden />
 						</button>
@@ -129,7 +129,7 @@ export function SettingsModal({
 					<div className="lb-modal__page">
 						{sections.map(([heading, controls]) => (
 							<section key={heading} className="lb-modal__section">
-								<h4 className="lb-modal__heading">{heading}</h4>
+								<h4 className="lb-modal__heading">{titleCase(heading)}</h4>
 								<div className="lb-modal__rows">
 									{controls.map((control) => (
 										<Row
@@ -144,7 +144,7 @@ export function SettingsModal({
 						))}
 						{page === 'tools' && (
 							<section className="lb-modal__section">
-								<h4 className="lb-modal__heading">Highlight tags</h4>
+								<h4 className="lb-modal__heading">Highlight Tags</h4>
 								<TagEditor tags={settings.tags} onChange={onChange} />
 							</section>
 						)}

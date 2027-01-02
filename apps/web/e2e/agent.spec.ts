@@ -725,7 +725,7 @@ tree:
 		await expect(page).toHaveURL(/new-field\/.+/)
 		// The guide it works by comes without the lines that are for the repository's own skills.
 		expect(((await server.run('agent.skill.open', { skill: 'YouTube videos' })) as { instructions: string }).instructions).toContain('## When to use the VPN')
-		expect(((await server.run('agent.skill.open', { skill: 'Skill trees' })) as { instructions: string }).instructions).toMatch(/^# Making a skill tree/)
+		expect(((await server.run('agent.skill.open', { skill: 'Skill Trees' })) as { instructions: string }).instructions).toMatch(/^# Making a skill tree/)
 		// Before it is asked, there is nothing for it to write.
 		expect(await server.invoke('field.write', { areas: '[{"name":"Line"}]' })).toMatchObject({ ok: false })
 		await page.getByRole('button', { name: 'Ask the agent to draft it' }).click()
@@ -977,12 +977,12 @@ tree:
 		await page.locator('.lb-extpage__back').click()
 		await expect(page.getByText(/^Used once, last today at/)).toBeVisible()
 		await shot('askill-list')
-		await page.getByRole('button', { name: 'Skill trees', exact: true }).click()
+		await page.getByRole('button', { name: 'Skill Trees', exact: true }).click()
 		await expect(page.getByLabel(/^Instructions/)).toHaveValue(/^# Making a skill tree/)
 		await page.getByLabel(/^Instructions/).fill('My own way.')
 		await page.getByRole('button', { name: 'Save', exact: true }).click()
 		await expect(page.getByText('changed by you')).toBeVisible()
-		expect(await host.run('agent.skill.open', { skill: 'Skill trees' })).toMatchObject({ instructions: 'My own way.' })
+		expect(await host.run('agent.skill.open', { skill: 'Skill Trees' })).toMatchObject({ instructions: 'My own way.' })
 		// It is kept over a reload.
 		await page.reload()
 		await expect(page.getByLabel(/^Instructions/)).toHaveValue('My own way.')
@@ -990,8 +990,8 @@ tree:
 		await page.getByRole('button', { name: 'Restore the original' }).click()
 		await expect(page.getByLabel(/^Instructions/)).toHaveValue(/^# Making a skill tree/)
 		await shot('askill-trees')
-		await page.getByLabel('Let the agent use Skill trees').uncheck()
-		await expect.poll(told).not.toContain('Skill trees')
+		await page.getByLabel('Let the agent use Skill Trees').uncheck()
+		await expect.poll(told).not.toContain('Skill Trees')
 		await host.close()
 	})
 

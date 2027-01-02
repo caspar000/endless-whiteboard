@@ -182,7 +182,7 @@ test('a tree turns into hexagons and back without a shape moving, and its nodes 
 	const board = page.url()
 	await command(page, 'Open settings')
 	await page.getByText('Extensions', { exact: true }).first().click()
-	await page.getByText('Skill trees', { exact: true }).last().click()
+	await page.getByText('Skill Trees', { exact: true }).last().click()
 	const look = page.getByLabel('How trees look')
 	await expect(look).toHaveText('Hexagons')
 	expect(await look.locator('.lb-select__label').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)

@@ -587,7 +587,7 @@ function LayoutSection({
 		<>
 			<section className="lb-daily-lib__sec" aria-label="Place on the page">
 				<div className="lb-daily-insp__sechead">
-					<h4 className="lb-daily-lib__seclabel">Place on the page</h4>
+					<h4 className="lb-daily-lib__seclabel">Place on the Page</h4>
 					<span className="lb-daily-lib__badge">{placeOf(widget)}</span>
 				</div>
 				<div

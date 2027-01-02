@@ -32,7 +32,7 @@ export const rankingTiersExtension: Extension = {
 	version: '0.1.0',
 	author: 'Lifeboard',
 	nodes: [defineNode(rankingNodeDefinition)],
-	settings: { title: 'Odds, tiers and your rankings', Component: RankingSettings },
+	settings: { title: 'Odds, Tiers and Your Rankings', Component: RankingSettings },
 	hooks: {
 		// A ranking from before DARK-14 belongs to the board whose card shows it, the first time it opens.
 		onBoardOpen: ({ editor, boardId }) => {

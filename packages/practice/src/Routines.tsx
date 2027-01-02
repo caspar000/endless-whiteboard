@@ -120,7 +120,7 @@ export function Routines({ chosen: asked, board }: { chosen?: string; board?: On
 			</aside>
 			<div className="lb-prac-plan__main">
 				<div className="lb-prac-title">
-					<h3>{offer?.name ?? 'Make your own'}</h3>
+					<h3>{offer?.name ?? 'Make Your Own'}</h3>
 					{steps.length > 0 && <span className="lb-prac-dim">{minutesOf(ready)} min in all</span>}
 				</div>
 				{offer?.about && <p className="lb-prac-plan__about">{offer.about}</p>}

@@ -5,6 +5,7 @@ import {
 	subscribeToKeymap,
 	subscribeToNodeDefinitions,
 	type NodeDefinition,
+	titleCase,
 } from '@lifeboard/node-kit'
 import { Boxes } from 'lucide-react'
 import {
@@ -115,7 +116,7 @@ function NodeTile({
 			<span className="lb-nodemenu__tileicon" aria-hidden="true">
 				{Icon ? <Icon size={TILE_ICON_SIZE} /> : <span className="lb-tool-icon">{def.icon}</span>}
 			</span>
-			<span className="lb-nodemenu__tilelabel">{def.label}</span>
+			<span className="lb-nodemenu__tilelabel">{titleCase(def.label)}</span>
 			{source && <span className="lb-nodemenu__tilesource">{source}</span>}
 			{/* The slot is always there, hidden when the node has no key, so a row of tiles is one
 			    height whether or not the types in it happen to have shortcuts. */}

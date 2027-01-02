@@ -147,7 +147,7 @@ export function StoragePanel({
 
 	return (
 		<section className="lb-settings">
-			<h2>Storage &amp; backup</h2>
+			<h2>Storage &amp; Backup</h2>
 
 			<dl className="lb-settings__stats">
 				<div>
@@ -220,7 +220,7 @@ export function StoragePanel({
 
 			{api.hasServer && (
 				<>
-					<h3>Server vault</h3>
+					<h3>Server Vault</h3>
 					<p>
 						The server keeps the only copy of its boards, and of your skill trees, syllabi, journal and
 						practice. Download a backup now and then, and keep it somewhere that isn’t the server.
@@ -273,7 +273,7 @@ function KeptBoards({ boards }: { boards: readonly BoardMeta[] }) {
 	const complete = kept === total
 	return (
 		<>
-			<h3>Boards on this Mac</h3>
+			<h3>Boards on This Mac</h3>
 			<p role="status">
 				{complete
 					? 'Every board is on this Mac with its files, and opens without the internet.'

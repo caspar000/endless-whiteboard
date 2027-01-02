@@ -1,5 +1,5 @@
 import { READER_HOTKEYS, VIEW_MODE_LABELS, VIEW_MODES, viewModeKey } from '@lifeboard/book-reader'
-import { chordsFor, getVisibleCommands, subscribeToCommands, subscribeToKeymap } from '@lifeboard/node-kit'
+import { chordsFor, getVisibleCommands, subscribeToCommands, subscribeToKeymap, titleCase } from '@lifeboard/node-kit'
 import { useSyncExternalStore } from 'react'
 import { OTHER_GROUP, formatKbd, groupInOrder, isMacPlatform } from '../../paletteItems'
 import { Keys, Section } from '../kit'
@@ -329,7 +329,7 @@ export function Shortcuts() {
 				<div className="lb-help__keygroups">
 					{groups.map((group) => (
 						<div key={group.title} className="lb-help__keygroup">
-							<h3>{group.title}</h3>
+							<h3>{titleCase(group.title)}</h3>
 							{group.rows.map(([keys, what]) => (
 								<div key={what} className="lb-help__keyrow">
 									<Keys keys={keys} />

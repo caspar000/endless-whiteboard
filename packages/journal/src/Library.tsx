@@ -1,3 +1,4 @@
+import { titleCase } from '@lifeboard/node-kit'
 import {
 	Activity,
 	ArrowDown,
@@ -268,13 +269,10 @@ function nameOf(setup: DailySetup, detail: Detail): string {
 	return item?.name || 'Back'
 }
 
-/** `FOCUS OF THE DAY` as `Focus of the day`. */
-export function sentence(name: string): string {
-	return name === name.toUpperCase() ? name.slice(0, 1) + name.slice(1).toLowerCase() : name
-}
-
 export function widgetName(type: WidgetType): string {
-	return type === 'block' ? 'Icon-task block' : sentence(WIDGET_NAMES[type])
+	// The page prints some of them in capitals: `FOCUS OF THE DAY`.
+	const name = WIDGET_NAMES[type]
+	return type === 'block' ? 'Icon-Task Block' : name === name.toUpperCase() ? titleCase(name.toLowerCase()) : name
 }
 
 /* ------------------------------------------------------------------------------------- level 1 */
@@ -597,7 +595,7 @@ export function Sec({ title, count, children }: { title: string; count?: ReactNo
 	return (
 		<section className="lb-daily-lib__sec" aria-label={title}>
 			<h4 className="lb-daily-lib__seclabel">
-				{title}
+				{titleCase(title)}
 				{count !== undefined && <span className="lb-daily-lib__count">{count}</span>}
 			</h4>
 			{children}
@@ -625,7 +623,7 @@ function DangerZone({ idle, question, consequence, confirmLabel, onDelete }: { i
 				</>
 			) : (
 				<>
-					<h4 className="lb-daily-lib__seclabel">Danger zone</h4>
+					<h4 className="lb-daily-lib__seclabel">Danger Zone</h4>
 					<div className="lb-daily-lib__dangerrow">
 						<p className="lb-daily-lib__hint">{idle}</p>
 						<button type="button" className="lb-daily-lib__deleteghost" onClick={() => setConfirming(true)}>

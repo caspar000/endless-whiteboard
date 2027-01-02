@@ -47,7 +47,7 @@ export function QuestsScreen({ archive, at, onAt, onNavigate }: SheetNav & { arc
 	)
 	const active = (kind: QuestKind) => (
 		<>
-			<h3 className="lb-quest-heading">{kind === 'main' ? 'Main quests' : 'Side quests'}</h3>
+			<h3 className="lb-quest-heading">{kind === 'main' ? 'Main Quests' : 'Side Quests'}</h3>
 			<ul className="lb-quest-list">
 				{activeQuests(quests, kind).map((q) => (
 					<li key={q.questId}>
@@ -106,11 +106,11 @@ export function QuestsScreen({ archive, at, onAt, onNavigate }: SheetNav & { arc
 	const archived = [
 		<>
 			<h2 className="lb-nb__title">Archive</h2>
-			<h3 className="lb-quest-heading">Errands done</h3>
+			<h3 className="lb-quest-heading">Errands Done</h3>
 			{done.length ? <ul className="lb-quest-lines">{done.map((e) => line(e, () => tickErrand(e.errandId), true))}</ul> : <p className="lb-quest-none">An errand comes here once it is ticked, with the day it was done.</p>}
 		</>,
 		<>
-			<h3 className="lb-quest-heading">Finished quests</h3>
+			<h3 className="lb-quest-heading">Finished Quests</h3>
 			{ended.length ? finished(ended) : <p className="lb-quest-none">A quest comes here once it is done, failed or abandoned.</p>}
 		</>,
 	]

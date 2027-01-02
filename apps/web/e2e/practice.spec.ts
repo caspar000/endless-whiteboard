@@ -86,7 +86,7 @@ test('a routine is practised until a skill ranks up, the log keeps it, and the t
 	const board = boardUrl(page)
 
 	await command(page, 'Open Practice')
-	await expect(page.getByRole('heading', { name: 'Choose a tree to practise' })).toBeVisible()
+	await expect(page.getByRole('heading', { name: 'Choose a Tree to Practise' })).toBeVisible()
 	await page.locator('.lb-prac-choose__tree').click()
 	await page.getByRole('combobox', { name: 'Add a skill to work on' }).fill('grip')
 	await page.keyboard.press('Enter')
@@ -143,7 +143,7 @@ test('a routine is practised until a skill ranks up, the log keeps it, and the t
 	await expect(running.getByRole('button', { name: 'Go on' })).toBeVisible()
 	await running.getByRole('button', { name: 'Finish' }).click()
 	await expect(running).toContainText('+50 XP')
-	await expect(running).toContainText('Now in reach')
+	await expect(running).toContainText('Now in Reach')
 	await expect(running.locator('.lb-prac-areabar')).toContainText('Novice')
 	await page.waitForTimeout(700)
 	await shot(page, 'practice-summary')
@@ -207,7 +207,7 @@ test('a locked skill can be practised open, and its window keeps its notes', asy
 	await command(page, 'Open a skill to practise', 'First Show')
 	const show = page.getByRole('dialog', { name: 'First Show' })
 	// Asks for people, so it is ticked by hand and earns no XP.
-	await expect(show).toContainText('Something to show people')
+	await expect(show).toContainText('Something to Show People')
 })
 
 test('free practice is logged with the skills used, or a note alone', async ({ page }) => {
@@ -258,7 +258,7 @@ test('a review is put together when asked for, and an area is assessed after a l
 	await page.goto('/#/practice')
 	await page.reload()
 	const offer = page.locator('.lb-prac-offer')
-	await expect(offer).toContainText('Find out what is left')
+	await expect(offer).toContainText('Find Out What Is Left')
 	await shot(page, 'practice-offer')
 	await offer.getByRole('button', { name: 'Assess' }).click()
 	const session = page.locator('.lb-window--wide')
@@ -405,7 +405,7 @@ test('a click opens a skill beside the board, and what a branch holds', async ({
 	const middle = page.getByRole('dialog', { name: 'Cards', exact: true })
 	await expect(middle).toContainText('0 of 3 skills unlocked')
 	await expect(middle.locator('.lb-prac-branch')).toContainText("Mechanic's Grip")
-	await expect(middle).not.toContainText('What it asks for')
+	await expect(middle).not.toContainText('What It Asks For')
 	await expect(page.locator('.lb-window')).toHaveCount(1)
 	await shot(page, 'practice-branch')
 	await middle.getByRole('button', { name: 'Practise Cards' }).click()

@@ -161,6 +161,8 @@ test('a tree turns into hexagons and back without a shape moving, and its nodes 
 	await page.waitForTimeout(300)
 	await page.mouse.click(x, y)
 	await expect(page.getByRole('dialog', { name: 'Node 0 0' })).toBeVisible()
+	// Selected, it has its hexagon around it and no square.
+	await expect(page.locator('.tl-selection__fg__outline')).toHaveCount(0)
 	await page.getByRole('dialog', { name: 'Node 0 0' }).getByRole('button', { name: /^Close/ }).click()
 
 	// Off the board with Delete, back with one undo, still a map.

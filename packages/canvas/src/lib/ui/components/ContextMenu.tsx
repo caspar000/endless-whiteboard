@@ -95,6 +95,17 @@ export const DefaultContextMenu = function DefaultContextMenu({
 	const onContextMenu = useCallback(
 		(e: React.MouseEvent) => {
 			if (disabled) return preventDefault(e)
+			const openAt = (target: EventTarget, clientX: number, clientY: number) =>
+				target.dispatchEvent(
+					new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY, button: 2 })
+				)
+			// Asked for under a panel that has just opened there, it opens at the panel's edge.
+			const edge = window.innerWidth - (coveredRight?.() ?? 0)
+			if (e.clientX > edge) {
+				preventDefault(e)
+				openAt(e.target, edge, e.clientY)
+				return
+			}
 			if (!e.nativeEvent.isTrusted || e.button !== 2) return
 			if (editor.isRightPressPending()) {
 				preventDefault(e)
@@ -103,16 +114,14 @@ export const DefaultContextMenu = function DefaultContextMenu({
 					if (up.button !== 2) return
 					window.removeEventListener('pointerup', onUp)
 					if (editor.didRightPressPan()) return
-					target.dispatchEvent(
-						new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY, button: 2 })
-					)
+					openAt(target, clientX, clientY)
 				}
 				window.addEventListener('pointerup', onUp)
 			} else if (editor.didRightPressPan()) {
 				preventDefault(e)
 			}
 		},
-		[editor, disabled]
+		[editor, disabled, coveredRight]
 	)
 
 	return (

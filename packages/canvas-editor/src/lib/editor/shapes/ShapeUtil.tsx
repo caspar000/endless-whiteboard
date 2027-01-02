@@ -5,6 +5,7 @@ import {
 	RecordProps,
 	TLPropsMigrations,
 	TLUnknownShape,
+	type TLCursorType,
 } from '@tldraw/tlschema'
 import { Box2d } from '../../primitives/Box2d'
 import { Vec2d } from '../../primitives/Vec2d'
@@ -674,6 +675,14 @@ export abstract class ShapeUtil<Shape extends TLUnknownShape = TLUnknownShape> {
 	 * @public
 	 */
 	onClick?(...args: Parameters<TLOnClickHandler<Shape>>): ReturnType<TLOnClickHandler<Shape>>
+
+	/**
+	 * The cursor over the shape while the select tool is idle, such as a pointer where a click opens
+	 * something. The default cursor without it.
+	 *
+	 * @public
+	 */
+	hoverCursor?(shape: Shape): TLCursorType | undefined
 
 	/**
 	 * A callback called when a shape finishes being editing.

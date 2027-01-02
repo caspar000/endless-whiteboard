@@ -145,3 +145,37 @@ test('theory is read, quizzed a day later, known on its tree and kept with its c
 	await expect(page.locator('.lb-prac-log')).toContainText('from memory')
 	await shot(page, 'recall-log')
 })
+
+test('a file of cards is counted, kept, and changed by the same file later', async ({ page }) => {
+	await gotoFresh(page)
+	await skipFirstRunDemo(page)
+	await createBoard(page, 'Cards board')
+	await openBoard(page, 'Cards board')
+	await page.evaluate((text) => navigator.clipboard.writeText(text), CARDS)
+	await command(page, 'Import syllabus YAML from the clipboard')
+	await page.getByRole('alertdialog', { name: 'Imported syllabus draft' }).getByRole('button', { name: 'Confirm' }).click()
+	await command(page, 'Make a skill tree', 'Cards')
+
+	const size = { skill: 'size', q: 'Why poker size over bridge size?', ideas: ['More surface to press against'], from: 'Card College 1, p. 10' }
+	const file = (cards: object[]) => ({ name: 'cards.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ tree: 'cards', by: 'claude', cards })) })
+	const choose = async (cards: object[], by: () => Promise<void>) => {
+		const chooser = page.waitForEvent('filechooser')
+		await by()
+		await (await chooser).setFiles(file(cards))
+	}
+	const window = page.getByRole('dialog', { name: 'Import Flashcards' })
+
+	await choose([size, { skill: 'cut', q: 'Which hand takes the cut?', ideas: ['The right'] }, { skill: 'palm', q: 'Why?', ideas: ['x'] }], () => command(page, 'Import flashcards from a file'))
+	await expect(window).toContainText('2 cards to add, for 2 skills.')
+	await expect(window).toContainText('Card 3: there is no skill “palm”.')
+	await shot(page, 'recall-import')
+	await window.getByRole('button', { name: 'Keep 2 cards' }).click()
+	await expect(window).toBeHidden()
+	await expect(page.locator('.lb-recall__cards > li')).toHaveCount(1)
+
+	await choose([{ ...size, ideas: ['More surface to press against', 'Larger faces'] }, { skill: 'cut', q: 'Which hand takes the cut?', ideas: ['The right'] }], () => command(page, 'Import flashcards from a file'))
+	await expect(window).toContainText('1 card you have will change to match the file.')
+	await expect(window).toContainText('1 card is here already')
+	await window.getByRole('button', { name: 'Keep 1 card' }).click()
+	await expect(page.locator('.lb-recall__cards > li').filter({ hasText: 'Larger faces' })).toHaveCount(1)
+})

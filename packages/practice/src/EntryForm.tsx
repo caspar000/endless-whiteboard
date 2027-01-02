@@ -6,8 +6,8 @@ import { dayOf } from './days'
 import { blankDraft, draftOf, keepDraft, problemWith, type EntryDraft } from './entryDraft'
 import { exerciseFor, exercisesOf, stepOf } from './exercises'
 import { LEAST_VALUE, NumberField, stepIn, stepOfValue } from './NumberField'
-import { GRADE_NAMES, gradeOf, GRADES, sayTries, type LogEntry, type LogItem } from './rules'
-import { SkillMark, SkillPicker, StoodSelect, Choice, Remove } from './parts'
+import { GRADE_NAMES, gradeOf, GRADES, sayTries, tally, type LogEntry, type LogItem } from './rules'
+import { SkillMark, SkillPicker, StoodSelect, Choice, Remove, RepCounts } from './parts'
 import { nodeName, skillInfo } from './skills'
 import { settings } from './store'
 
@@ -126,20 +126,33 @@ function Counts({ item, count, onChange }: { item: LogItem; count: NonNullable<L
 	const asked = useValue('lifeboard:practice-entry-values', () => exerciseFor({ ...stepOf(item.nodeId), exercise: item.exercise ?? '' }).values, [item.nodeId, item.exercise])
 	const values = [...asked, ...Object.keys(item.values ?? {}).flatMap((name) => (asked.some((v) => v.name === name) ? [] : [{ name, unit: '' }]))]
 	const all = count.did + count.missed
+	const { reps } = count
 	const step = stepIn(count.unit)
 	const good = item.grade === 'clean' || item.grade === 'effortless'
 	return (
 		<span className="lb-prac-form__count">
-			<NumberField label={`good ${count.unit}`} value={count.did} step={step} onChange={(did) => set(did, Math.max(did, all))} />
-			<span className="lb-prac-dim">of</span>
-			<NumberField label={`${count.unit} tried`} value={all} least={Math.max(1, count.did)} step={step} onChange={(n) => set(count.did, n)} />
+			{reps ? (
+				<RepCounts
+					reps={reps}
+					onChange={(next) => {
+						const now = { ...count, ...tally(next) }
+						if (next) onChange({ ...item, count: now, grade: gradeOf(now, false, rules) })
+					}}
+				/>
+			) : (
+				<>
+					<NumberField label={`good ${count.unit}`} value={count.did} step={step} onChange={(did) => set(did, Math.max(did, all))} />
+					<span className="lb-prac-dim">of</span>
+					<NumberField label={`${count.unit} tried`} value={all} least={Math.max(1, count.did)} step={step} onChange={(n) => set(count.did, n)} />
+				</>
+			)}
 			{values.map(({ name, unit }) => (
 				<span key={name} className="lb-prac-form__value">
 					<NumberField label={name} value={item.values?.[name] ?? 0} least={LEAST_VALUE} step={stepOfValue(unit)} onChange={(v) => onChange({ ...item, values: { ...item.values, [name]: v } })} />
 					<span className="lb-prac-dim">{unit || name}</span>
 				</span>
 			))}
-			{good ? (
+			{good && !reps ? (
 				<label className="lb-prac-switch">
 					<input type="checkbox" checked={item.grade === 'effortless'} onChange={(e) => set(count.did, all, e.target.checked)} /> Effortless
 				</label>

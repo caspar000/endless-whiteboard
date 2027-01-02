@@ -96,7 +96,7 @@ export function Runner({ session }: { session: Session }) {
 	}, [])
 
 	/** Shows and sounds what a set or a rep earned, once it is in the log. */
-	const kept = useCallback<Kept>(({ nodeId: of, result, from, whole }) => {
+	const kept = useCallback<Kept>(({ nodeId: of, result, from, whole, rep }) => {
 		const now = getSession()
 		if (!now || !result) return
 		const by = settings().rules
@@ -116,7 +116,7 @@ export function Runner({ session }: { session: Session }) {
 			return moveOnIfDone()
 		}
 		// A rep only moves the bar. The rest waits for the end of its set.
-		if (!whole) return playPress(nth)
+		if (!whole) return playPress(rep ? GRADES.indexOf(rep) : nth)
 		const reached = rankOf(xpOf(of), by)
 		const rose = reached > (seen.current.get(of) ?? rankOf(result.from, by))
 		seen.current.set(of, reached)
@@ -291,7 +291,7 @@ export function Runner({ session }: { session: Session }) {
 						{clock(seconds)} of {step.minutes} min
 					</span>
 					{!list && grades.length > 0 && !session.check?.area && (
-						<IconButton label={grades.length && session.done.filter((d) => d.step === session.at).at(-1)?.tries ? 'Take back the last rep' : 'Take back the last set'} onClick={takeBack}>
+						<IconButton label={grades.length && session.done.filter((d) => d.step === session.at).at(-1)?.item.count?.reps ? 'Take back the last rep' : 'Take back the last set'} onClick={takeBack}>
 							<Undo2 size={16} aria-hidden="true" />
 						</IconButton>
 					)}
@@ -340,7 +340,8 @@ export function Runner({ session }: { session: Session }) {
 function waiting(session: Session, going: Session['done'][number], xp: number, rules: Rules): number {
 	const result = resultOf(session, going)
 	const { count } = going.item
-	if (!result || !count || result.to <= result.from) return 0
+	// Reps judged one by one are paid as they come.
+	if (!result || !count || count.reps || result.to <= result.from) return 0
 	const rank = rankOf(result.from, rules)
 	const all = worthOf(count, result.grade, rank, rules)
 	const sure = Math.min(all, worthOf(count, 'got', rank, rules))

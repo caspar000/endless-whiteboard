@@ -137,6 +137,8 @@ export interface Counted {
 	missed: number
 	/** A normal set of the exercise when it was logged, which the XP goes by. */
 	of: number
+	/** How each rep went, in order, when they were judged one by one: its place in `GRADES`, such as `0223`. */
+	reps?: string
 }
 
 export interface LogItem {
@@ -339,8 +341,36 @@ export interface FoldContext {
 	ticked?: Readonly<Record<string, Day>>
 }
 
-/** How a counted set went. Doing it without thinking is not in the count: that is yours to say. */
-export const gradeOf = ({ did, missed }: Pick<Counted, 'did' | 'missed'>, effortless: boolean, { cleanShare, gotShare }: Rules): Grade => {
+/** How many of the reps judged one by one went this way. */
+export const repsAs = (reps: string, grade: Grade): number => [...reps].filter((r) => GRADES[Number(r)] === grade).length
+
+/** What reps judged one by one come to. */
+export const tally = (reps: string): Pick<Counted, 'did' | 'missed' | 'reps'> => {
+	const missed = repsAs(reps, 'missed')
+	return { did: reps.length - missed, missed, reps }
+}
+
+/** The reps of a set one by one. In one that was only counted, the good ones were clean. */
+export const repsOf = ({ did, missed, reps }: Pick<Counted, 'did' | 'missed' | 'reps'>): string => reps ?? '2'.repeat(did) + '0'.repeat(missed)
+
+/** The same reps with `n` of them as this grade. The last ones go first. */
+export function withReps(reps: string, grade: Grade, n: number): string {
+	const digit = String(GRADES.indexOf(grade))
+	const more = Math.min(500, Math.max(0, Math.round(n))) - repsAs(reps, grade)
+	if (more >= 0) return reps + digit.repeat(more)
+	let drop = -more
+	return [...reps].reverse().filter((r) => r !== digit || drop-- <= 0).reverse().join('')
+}
+
+/**
+ * How a counted set went. Reps judged one by one say it all: nine of ten clean or better is Clean. In a set
+ * that was only counted, doing it without thinking is yours to say.
+ */
+export const gradeOf = ({ did, missed, reps }: Pick<Counted, 'did' | 'missed' | 'reps'>, effortless: boolean, { cleanShare, gotShare }: Rules): Grade => {
+	if (reps) {
+		const least = (nth: number) => [...reps].filter((r) => Number(r) >= nth).length / reps.length
+		return least(3) >= cleanShare ? 'effortless' : least(2) >= cleanShare ? 'clean' : least(1) >= gotShare ? 'got' : 'missed'
+	}
 	const share = did / Math.max(1e-9, did + missed)
 	return share >= cleanShare ? (effortless ? 'effortless' : 'clean') : share >= gotShare ? 'got' : 'missed'
 }
@@ -348,10 +378,12 @@ export const gradeOf = ({ did, missed }: Pick<Counted, 'did' | 'missed'>, effort
 /**
  * What a counted set is worth at a rank before anything multiplies it. Each good rep pays, and a clean set
  * pays something on top, in full once it is as long as a normal one. A rank that has outgrown "Got it" pays
- * for reps in full only in a set that still earns there.
+ * for reps in full only in a set that still earns there. Reps judged one by one each pay their share of a
+ * set that went that way, whatever the rest of the set did.
  */
-export function worthOf({ did, missed, of }: Counted, grade: Grade, rank: Rank, rules: Rules): number {
+export function worthOf({ did, missed, of, reps: judged }: Counted, grade: Grade, rank: Rank, rules: Rules): number {
 	const row = rules.xp[rank]!
+	if (judged) return [...judged].reduce((sum, r) => sum + (row[Number(r)] || (r === '0' ? 0 : rules.xp[0]![Number(r)]! * rules.loose)), 0) / of
 	const [, , clean, effortless] = rules.xp[0]! as [number, number, number, number]
 	const nth = GRADES.indexOf(grade)
 	const reps = (clean * rules.repShare * did) / of + (row[0]! * missed) / of
@@ -556,8 +588,11 @@ export const sayXp = (xp: number): string => `${Math.round(xp).toLocaleString()}
 const times = (n: number) => `× ${Math.round(n * 100) / 100}`
 
 const UNIT = { reps: '', seconds: ' s', metres: ' m' }
-/** `8 of 10`, `45 s`, and how many of what: `12`. */
-export const sayCount = ({ unit, did, missed }: Pick<Counted, 'unit' | 'did' | 'missed'>): string => (missed ? `${did} of ${did + missed}${UNIT[unit]}` : unit === 'reps' ? `${did} ${did === 1 ? 'rep' : 'reps'}` : `${did}${UNIT[unit]}`)
+/** `1 missed, 2 got it, 5 clean`. */
+export const sayReps = (reps: string, grades: readonly Grade[] = GRADES): string => grades.flatMap((g) => (repsAs(reps, g) ? [`${repsAs(reps, g)} ${GRADE_NAMES[g].toLowerCase()}`] : [])).join(', ')
+/** `8 of 10`, `45 s`, `12 reps`, and how the good ones went if each was judged: `8 of 10 (3 got it, 5 clean)`. */
+export const sayCount = ({ unit, did, missed, reps }: Pick<Counted, 'unit' | 'did' | 'missed' | 'reps'>): string =>
+	(missed ? `${did} of ${did + missed}${UNIT[unit]}` : unit === 'reps' ? `${did} ${did === 1 ? 'rep' : 'reps'}` : `${did}${UNIT[unit]}`) + (reps && did ? ` (${sayReps(reps, GRADES.slice(1))})` : '')
 /** `weight 60`. The unit is the exercise's to know. */
 export const sayValues = (values: Readonly<Record<string, number>>): string[] => Object.entries(values).map(([name, value]) => `${name} ${value}`)
 

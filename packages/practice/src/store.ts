@@ -1,7 +1,7 @@
 import { extensionStore, newRecordId, type StoreRecord } from '@lifeboard/node-kit'
 import { COUNT_UNITS, SET_KINDS, type CountUnit, type SetKind, type ExerciseValue } from '@lifeboard/skill-tree'
 import { isDay, type Day } from './days'
-import { BRONZE, DEFAULT_RULES, DIAMOND, GRADES, STOOD_RANKS, type Counted, type LogEntry, type LogItem, type Pause, type Rank, type Rules, type Stood } from './rules'
+import { BRONZE, DEFAULT_RULES, DIAMOND, GRADES, STOOD_RANKS, tally, type Counted, type LogEntry, type LogItem, type Pause, type Rank, type Rules, type Stood } from './rules'
 
 /**
  * What Practice keeps, each a store the app saves to the vault record by record (`Extension.stores`).
@@ -25,7 +25,8 @@ const readCount = (v: unknown): Counted | null => {
 	if (!v || typeof v !== 'object') return null
 	const r = v as Record<string, unknown>
 	const unit = COUNT_UNITS.find((u) => u === r.unit)
-	return unit ? { unit, did: amount(r.did), missed: amount(r.missed), of: Math.max(1, amount(r.of)) } : null
+	const reps = str(r.reps)
+	return unit ? { unit, did: amount(r.did), missed: amount(r.missed), of: Math.max(1, amount(r.of)), ...(/^[0-3]+$/.test(reps) ? tally(reps) : {}) } : null
 }
 const readValues = (v: unknown): Record<string, number> => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter((e): e is [string, number] => !!e[0] && typeof e[1] === 'number' && Number.isFinite(e[1]))) : {})
 

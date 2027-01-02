@@ -23,12 +23,12 @@ Exercises that exist today have no count, so they keep working as whole pieces u
 Three ways, chosen in the routine and changeable during practice:
 
 - **Each set.** Type or step the number of good reps, then tick the set.
-- **Each rep.** Two large buttons, landed and missed.
+- **Each rep.** The four buttons Missed, Got it, Clean and Effortless for every rep. (It was two, landed and missed, until 2 January 2027.)
 - **Freely.** Pick a skill, count what you do, switch whenever you like.
 
 The session shows one set at a time or the whole list, with last time's numbers beside each set.
 
-The count decides the result. 90% or more landed is Clean, at least half is Got it, less is Missed. After a Clean set there is one more button, Effortless, for when the form held without thinking about it.
+The count decides the result. 90% or more landed is Clean, at least half is Got it, less is Missed. After a Clean set there is one more button, Effortless, for when the form held without thinking about it. When each rep was judged, the set is Effortless or Clean when 90% of its reps were at least that, Got it when half were at least Got it, and Missed below that.
 
 ## XP
 
@@ -48,6 +48,8 @@ A perfect set still pays 10, or 14 when Effortless, as today. A normal set of fi
 - Warm-ups earn nothing. Max sets pay for their good reps like any other.
 - Rest, momentum, length and recovery work as they do now.
 - Sets already logged keep their XP.
+
+- **When each rep is judged,** it earns its share of a whole set that went that way, whatever the rest of the set did. In ten reps at Silver that is 0.6 for Got it, 1 for Clean and 1.4 for Effortless. Where the rank pays nothing for that answer, it earns a quarter of what it does at Iron. Nothing waits for the end of the set.
 
 Example, a Silver skill, first set of the day, 7 of 10 landed: 7 x 0.8 = 5.6 XP, before the rest and momentum bonuses. With 10 of 10 it is 8 + 2 = 10.
 

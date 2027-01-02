@@ -47,6 +47,7 @@ export const entryNodeDefinition: NodeDefinition<EntryProps> = {
 	deprecated: true,
 	// Part of the maze's locked structure, with its skill node.
 	pinned: true,
+	resizable: false,
 	component: EntryComponent,
 	// An entry is a disc; a work a smaller disc with its title below, which still takes a click.
 	outline: (shape) =>

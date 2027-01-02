@@ -197,8 +197,9 @@ export interface TreeSource {
 	standing?(nodeId: string): NodeStanding | null
 	/** How everything that grows from a pillar stands, where it is practised: its ring and what it says. */
 	area?(nodeId: string): { fraction: number; caption: string } | null
-	/** Opens a node's own window. `false` for a node it has none for. */
-	open?(nodeId: string): boolean
+	/** Whether it has a window for a node, and opening it. */
+	opens?(nodeId: string): boolean
+	open?(nodeId: string): void
 	requirements?: readonly RequirementKind[]
 	/** Every piece of evidence the source has. */
 	evidence?(): readonly Evidence[]
@@ -259,8 +260,9 @@ export function standingOf(nodeId: string): NodeStanding | null {
 	return null
 }
 
-/** Opens a node's own window, whichever source has one. */
-export const openNode = (nodeId: string): boolean => getTreeSources().some((source) => source.open?.(nodeId))
+/** Whether a node has a window of its own, from whichever source. */
+export const canOpenNode = (nodeId: string): boolean => getTreeSources().some((source) => source.opens?.(nodeId))
+export const openNode = (nodeId: string): void => getTreeSources().find((source) => source.opens?.(nodeId))?.open?.(nodeId)
 
 export function lookOf(itemId: string): TreeItemLook | null {
 	for (const source of getTreeSources()) {

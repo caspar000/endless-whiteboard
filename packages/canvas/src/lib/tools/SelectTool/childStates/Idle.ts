@@ -33,11 +33,17 @@ export class Idle extends StateNode {
 
 	override onEnter = () => {
 		this.parent.setCurrentToolIdMask(undefined)
+		this.updateHover()
+	}
+
+	/** What is under the pointer, and the cursor it asks for. */
+	private updateHover() {
 		updateHoveredId(this.editor)
-		this.editor.updateInstanceState(
-			{ cursor: { type: 'default', rotation: 0 } },
-			{ ephemeral: true }
-		)
+		const shape = this.editor.getHoveredShape()
+		const type = (shape && this.editor.getShapeUtil(shape).hoverCursor?.(shape)) ?? 'default'
+		const { cursor } = this.editor.getInstanceState()
+		if (cursor.type === type && cursor.rotation === 0) return
+		this.editor.updateInstanceState({ cursor: { type, rotation: 0 } }, { ephemeral: true })
 	}
 
 	override onExit = () => {
@@ -54,7 +60,7 @@ export class Idle extends StateNode {
 			return
 		}
 		this.stopWaitingForCamera()
-		updateHoveredId(this.editor)
+		this.updateHover()
 	}
 
 	private isWaitingForCamera = false
@@ -74,7 +80,7 @@ export class Idle extends StateNode {
 	private updateHoverOnceCameraStops = () => {
 		if (this.editor.getCameraState() !== 'idle') return
 		this.stopWaitingForCamera()
-		updateHoveredId(this.editor)
+		this.updateHover()
 	}
 
 	override onPointerDown: TLEventHandlers['onPointerDown'] = (info) => {

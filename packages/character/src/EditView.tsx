@@ -100,7 +100,7 @@ export function EditView() {
 					}} onPick={(id) => saveView(placed(view, id, g.id))} />
 				</section>
 			))}
-			<button type="button" className="lb-btn lb-btn--icon" onClick={() => saveView({ ...view, groups: [...view.groups, { id: newRecordId(), name: 'New group', attributes: [] }] })}>
+			<button type="button" className="lb-btn lb-btn--icon" onClick={() => saveView({ ...view, groups: [...view.groups, { id: newRecordId(), name: 'New Group', attributes: [] }] })}>
 				<Plus size={15} aria-hidden="true" /> Add a group
 			</button>
 			{removed.length > 0 && (

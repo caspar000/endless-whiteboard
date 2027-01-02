@@ -8,21 +8,13 @@ import { openContextMenu, T } from '@lifeboard/canvas'
 import { Sparkle } from 'lucide-react'
 import { SKILL_TYPE, type SkillNodeProps, type SkillShape } from '../board'
 import { makeItemId } from '../ids'
-import { openNode } from '../sources'
+import { canOpenNode, openNode } from '../sources'
 import { SkillComponent } from './SkillComponent'
 import { hexOutline } from '../hex/outline'
 import { getLayoutConfig } from '../tree/layoutConfig'
 import { hexagonsShown } from '../treePrefs'
 
 export const SKILL_SIZE = 150
-
-/**
- * A click waits this long, in ms, for a second one. Opened at once, a skill's panel would land on the nodes
- * at the right of the board, and take the second click. Shorter than the longest double-click, which would
- * be felt on every click.
- */
-const SECOND_CLICK = 250
-let opening: ReturnType<typeof setTimeout> | undefined
 
 /**
  * How big a skill node of this kind is drawn: the middle of the tree large, like the class portrait
@@ -91,15 +83,14 @@ export const skillNodeDefinition: NodeDefinition<SkillNodeProps> = {
 	gpu: () => !hexagonsShown(),
 	// The maze is a locked structure: dragging a skill node leaves it where the layout put it.
 	pinned: true,
+	// Its size is the layout's too.
+	resizable: false,
 	component: SkillComponent,
-	// A click opens its skill, where a source has a window for it, and a double-click its menu. Edit is in there.
+	// A click opens its skill at once, where a source has a window for it, and a second one its menu as well. Edit is in there.
 	canEdit: true,
-	onClick: ({ shape }) => {
-		clearTimeout(opening)
-		opening = setTimeout(openNode, SECOND_CLICK, (shape as unknown as SkillShape).props.nodeId)
-	},
+	canClick: (shape) => canOpenNode(shape.props.nodeId),
+	onClick: ({ shape }) => openNode((shape as unknown as SkillShape).props.nodeId),
 	onDoubleClick: ({ editor }) => {
-		clearTimeout(opening)
 		openContextMenu(editor)
 		return true
 	},

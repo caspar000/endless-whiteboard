@@ -47,15 +47,15 @@ export function widgetTitle(widget: Widget, templates: readonly BlockTemplate[])
 }
 
 export const WIDGET_NAMES: Record<Widget['type'], string> = {
-	header: 'Page header',
-	block: 'Task block',
+	header: 'Page Header',
+	block: 'Task Block',
 	tasks: 'TASKS',
 	physical: 'PHYSICAL',
 	fasting: 'FASTING',
 	pick: 'DAILY PICK',
 	focus: 'FOCUS OF THE DAY',
 	notes: 'NOTES',
-	reviewLink: 'Weekly review',
+	reviewLink: 'Weekly Review',
 	nextWeek: 'NEXT WEEK',
 	weeklyTasks: 'WEEKLY TASKS',
 	rotation: 'ROTATION CHECK',

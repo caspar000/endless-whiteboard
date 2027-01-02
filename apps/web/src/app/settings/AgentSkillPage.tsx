@@ -102,7 +102,7 @@ export function AgentSkillPage({
 						<Icon size={24} />
 					</span>
 					<div className="lb-extpage__ident">
-						<h1 className="lb-extpage__name">{skill?.name ?? 'New agent skill'}</h1>
+						<h1 className="lb-extpage__name">{skill?.name ?? 'New Agent Skill'}</h1>
 						{skill && <p className="lb-extpage__meta">{skill.builtIn ? `Comes with Lifeboard${skill.changed ? ', changed by you' : ''}` : 'Yours'}</p>}
 					</div>
 					{skill && (

@@ -14,24 +14,24 @@ export interface WidgetGroup {
 /** The widgets by what they are for, in the order the Library lists them. */
 export const WIDGET_GROUPS: Record<SheetKind, readonly WidgetGroup[]> = {
 	daily: [
-		{ name: 'Plan the day', tone: 'blue', types: ['header', 'focus', 'reviewLink'] },
+		{ name: 'Plan the Day', tone: 'blue', types: ['header', 'focus', 'reviewLink'] },
 		{ name: 'Do', tone: 'green', types: ['block', 'tasks', 'physical', 'fasting'] },
-		{ name: 'Write & draw', tone: 'yellow', types: ['notes', 'pick'] },
+		{ name: 'Write & Draw', tone: 'yellow', types: ['notes', 'pick'] },
 	],
 	review: [
-		{ name: 'Plan ahead', tone: 'blue', types: ['nextWeek', 'weeklyTasks'] },
-		{ name: 'Look back', tone: 'green', types: ['logs', 'habits', 'numbers'] },
+		{ name: 'Plan Ahead', tone: 'blue', types: ['nextWeek', 'weeklyTasks'] },
+		{ name: 'Look Back', tone: 'green', types: ['logs', 'habits', 'numbers'] },
 		{ name: 'Reflect', tone: 'yellow', types: ['creative', 'reflection', 'picks'] },
 	],
 	month: [
-		{ name: 'Plan ahead', tone: 'blue', types: ['monthPlan', 'monthGoals'] },
-		{ name: 'Look back', tone: 'green', types: ['monthWeeks', 'rotation', 'monthHabits', 'monthNumbers', 'monthLogs'] },
+		{ name: 'Plan Ahead', tone: 'blue', types: ['monthPlan', 'monthGoals'] },
+		{ name: 'Look Back', tone: 'green', types: ['monthWeeks', 'rotation', 'monthHabits', 'monthNumbers', 'monthLogs'] },
 		{ name: 'Reflect', tone: 'yellow', types: ['monthReflection', 'monthPicks'] },
 	],
 	quest: [
-		{ name: 'What it is', tone: 'red', types: ['questTitle', 'questDescription'] },
+		{ name: 'What It Is', tone: 'red', types: ['questTitle', 'questDescription'] },
 		{ name: 'Do', tone: 'green', types: ['questObjectives'] },
-		{ name: 'Look forward to', tone: 'yellow', types: ['questReward'] },
+		{ name: 'Look Forward To', tone: 'yellow', types: ['questReward'] },
 	],
 }
 

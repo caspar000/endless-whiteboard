@@ -58,7 +58,7 @@ function Review({ board }: { board?: OnBoard }) {
 			</aside>
 			<div className="lb-prac-plan__main">
 				<div className="lb-prac-title">
-					<h3>{ids.length ? 'Left longest first' : 'Nothing picked'}</h3>
+					<h3>{ids.length ? 'Left Longest First' : 'Nothing picked'}</h3>
 					{ids.length > 0 && <span className="lb-prac-dim">About {Math.max(1, Math.round(minutes / ids.length))} min each</span>}
 				</div>
 				{!ids.length && <p className="lb-prac-empty">{none ? 'Skills come here from Bronze on, or once they are known.' : 'No skills of this kind are left to pick.'}</p>}

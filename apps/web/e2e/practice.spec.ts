@@ -86,7 +86,7 @@ test('a routine is practised until a skill ranks up, the log keeps it, and the t
 	const board = boardUrl(page)
 
 	await command(page, 'Open Practice')
-	await expect(page.getByRole('heading', { name: 'Choose a tree to practise' })).toBeVisible()
+	await expect(page.getByRole('heading', { name: 'Choose a Tree to Practise' })).toBeVisible()
 	await page.locator('.lb-prac-choose__tree').click()
 	await page.getByRole('combobox', { name: 'Add a skill to work on' }).fill('grip')
 	await page.keyboard.press('Enter')
@@ -143,7 +143,7 @@ test('a routine is practised until a skill ranks up, the log keeps it, and the t
 	await expect(running.getByRole('button', { name: 'Go on' })).toBeVisible()
 	await running.getByRole('button', { name: 'Finish' }).click()
 	await expect(running).toContainText('+50 XP')
-	await expect(running).toContainText('Now in reach')
+	await expect(running).toContainText('Now in Reach')
 	await expect(running.locator('.lb-prac-areabar')).toContainText('Novice')
 	await page.waitForTimeout(700)
 	await shot(page, 'practice-summary')
@@ -207,7 +207,7 @@ test('a locked skill can be practised open, and its window keeps its notes', asy
 	await command(page, 'Open a skill to practise', 'First Show')
 	const show = page.getByRole('dialog', { name: 'First Show' })
 	// Asks for people, so it is ticked by hand and earns no XP.
-	await expect(show).toContainText('Something to show people')
+	await expect(show).toContainText('Something to Show People')
 })
 
 test('free practice is logged with the skills used, or a note alone', async ({ page }) => {
@@ -258,7 +258,7 @@ test('a review is put together when asked for, and an area is assessed after a l
 	await page.goto('/#/practice')
 	await page.reload()
 	const offer = page.locator('.lb-prac-offer')
-	await expect(offer).toContainText('Find out what is left')
+	await expect(offer).toContainText('Find Out What Is Left')
 	await shot(page, 'practice-offer')
 	await offer.getByRole('button', { name: 'Assess' }).click()
 	const session = page.locator('.lb-window--wide')
@@ -307,7 +307,12 @@ async function clickNode(page: Page, name: string | RegExp, clicks: 1 | 2 = 1): 
 	// As a hand would: the canvas learns from a move that the ⌘ of ⌘K is up again.
 	await page.mouse.move(x, y)
 	await page.waitForTimeout(300)
-	await page.mouse.click(x, y, { clickCount: clicks })
+	await page.mouse.click(x, y)
+	if (clicks === 1) return
+	// Slow enough for what the first click opened to be there.
+	await page.waitForTimeout(200)
+	await page.mouse.down({ clickCount: 2 })
+	await page.mouse.up({ clickCount: 2 })
 }
 
 test('a click opens a skill beside the board, and what a branch holds', async ({ page }) => {
@@ -316,6 +321,13 @@ test('a click opens a skill beside the board, and what a branch holds', async ({
 	const skill = page.getByRole('dialog', { name: "Mechanic's Grip" })
 	await expect(skill).toContainText('In front of a mirror, ten tries with no flash')
 	await expect(page.locator('.lb-skill-editor')).toHaveCount(0)
+	// The cursor says it opens, and selected it shows its own outline: no square around it, nothing to pull at.
+	const cursor = () => page.evaluate(() => (window as unknown as { editor: { getInstanceState(): { cursor: { type: string } } } }).editor.getInstanceState().cursor.type)
+	expect(await cursor()).toBe('pointer')
+	await expect(page.locator('.tl-selection__fg__outline')).toHaveCount(0)
+	await expect(page.locator('.tl-corner-handle:visible')).toHaveCount(0)
+	await page.mouse.move(300, 650)
+	await expect.poll(cursor).toBe('default')
 	await skill.getByRole('button', { name: 'Describe it' }).click()
 	await skill.getByRole('textbox', { name: 'What it is' }).fill('How the deck sits in the left hand.')
 	await skill.getByRole('button', { name: 'Save' }).click()
@@ -346,11 +358,20 @@ test('a click opens a skill beside the board, and what a branch holds', async ({
 	await page.keyboard.up('Shift')
 	await expect(page.locator('.lb-window')).toHaveCount(0)
 
-	// A double-click opens the menu a right-click does, for the node under it, and leaves no window.
+	// A double-click opens the menu a right-click does, for the node under it. Its first click opened the skill.
 	await clickNode(page, 'Little-Finger Break', 2)
 	const menu = page.getByRole('menu')
+	// By its class: an open menu hides everything else from roles.
+	const beside = page.locator('.lb-window')
+	const moveBoard = (by: number) =>
+		page.evaluate((by) => {
+			type E = { getCamera(): { x: number; y: number; z: number }; setCamera(c: object): void; getZoomLevel(): number }
+			const { editor } = window as unknown as { editor: E }
+			const camera = editor.getCamera()
+			editor.setCamera({ ...camera, x: camera.x + by / editor.getZoomLevel() })
+		}, by)
 	await expect(menu.getByRole('menuitem', { name: 'Open skill' })).toBeVisible()
-	await expect(page.locator('.lb-window')).toHaveCount(0)
+	await expect(beside).toContainText('Little-Finger Break')
 	await page.waitForTimeout(600)
 	await expect(menu).toBeVisible()
 	await expect(page.locator('.lb-skill-editor')).toHaveCount(0)
@@ -358,13 +379,12 @@ test('a click opens a skill beside the board, and what a branch holds', async ({
 	await page.keyboard.press('Escape')
 	await expect(menu).toBeHidden()
 
-	// With another skill open beside the board, that one stays, and the menu opens clear of it.
-	await clickNode(page, "Mechanic's Grip")
-	await expect(skill).toBeVisible()
-	await clickNode(page, 'First Show', 2)
+	// On a node the panel opens over, the second click still reaches the node, and the menu opens clear of the panel.
+	await page.keyboard.press('Escape')
+	await expect(beside).toHaveCount(0)
+	await moveBoard(440)
+	await clickNode(page, "Mechanic's Grip", 2)
 	await expect(menu).toBeVisible()
-	// By its class: an open menu hides everything else from roles.
-	const beside = page.locator('.lb-window')
 	await expect(beside).toContainText("Mechanic's Grip")
 	await shot(page, 'practice-node-menu-beside')
 	const [menuBox, skillBox] = [(await menu.boundingBox())!, (await beside.boundingBox())!]
@@ -377,6 +397,7 @@ test('a click opens a skill beside the board, and what a branch holds', async ({
 	await expect(editor).toHaveCount(0)
 	await expect(skill).toBeVisible()
 
+	await moveBoard(-440)
 	// The middle has nothing to tick by hand: it says what grows from it instead.
 	await clickNode(page, 'First Show')
 	await expect(page.getByRole('dialog', { name: 'First Show' })).toBeVisible()
@@ -384,7 +405,7 @@ test('a click opens a skill beside the board, and what a branch holds', async ({
 	const middle = page.getByRole('dialog', { name: 'Cards', exact: true })
 	await expect(middle).toContainText('0 of 3 skills unlocked')
 	await expect(middle.locator('.lb-prac-branch')).toContainText("Mechanic's Grip")
-	await expect(middle).not.toContainText('What it asks for')
+	await expect(middle).not.toContainText('What It Asks For')
 	await expect(page.locator('.lb-window')).toHaveCount(1)
 	await shot(page, 'practice-branch')
 	await middle.getByRole('button', { name: 'Practise Cards' }).click()

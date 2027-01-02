@@ -1,9 +1,11 @@
-import { acceptProposal, getOperation, openProposals, registerOperation, runForAgent, setBoardBridge, type BoardBridge, type OperationContext } from '@lifeboard/node-kit'
+import { acceptProposal, getOperation, openProposals, registerOperation, runForAgent, setBoardBridge, titleCase, type BoardBridge, type OperationContext } from '@lifeboard/node-kit'
 import { practiceLog } from '@lifeboard/practice'
 import { registerTreeSource, replaceTreeDefs, type Exercise } from '@lifeboard/skill-tree'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { practiceFields } from '../../practice/src/store'
 import { checkDay } from '../../practice/src/skills'
+import { ATTRIBUTES, VIEWS } from './defaults'
+import { MEASURES } from './measures'
 import { characterOperations } from './operations'
 import { groupScore, needsIn, resultsOf, standing } from './standing'
 import { attribute, attributeStore, currentView, editAttribute, editSettings, measureStore, removeAttribute, resultStore, settingsStore, viewStore, type Result } from './store'
@@ -120,6 +122,15 @@ describe('where someone stands', () => {
 	})
 })
 
+it('shows every name in title case, the app’s own and what was typed', () => {
+	const names = [...ATTRIBUTES.values()].flatMap((a) => [a.name, ...a.parts.map((p) => p.name)]).concat([...VIEWS.values()].flatMap((v) => [v.name, ...v.groups.map((g) => g.name)]), [...MEASURES.values()].map((m) => m.name))
+	expect(names.filter((name) => titleCase(name) !== name)).toEqual([])
+	editAttribute('mine', { name: 'home cooking' })
+	expect(attribute('mine')?.name).toBe('Home Cooking')
+	viewStore.put({ id: 'pillars', name: 'My pillars', gone: false, groups: [{ id: 'practical', name: 'at home', attributes: ['mine'] }] })
+	expect(currentView()).toMatchObject({ name: 'My Pillars', groups: [{ name: 'At Home' }] })
+})
+
 describe('the character for the agent', () => {
 	const run = (id: string, args: object = {}) => runForAgent(id, { editor: null } as OperationContext, args)
 	const change = async (id: string, args: object) => {
@@ -150,7 +161,7 @@ describe('the character for the agent', () => {
 
 	it('connects trees, attributes and views', async () => {
 		await change('character.connect', { attribute: 'Strength', node: 'x' })
-		expect(await change('character.connect', { attribute: 'Muscular strength', node: 'Legs', part: 'legs', log: true })).toHaveLength(2)
+		expect(await change('character.connect', { attribute: 'Muscular Strength', node: 'Legs', part: 'legs', log: true })).toHaveLength(2)
 		expect(attribute('strength')).toMatchObject({ log: true, links: [{ node: 'legs', small: false, part: 'legs' }] })
 		await change('character.attribute', { attribute: 'Cooking', group: 'Practical', about: 'Feeding people' })
 		const cooking = currentView().groups[2]!.attributes[0]!
@@ -166,6 +177,6 @@ describe('the character for the agent', () => {
 		const page = await run('character.read')
 		expect(JSON.stringify(page)).toContain('"name":"Cardio","letter":"D"')
 		const one = await run('character.read', { attribute: 'cardio', measures: true })
-		expect(JSON.stringify(one)).toContain('5 km run: 25:00 on 2026-03-01')
+		expect(JSON.stringify(one)).toContain('5 km Run: 25:00 on 2026-03-01')
 	})
 })

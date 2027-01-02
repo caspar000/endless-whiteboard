@@ -40,7 +40,7 @@ export function Summary({ session }: { session: Session }) {
 				<SkillRow key={item.nodeId} nodeId={item.nodeId} note={item.how === 'fine' ? 'Known' : 'Not all of it'} />
 			))}
 			{used.length > 0 && <p className="lb-prac-dim">Also practised: {used.map(nodeName).join(', ')}</p>}
-			{now.length > 0 && <h4>Now in reach</h4>}
+			{now.length > 0 && <h4>Now in Reach</h4>}
 			<Some ids={now} />
 			{!session.check && areas.map(({ area, before }) => <AreaBar key={area} name={nodeName(area)} nodeIds={rankedIn(area)} before={before} />)}
 			<label className="lb-prac-form">

@@ -95,7 +95,7 @@ function CiteDialog({ work, close }: { work: Work | null; close: () => void }) {
 			<div className="lb-zcite__scrim" onClick={close} />
 			<div className="lb-zcite__panel" role="dialog" aria-modal="true" aria-labelledby="lb-zcite-title">
 				<div className="lb-zcite__head">
-					<h2 id="lb-zcite-title">Cite in a box</h2>
+					<h2 id="lb-zcite-title">Cite in a Box</h2>
 					<button type="button" className="lb-zcite__close" aria-label="Close" onClick={close}>
 						<X aria-hidden="true" />
 					</button>

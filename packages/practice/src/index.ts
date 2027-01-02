@@ -14,11 +14,8 @@ registerTreeSource({
 	id: 'practice',
 	standing,
 	area: areaRing,
-	open: (nodeId) => {
-		if (!isExtensionEnabled(PRACTICE_EXTENSION_ID) || !skillInfo(nodeId)) return false
-		openSkill(nodeId)
-		return true
-	},
+	opens: (nodeId) => isExtensionEnabled(PRACTICE_EXTENSION_ID) && !!skillInfo(nodeId),
+	open: openSkill,
 })
 
 if (typeof window !== 'undefined') {

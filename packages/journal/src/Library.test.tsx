@@ -47,8 +47,8 @@ describe('the Library’s sections', () => {
 	it('opens on the widgets, grouped by what they are for, and moves between sections by click or arrow', () => {
 		render(<Harness />)
 		expect(screen.getByRole('tab', { name: 'Widgets', selected: true })).toBeTruthy()
-		expect(list().getByRole('region', { name: 'Plan the day' })).toBeTruthy()
-		expect(list().getByRole('region', { name: 'Write & draw' })).toBeTruthy()
+		expect(list().getByRole('region', { name: 'Plan the Day' })).toBeTruthy()
+		expect(list().getByRole('region', { name: 'Write & Draw' })).toBeTruthy()
 
 		fireEvent.click(screen.getByRole('tab', { name: 'Templates' }))
 		expect(screen.getByRole('tab', { name: 'Templates', selected: true })).toBeTruthy()

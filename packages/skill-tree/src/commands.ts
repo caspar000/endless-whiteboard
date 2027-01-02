@@ -10,7 +10,7 @@ import { isDevBuild } from './env'
 import { hexagonsShown, setTreePrefs } from './treePrefs'
 
 /** The skill tree's verbs for ⌘K. "Add skill node" is generated from the node type. */
-const GROUP = 'Skill trees'
+const GROUP = 'Skill Trees'
 
 /** The one skill node selected, other than a Mastery node (whose branch is the whole board). */
 function selectedNode(editor: Editor): SkillShape | null {

@@ -112,7 +112,7 @@ function Result({ quiz }: { quiz: Quiz }) {
 					))}
 				</ul>
 			)}
-			{opened.length > 0 && <h4>Now in reach</h4>}
+			{opened.length > 0 && <h4>Now in Reach</h4>}
 			{opened.map((id) => (
 				<SkillRow key={id} nodeId={id} />
 			))}

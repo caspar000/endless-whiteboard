@@ -81,7 +81,7 @@ export function ChooseTree({ roots = '' }: { roots?: string }) {
 	const trees = useValue('lifeboard:practice-trees', () => treesToPractise().filter((t) => !roots || treesOf(roots).includes(t.id)), [roots])
 	return (
 		<section className="lb-prac-choose">
-			<h2>{roots && trees.length === 1 ? 'Practise this tree' : 'Choose a tree to practise'}</h2>
+			<h2>{roots && trees.length === 1 ? 'Practise This Tree' : 'Choose a Tree to Practise'}</h2>
 			<p>Practice keeps a log for a skill tree and works out from it which skills are yours and which are fading. Your tree stays as it is.</p>
 			{trees.map((tree) => (
 				<button key={tree.id} type="button" className="lb-prac-choose__tree" onClick={() => practiceFields.put({ id: tree.id, at: Date.now() })}>
@@ -125,7 +125,7 @@ function Today({ roots, onNavigate }: { roots: string; onNavigate: (path: string
 					</p>
 				)}
 				<Offer roots={roots} />
-				<ListPart roots={roots} which="working" ids={working} title="Working on" empty="Add the two or three skills you are learning now. They make a routine of their own." />
+				<ListPart roots={roots} which="working" ids={working} title="Working On" empty="Add the two or three skills you are learning now. They make a routine of their own." />
 				<ListPart roots={roots} which="queue" ids={queue} title="Queue" empty="What you want to learn after those." />
 				<Momentum />
 			</div>
@@ -160,7 +160,7 @@ function Offer({ roots }: { roots: string }) {
 	if (!areas.length && !check.length) return null
 	return (
 		<section className="lb-prac-offer">
-			<h2>{areas.length ? 'Find out what is left' : 'Monthly check-up'}</h2>
+			<h2>{areas.length ? 'Find Out What Is Left' : 'Monthly Check-Up'}</h2>
 			<p>
 				{areas.length
 					? 'An assessment tests your highest skills in an area and suggests which ones to move down. You decide.'

@@ -190,6 +190,8 @@ export interface NodeDefinition<Props extends object = object> {
 	 * a key held is about the selection and doesn't run it. The clicks of a double-click do.
 	 */
 	onClick?: (ctx: { editor: Editor; shape: TLShape }) => void
+	/** Whether a click would do anything now, which a pointer cursor over the node says. Always, without it. */
+	canClick?: (shape: NodeShape<Props>) => boolean
 	/**
 	 * Claims a double-click before editing starts. Return `true` when it was handled (a skill node opens
 	 * its menu); the node then does not enter editing, though Enter still edits it.
@@ -214,7 +216,7 @@ export interface NodeDefinition<Props extends object = object> {
 	 * the circle instead of the box's edge, so every arrow to a round node stops the same distance from
 	 * its middle; clicks and the selection outline follow it too. `rest` is any other part of the box
 	 * that still counts as the node for clicking (a caption below the circle). Without it, a node is
-	 * its box.
+	 * its box. Selected, it shows that outline alone, without the square frame around it.
 	 */
 	outline?: (shape: NodeShape<Props>) => { cx: number; cy: number; r: number; rest?: { x: number; y: number; w: number; h: number } }
 	/** The outline drawn on hover and selection, as SVG path data in the box's own units, where it isn't `outline`. It can go past the box: it changes nothing a click or a layout reads. */
@@ -290,7 +292,7 @@ export interface NodeDefinition<Props extends object = object> {
 	clip?: boolean
 	/**
 	 * Stays where it is when dragged: a drag leaves it in place (the skill tree's maze is a locked
-	 * structure). Code can still move it.
+	 * structure), and it can't be turned. Code can still move it.
 	 */
 	pinned?: boolean
 	/**
@@ -380,6 +382,23 @@ export function createNodeShapeUtil<Props extends object>(
 			const { shiftKey, ctrlKey, altKey } = this.editor.inputs
 			if (!shiftKey && !ctrlKey && !altKey) def.onClick!({ editor: this.editor, shape: shape as unknown as TLShape })
 		})
+
+		override hoverCursor(shape: TLBaseBoxShape) {
+			return def.onClick && (def.canClick?.(shape as unknown as Shape) ?? true) ? ('pointer' as const) : undefined
+		}
+
+		// A round node's outline is all its selection draws: a square frame around it would fit nothing.
+		override hideSelectionBoundsFg(): boolean {
+			return !!def.outline
+		}
+
+		override hideSelectionBoundsBg(): boolean {
+			return !!def.outline
+		}
+
+		override hideRotateHandle(): boolean {
+			return def.pinned ?? false
+		}
 
 		override onDoubleClick(shape: TLBaseBoxShape) {
 			// A partial that changes nothing is how a double-click handler tells the select tool it was

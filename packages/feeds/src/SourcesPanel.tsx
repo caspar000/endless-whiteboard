@@ -72,7 +72,7 @@ export function SourcesPanel({ boardId, focus = null, fileInto = '', onClose }: 
 			</section>
 
 			<section className="lb-feeds-panel__section" aria-label="Your sources">
-				<h3>Your sources</h3>
+				<h3>Your Sources</h3>
 				{data.sources.length === 0 && <p className="lb-feeds-panel__hint">Nothing yet. Add a YouTube channel below.</p>}
 				<ul className="lb-feeds-panel__sources">
 					{data.sources.map((source) => {
@@ -323,7 +323,7 @@ function AddSource({
 
 	return (
 		<section className="lb-feeds-panel__add" aria-label="Add a source">
-			<h3>Add source</h3>
+			<h3>Add Source</h3>
 			<div className="lb-feeds-panel__kinds" role="tablist" aria-label="Kind of source">
 				{providers.map((p) => {
 					const Icon = p.icon

@@ -373,7 +373,7 @@ export function Views({ go }: SectionProps) {
 			<Section title="The question, in four parts">
 				<div className="lb-help__facts">
 					<div className="lb-help__fact">
-						<h3>What's in scope</h3>
+						<h3>What's in Scope</h3>
 						<p>
 							Everything on the board, everything parented to one frame, or whatever the arrows reach
 							— optionally only the arrows carrying a given label. Plus a shape-type filter, which is
@@ -383,7 +383,7 @@ export function Views({ go }: SectionProps) {
 						</p>
 					</div>
 					<div className="lb-help__fact">
-						<h3>Which of those count</h3>
+						<h3>Which of Those Count</h3>
 						<p>
 							Filters, ANDed, and offered per type: <em>more than</em> for a number,{' '}
 							<em>before</em> for a date, <em>contains</em> for a list. A money threshold states its
@@ -391,7 +391,7 @@ export function Views({ go }: SectionProps) {
 						</p>
 					</div>
 					<div className="lb-help__fact">
-						<h3>What to show</h3>
+						<h3>What to Show</h3>
 						<p>
 							Columns are the shape's name, any property, or a property read off the{' '}
 							<Jump to="relations" go={go}>
@@ -402,7 +402,7 @@ export function Views({ go }: SectionProps) {
 						</p>
 					</div>
 					<div className="lb-help__fact">
-						<h3>What to work out</h3>
+						<h3>What to Work Out</h3>
 						<p>
 							A summary per column, from a list that depends on the column's type, plus grouping and
 							sorting. Or collapse the whole table to the single number the summary produced.

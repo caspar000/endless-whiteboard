@@ -128,7 +128,7 @@ export const tableNodeDefinition: NodeDefinition<TableNodeProps> = {
  */
 export const tablesExtension: Extension = {
 	id: 'lifeboard.tables',
-	name: 'Tables & views',
+	name: 'Tables & Views',
 	description:
 		'Live views of the shapes on the board — a table, one big number, a kanban, or a calendar that stands your cards on their days.',
 	details: [

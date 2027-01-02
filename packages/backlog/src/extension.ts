@@ -29,7 +29,7 @@ export const backlogExtension: Extension = {
 	version: '0.1.0',
 	author: 'Lifeboard',
 	nodes: [defineNode(backlogNodeDefinition)],
-	settings: { title: 'Your backlogs', Component: BacklogSettings },
+	settings: { title: 'Your Backlogs', Component: BacklogSettings },
 	hooks: {
 		// A backlog from before DARK-14 belongs to the board whose card shows it, the first time it opens.
 		onBoardOpen: ({ editor, boardId }) => {

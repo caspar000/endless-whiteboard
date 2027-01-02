@@ -1,4 +1,4 @@
-import { Select } from '@lifeboard/node-kit'
+import { Select, titleCase } from '@lifeboard/node-kit'
 import { DEFAULT_LAYOUT, LAYOUT_FIELDS, type LayoutConfig } from './layoutDefaults'
 
 /**
@@ -13,7 +13,7 @@ export function LayoutFields({ config, onChange }: { config: LayoutConfig; onCha
 		<>
 			{groups.map((group) => (
 				<section key={group} className="lb-tuner__group">
-					<h4>{group}</h4>
+					<h4>{titleCase(group)}</h4>
 					{LAYOUT_FIELDS.filter((f) => f.group === group).map((field) => {
 						const changed = config[field.key] !== DEFAULT_LAYOUT[field.key]
 						const row = `lb-tuner__row${changed ? ' lb-tuner__row--changed' : ''}`

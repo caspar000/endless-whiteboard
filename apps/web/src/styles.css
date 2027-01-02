@@ -2210,7 +2210,9 @@ div.lb-sidebar__moves {
 	top: var(--fl-edge);
 	right: calc(var(--fl-panel) + var(--fl-edge));
 	width: min(var(--lb-window-width, var(--fl-agent-w)), calc(100vw - 2 * var(--fl-edge)));
-	animation-name: lb-window-side-in;
+	animation:
+		lb-window-side-in var(--mo-in),
+		lb-window-side-settle 450ms;
 }
 /* From the edge of the window, as the agent's panel comes. With that open it would cross it. */
 @keyframes lb-window-side-in {
@@ -2219,8 +2221,15 @@ div.lb-sidebar__moves {
 		transform: translateX(calc(100% + var(--fl-edge) * 2));
 	}
 }
+/* Opened by a click on a node it then covers, it lets the second click of a double-click through to the node. */
+@keyframes lb-window-side-settle {
+	from,
+	to {
+		pointer-events: none;
+	}
+}
 .lb-shell--side-open .lb-window--side {
-	animation-name: lb-window-in;
+	animation-name: lb-window-in, lb-window-side-settle;
 }
 .lb-window--behind {
 	visibility: hidden;

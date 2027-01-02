@@ -25,7 +25,7 @@ export function BacklogSettings() {
 	const [confirming, setConfirming] = useState<string | null>(null)
 	return (
 		<div className="lb-rank-settings">
-			<h4 className="lb-rank-settings__heading">Your backlogs</h4>
+			<h4 className="lb-rank-settings__heading">Your Backlogs</h4>
 			{all.length === 0 ? (
 				<p className="lb-rank-settings__hint">None yet. Add a Backlog card from the dock or ⌘K, and put something in it.</p>
 			) : (

@@ -55,12 +55,12 @@ export const characterExtension: Extension = {
 	],
 	nodes: [],
 	pages: [{ id: CHARACTER_PAGE_ID, label: 'Character', icon: UserRound, Component: lazy(() => import('./CharacterPage')), agentContext: pageContext }],
-	windows: [{ id: RESULT_WINDOW, title: ({ result }) => (result ? 'Correct a result' : 'Add a result'), size: 'side', Component: lazy(() => import('./ResultForm')) }],
+	windows: [{ id: RESULT_WINDOW, title: ({ result }) => (result ? 'Correct a Result' : 'Add a Result'), size: 'side', Component: lazy(() => import('./ResultForm')) }],
 	stores: [attributeStore, viewStore, measureStore, resultStore, settingsStore],
 	commands,
 	operations: characterOperations,
 	settings: {
-		title: 'You and your scores',
+		title: 'You and Your Scores',
 		Component: () => (
 			<Suspense fallback={null}>
 				<Settings />

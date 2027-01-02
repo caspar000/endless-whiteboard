@@ -24,7 +24,7 @@ export function AgentSkills({ onOpen, onChat }: { onOpen: (id: string) => void; 
 	return (
 		<section className="lb-settings">
 			<div className="lb-askills__top">
-				<h2>Agent skills</h2>
+				<h2>Agent Skills</h2>
 				<button type="button" className="lb-btn lb-btn--primary lb-btn--icon" onClick={() => onOpen(NEW_AGENT_SKILL)}>
 					<Plus size={14} aria-hidden="true" />
 					New skill
@@ -42,7 +42,7 @@ export function AgentSkills({ onOpen, onChat }: { onOpen: (id: string) => void; 
 			</ul>
 			{uses.length > 0 && (
 				<>
-					<h3 className="lb-askills__sub">Last used</h3>
+					<h3 className="lb-askills__sub">Last Used</h3>
 					<AgentSkillHistory uses={uses} names={new Map(skills.map((s) => [s.id, s.name]))} onChat={onChat} />
 				</>
 			)}

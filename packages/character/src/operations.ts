@@ -1,4 +1,4 @@
-import { defineOperation, fail, newRecordId, ok, type Args, type JsonValue, type Params, type RegisteredOperation } from '@lifeboard/node-kit'
+import { defineOperation, fail, newRecordId, ok, titleCase, type Args, type JsonValue, type Params, type RegisteredOperation } from '@lifeboard/node-kit'
 import { areasToPick, AREA_RANKS, findSkill, isDay, nodeName, practisedSkills, today } from '@lifeboard/practice'
 import { LANGUAGE_LEVELS, readValue } from './measures'
 import { groupScore, needsIn, resultsOf, standing, type Standing } from './standing'
@@ -183,7 +183,7 @@ function planAttribute({ attribute: asked, name, about, group, measures: wanted,
 	}
 	if (wanted && old?.parts.length) return `${old.name} is made of ${names(old.parts)}, and each has measures of its own.`
 	if (target !== undefined && !(target >= 0 && target <= 100)) return 'target is a score from 0 to 100, 0 for none.'
-	const title = (name ?? old?.name ?? put?.name ?? asked).trim()
+	const title = titleCase((name ?? old?.name ?? put?.name ?? asked).trim())
 	const [taken] = attributes().filter((a) => a.id !== old?.id && same(a.name, title))
 	if (taken) return `There is an attribute called ${taken.name} already.`
 	const id = old?.id ?? put?.id ?? `${slugOf(title) || 'attribute'}-${newRecordId().slice(-4)}`
@@ -222,7 +222,7 @@ function planView({ view: asked, name, groups, show, remove }: ViewArgs): Plan |
 		return views().length < 2 ? 'The last view can’t be deleted.' : { title: `Delete the view ${old.name}`, changes: ['The attributes themselves stay.'], apply: () => removeView(old.id) }
 	}
 	if (!old && !groups) return `No view "${asked}". There are: ${names(views())}. A new one needs groups.`
-	const next: View = { id: old?.id ?? newRecordId(), name: (name ?? old?.name ?? asked).trim(), groups: old?.groups ?? [], gone: false }
+	const next: View = { id: old?.id ?? newRecordId(), name: titleCase((name ?? old?.name ?? asked).trim()), groups: old?.groups ?? [], gone: false }
 	if (groups) {
 		const made: View['groups'][number][] = []
 		const placedAt = new Map<string, string>()
@@ -237,7 +237,7 @@ function planView({ view: asked, name, groups, show, remove }: ViewArgs): Plan |
 				placedAt.set(found.id, title.trim())
 				ids.push(found.id)
 			}
-			made.push({ id: (old && find(old.groups, title)?.id) ?? (slugOf(title) || newRecordId()), name: title.trim(), attributes: ids })
+			made.push({ id: (old && find(old.groups, title)?.id) ?? (slugOf(title) || newRecordId()), name: titleCase(title.trim()), attributes: ids })
 		}
 		if (new Set(made.map((g) => g.id)).size < made.length) return 'Two groups have the same name.'
 		next.groups = made
@@ -375,7 +375,7 @@ export const characterOperations: readonly RegisteredOperation[] = [
 			if (remove) return own ? { title: `Delete the measure ${own.name}`, changes: [`${resultStore.all().filter((r) => r.measure === own.id).length} results go with it`], apply: () => removeMeasure(own) } : `No measure of the user’s own called "${name}".`
 			if (!name.trim()) return 'Give it a name.'
 			if (find(measures(), name)) return `There is a measure called ${name.trim()} already.`
-			return { title: `Add the measure ${name.trim()}`, changes: [`Counted in ${unit || 'plain numbers'}, ${lower ? 'less' : 'more'} is better`], apply: () => measureStore.put({ id: newRecordId(), name: name.trim(), unit: unit.trim(), lower }) }
+			return { title: `Add the measure ${titleCase(name.trim())}`, changes: [`Counted in ${unit || 'plain numbers'}, ${lower ? 'less' : 'more'} is better`], apply: () => measureStore.put({ id: newRecordId(), name: name.trim(), unit: unit.trim(), lower }) }
 		}
 	),
 ]

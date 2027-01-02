@@ -28,8 +28,8 @@ export function AttributePage({ id }: { id: string }) {
 			{a.about && <p className="lb-prac-dim">{a.about}</p>}
 			<Needs needs={stands.needs} />
 			{stands.parts.length > 0 && (
-				<section aria-label="Made of">
-					<h3>Made of</h3>
+				<section aria-label="Made Of">
+					<h3>Made Of</h3>
 					<ul className="lb-char-rows">
 						{stands.parts.map((p) => (
 							<li key={p.id} className="lb-char-row">
@@ -140,9 +140,9 @@ function Feeds({ attribute: a, stands }: { attribute: Attribute; stands: Standin
 	const change = (at: number, patch: Partial<Attribute['links'][number]> | null) => editAttribute(a.id, { links: a.links.flatMap((l, i) => (i !== at ? [l] : patch ? [{ ...l, ...patch }] : [])) })
 	const measured = [...a.measures, ...a.parts.flatMap((p) => p.measures)]
 	return (
-		<section aria-label="What feeds it">
+		<section aria-label="What Feeds It">
 			<div className="lb-prac-title">
-				<h3>What feeds it</h3>
+				<h3>What Feeds It</h3>
 				<IconButton label="Change this attribute" onClick={() => setEditing(!editing)}>
 					<Pencil size={15} aria-hidden="true" />
 				</IconButton>

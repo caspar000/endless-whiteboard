@@ -1,4 +1,4 @@
-import { extensionStore, type StoreRecord } from '@lifeboard/node-kit'
+import { extensionStore, titleCase, type StoreRecord } from '@lifeboard/node-kit'
 import { dayOf, isDay, type Day } from '@lifeboard/practice'
 import { ATTRIBUTES, MY_PILLARS, VIEWS, type AttributeShape, type Group, type Part, type ViewShape } from './defaults'
 import { MEASURES, type Measure, type Sex } from './measures'
@@ -57,10 +57,11 @@ export const attributeStore = extensionStore<SavedAttribute>('ext.character.attr
 
 const PLAIN: Omit<Attribute, 'id'> = { name: '', about: '', measures: [], parts: [], links: [], log: false, star: false, target: 0, gone: false }
 
-/** An attribute, removed or not, or `undefined` for one that never was. */
+/** An attribute, removed or not, or `undefined` for one that never was. Its name shows in title case, however it was typed. */
 function anyAttribute(id: string): Attribute | undefined {
 	const [own, saved] = [ATTRIBUTES.get(id), attributeStore.one(id)]
-	return own || saved?.name ? { ...PLAIN, ...own, ...saved, id } : undefined
+	const name = titleCase(saved?.name ?? own?.name ?? '')
+	return name ? { ...PLAIN, ...own, ...saved, name, id } : undefined
 }
 export const attribute = (id: string): Attribute | undefined => {
 	const found = anyAttribute(id)
@@ -105,7 +106,7 @@ export const views = (): View[] =>
 	[...new Set([...VIEWS.keys(), ...viewStore.all().map((v) => v.id)])].flatMap((id) => {
 		const view = viewStore.one(id) ?? { id, gone: false, ...VIEWS.get(id)! }
 		// One removed since is left out, and is in its place again when it comes back.
-		return view.gone ? [] : [{ ...view, groups: view.groups.map((g) => ({ ...g, attributes: g.attributes.filter((a) => attribute(a)) })) }]
+		return view.gone ? [] : [{ ...view, name: titleCase(view.name), groups: view.groups.map((g) => ({ ...g, name: titleCase(g.name), attributes: g.attributes.filter((a) => attribute(a)) })) }]
 	})
 export const currentView = (): View => views().find((v) => v.id === settings().view) ?? views()[0]!
 /** Attributes hidden from the caller because they were removed keep their place. */
@@ -132,7 +133,7 @@ export interface OwnMeasure extends StoreRecord {
 
 export const measureStore = extensionStore<OwnMeasure>('ext.character.measures', (r) => (str(r.name) ? { id: str(r.id), name: str(r.name), unit: str(r.unit), lower: r.lower === true } : null))
 
-const asMeasure = ({ id, name, unit, lower }: OwnMeasure): Measure => ({ id, name, unit, lower, written: unit === 'time' ? 'time' : 'number', least: -1e9, most: 1e9, needs: [], note: 'Your own. Nothing is published to compare it with, so it keeps a history and gives no score.' })
+const asMeasure = ({ id, name, unit, lower }: OwnMeasure): Measure => ({ id, name: titleCase(name), unit, lower, written: unit === 'time' ? 'time' : 'number', least: -1e9, most: 1e9, needs: [], note: 'Your own. Nothing is published to compare it with, so it keeps a history and gives no score.' })
 export const measure = (id: string): Measure | undefined => {
 	const own = measureStore.one(id)
 	return MEASURES.get(id) ?? (own && asMeasure(own))

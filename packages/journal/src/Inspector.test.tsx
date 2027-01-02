@@ -59,7 +59,7 @@ describe('the Inspector with a widget selected', () => {
 	it('shows the widget, where it sits, and the Library’s rail of Contents, Layout and Look', () => {
 		render(<Harness start={block()} />)
 		const template = current.templates[0]!
-		expect(screen.getByText(`Icon-task block · follows ${template.name}`)).toBeTruthy()
+		expect(screen.getByText(`Icon-Task Block · follows ${template.name}`)).toBeTruthy()
 		expect(screen.getAllByText('Col 1 · Row 3–4').length).toBeGreaterThan(0)
 		const tabs = within(screen.getByRole('tablist', { name: 'Widget sections' })).getAllByRole('tab')
 		expect(tabs.map((t) => t.textContent)).toEqual(['Contents', 'Layout', 'Look'])
@@ -92,7 +92,7 @@ describe('the Inspector with a widget selected', () => {
 		fireEvent.click(panel().getByRole('button', { name: `Take ${first.name} out` }))
 		expect(shown?.config.contents?.iconTaskIds).toEqual(template.iconTaskIds.slice(1))
 		expect(current.templates[0]!.iconTaskIds).toEqual(template.iconTaskIds)
-		expect(screen.getByText(`Icon-task block · changed from ${template.name}`)).toBeTruthy()
+		expect(screen.getByText(`Icon-Task Block · changed from ${template.name}`)).toBeTruthy()
 		fireEvent.click(panel().getByRole('button', { name: /Reset to template/ }))
 		expect(shown?.config.contents).toBeUndefined()
 	})

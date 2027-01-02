@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { pick } from '../e2e/helpers'
 
 /** Accounts (phase 4): an invite makes a second account, and a view link shares one board with it. */
 
@@ -149,8 +150,8 @@ test('an owner makes an account, who chooses a password at first login, and is r
 	await expect(carol.getByRole('button', { name: 'Remove' })).toHaveCount(0)
 
 	// The owner makes her an owner, then removes her.
-	await owner.getByLabel('Role of Carol').selectOption('owner')
-	await expect.poll(() => owner.getByLabel('Role of Carol').inputValue()).toBe('owner')
+	await pick(owner.getByLabel('Role of Carol'), 'owner')
+	await expect(owner.getByLabel('Role of Carol')).toContainText('Owner')
 	await members.getByRole('row', { name: /Carol/ }).getByRole('button', { name: 'Remove' }).click()
 	await owner.getByRole('button', { name: 'Remove Carol' }).click()
 	await expect(owner.getByText('Removed Carol.')).toBeVisible()

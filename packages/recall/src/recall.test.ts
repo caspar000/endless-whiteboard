@@ -3,6 +3,7 @@ import { acceptProposal, getOperation, openProposals, registerOperation, runForA
 import { practiceExtension, practiceLog, recordOf, skillLabel } from '@lifeboard/practice'
 import { replaceTreeDefs, treeStatus } from '@lifeboard/skill-tree'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { readCardFile, type CardFile } from './importCards'
 import { recallOperations } from './operations'
 import { changeAnswers, checkQuiz, finishQuiz, getQuiz, quizWaits, startQuiz } from './quiz'
 import { backNow, cardNow, getRun, gradeNow, skipNow, startRun } from './run'
@@ -151,5 +152,57 @@ describe('Flashcards for the agent', () => {
 		expect(await error('recall.check', { card: 'a', covered: '3' })).toContain('ideas 1 to 2')
 		await data('recall.check', { card: 'a', covered: '1', note: 'The classes are missing.', grade: 'shaky' })
 		expect(answerTo('a')).toMatchObject({ covered: [true, false], claude: { grade: 'shaky', note: 'The classes are missing.' } })
+	})
+})
+
+describe('cards from a file', () => {
+	const file = (cards: object[], rest: object = { tree: 'cards', by: 'claude' }) => JSON.stringify({ ...rest, cards })
+	const read = (json: string) => readCardFile('cards.json', json, 100) as CardFile
+	beforeEach(() =>
+		replaceTreeDefs({
+			cards: { treeId: 'cards', name: 'Cards', nodes: [node('cards/root', 'Cards', '', 'root'), node('cards/facts', 'Card History', '- node: [cards/root]\n- manual: Know the suits', 'theory'), node('cards/cut', 'Swing Cut', '- node: [cards/facts]\n- manual: Ten clean')] },
+			coins: { treeId: 'coins', name: 'Coins', nodes: [node('coins/root', 'Coins', '', 'root'), node('coins/cut', 'Coin Cut', '- node: [coins/root]\n- manual: Ten clean')] },
+		})
+	)
+
+	it('are counted first, kept by their skill, and changed in place by the same file later', () => {
+		const suits = { skill: 'facts', q: 'Who drew the suits?', ideas: ['The French'], from: 'Card College 1, p. 10' }
+		const first = read(file([suits, { skill: 'cards/cut', q: 'Which hand cuts?', ideas: ['The right'] }]))
+		expect(first).toMatchObject({ changed: 0, same: 0, skills: 2, problems: [] })
+		expect(recallCards.all()).toEqual([])
+		recallCards.put(...first.cards)
+		expect(cardsOf('cards/facts')).toMatchObject([{ q: 'Who drew the suits?', by: 'claude', from: 'Card College 1, p. 10', at: 100 }])
+
+		recallCards.put(graded(cardsOf('cards/facts')[0]!, 'clean', '2026-03-02'))
+		const again = read(file([{ ...suits, ideas: ['The French', 'In the fifteenth century'] }, { skill: 'cut', q: 'Which hand cuts?', ideas: ['The right'] }]))
+		expect(again).toMatchObject({ changed: 1, same: 1, skills: 1 })
+		recallCards.put(...again.cards)
+		expect(recallCards.all()).toHaveLength(2)
+		expect(cardsOf('cards/facts')[0]).toMatchObject({ ideas: ['The French', 'In the fifteenth century'], grade: 'clean' })
+	})
+
+	it('leave out what cannot be kept, each with why', () => {
+		const cards = [
+			{ skill: 'palm', q: 'Why?', ideas: ['x'] },
+			{ skill: 'root', q: 'Why?', ideas: ['x'] },
+			{ skill: 'facts', q: 'Why?' },
+			{ skill: 'facts', q: 'Why four?', ideas: ['x'] },
+			{ skill: 'facts', q: 'Why four?', ideas: ['y'] },
+			{ q: 'Why?', ideas: ['x'] },
+		]
+		const { problems, cards: kept } = read(file(cards))
+		expect(kept).toHaveLength(1)
+		expect(problems).toEqual([
+			'Card 1: there is no skill “palm”.',
+			'Card 2: Cards is a branch, with nothing of its own to practise.',
+			'Card 3 needs one to 8 ideas.',
+			'Card 5 asks what an earlier card of Card History asks.',
+			'Card 6 names no skill.',
+		])
+		expect(read(file([{ skill: 'cut', q: 'Why?', ideas: ['x'] }], {})).problems).toEqual(['Card 1: more than one tree has a skill “cut”. Name the tree in the file.'])
+		expect(read(JSON.stringify([{ skill: 'facts', q: 'Why?', ideas: ['x'] }])).cards).toMatchObject([{ nodeId: 'cards/facts', by: 'you' }])
+		expect(readCardFile('cards.json', file([], { tree: 'cards' }))).toContain('has no cards')
+		expect(readCardFile('cards.json', file(cards, { tree: 'gone' }))).toContain('no skill tree “gone”')
+		expect(readCardFile('cards.json', 'no')).toContain('JSON')
 	})
 })

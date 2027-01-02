@@ -3,6 +3,7 @@ import { nodeName, practisedSkills } from '@lifeboard/practice'
 import { LEARNING, rootsOn } from '@lifeboard/skill-tree'
 import { GalleryHorizontalEnd } from 'lucide-react'
 import { lazy } from 'react'
+import { chooseCardFile, IMPORT_WINDOW } from './importCards'
 import { goToCards, NEW_WINDOW, openNewCard, RECALL_PAGE, RECALL_PANEL } from './open'
 import { quizCommand, recallOperations } from './operations'
 import { getQuiz, QUIZ_WINDOW } from './quiz'
@@ -46,6 +47,7 @@ export const recallExtension: Extension = {
 		'Theory on a skill tree is known in three steps: read it, pass a quiz made of its cards on a later day, and from then on its cards are part of your reviews.',
 		'Cards you have gone longest without come first. Nothing is ever due, and nothing counts them for you.',
 		'On a board with a skill tree, the Learning button opens Flashcards beside it, with the cards of that tree’s skills alone.',
+		'Cards written outside the app come in from a file, a whole tree’s at once. You see how many it would add before any is kept.',
 		'Connected, the agent can write cards from the pages that teach a skill, each linked to its page, and go over your answers. The cards wait until you accept them.',
 		'It builds on Practice and the Library. Switched off, theory is marked done by hand again, and your cards stay in your vault.',
 	],
@@ -71,6 +73,7 @@ export const recallExtension: Extension = {
 			agentContext: ({ nodeId }) => `quiz: ${nodeName(nodeId ?? '')} (${nodeId}), ${getQuiz()?.checked ? 'checked, recall.answers has the answers' : 'still being answered, so don’t give answers away'}`,
 		},
 		{ id: NEW_WINDOW, title: () => 'New Flashcard', size: 'side', Component: lazy(() => import('./NewCardWindow')) },
+		{ id: IMPORT_WINDOW, title: () => 'Import Flashcards', size: 'side', Component: lazy(() => import('./ImportWindow')) },
 	],
 	answers: [
 		{
@@ -84,6 +87,7 @@ export const recallExtension: Extension = {
 		{ id: 'view.flashcards', title: 'Open Flashcards', group: 'Navigate', run: () => goToCards('skill') },
 		{ id: 'view.flashcards-all', title: 'Open the list of flashcards', group: 'Navigate', when: has, run: () => goToCards('all') },
 		{ id: 'recall.new', title: 'Write a flashcard', group: 'Flashcards', when: practises, run: () => openNewCard() },
+		{ id: 'recall.import', title: 'Import flashcards from a file…', group: 'Flashcards', run: chooseCardFile },
 		panelCommand(panel),
 		quizCommand,
 	],

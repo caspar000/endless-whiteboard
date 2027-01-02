@@ -358,6 +358,12 @@
 .lb-recall-picked > span {
 	flex: 1;
 }
+.lb-recall-left {
+	margin: 0;
+	padding-left: 18px;
+	color: var(--lb-text-dim);
+	font-size: 13px;
+}
 .lb-recall-from {
 	grid-template-columns: minmax(0, 1fr) 90px !important;
 }

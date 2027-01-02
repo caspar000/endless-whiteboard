@@ -36,6 +36,19 @@ interface Written {
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
+/** One card as it was written, over the card it changes, or what is wrong with it. `hint` says where a good link comes from. */
+export function readCard(item: Record<string, unknown> | undefined, over?: Card, hint = ''): Written['card'] | string {
+	const q = text(item?.q) || over?.q || ''
+	const ideas = Array.isArray(item?.ideas) ? item.ideas.map(text).filter(Boolean) : (over?.ideas ?? [])
+	if (!q) return ' has no question (q).'
+	if (!ideas.length || ideas.length > MOST_IDEAS) return ` needs one to ${MOST_IDEAS} ideas.`
+	const link = item?.link === undefined ? (over?.link ?? '') : text(item.link)
+	const cited = citeLink(link)
+	if (link && !cited && !/^https?:\/\//.test(link)) return `: "${link}" opens nothing.${hint}`
+	const from = item?.from === undefined && !cited ? (over?.from ?? '') : text(item?.from) || (cited?.from ?? '')
+	return { q, ideas, from, link: cited?.link ?? link }
+}
+
 /** The cards an agent wrote, or what is wrong with them. */
 export function readCards(nodeId: string, json: string): Written[] | string {
 	let raw: unknown
@@ -51,15 +64,9 @@ export function readCards(nodeId: string, json: string): Written[] | string {
 		const at = `Card ${i + 1}`
 		const over = text(item?.id) ? recallCards.one(text(item.id)) : undefined
 		if (text(item?.id) && over?.nodeId !== nodeId) return `${at}: this skill has no card "${text(item.id)}".`
-		const q = text(item?.q) || over?.q || ''
-		const ideas = Array.isArray(item?.ideas) ? item.ideas.map(text).filter(Boolean) : (over?.ideas ?? [])
-		if (!q) return `${at} has no question (q).`
-		if (!ideas.length || ideas.length > MOST_IDEAS) return `${at} needs one to ${MOST_IDEAS} ideas.`
-		const link = item.link === undefined ? (over?.link ?? '') : text(item.link)
-		const cited = citeLink(link)
-		if (link && !cited && !/^https?:\/\//.test(link)) return `${at}: "${link}" opens nothing. Use a link that library.find or library.read gave you.`
-		const from = item.from === undefined && !cited ? (over?.from ?? '') : text(item.from) || (cited?.from ?? '')
-		out.push({ ...(over ? { over } : {}), card: { q, ideas, from, link: cited?.link ?? link } })
+		const card = readCard(item, over, ' Use a link that library.find or library.read gave you.')
+		if (typeof card === 'string') return at + card
+		out.push({ ...(over ? { over } : {}), card })
 	}
 	return out
 }

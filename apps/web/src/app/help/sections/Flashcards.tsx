@@ -21,6 +21,22 @@ export function Flashcards({ go }: SectionProps) {
 				</p>
 			</Section>
 
+			<Section title="From a file">
+				<p>
+					A tree’s cards can be written outside the app and brought in together: ⌘K →{' '}
+					<em>Import flashcards from a file…</em>. The file is JSON, and a skill is named as the tree’s own
+					file names it:
+				</p>
+				<pre className="lb-help__code">{`{ "tree": "cards",
+  "cards": [
+    { "skill": "swing-cut", "q": "Why …?", "ideas": ["…", "…"], "from": "Card College 1, p. 28" }
+  ] }`}</pre>
+				<p>
+					You are shown how many cards it would add, and which it leaves out and why, before you keep any.
+					Import the same file again and the cards you have change to match it, with their grades kept.
+				</p>
+			</Section>
+
 			<Section title="Going through them">
 				<p>
 					Open <strong>Learning → Flashcards</strong> in the sidebar (or ⌘K → <em>Open Flashcards</em>), or{' '}
